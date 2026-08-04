@@ -47,6 +47,28 @@ class EmergencyHomeScreen extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 16),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final imageHeight = (constraints.maxWidth * 9 / 16)
+                .clamp(160.0, 220.0)
+                .toDouble();
+
+            return ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: SizedBox(
+                width: double.infinity,
+                height: imageHeight,
+                child: const Image(
+                  image: AssetImage('assets/images/home_rescue_mesh.png'),
+                  fit: BoxFit.cover,
+                  semanticLabel:
+                      'Emergency responders coordinating with offline mesh phones',
+                ),
+              ),
+            );
+          },
+        ),
+        const SizedBox(height: 16),
         const InfoBand(
           icon: Icons.priority_high_outlined,
           title: 'Public safety alert',
