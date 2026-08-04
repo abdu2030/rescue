@@ -44,3 +44,20 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+*.pem
+*.p12
+*.pfx
+service-account*.json
+
+# Node / NestJS
+backend/node_modules/
+backend/dist/
+backend/coverage/

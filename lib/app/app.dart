@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'config/app_environment.dart';
+
 import 'router/rescue_shell.dart';
 import 'theme/rescue_theme.dart';
 
@@ -17,7 +19,7 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'RescueMesh',
+      title: AppEnvironmentConfig.current.appTitle,
       themeMode: _themeMode,
       theme: RescueTheme.light(),
       darkTheme: RescueTheme.night(),
