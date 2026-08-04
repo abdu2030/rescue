@@ -1,0 +1,50 @@
+# RescueMesh Mobile Architecture
+
+The current Flutter app is intentionally kept at the repository root. The SRS target monorepo (`apps/mobile`, `apps/api`, `packages`) should be handled later as a repository migration, not mixed with this UI refactor.
+
+## Current Module Tree
+
+```text
+lib/
+  main.dart
+  app/
+    app.dart
+    router/
+    theme/
+  design_system/
+    tokens/
+    components/
+  features/
+    alerts/
+    assignments/
+    delivery_tracking/
+    emergency_home/
+    incident_reporting/
+    mesh_status/
+    offline_maps/
+    onboarding/
+    settings/
+```
+
+## Dependency Direction
+
+- `main.dart` depends only on `app/app.dart`.
+- `app` composes feature entry points through feature barrel exports and owns global navigation.
+- `design_system` owns reusable visual primitives and contains no incident, assignment, alert, map, or mesh business rules.
+- `features/*/presentation` renders UI and forwards intent to controllers.
+- `features/*/domain` is pure Dart and owns feature concepts. It cannot import Flutter or infrastructure packages.
+- Future `features/*/data` modules will implement domain repository contracts and own persistence/API/native adapters.
+
+## Current Refactor Decisions
+
+- The large generated UI file was split in place instead of moving the project under `apps/mobile`, because the existing Flutter build is rooted here.
+- No database, HTTP, Firebase, or platform-channel code exists yet, so no data repositories were created during this refactor.
+- Incident reporting received a controller and immutable draft entity because it already had cohesive flow state.
+- Delivery tracking received a pure Dart event entity; presentation maps delivery stages to icons so Flutter stays out of domain code.
+
+## Future ADR Candidates
+
+- Whether and when to migrate to the SRS monorepo layout.
+- State-management choice once persistence and sync are introduced.
+- Boundary for a future `packages/rescue_mesh_transport` plugin wrapping Nearby Connections, Wi-Fi Direct, and BLE.
+- Offline persistence and encryption strategy for queued incident reports.
