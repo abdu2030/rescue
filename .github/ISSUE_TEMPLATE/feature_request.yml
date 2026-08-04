@@ -1,0 +1,43 @@
+name: Feature request
+description: Propose a scoped RescueMesh improvement.
+title: "feat: "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What field, responder, volunteer, coordinator, or admin need does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Primary environment
+      options:
+        - development
+        - staging
+        - exercise
+        - production
+    validations:
+      required: true
+  - type: textarea
+    id: offline
+    attributes:
+      label: Offline and delivery-state implications
+      description: Explain how this behaves without internet and how acknowledgements stay truthful.
+    validations:
+      required: true
+  - type: textarea
+    id: security
+    attributes:
+      label: Security and privacy implications
+      description: Note any data, permission, authentication, or secret-handling impact.
+    validations:
+      required: true

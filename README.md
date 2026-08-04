@@ -1,16 +1,47 @@
-# rescue
+# RescueMesh
 
-A new Flutter project.
+RescueMesh is an offline-first emergency-response mobile app with a companion NestJS backend scaffold.
 
-## Getting Started
+## Project Layout
 
-This project is a starting point for a Flutter application.
+- `lib/` - Flutter mobile application.
+- `backend/` - NestJS API service scaffold.
+- `docs/architecture/` - mobile module boundary rules.
+- `docs/process/` - Git and review workflow.
+- `docs/testing/` - supported Android and reference-device matrix.
+- `.github/` - CI, pull request template, and issue templates.
 
-A few resources to get you started if this is your first Flutter project:
+## Mobile Commands
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+```bash
+flutter pub get
+dart format --set-exit-if-changed lib test tool
+flutter analyze
+flutter test
+dart run tool/check_architecture.dart
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Run against a specific environment:
+
+```bash
+flutter run --dart-define=RESCUEMESH_ENV=development --dart-define=RESCUEMESH_API_BASE_URL=http://10.0.2.2:3000
+```
+
+## Backend Commands
+
+```bash
+cd backend
+npm ci
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
+
+Copy `backend/.env.example` to `backend/.env` for local backend development. Never commit real secrets.
+
+## Setup Documents
+
+- Git workflow: `docs/process/git-workflow.md`
+- Environments: `docs/environments.md`
+- Android matrix: `docs/testing/android-device-matrix.md`
