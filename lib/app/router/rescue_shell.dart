@@ -1,0 +1,186 @@
+import 'package:flutter/material.dart';
+
+import '../../features/alerts/alerts.dart';
+import '../../features/assignments/assignments.dart';
+import '../../features/delivery_tracking/delivery_tracking.dart';
+import '../../features/emergency_home/emergency_home.dart';
+import '../../features/incident_reporting/incident_reporting.dart';
+import '../../features/mesh_status/mesh_status.dart';
+import '../../features/offline_maps/offline_maps.dart';
+import '../../features/onboarding/onboarding.dart';
+import '../../features/settings/settings.dart';
+import 'user_role.dart';
+
+class RescueShell extends StatefulWidget {
+  const RescueShell({super.key, required this.onThemeChanged});
+
+  final ValueChanged<ThemeMode> onThemeChanged;
+
+  @override
+  State<RescueShell> createState() => _RescueShellState();
+}
+
+class _RescueShellState extends State<RescueShell> {
+  UserRole _role = UserRole.citizen;
+  int _index = 0;
+
+  List<_NavItem> get _items => switch (_role) {
+    UserRole.guest => const [
+      _NavItem('Home', Icons.home_outlined),
+      _NavItem('Report', Icons.emergency_outlined),
+      _NavItem('Safety', Icons.health_and_safety_outlined),
+    ],
+    UserRole.responder => const [
+      _NavItem('Assignments', Icons.assignment_outlined),
+      _NavItem('Map', Icons.map_outlined),
+      _NavItem('Alerts', Icons.warning_amber_outlined),
+      _NavItem('Mesh', Icons.hub_outlined),
+      _NavItem('More', Icons.menu_outlined),
+    ],
+    UserRole.coordinator => const [
+      _NavItem('Field map', Icons.map_outlined),
+      _NavItem('Incidents', Icons.list_alt_outlined),
+      _NavItem('Teams', Icons.groups_outlined),
+      _NavItem('Alerts', Icons.warning_amber_outlined),
+      _NavItem('More', Icons.menu_outlined),
+    ],
+    _ => const [
+      _NavItem('Home', Icons.home_outlined),
+      _NavItem('Map', Icons.map_outlined),
+      _NavItem('Reports', Icons.fact_check_outlined),
+      _NavItem('Alerts', Icons.warning_amber_outlined),
+      _NavItem('More', Icons.menu_outlined),
+    ],
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = _index.clamp(0, _items.length - 1);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_items[selected].label),
+        actions: [
+          IconButton(
+            tooltip: 'Secure unlock',
+            icon: const Icon(Icons.lock_outline),
+            onPressed: () => _open(const SecureUnlockScreen()),
+          ),
+          IconButton(
+            tooltip: 'Change role',
+            icon: const Icon(Icons.switch_account_outlined),
+            onPressed: _showRoleSheet,
+          ),
+        ],
+      ),
+      body: IndexedStack(index: selected, children: _screens()),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: selected,
+        onDestinationSelected: (value) => setState(() => _index = value),
+        destinations: [
+          for (final item in _items)
+            NavigationDestination(icon: Icon(item.icon), label: item.label),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _screens() => switch (_role) {
+    UserRole.guest => [
+      EmergencyHomeScreen(onReport: _openReportFlow),
+      EmergencyTypeStep(onSelected: (_) => _openReportFlow()),
+      const SafetyScreen(),
+    ],
+    UserRole.responder => [
+      const AssignmentInboxScreen(),
+      const MapScreen(showTeams: true),
+      const AlertsScreen(),
+      const MeshScreen(),
+      MoreScreen(
+        isGuest: _role == UserRole.guest,
+        onTheme: widget.onThemeChanged,
+        open: _open,
+      ),
+    ],
+    UserRole.coordinator => [
+      const CoordinatorMapScreen(),
+      const CoordinatorIncidentsScreen(),
+      const TeamsScreen(),
+      const AlertsScreen(),
+      MoreScreen(
+        isGuest: _role == UserRole.guest,
+        onTheme: widget.onThemeChanged,
+        open: _open,
+      ),
+    ],
+    _ => [
+      EmergencyHomeScreen(onReport: _openReportFlow),
+      const MapScreen(showTeams: false),
+      const ReportsScreen(),
+      const AlertsScreen(),
+      MoreScreen(
+        isGuest: _role == UserRole.guest,
+        onTheme: widget.onThemeChanged,
+        open: _open,
+      ),
+    ],
+  };
+
+  void _open(Widget screen) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
+  }
+
+  void _openReportFlow() => _open(const ReportFlowScreen());
+
+  void _showRoleSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'View as',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+              RadioGroup<UserRole>(
+                groupValue: _role,
+                onChanged: (value) {
+                  if (value == null) return;
+                  setState(() {
+                    _role = value;
+                    _index = 0;
+                  });
+                  Navigator.pop(context);
+                },
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final role in UserRole.values)
+                      RadioListTile<UserRole>(
+                        value: role,
+                        title: Text(role.label),
+                        subtitle: Text(role.note),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItem {
+  const _NavItem(this.label, this.icon);
+
+  final String label;
+  final IconData icon;
+}
