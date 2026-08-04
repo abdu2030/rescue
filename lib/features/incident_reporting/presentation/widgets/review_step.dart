@@ -1,0 +1,59 @@
+import 'package:flutter/material.dart';
+
+import '../../../../design_system/components/form_tiles.dart';
+import '../../../../design_system/components/info_band.dart';
+import '../../../../design_system/components/page_scaffold.dart';
+import '../../../../design_system/tokens/rescue_tone.dart';
+import '../../domain/entities/incident_report_draft.dart';
+
+class ReviewStep extends StatelessWidget {
+  const ReviewStep({super.key, required this.draft});
+
+  final IncidentReportDraft draft;
+
+  @override
+  Widget build(BuildContext context) {
+    return RescuePageScaffold(
+      children: [
+        Text(
+          'Review and submit',
+          style: Theme.of(context).textTheme.headlineMedium,
+        ),
+        const SizedBox(height: 8),
+        const InfoBand(
+          icon: Icons.privacy_tip_outlined,
+          title: 'Privacy notice',
+          body:
+              'Your report is saved securely on this phone and shared only through authorised RescueMesh delivery paths.',
+          tone: RescueTone.info,
+        ),
+        const SizedBox(height: 16),
+        ReviewRow('Incident type', draft.type, Icons.emergency_outlined),
+        ReviewRow('Urgency', draft.urgency, Icons.priority_high_outlined),
+        ReviewRow('Location', draft.locationMode, Icons.place_outlined),
+        ReviewRow(
+          'People affected',
+          '${draft.peopleAffected}, injured or trapped: ${draft.hasInjuredOrTrapped ? "yes" : "no"}',
+          Icons.groups_outlined,
+        ),
+        ReviewRow(
+          'Immediate hazard',
+          draft.hasImmediateHazard ? 'Yes' : 'No',
+          Icons.warning_amber_outlined,
+        ),
+        const ReviewRow(
+          'Identity sharing',
+          'Share minimal identity until authorised help responds',
+          Icons.badge_outlined,
+        ),
+        ReviewRow(
+          'Attachments',
+          draft.attachmentLabels.isEmpty
+              ? 'None'
+              : draft.attachmentLabels.join('\n'),
+          Icons.attach_file_outlined,
+        ),
+      ],
+    );
+  }
+}
