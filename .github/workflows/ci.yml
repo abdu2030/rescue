@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  mobile:
+    name: Flutter mobile
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Check formatting
+        run: dart format --set-exit-if-changed lib test tool
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test
+        run: flutter test
+
+      - name: Architecture check
+        run: dart run tool/check_architecture.dart
+
+  backend:
+    name: NestJS backend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend dependencies
+        run: npm ci
+
+      - name: Check backend formatting
+        run: npm run format
+
+      - name: Lint backend
+        run: npm run lint
+
+      - name: Typecheck backend
+        run: npm run typecheck
+
+      - name: Test backend
+        run: npm test
+
+  secret-hygiene:
+    name: Secret hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Reject committed env files and private keys
+        shell: bash
+        run: |
+          set -euo pipefail
+          forbidden_files=$(git ls-files | grep -E '(^|/)\.env(\..*)?$|\.pem$|\.p12$|\.pfx$|service-account.*\.json$' | grep -v -E '(^|/)\.env\.example$' || true)
+          if [[ -n "$forbidden_files" ]]; then
+            echo "Forbidden secret-like files are tracked:"
+            echo "$forbidden_files"
+            exit 1
+          fi
