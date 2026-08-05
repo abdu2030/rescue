@@ -1,0 +1,64 @@
+{
+  "name": "public alert plaintext test vector",
+  "payload": {
+    "alertId": "alert_20260805_public_rain_001",
+    "category": "weather",
+    "severity": "watch",
+    "regionId": "region_addis_bole",
+    "headline": "Heavy rain watch",
+    "body": "Avoid low crossings and follow official instructions when available.",
+    "issuedBy": "org_addis_exercise_public_safety"
+  },
+  "envelope": {
+    "schemaVersion": "rescuemesh.message-envelope.v1",
+    "envelopeId": "env_20260805_081500_public_alert_001",
+    "messageId": "msg_20260805_081500_public_alert_001",
+    "createdAt": "2026-08-05T08:15:00.000Z",
+    "expiresAt": "2026-08-05T14:15:00.000Z",
+    "logicalClock": {
+      "nodeId": "dev_coordinator_tablet_002",
+      "counter": 108,
+      "sessionId": "ses_exercise_coord_20260805_002"
+    },
+    "priority": "urgent",
+    "audience": {
+      "type": "public",
+      "regionId": "region_addis_bole"
+    },
+    "hopLimit": 12,
+    "payloadType": "public.alert.issued.v1",
+    "payloadHash": {
+      "algorithm": "sha-256",
+      "canonicalization": "json-c14n-v1",
+      "value": "-VLKY_bLVdtDJG9oqn7JMpFwcpw0BsFVhelmszjShQM"
+    },
+    "encryption": {
+      "mode": "none"
+    },
+    "signature": {
+      "algorithm": "ed25519",
+      "keyId": "key_org_addis_exercise_public_safety_ed25519",
+      "value": "c2lnbmF0dXJlX3Rlc3RfdmVjdG9yX3B1YmxpY19hbGVydF8wMDE",
+      "signedFields": [
+        "schemaVersion",
+        "envelopeId",
+        "messageId",
+        "createdAt",
+        "expiresAt",
+        "logicalClock",
+        "priority",
+        "audience",
+        "hopLimit",
+        "payloadType",
+        "payloadHash",
+        "encryption"
+      ]
+    },
+    "receipt": {
+      "state": "acknowledged",
+      "updatedAt": "2026-08-05T08:15:02.000Z",
+      "byNodeId": "dev_coordinator_tablet_002",
+      "evidenceId": "ack_20260805_public_alert_001"
+    }
+  }
+}

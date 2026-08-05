@@ -1,0 +1,93 @@
+{
+  "name": "encrypted guest incident report test vector",
+  "payload": {
+    "incidentId": "inc_20260805_addis_flood_001",
+    "reporterScope": "guest",
+    "incidentType": "flood",
+    "approximateLocation": {
+      "latitudeE7": 90320000,
+      "longitudeE7": 387460000,
+      "accuracyMeters": 120
+    },
+    "description": "Water rising near a low crossing. Two people waiting on higher ground.",
+    "evidence": [
+      {
+        "type": "photo",
+        "mediaHash": "sha256:Z4gJ7Wg3H4b0lL8nJrD5nE6YlK9tQ2pR3sT4uV5wX6Y"
+      }
+    ]
+  },
+  "envelope": {
+    "schemaVersion": "rescuemesh.message-envelope.v1",
+    "envelopeId": "env_20260805_080000_guest_001",
+    "messageId": "msg_20260805_080000_guest_001",
+    "createdAt": "2026-08-05T08:00:00.000Z",
+    "expiresAt": "2026-08-06T08:00:00.000Z",
+    "logicalClock": {
+      "nodeId": "dev_guest_phone_001",
+      "counter": 42,
+      "sessionId": "ses_guest_20260805_001"
+    },
+    "priority": "critical",
+    "audience": {
+      "type": "organisation",
+      "organisationId": "org_addis_field_exercise",
+      "incidentId": "inc_20260805_addis_flood_001",
+      "regionId": "region_addis_bole",
+      "roles": [
+        "responder",
+        "coordinator"
+      ]
+    },
+    "hopLimit": 7,
+    "payloadType": "incident.report.created.v1",
+    "payloadHash": {
+      "algorithm": "sha-256",
+      "canonicalization": "json-c14n-v1",
+      "value": "PP1viOOCdC8zauZAznXp1MhWrAgDJ-zBZeinkYH7LoE"
+    },
+    "encryption": {
+      "mode": "xchacha20-poly1305",
+      "keyId": "key_org_addis_field_exercise_2026_08",
+      "nonce": "bm9uY2VfMjAyNjA4MDVfMDAx",
+      "recipients": [
+        {
+          "type": "organisation",
+          "id": "org_addis_field_exercise"
+        },
+        {
+          "type": "role",
+          "id": "responder"
+        },
+        {
+          "type": "role",
+          "id": "coordinator"
+        }
+      ]
+    },
+    "signature": {
+      "algorithm": "ed25519",
+      "keyId": "key_dev_guest_phone_001_ed25519",
+      "value": "c2lnbmF0dXJlX3Rlc3RfdmVjdG9yX2luY2lkZW50XzAwMQ",
+      "signedFields": [
+        "schemaVersion",
+        "envelopeId",
+        "messageId",
+        "createdAt",
+        "expiresAt",
+        "logicalClock",
+        "priority",
+        "audience",
+        "hopLimit",
+        "payloadType",
+        "payloadHash",
+        "encryption"
+      ]
+    },
+    "receipt": {
+      "state": "queued",
+      "updatedAt": "2026-08-05T08:00:01.000Z",
+      "byNodeId": "dev_guest_phone_001"
+    }
+  }
+}

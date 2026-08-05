@@ -19,6 +19,11 @@ These instructions apply to this repository.
 - Treat `docs/security/initial-threat-model.md` as the baseline for data classification, abuse cases, guest-mode limits, role and organisation scope, retention rules, and the official emergency services boundary.
 - New features that collect, persist, sync, relay, export, or display operational data must either follow that document or update it in the same change.
 
+## Protocol Contracts
+
+- Treat `docs/protocol/message-envelope-v1.md` and `docs/protocol/fixtures/` as the baseline message envelope contract for sync, mesh relay, backend submission, and receipts.
+- New payload families must define a versioned `payloadType`, deterministic hash fixture, receipt-state behavior, and tests before feature UI depends on them.
+
 ## Safety UX Rules
 
 - Preserve offline-first wording: never display "sent", "delivered", or "received" unless the corresponding durable acknowledgement exists.
