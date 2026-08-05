@@ -1,0 +1,215 @@
+import 'dart:io';
+
+import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:sqlite3/sqlite3.dart' as sqlite;
+
+class RescueMeshDatabase extends GeneratedDatabase {
+  RescueMeshDatabase(super.executor);
+
+  factory RescueMeshDatabase.memory() {
+    return RescueMeshDatabase(NativeDatabase.memory());
+  }
+
+  factory RescueMeshDatabase.openEncrypted({
+    required String passphrase,
+    String databaseName = 'rescuemesh.sqlite',
+  }) {
+    return RescueMeshDatabase(
+      _openEncryptedConnection(passphrase, databaseName),
+    );
+  }
+
+  @override
+  Iterable<TableInfo<Table, Object?>> get allTables => const [];
+
+  @override
+  List<DatabaseSchemaEntity> get allSchemaEntities => const [];
+
+  @override
+  int get schemaVersion => 1;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (_) async => _createSchema(),
+    onUpgrade: (_, from, to) async {
+      if (from < 1) {
+        await _createSchema();
+      }
+    },
+    beforeOpen: (_) async {
+      await customStatement('PRAGMA foreign_keys = ON');
+      await customStatement('PRAGMA journal_mode = WAL');
+      await customStatement('PRAGMA busy_timeout = 5000');
+    },
+  );
+
+  Future<void> _createSchema() async {
+    await _createTables();
+    await _createIntegrityTriggers();
+    await _createIndexes();
+  }
+
+  Future<void> _createTables() async {
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS inbound_messages (
+        envelope_id TEXT PRIMARY KEY NOT NULL,
+        message_id TEXT NOT NULL,
+        schema_version TEXT NOT NULL,
+        payload_type TEXT NOT NULL,
+        priority TEXT NOT NULL,
+        audience_type TEXT NOT NULL,
+        audience_id TEXT,
+        hop_limit INTEGER NOT NULL CHECK (hop_limit >= 0),
+        payload_hash TEXT NOT NULL,
+        signature_key_id TEXT NOT NULL,
+        encryption_mode TEXT NOT NULL,
+        receipt_state TEXT NOT NULL,
+        received_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL,
+        from_peer_id TEXT,
+        envelope_json TEXT NOT NULL,
+        payload_json TEXT NOT NULL
+      );
+    ''');
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS outbound_messages (
+        envelope_id TEXT PRIMARY KEY NOT NULL,
+        message_id TEXT NOT NULL,
+        schema_version TEXT NOT NULL,
+        payload_type TEXT NOT NULL,
+        priority TEXT NOT NULL,
+        audience_type TEXT NOT NULL,
+        audience_id TEXT,
+        hop_limit INTEGER NOT NULL CHECK (hop_limit >= 0),
+        payload_hash TEXT NOT NULL,
+        signature_key_id TEXT NOT NULL,
+        encryption_mode TEXT NOT NULL,
+        receipt_state TEXT NOT NULL,
+        queued_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL,
+        next_attempt_at TEXT,
+        attempt_count INTEGER NOT NULL DEFAULT 0 CHECK (attempt_count >= 0),
+        envelope_json TEXT NOT NULL,
+        payload_json TEXT NOT NULL
+      );
+    ''');
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS incident_revisions (
+        revision_id TEXT PRIMARY KEY NOT NULL,
+        incident_id TEXT NOT NULL,
+        parent_revision_id TEXT,
+        revision_number INTEGER NOT NULL CHECK (revision_number >= 1),
+        organisation_id TEXT,
+        actor_id TEXT NOT NULL,
+        payload_hash TEXT NOT NULL,
+        revision_json TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+    ''');
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS audit_events (
+        event_id TEXT PRIMARY KEY NOT NULL,
+        event_type TEXT NOT NULL,
+        actor_id TEXT NOT NULL,
+        actor_role TEXT NOT NULL,
+        organisation_id TEXT,
+        incident_id TEXT,
+        event_json TEXT NOT NULL,
+        event_hash TEXT NOT NULL,
+        previous_event_hash TEXT,
+        occurred_at TEXT NOT NULL
+      );
+    ''');
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS peer_checkpoints (
+        peer_id TEXT PRIMARY KEY NOT NULL,
+        organisation_id TEXT,
+        last_envelope_id TEXT,
+        last_logical_counter INTEGER NOT NULL DEFAULT 0 CHECK (last_logical_counter >= 0),
+        last_seen_at TEXT NOT NULL,
+        trusted_until TEXT,
+        checkpoint_json TEXT NOT NULL
+      );
+    ''');
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS sync_cursors (
+        cursor_id TEXT PRIMARY KEY NOT NULL,
+        scope_type TEXT NOT NULL,
+        scope_id TEXT NOT NULL,
+        direction TEXT NOT NULL,
+        position TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        cursor_json TEXT NOT NULL
+      );
+    ''');
+  }
+
+  Future<void> _createIntegrityTriggers() async {
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS incident_revisions_no_update
+      BEFORE UPDATE ON incident_revisions
+      BEGIN
+        SELECT RAISE(ABORT, 'incident revisions are immutable');
+      END;
+    ''');
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS incident_revisions_no_delete
+      BEFORE DELETE ON incident_revisions
+      BEGIN
+        SELECT RAISE(ABORT, 'incident revisions are immutable');
+      END;
+    ''');
+  }
+
+  Future<void> _createIndexes() async {
+    await customStatement('''
+      CREATE INDEX IF NOT EXISTS idx_inbound_message_id
+      ON inbound_messages(message_id);
+    ''');
+    await customStatement('''
+      CREATE INDEX IF NOT EXISTS idx_outbound_queue
+      ON outbound_messages(priority, queued_at, expires_at);
+    ''');
+    await customStatement('''
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_incident_revision_number
+      ON incident_revisions(incident_id, revision_number);
+    ''');
+    await customStatement('''
+      CREATE INDEX IF NOT EXISTS idx_audit_scope
+      ON audit_events(organisation_id, incident_id, occurred_at);
+    ''');
+    await customStatement('''
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_sync_cursor_scope
+      ON sync_cursors(scope_type, scope_id, direction);
+    ''');
+  }
+}
+
+LazyDatabase _openEncryptedConnection(String passphrase, String databaseName) {
+  return LazyDatabase(() async {
+    if (passphrase.isEmpty) {
+      throw ArgumentError.value(passphrase, 'passphrase', 'must not be empty');
+    }
+
+    final directory = await getApplicationDocumentsDirectory();
+    final file = File(p.join(directory.path, databaseName));
+
+    return NativeDatabase.createInBackground(
+      file,
+      setup: (database) {
+        _applySqlCipherKey(database, passphrase);
+        database.execute('PRAGMA cipher_memory_security = ON');
+        database.execute('PRAGMA foreign_keys = ON');
+      },
+    );
+  });
+}
+
+void _applySqlCipherKey(sqlite.Database database, String passphrase) {
+  final escaped = passphrase.replaceAll("'", "''");
+  database.execute("PRAGMA key = '$escaped'");
+  database.select('SELECT count(*) FROM sqlite_master');
+}

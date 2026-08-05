@@ -1,0 +1,744 @@
+import 'package:drift/drift.dart';
+
+import 'local_database.dart';
+
+class StoredMessageDraft {
+  const StoredMessageDraft({
+    required this.envelopeId,
+    required this.messageId,
+    required this.schemaVersion,
+    required this.payloadType,
+    required this.priority,
+    required this.audienceType,
+    required this.hopLimit,
+    required this.payloadHash,
+    required this.signatureKeyId,
+    required this.encryptionMode,
+    required this.receiptState,
+    required this.expiresAt,
+    required this.envelopeJson,
+    required this.payloadJson,
+    this.audienceId,
+    this.fromPeerId,
+    this.nextAttemptAt,
+    this.attemptCount = 0,
+  });
+
+  final String envelopeId;
+  final String messageId;
+  final String schemaVersion;
+  final String payloadType;
+  final String priority;
+  final String audienceType;
+  final String? audienceId;
+  final int hopLimit;
+  final String payloadHash;
+  final String signatureKeyId;
+  final String encryptionMode;
+  final String receiptState;
+  final DateTime expiresAt;
+  final String envelopeJson;
+  final String payloadJson;
+  final String? fromPeerId;
+  final DateTime? nextAttemptAt;
+  final int attemptCount;
+}
+
+class StoredMessage {
+  const StoredMessage({
+    required this.envelopeId,
+    required this.messageId,
+    required this.schemaVersion,
+    required this.payloadType,
+    required this.priority,
+    required this.audienceType,
+    required this.hopLimit,
+    required this.payloadHash,
+    required this.signatureKeyId,
+    required this.encryptionMode,
+    required this.receiptState,
+    required this.createdAt,
+    required this.expiresAt,
+    required this.envelopeJson,
+    required this.payloadJson,
+    this.audienceId,
+    this.peerId,
+    this.nextAttemptAt,
+    this.attemptCount = 0,
+  });
+
+  final String envelopeId;
+  final String messageId;
+  final String schemaVersion;
+  final String payloadType;
+  final String priority;
+  final String audienceType;
+  final String? audienceId;
+  final int hopLimit;
+  final String payloadHash;
+  final String signatureKeyId;
+  final String encryptionMode;
+  final String receiptState;
+  final DateTime createdAt;
+  final DateTime expiresAt;
+  final String envelopeJson;
+  final String payloadJson;
+  final String? peerId;
+  final DateTime? nextAttemptAt;
+  final int attemptCount;
+}
+
+class IncidentRevisionDraft {
+  const IncidentRevisionDraft({
+    required this.revisionId,
+    required this.incidentId,
+    required this.revisionNumber,
+    required this.actorId,
+    required this.payloadHash,
+    required this.revisionJson,
+    required this.createdAt,
+    this.parentRevisionId,
+    this.organisationId,
+  });
+
+  final String revisionId;
+  final String incidentId;
+  final String? parentRevisionId;
+  final int revisionNumber;
+  final String? organisationId;
+  final String actorId;
+  final String payloadHash;
+  final String revisionJson;
+  final DateTime createdAt;
+}
+
+class IncidentRevisionRecord extends IncidentRevisionDraft {
+  const IncidentRevisionRecord({
+    required super.revisionId,
+    required super.incidentId,
+    required super.revisionNumber,
+    required super.actorId,
+    required super.payloadHash,
+    required super.revisionJson,
+    required super.createdAt,
+    super.parentRevisionId,
+    super.organisationId,
+  });
+}
+
+class AuditEventDraft {
+  const AuditEventDraft({
+    required this.eventId,
+    required this.eventType,
+    required this.actorId,
+    required this.actorRole,
+    required this.eventJson,
+    required this.eventHash,
+    required this.occurredAt,
+    this.organisationId,
+    this.incidentId,
+    this.previousEventHash,
+  });
+
+  final String eventId;
+  final String eventType;
+  final String actorId;
+  final String actorRole;
+  final String? organisationId;
+  final String? incidentId;
+  final String eventJson;
+  final String eventHash;
+  final String? previousEventHash;
+  final DateTime occurredAt;
+}
+
+class AuditEventRecord extends AuditEventDraft {
+  const AuditEventRecord({
+    required super.eventId,
+    required super.eventType,
+    required super.actorId,
+    required super.actorRole,
+    required super.eventJson,
+    required super.eventHash,
+    required super.occurredAt,
+    super.organisationId,
+    super.incidentId,
+    super.previousEventHash,
+  });
+}
+
+class PeerCheckpointDraft {
+  const PeerCheckpointDraft({
+    required this.peerId,
+    required this.lastSeenAt,
+    required this.checkpointJson,
+    this.organisationId,
+    this.lastEnvelopeId,
+    this.lastLogicalCounter = 0,
+    this.trustedUntil,
+  });
+
+  final String peerId;
+  final String? organisationId;
+  final String? lastEnvelopeId;
+  final int lastLogicalCounter;
+  final DateTime lastSeenAt;
+  final DateTime? trustedUntil;
+  final String checkpointJson;
+}
+
+class PeerCheckpointRecord extends PeerCheckpointDraft {
+  const PeerCheckpointRecord({
+    required super.peerId,
+    required super.lastSeenAt,
+    required super.checkpointJson,
+    super.organisationId,
+    super.lastEnvelopeId,
+    super.lastLogicalCounter,
+    super.trustedUntil,
+  });
+}
+
+class SyncCursorDraft {
+  const SyncCursorDraft({
+    required this.cursorId,
+    required this.scopeType,
+    required this.scopeId,
+    required this.direction,
+    required this.position,
+    required this.updatedAt,
+    required this.cursorJson,
+  });
+
+  final String cursorId;
+  final String scopeType;
+  final String scopeId;
+  final String direction;
+  final String position;
+  final DateTime updatedAt;
+  final String cursorJson;
+}
+
+class SyncCursorRecord extends SyncCursorDraft {
+  const SyncCursorRecord({
+    required super.cursorId,
+    required super.scopeType,
+    required super.scopeId,
+    required super.direction,
+    required super.position,
+    required super.updatedAt,
+    required super.cursorJson,
+  });
+}
+
+abstract interface class InboxRepository {
+  Future<void> saveInbound(StoredMessageDraft message, DateTime receivedAt);
+
+  Future<StoredMessage?> inboundByEnvelopeId(String envelopeId);
+
+  Future<List<StoredMessage>> pendingInboundReceipts();
+}
+
+abstract interface class OutboxRepository {
+  Future<void> enqueueOutbound(StoredMessageDraft message, DateTime queuedAt);
+
+  Future<List<StoredMessage>> dueOutbound(DateTime now, {int limit = 50});
+
+  Future<void> markOutboundReceipt({
+    required String envelopeId,
+    required String receiptState,
+    DateTime? nextAttemptAt,
+  });
+}
+
+abstract interface class InboxOutboxRepository
+    implements InboxRepository, OutboxRepository {
+  Future<void> storeInboundAndQueueReceipt({
+    required StoredMessageDraft inbound,
+    required DateTime receivedAt,
+    required StoredMessageDraft receipt,
+    required DateTime queuedAt,
+  });
+}
+
+abstract interface class IncidentRevisionRepository {
+  Future<void> appendRevision(IncidentRevisionDraft revision);
+
+  Future<List<IncidentRevisionRecord>> revisionsForIncident(String incidentId);
+}
+
+abstract interface class AuditEventRepository {
+  Future<void> appendAuditEvent(AuditEventDraft event);
+
+  Future<List<AuditEventRecord>> auditEventsForIncident(String incidentId);
+}
+
+abstract interface class PeerCheckpointRepository {
+  Future<void> upsertPeerCheckpoint(PeerCheckpointDraft checkpoint);
+
+  Future<PeerCheckpointRecord?> peerCheckpoint(String peerId);
+}
+
+abstract interface class SyncCursorRepository {
+  Future<void> upsertSyncCursor(SyncCursorDraft cursor);
+
+  Future<SyncCursorRecord?> syncCursor({
+    required String scopeType,
+    required String scopeId,
+    required String direction,
+  });
+}
+
+class DriftRescueMeshLocalStore
+    implements
+        InboxOutboxRepository,
+        IncidentRevisionRepository,
+        AuditEventRepository,
+        PeerCheckpointRepository,
+        SyncCursorRepository {
+  DriftRescueMeshLocalStore(this.database);
+
+  final RescueMeshDatabase database;
+
+  @override
+  Future<void> saveInbound(StoredMessageDraft message, DateTime receivedAt) {
+    return database.customStatement(
+      _insertInboundSql,
+      _inboundValues(message, receivedAt),
+    );
+  }
+
+  @override
+  Future<StoredMessage?> inboundByEnvelopeId(String envelopeId) async {
+    final rows = await database
+        .customSelect(
+          'SELECT * FROM inbound_messages WHERE envelope_id = ?',
+          variables: [Variable.withString(envelopeId)],
+        )
+        .get();
+
+    return rows.isEmpty ? null : _storedInbound(rows.single);
+  }
+
+  @override
+  Future<List<StoredMessage>> pendingInboundReceipts() async {
+    final rows = await database
+        .customSelect(
+          "SELECT * FROM inbound_messages WHERE receipt_state IN ('queued', 'received')",
+        )
+        .get();
+
+    return rows.map(_storedInbound).toList(growable: false);
+  }
+
+  @override
+  Future<void> enqueueOutbound(StoredMessageDraft message, DateTime queuedAt) {
+    return database.customStatement(
+      _insertOutboundSql,
+      _outboundValues(message, queuedAt),
+    );
+  }
+
+  @override
+  Future<List<StoredMessage>> dueOutbound(
+    DateTime now, {
+    int limit = 50,
+  }) async {
+    final rows = await database
+        .customSelect(
+          '''
+        SELECT * FROM outbound_messages
+        WHERE expires_at > ?
+          AND (next_attempt_at IS NULL OR next_attempt_at <= ?)
+          AND receipt_state IN ('queued', 'failed')
+        ORDER BY priority, queued_at
+        LIMIT ?
+      ''',
+          variables: [
+            Variable.withString(_encodeDate(now)),
+            Variable.withString(_encodeDate(now)),
+            Variable.withInt(limit),
+          ],
+        )
+        .get();
+
+    return rows.map(_storedOutbound).toList(growable: false);
+  }
+
+  @override
+  Future<void> markOutboundReceipt({
+    required String envelopeId,
+    required String receiptState,
+    DateTime? nextAttemptAt,
+  }) {
+    return database.customStatement(
+      '''
+        UPDATE outbound_messages
+        SET receipt_state = ?, next_attempt_at = ?, attempt_count = attempt_count + 1
+        WHERE envelope_id = ?
+      ''',
+      [receiptState, _encodeNullableDate(nextAttemptAt), envelopeId],
+    );
+  }
+
+  @override
+  Future<void> storeInboundAndQueueReceipt({
+    required StoredMessageDraft inbound,
+    required DateTime receivedAt,
+    required StoredMessageDraft receipt,
+    required DateTime queuedAt,
+  }) {
+    return database.transaction(() async {
+      await saveInbound(inbound, receivedAt);
+      await enqueueOutbound(receipt, queuedAt);
+    });
+  }
+
+  @override
+  Future<void> appendRevision(IncidentRevisionDraft revision) {
+    return database.customStatement(_insertIncidentRevisionSql, [
+      revision.revisionId,
+      revision.incidentId,
+      revision.parentRevisionId,
+      revision.revisionNumber,
+      revision.organisationId,
+      revision.actorId,
+      revision.payloadHash,
+      revision.revisionJson,
+      _encodeDate(revision.createdAt),
+    ]);
+  }
+
+  @override
+  Future<List<IncidentRevisionRecord>> revisionsForIncident(
+    String incidentId,
+  ) async {
+    final rows = await database
+        .customSelect(
+          '''
+        SELECT * FROM incident_revisions
+        WHERE incident_id = ?
+        ORDER BY revision_number
+      ''',
+          variables: [Variable.withString(incidentId)],
+        )
+        .get();
+
+    return rows.map(_incidentRevision).toList(growable: false);
+  }
+
+  @override
+  Future<void> appendAuditEvent(AuditEventDraft event) {
+    return database.customStatement(_insertAuditEventSql, [
+      event.eventId,
+      event.eventType,
+      event.actorId,
+      event.actorRole,
+      event.organisationId,
+      event.incidentId,
+      event.eventJson,
+      event.eventHash,
+      event.previousEventHash,
+      _encodeDate(event.occurredAt),
+    ]);
+  }
+
+  @override
+  Future<List<AuditEventRecord>> auditEventsForIncident(
+    String incidentId,
+  ) async {
+    final rows = await database
+        .customSelect(
+          '''
+        SELECT * FROM audit_events
+        WHERE incident_id = ?
+        ORDER BY occurred_at
+      ''',
+          variables: [Variable.withString(incidentId)],
+        )
+        .get();
+
+    return rows.map(_auditEvent).toList(growable: false);
+  }
+
+  @override
+  Future<void> upsertPeerCheckpoint(PeerCheckpointDraft checkpoint) {
+    return database.customStatement(_upsertPeerCheckpointSql, [
+      checkpoint.peerId,
+      checkpoint.organisationId,
+      checkpoint.lastEnvelopeId,
+      checkpoint.lastLogicalCounter,
+      _encodeDate(checkpoint.lastSeenAt),
+      _encodeNullableDate(checkpoint.trustedUntil),
+      checkpoint.checkpointJson,
+    ]);
+  }
+
+  @override
+  Future<PeerCheckpointRecord?> peerCheckpoint(String peerId) async {
+    final rows = await database
+        .customSelect(
+          'SELECT * FROM peer_checkpoints WHERE peer_id = ?',
+          variables: [Variable.withString(peerId)],
+        )
+        .get();
+
+    return rows.isEmpty ? null : _peerCheckpoint(rows.single);
+  }
+
+  @override
+  Future<void> upsertSyncCursor(SyncCursorDraft cursor) {
+    return database.customStatement(_upsertSyncCursorSql, [
+      cursor.cursorId,
+      cursor.scopeType,
+      cursor.scopeId,
+      cursor.direction,
+      cursor.position,
+      _encodeDate(cursor.updatedAt),
+      cursor.cursorJson,
+    ]);
+  }
+
+  @override
+  Future<SyncCursorRecord?> syncCursor({
+    required String scopeType,
+    required String scopeId,
+    required String direction,
+  }) async {
+    final rows = await database
+        .customSelect(
+          '''
+        SELECT * FROM sync_cursors
+        WHERE scope_type = ? AND scope_id = ? AND direction = ?
+      ''',
+          variables: [
+            Variable.withString(scopeType),
+            Variable.withString(scopeId),
+            Variable.withString(direction),
+          ],
+        )
+        .get();
+
+    return rows.isEmpty ? null : _syncCursor(rows.single);
+  }
+}
+
+const _insertInboundSql = '''
+  INSERT INTO inbound_messages (
+    envelope_id, message_id, schema_version, payload_type, priority,
+    audience_type, audience_id, hop_limit, payload_hash, signature_key_id,
+    encryption_mode, receipt_state, received_at, expires_at, from_peer_id,
+    envelope_json, payload_json
+  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  ON CONFLICT(envelope_id) DO UPDATE SET
+    receipt_state = excluded.receipt_state,
+    received_at = excluded.received_at,
+    from_peer_id = excluded.from_peer_id
+''';
+
+const _insertOutboundSql = '''
+  INSERT INTO outbound_messages (
+    envelope_id, message_id, schema_version, payload_type, priority,
+    audience_type, audience_id, hop_limit, payload_hash, signature_key_id,
+    encryption_mode, receipt_state, queued_at, expires_at, next_attempt_at,
+    attempt_count, envelope_json, payload_json
+  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  ON CONFLICT(envelope_id) DO UPDATE SET
+    receipt_state = excluded.receipt_state,
+    next_attempt_at = excluded.next_attempt_at,
+    attempt_count = excluded.attempt_count
+''';
+
+const _insertIncidentRevisionSql = '''
+  INSERT INTO incident_revisions (
+    revision_id, incident_id, parent_revision_id, revision_number,
+    organisation_id, actor_id, payload_hash, revision_json, created_at
+  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+''';
+
+const _insertAuditEventSql = '''
+  INSERT INTO audit_events (
+    event_id, event_type, actor_id, actor_role, organisation_id, incident_id,
+    event_json, event_hash, previous_event_hash, occurred_at
+  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+''';
+
+const _upsertPeerCheckpointSql = '''
+  INSERT INTO peer_checkpoints (
+    peer_id, organisation_id, last_envelope_id, last_logical_counter,
+    last_seen_at, trusted_until, checkpoint_json
+  ) VALUES (?, ?, ?, ?, ?, ?, ?)
+  ON CONFLICT(peer_id) DO UPDATE SET
+    organisation_id = excluded.organisation_id,
+    last_envelope_id = excluded.last_envelope_id,
+    last_logical_counter = excluded.last_logical_counter,
+    last_seen_at = excluded.last_seen_at,
+    trusted_until = excluded.trusted_until,
+    checkpoint_json = excluded.checkpoint_json
+''';
+
+const _upsertSyncCursorSql = '''
+  INSERT INTO sync_cursors (
+    cursor_id, scope_type, scope_id, direction, position, updated_at, cursor_json
+  ) VALUES (?, ?, ?, ?, ?, ?, ?)
+  ON CONFLICT(scope_type, scope_id, direction) DO UPDATE SET
+    cursor_id = excluded.cursor_id,
+    position = excluded.position,
+    updated_at = excluded.updated_at,
+    cursor_json = excluded.cursor_json
+''';
+
+List<Object?> _inboundValues(StoredMessageDraft message, DateTime receivedAt) {
+  return [
+    ..._messagePrefixValues(message),
+    message.receiptState,
+    _encodeDate(receivedAt),
+    _encodeDate(message.expiresAt),
+    message.fromPeerId,
+    message.envelopeJson,
+    message.payloadJson,
+  ];
+}
+
+List<Object?> _outboundValues(StoredMessageDraft message, DateTime queuedAt) {
+  return [
+    ..._messagePrefixValues(message),
+    message.receiptState,
+    _encodeDate(queuedAt),
+    _encodeDate(message.expiresAt),
+    _encodeNullableDate(message.nextAttemptAt),
+    message.attemptCount,
+    message.envelopeJson,
+    message.payloadJson,
+  ];
+}
+
+List<Object?> _messagePrefixValues(StoredMessageDraft message) {
+  return [
+    message.envelopeId,
+    message.messageId,
+    message.schemaVersion,
+    message.payloadType,
+    message.priority,
+    message.audienceType,
+    message.audienceId,
+    message.hopLimit,
+    message.payloadHash,
+    message.signatureKeyId,
+    message.encryptionMode,
+  ];
+}
+
+StoredMessage _storedInbound(QueryRow row) {
+  return StoredMessage(
+    envelopeId: row.read<String>('envelope_id'),
+    messageId: row.read<String>('message_id'),
+    schemaVersion: row.read<String>('schema_version'),
+    payloadType: row.read<String>('payload_type'),
+    priority: row.read<String>('priority'),
+    audienceType: row.read<String>('audience_type'),
+    audienceId: row.readNullable<String>('audience_id'),
+    hopLimit: row.read<int>('hop_limit'),
+    payloadHash: row.read<String>('payload_hash'),
+    signatureKeyId: row.read<String>('signature_key_id'),
+    encryptionMode: row.read<String>('encryption_mode'),
+    receiptState: row.read<String>('receipt_state'),
+    createdAt: _decodeDate(row.read<String>('received_at')),
+    expiresAt: _decodeDate(row.read<String>('expires_at')),
+    envelopeJson: row.read<String>('envelope_json'),
+    payloadJson: row.read<String>('payload_json'),
+    peerId: row.readNullable<String>('from_peer_id'),
+  );
+}
+
+StoredMessage _storedOutbound(QueryRow row) {
+  return StoredMessage(
+    envelopeId: row.read<String>('envelope_id'),
+    messageId: row.read<String>('message_id'),
+    schemaVersion: row.read<String>('schema_version'),
+    payloadType: row.read<String>('payload_type'),
+    priority: row.read<String>('priority'),
+    audienceType: row.read<String>('audience_type'),
+    audienceId: row.readNullable<String>('audience_id'),
+    hopLimit: row.read<int>('hop_limit'),
+    payloadHash: row.read<String>('payload_hash'),
+    signatureKeyId: row.read<String>('signature_key_id'),
+    encryptionMode: row.read<String>('encryption_mode'),
+    receiptState: row.read<String>('receipt_state'),
+    createdAt: _decodeDate(row.read<String>('queued_at')),
+    expiresAt: _decodeDate(row.read<String>('expires_at')),
+    envelopeJson: row.read<String>('envelope_json'),
+    payloadJson: row.read<String>('payload_json'),
+    nextAttemptAt: _decodeNullableDate(
+      row.readNullable<String>('next_attempt_at'),
+    ),
+    attemptCount: row.read<int>('attempt_count'),
+  );
+}
+
+IncidentRevisionRecord _incidentRevision(QueryRow row) {
+  return IncidentRevisionRecord(
+    revisionId: row.read<String>('revision_id'),
+    incidentId: row.read<String>('incident_id'),
+    parentRevisionId: row.readNullable<String>('parent_revision_id'),
+    revisionNumber: row.read<int>('revision_number'),
+    organisationId: row.readNullable<String>('organisation_id'),
+    actorId: row.read<String>('actor_id'),
+    payloadHash: row.read<String>('payload_hash'),
+    revisionJson: row.read<String>('revision_json'),
+    createdAt: _decodeDate(row.read<String>('created_at')),
+  );
+}
+
+AuditEventRecord _auditEvent(QueryRow row) {
+  return AuditEventRecord(
+    eventId: row.read<String>('event_id'),
+    eventType: row.read<String>('event_type'),
+    actorId: row.read<String>('actor_id'),
+    actorRole: row.read<String>('actor_role'),
+    organisationId: row.readNullable<String>('organisation_id'),
+    incidentId: row.readNullable<String>('incident_id'),
+    eventJson: row.read<String>('event_json'),
+    eventHash: row.read<String>('event_hash'),
+    previousEventHash: row.readNullable<String>('previous_event_hash'),
+    occurredAt: _decodeDate(row.read<String>('occurred_at')),
+  );
+}
+
+PeerCheckpointRecord _peerCheckpoint(QueryRow row) {
+  return PeerCheckpointRecord(
+    peerId: row.read<String>('peer_id'),
+    organisationId: row.readNullable<String>('organisation_id'),
+    lastEnvelopeId: row.readNullable<String>('last_envelope_id'),
+    lastLogicalCounter: row.read<int>('last_logical_counter'),
+    lastSeenAt: _decodeDate(row.read<String>('last_seen_at')),
+    trustedUntil: _decodeNullableDate(
+      row.readNullable<String>('trusted_until'),
+    ),
+    checkpointJson: row.read<String>('checkpoint_json'),
+  );
+}
+
+SyncCursorRecord _syncCursor(QueryRow row) {
+  return SyncCursorRecord(
+    cursorId: row.read<String>('cursor_id'),
+    scopeType: row.read<String>('scope_type'),
+    scopeId: row.read<String>('scope_id'),
+    direction: row.read<String>('direction'),
+    position: row.read<String>('position'),
+    updatedAt: _decodeDate(row.read<String>('updated_at')),
+    cursorJson: row.read<String>('cursor_json'),
+  );
+}
+
+String _encodeDate(DateTime dateTime) => dateTime.toUtc().toIso8601String();
+
+String? _encodeNullableDate(DateTime? dateTime) {
+  return dateTime == null ? null : _encodeDate(dateTime);
+}
+
+DateTime _decodeDate(String value) => DateTime.parse(value).toUtc();
+
+DateTime? _decodeNullableDate(String? value) {
+  return value == null ? null : _decodeDate(value);
+}
