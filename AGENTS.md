@@ -14,6 +14,11 @@ These instructions apply to this repository.
 - UI must not call `MethodChannel` directly. Future native mesh transport must be isolated behind a package boundary before feature code consumes it.
 - Do not create empty architectural folders. Add `domain`, `data`, or `core` modules only when there is real responsibility to place there.
 
+## Safety Architecture
+
+- Treat `docs/security/initial-threat-model.md` as the baseline for data classification, abuse cases, guest-mode limits, role and organisation scope, retention rules, and the official emergency services boundary.
+- New features that collect, persist, sync, relay, export, or display operational data must either follow that document or update it in the same change.
+
 ## Safety UX Rules
 
 - Preserve offline-first wording: never display "sent", "delivered", or "received" unless the corresponding durable acknowledgement exists.

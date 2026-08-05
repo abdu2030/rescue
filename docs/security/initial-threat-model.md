@@ -1,0 +1,147 @@
+# Initial Threat Model and Safety Boundaries
+
+This document captures the Week 1, Day 3 safety baseline for RescueMesh. It is intentionally conservative because the app may be used during stressful incidents, offline drills, or disaster-response exercises.
+
+## Scope
+
+Covered systems:
+
+- Flutter mobile app.
+- NestJS backend scaffold.
+- Future offline queue, map packages, and mesh delivery adapters.
+- GitHub CI and issue workflow where safety or sensitive data can be exposed accidentally.
+
+Out of scope for this initial model:
+
+- Final cryptographic protocol design for mesh transport.
+- Production identity provider selection.
+- Jurisdiction-specific legal retention schedules.
+- Medical, fire, police, or ambulance dispatch authority integration.
+
+## Safety Boundary
+
+RescueMesh does not replace official emergency services.
+
+The product must keep this rule visible in public-facing emergency flows: call official emergency numbers when they are available. RescueMesh can help capture, queue, relay, and coordinate information, but it must not imply that a report has reached an authority unless a durable acknowledgement exists.
+
+Required wording principles:
+
+- Use "saved", "queued", "relayed", "acknowledged", and "verified" only when the corresponding state is true.
+- Do not show "sent", "delivered", "received", or "rescued" without evidence.
+- Exercise and staging data must be visibly separated from production.
+- Safety instructions must avoid medical, legal, or tactical claims beyond basic protective guidance.
+
+## Data Classification
+
+| Class | Examples | Storage rule | Sharing rule |
+| --- | --- | --- | --- |
+| Public | App version, generic safety tips, public alert text | May be cached locally. | May be shared publicly. |
+| Operational | Incident category, approximate location, assignment status, mesh delivery state | Store only as needed for active incident handling and audit. | Share only inside the relevant organisation, role, and incident scope. |
+| Sensitive personal | Name, phone number, exact location, photos, voice notes, device identifiers | Encrypt at rest when persistence is added. Minimise by default. | Share only after consent or legitimate operational authority. |
+| Highly sensitive | Medical notes, victim identity, child information, precise home location, credentials, tokens | Avoid collecting unless explicitly required. Encrypt and tightly audit if added later. | Never expose to guest users, public alerts, logs, issue templates, or diagnostics exports. |
+| Secret | API keys, JWT secrets, signing keys, service-account files | Never commit. Inject through local env files or protected secret stores. | Never display in UI, logs, reports, or support exports. |
+
+## Actors and Trust Levels
+
+| Actor | Trust level | Intended access |
+| --- | --- | --- |
+| Guest reporter | Lowest | Create emergency report drafts and view safety guidance only. |
+| Citizen | Low | Report incidents, view public alerts, and manage own privacy settings. |
+| Volunteer | Medium | Citizen tools plus volunteer assistance context approved by an organisation. |
+| Responder | High | Assignments, field updates, mesh state, and operational alerts for assigned scope. |
+| Field coordinator | Highest app role | Field map, incidents, teams, alerts, and coordination for authorised organisation scope. |
+| Organisation admin | Future privileged role | Invite, revoke, and audit users/devices for an organisation. Not yet implemented in mobile roles. |
+| Backend operator | Infrastructure trust | Operates service runtime and secrets; must not access incident data without audit. |
+| Attacker | Untrusted | May submit false reports, steal devices, scrape logs, replay messages, or abuse public workflows. |
+
+## Role and Organisation Scope
+
+- Every operational record must eventually belong to an organisation, exercise, or personal guest draft scope.
+- A user may have different roles in different organisations; role checks must include organisation id, not only user id.
+- Cross-organisation incident visibility is denied by default.
+- Exercise organisations must not write into production incident stores.
+- Device revocation must stop future sync of authorised organisation data to that device.
+- Admin operations require audit events and should not be available in guest or citizen UI.
+
+## Guest-Mode Limits
+
+Guest mode exists to reduce friction in emergencies, not to grant broad access.
+
+Guest users may:
+
+- Create a local emergency report draft.
+- Add incident type, approximate location, description, and optional evidence.
+- View basic safety instructions and public alert information already bundled or public.
+- Continue later by signing in or joining an organisation when connectivity and identity are available.
+
+Guest users must not:
+
+- View non-public incident lists, assignments, team locations, responder identities, or organisation rosters.
+- Download protected map packages or receive authorised sync data.
+- Mark reports as acknowledged by authorities.
+- Invite users, revoke devices, administer organisations, or export operational datasets.
+- Bypass rate limits, local abuse controls, or content moderation once backend submission is added.
+
+## Abuse Cases and Baseline Controls
+
+| Abuse case | Risk | Baseline control |
+| --- | --- | --- |
+| False emergency report spam | Responders waste time or miss real incidents. | Rate-limit backend submissions, preserve local queued state, flag repeated reports, and require authority acknowledgement before escalation labels. |
+| Impersonating responders | Users may trust unsafe instructions. | Use organisation-scoped roles, signed sessions, device revocation, and clear role labels. |
+| Stolen phone with cached data | Sensitive reports or maps exposed. | Require secure unlock for protected views, minimise guest data, encrypt future persistence, allow remote revocation for organisation data. |
+| Cross-organisation data leak | One group sees another group's incidents. | Include organisation scope in every query, sync topic, cache key, and audit event. |
+| Exercise data mistaken for real incident | Operational confusion. | Keep exercise environment visibly labelled and separated from production backend/data stores. |
+| Misleading delivery state | User assumes help is coming when no acknowledgement exists. | Only display delivery/acknowledgement states backed by durable events. |
+| Sensitive data in GitHub issues | Personal data or secrets become public. | Issue templates require safety confirmation; CI rejects env/key files; diagnostics exports must be redacted. |
+| Malicious map or mesh payload | App crash, spoofed routes, or unsafe instructions. | Future map packages and mesh messages need signatures, schema validation, versioning, and size limits. |
+| Backend secret exposure | Service compromise. | Use `.env.example` only, protected CI/CD secrets, no secret logging, and audit dependency tree. |
+
+## Retention Rules
+
+Initial retention policy until jurisdiction-specific rules are defined:
+
+- Guest report drafts: keep locally only until submitted, manually deleted, or expired by the app. Default target expiry: 72 hours after last edit if not submitted.
+- Queued incident reports: keep until durable delivery outcome, user deletion where allowed, or operational retention handoff.
+- Delivery events: keep as audit evidence for the related report while the report remains active.
+- Diagnostics exports: generate redacted, user-initiated exports only; do not auto-upload.
+- Map packages: expire by package metadata and remove when revoked or superseded.
+- Secrets and tokens: keep only in secure runtime storage; rotate on suspected exposure.
+- Production incident records: final schedule must be set with the deploying organisation before launch.
+
+Deletion must be truthful: deleting local data must not claim deletion from backend, other devices, or mesh peers unless confirmed.
+
+## Logging and Diagnostics Boundaries
+
+Logs and diagnostics must not include:
+
+- JWTs, API keys, refresh tokens, or signing keys.
+- Full exact location trails unless explicitly required and redacted.
+- Raw photos, audio, or unredacted incident descriptions.
+- Victim names, phone numbers, or responder private contact details.
+
+Allowed diagnostics examples:
+
+- App version and environment.
+- Device model class and OS version.
+- Permission state.
+- Redacted queue counts and delivery-state counts.
+- Connectivity state and failed endpoint category without secret-bearing URLs.
+
+## Security Requirements for Future Implementation
+
+Before adding persistence, sync, or mesh transport, implement or decide:
+
+- Local encrypted storage strategy for sensitive personal and operational data.
+- Backend authentication and organisation-scoped authorisation model.
+- Audit event format for admin, delivery acknowledgement, revocation, and export actions.
+- Message signing or equivalent integrity protection for mesh relay payloads.
+- Replay protection and idempotency keys for report submission and delivery events.
+- Data migration plan for retention and deletion rules.
+
+## Open Questions
+
+- Which organisations are supported at launch, and who is authorised to administer them?
+- Which jurisdictions define production retention requirements?
+- What is the first official acknowledgement source: backend operator, coordinator, responder, or integrated authority system?
+- What exact data fields are required for a minimum useful emergency report?
+- What device-lock and biometric requirements are acceptable for field responders?

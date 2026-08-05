@@ -45,3 +45,4 @@ Copy `backend/.env.example` to `backend/.env` for local backend development. Nev
 - Git workflow: `docs/process/git-workflow.md`
 - Environments: `docs/environments.md`
 - Android matrix: `docs/testing/android-device-matrix.md`
+- Initial threat model: `docs/security/initial-threat-model.md`
