@@ -47,3 +47,4 @@ Copy `backend/.env.example` to `backend/.env` for local backend development. Nev
 - Android matrix: `docs/testing/android-device-matrix.md`
 - Initial threat model: `docs/security/initial-threat-model.md`
 - Message envelope protocol: `docs/protocol/message-envelope-v1.md`
+- Local persistence schema: `docs/persistence/local-schema.md`

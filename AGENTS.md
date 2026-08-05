@@ -19,6 +19,11 @@ These instructions apply to this repository.
 - Treat `docs/security/initial-threat-model.md` as the baseline for data classification, abuse cases, guest-mode limits, role and organisation scope, retention rules, and the official emergency services boundary.
 - New features that collect, persist, sync, relay, export, or display operational data must either follow that document or update it in the same change.
 
+## Persistence Contracts
+
+- Treat `docs/persistence/local-schema.md` and `lib/core/persistence/` as the baseline for local inbox/outbox, immutable incident revisions, audit events, peer checkpoints, and sync cursors.
+- Persistence changes must preserve queued offline reports, truthful delivery states, immutable revision history, and organisation-scoped sync boundaries unless a documented migration says otherwise.
+
 ## Protocol Contracts
 
 - Treat `docs/protocol/message-envelope-v1.md` and `docs/protocol/fixtures/` as the baseline message envelope contract for sync, mesh relay, backend submission, and receipts.
