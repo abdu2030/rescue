@@ -9,11 +9,18 @@ import '../../features/mesh_status/mesh_status.dart';
 import '../../features/offline_maps/offline_maps.dart';
 import '../../features/onboarding/onboarding.dart';
 import '../../features/settings/settings.dart';
+import '../foundation/foundation_status.dart';
+import '../foundation/foundation_status_bar.dart';
 import 'user_role.dart';
 
 class RescueShell extends StatefulWidget {
-  const RescueShell({super.key, required this.onThemeChanged});
+  const RescueShell({
+    super.key,
+    required this.foundationStatusController,
+    required this.onThemeChanged,
+  });
 
+  final FoundationStatusController foundationStatusController;
   final ValueChanged<ThemeMode> onThemeChanged;
 
   @override
@@ -72,13 +79,24 @@ class _RescueShellState extends State<RescueShell> {
           ),
         ],
       ),
-      body: IndexedStack(index: selected, children: _screens()),
+      body: Column(
+        children: [
+          FoundationStatusBar(controller: widget.foundationStatusController),
+          Expanded(
+            child: IndexedStack(index: selected, children: _screens()),
+          ),
+        ],
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: selected,
         onDestinationSelected: (value) => setState(() => _index = value),
         destinations: [
           for (final item in _items)
-            NavigationDestination(icon: Icon(item.icon), label: item.label),
+            NavigationDestination(
+              tooltip: item.label,
+              icon: Icon(item.icon),
+              label: item.label,
+            ),
         ],
       ),
     );

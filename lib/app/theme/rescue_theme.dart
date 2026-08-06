@@ -36,20 +36,26 @@ class RescueTheme {
     Color text,
     Color outline,
   ) {
+    final colorScheme = ColorScheme.fromSeed(
+      seedColor: RescueColors.navy,
+      brightness: brightness,
+      primary: RescueColors.navy,
+      secondary: RescueColors.blue,
+      error: RescueColors.critical,
+      surface: surface,
+      outline: outline,
+    );
+
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
       fontFamily: 'Noto Sans',
+      visualDensity: VisualDensity.standard,
       scaffoldBackgroundColor: background,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: RescueColors.navy,
-        brightness: brightness,
-        primary: RescueColors.navy,
-        secondary: RescueColors.blue,
-        error: RescueColors.critical,
-        surface: surface,
-        outline: outline,
-      ),
+      dividerColor: outline,
+      focusColor: RescueColors.blue.withAlpha(46),
+      highlightColor: RescueColors.warning.withAlpha(24),
+      colorScheme: colorScheme,
       appBarTheme: AppBarTheme(
         backgroundColor: surface,
         foregroundColor: text,
@@ -86,39 +92,54 @@ class RescueTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(48, 52),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(48, 52),
           side: BorderSide(color: outline),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: surface,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(color: outline),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(color: outline),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(8),
           borderSide: const BorderSide(color: RescueColors.blue, width: 2),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: surface,
         indicatorColor: RescueColors.blue.withAlpha(28),
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+      ),
+      textSelectionTheme: const TextSelectionThemeData(
+        cursorColor: RescueColors.blue,
+        selectionColor: Color(0x3327627E),
+        selectionHandleColor: RescueColors.blue,
+      ),
+      tooltipTheme: TooltipThemeData(
+        waitDuration: const Duration(milliseconds: 400),
+        showDuration: const Duration(seconds: 4),
+        decoration: BoxDecoration(
+          color: colorScheme.inverseSurface,
+          borderRadius: BorderRadius.circular(6),
+        ),
+        textStyle: TextStyle(color: colorScheme.onInverseSurface),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
     );
   }

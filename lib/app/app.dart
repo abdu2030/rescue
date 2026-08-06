@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'config/app_environment.dart';
-
+import 'foundation/foundation_status.dart';
+import 'localization/rescue_localizations.dart';
 import 'router/rescue_shell.dart';
 import 'theme/rescue_theme.dart';
 
@@ -14,6 +16,14 @@ class RescueMeshApp extends StatefulWidget {
 
 class _RescueMeshAppState extends State<RescueMeshApp> {
   ThemeMode _themeMode = ThemeMode.light;
+  late final FoundationStatusController _foundationStatusController =
+      FoundationStatusController();
+
+  @override
+  void dispose() {
+    _foundationStatusController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +34,15 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
       theme: RescueTheme.light(),
       darkTheme: RescueTheme.night(),
       highContrastTheme: RescueTheme.highContrast(),
+      supportedLocales: RescueLocalizations.supportedLocales,
+      localizationsDelegates: const [
+        RescueLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       home: RescueShell(
+        foundationStatusController: _foundationStatusController,
         onThemeChanged: (mode) => setState(() => _themeMode = mode),
       ),
     );
