@@ -8,6 +8,7 @@ import '../../../../design_system/components/section_title.dart';
 import '../../../../design_system/components/settings_tile.dart';
 import '../../../../design_system/components/tag.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
+import '../../../onboarding/onboarding.dart';
 
 class MoreScreen extends StatelessWidget {
   const MoreScreen({
@@ -37,6 +38,12 @@ class MoreScreen extends StatelessWidget {
           'Trusted devices',
           'Review and revoke devices',
           () => open(const TrustedDevicesScreen()),
+        ),
+        SettingTile(
+          Icons.verified_user_outlined,
+          'Authentication and device',
+          'Device key, app lock, registration, offline grace',
+          () => open(const AuthenticationShellScreen()),
         ),
         SettingTile(
           Icons.download_for_offline_outlined,

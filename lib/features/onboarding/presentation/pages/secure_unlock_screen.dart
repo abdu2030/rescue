@@ -4,6 +4,7 @@ import '../../../../design_system/components/info_band.dart';
 import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/tokens/rescue_colors.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
+import 'authentication_shell_screen.dart';
 
 class SecureUnlockScreen extends StatelessWidget {
   const SecureUnlockScreen({super.key});
@@ -25,7 +26,11 @@ class SecureUnlockScreen extends StatelessWidget {
         ),
         const SizedBox(height: 20),
         FilledButton.icon(
-          onPressed: () {},
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const AuthenticationShellScreen(),
+            ),
+          ),
           icon: const Icon(Icons.fingerprint_outlined),
           label: const Text('Use device unlock'),
         ),
