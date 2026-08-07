@@ -29,17 +29,44 @@ class ReviewStep extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         ReviewRow('Incident type', draft.type, Icons.emergency_outlined),
+        ReviewRow(
+          'Description',
+          draft.description.isEmpty
+              ? 'No description added'
+              : draft.description,
+          Icons.notes_outlined,
+        ),
         ReviewRow('Urgency', draft.urgency, Icons.priority_high_outlined),
+        ReviewRow(
+          'Timestamp',
+          draft.formattedReportedAt,
+          Icons.schedule_outlined,
+        ),
         ReviewRow('Location', draft.locationMode, Icons.place_outlined),
+        ReviewRow(
+          'Location source',
+          '${draft.locationSource}, about ${draft.locationAccuracyMeters} m accuracy',
+          Icons.my_location_outlined,
+        ),
         ReviewRow(
           'People affected',
           '${draft.peopleAffected}, injured or trapped: ${draft.hasInjuredOrTrapped ? "yes" : "no"}',
           Icons.groups_outlined,
         ),
         ReviewRow(
+          'Accessibility needs',
+          draft.hasAccessibilityNeeds ? 'Yes' : 'No',
+          Icons.accessible_forward_outlined,
+        ),
+        ReviewRow(
           'Immediate hazard',
           draft.hasImmediateHazard ? 'Yes' : 'No',
           Icons.warning_amber_outlined,
+        ),
+        ReviewRow(
+          'Visibility preference',
+          draft.visibilityPreference,
+          Icons.visibility_outlined,
         ),
         const ReviewRow(
           'Identity sharing',

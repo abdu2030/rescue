@@ -9,11 +9,19 @@ class LocationStep extends StatelessWidget {
   const LocationStep({
     super.key,
     required this.selected,
+    required this.source,
+    required this.accuracyMeters,
     required this.onChanged,
+    required this.onSourceChanged,
+    required this.onAccuracyChanged,
   });
 
   final String selected;
+  final String source;
+  final int accuracyMeters;
   final ValueChanged<String> onChanged;
+  final ValueChanged<String> onSourceChanged;
+  final ValueChanged<int> onAccuracyChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -23,6 +31,14 @@ class LocationStep extends StatelessWidget {
       'Select manually on map',
       'Continue without location',
     ];
+    const sources = [
+      'Device GPS',
+      'Network estimate',
+      'Manual map pin',
+      'Reporter description',
+      'Unknown',
+    ];
+
     return RescuePageScaffold(
       children: [
         Text(
@@ -30,12 +46,12 @@ class LocationStep extends StatelessWidget {
           style: Theme.of(context).textTheme.headlineMedium,
         ),
         const SizedBox(height: 8),
-        const InfoBand(
+        InfoBand(
           icon: Icons.my_location_outlined,
           title: 'Estimated location',
           body:
-              'Kazanchis, Addis Ababa\nAccuracy: approximately 18 metres\nCaptured at 14:21 from GPS',
-          tone: RescueTone.safe,
+              'Kazanchis, Addis Ababa\nSource: $source\nAccuracy: approximately $accuracyMeters metres',
+          tone: accuracyMeters <= 50 ? RescueTone.safe : RescueTone.warning,
         ),
         const SizedBox(height: 16),
         const MapPreview(),
@@ -59,6 +75,37 @@ class LocationStep extends StatelessWidget {
                 ),
             ],
           ),
+        ),
+        const SizedBox(height: 8),
+        ExpansionTile(
+          tilePadding: EdgeInsets.zero,
+          childrenPadding: EdgeInsets.zero,
+          title: const Text('Location source and accuracy'),
+          subtitle: const Text('Adjust if the estimate is wrong'),
+          children: [
+            DropdownButtonFormField<String>(
+              initialValue: source,
+              decoration: const InputDecoration(labelText: 'Location source'),
+              items: [
+                for (final source in sources)
+                  DropdownMenuItem(value: source, child: Text(source)),
+              ],
+              onChanged: (value) {
+                if (value != null) onSourceChanged(value);
+              },
+            ),
+            const SizedBox(height: 16),
+            Text('Accuracy radius: $accuracyMeters metres'),
+            Slider(
+              value: accuracyMeters.toDouble(),
+              min: 10,
+              max: 1000,
+              divisions: 99,
+              label: '$accuracyMeters m',
+              onChanged: (value) => onAccuracyChanged(value.round()),
+            ),
+            const SizedBox(height: 8),
+          ],
         ),
       ],
     );

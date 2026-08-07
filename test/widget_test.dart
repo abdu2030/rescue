@@ -1,5 +1,8 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rescue/app/app.dart';
+import 'package:rescue/features/incident_reporting/presentation/controllers/incident_report_controller.dart';
+import 'package:rescue/features/incident_reporting/presentation/pages/report_flow_screen.dart';
 
 void main() {
   testWidgets('shows guest emergency home without protected tabs', (
@@ -37,14 +40,35 @@ void main() {
     expect(find.text('Guest reporter'), findsOneWidget);
   });
 
-  testWidgets('opens emergency report flow', (tester) async {
-    await tester.pumpWidget(const RescueMeshApp());
-    await tester.pumpAndSettle();
+  testWidgets('opens structured emergency report wizard', (tester) async {
+    final controller = IncidentReportController(
+      autosaveStore: MemoryIncidentDraftAutosaveStore(),
+      clock: () => DateTime.utc(2026, 8, 7, 10),
+    );
+    addTearDown(controller.dispose);
 
-    await tester.tap(find.text('Report an emergency'));
+    await tester.pumpWidget(
+      MaterialApp(home: ReportFlowScreen(controller: controller)),
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Emergency report'), findsOneWidget);
     expect(find.text('Select the emergency'), findsOneWidget);
+
+    await tester.tap(find.text('Flood'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Confirm location'), findsOneWidget);
+    expect(find.text('Location source and accuracy'), findsOneWidget);
+    expect(find.textContaining('Accuracy:'), findsOneWidget);
+
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Essential details'), findsOneWidget);
+    expect(find.text('What happened?'), findsOneWidget);
+    expect(find.text('People affected: 2'), findsOneWidget);
+    expect(find.text('Accessibility or medical needs'), findsOneWidget);
+    expect(find.text('Timestamp and visibility'), findsOneWidget);
   });
 }
