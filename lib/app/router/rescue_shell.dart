@@ -28,7 +28,7 @@ class RescueShell extends StatefulWidget {
 }
 
 class _RescueShellState extends State<RescueShell> {
-  UserRole _role = UserRole.citizen;
+  UserRole _role = UserRole.guest;
   int _index = 0;
 
   List<_NavItem> get _items => switch (_role) {
@@ -104,7 +104,7 @@ class _RescueShellState extends State<RescueShell> {
 
   List<Widget> _screens() => switch (_role) {
     UserRole.guest => [
-      EmergencyHomeScreen(onReport: _openReportFlow),
+      EmergencyHomeScreen(onSos: _openGuestSos, onReport: _openReportFlow),
       EmergencyTypeStep(onSelected: (_) => _openReportFlow()),
       const SafetyScreen(),
     ],
@@ -131,7 +131,7 @@ class _RescueShellState extends State<RescueShell> {
       ),
     ],
     _ => [
-      EmergencyHomeScreen(onReport: _openReportFlow),
+      EmergencyHomeScreen(onSos: _openGuestSos, onReport: _openReportFlow),
       const MapScreen(showTeams: false),
       const ReportsScreen(),
       const AlertsScreen(),
@@ -146,6 +146,8 @@ class _RescueShellState extends State<RescueShell> {
   void _open(Widget screen) {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
   }
+
+  void _openGuestSos() => _open(const GuestSosConfirmationScreen());
 
   void _openReportFlow() => _open(const ReportFlowScreen());
 

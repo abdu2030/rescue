@@ -23,10 +23,11 @@ class StatusStrip extends StatelessWidget {
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(12),
+      constraints: const BoxConstraints(minHeight: 56),
       decoration: BoxDecoration(
         color: color.withAlpha(18),
         border: Border.all(color: color.withAlpha(90)),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
