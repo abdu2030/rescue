@@ -1,0 +1,156 @@
+import 'dart:async';
+import 'dart:typed_data';
+
+import 'package:rescue/features/incident_reporting/domain/entities/evidence_attachment.dart';
+import 'package:rescue/features/incident_reporting/domain/entities/evidence_policy.dart';
+import 'package:rescue/features/incident_reporting/domain/entities/incident_report_draft.dart';
+import 'package:rescue/features/incident_reporting/domain/incident_reporting_services.dart';
+
+const capturedPhoto = CapturedEvidence(
+  kind: EvidenceKind.photo,
+  origin: EvidenceOrigin.capturedInApp,
+  path: 'photo.jpg',
+  displayName: 'photo.jpg',
+);
+
+const capturedVoiceNote = CapturedEvidence(
+  kind: EvidenceKind.voiceNote,
+  origin: EvidenceOrigin.capturedInApp,
+  path: 'note.m4a',
+  displayName: 'Voice note.m4a',
+);
+
+class FakeDraftStore implements IncidentDraftAutosaveStore {
+  IncidentReportDraft? draft;
+  bool failWrites = false;
+  final List<IncidentReportDraft> completed = [];
+
+  @override
+  bool get isDurable => true;
+
+  @override
+  IncidentReportDraft? restoreDraft() => draft;
+
+  @override
+  void saveDraft(IncidentReportDraft value) => draft = value;
+
+  @override
+  Future<void> flush() async {
+    if (failWrites) throw StateError('write failed');
+  }
+
+  @override
+  Future<void> completeDraft() async {
+    if (failWrites) throw StateError('write failed');
+    completed.add(draft!);
+    draft = null;
+  }
+}
+
+class FakeEvidenceRepository implements EvidenceRepository {
+  final List<EvidenceAttachment> stored = [];
+  final List<String> removed = [];
+  EvidenceFailureReason? failure;
+
+  /// Holds back the optional second result until completed.
+  Completer<void>? variantsReady;
+
+  @override
+  Future<List<EvidenceAttachment>> attachmentsFor(String draftId) async =>
+      List.of(stored);
+
+  @override
+  Stream<EvidenceAttachment> store(
+    String draftId,
+    CapturedEvidence captured,
+  ) async* {
+    final reason = failure;
+    if (reason != null) throw EvidenceException(reason);
+
+    final attachment = EvidenceAttachment(
+      attachmentId: 'att_${stored.length + 1}',
+      draftId: draftId,
+      kind: captured.kind,
+      origin: captured.origin,
+      displayName: captured.displayName,
+      addedAt: DateTime.utc(2026, 8, 7),
+      variants: const [
+        EvidenceVariant(
+          kind: EvidenceVariantKind.original,
+          mimeType: 'image/jpeg',
+          byteLength: 2 * EvidencePolicy.megabyte,
+          contentHash: 'sha256:test',
+        ),
+      ],
+    );
+    stored.add(attachment);
+    yield attachment;
+
+    final ready = variantsReady;
+    if (ready != null) {
+      await ready.future;
+      yield attachment;
+    }
+  }
+
+  @override
+  Future<void> remove(String attachmentId) async {
+    removed.add(attachmentId);
+    stored.removeWhere((item) => item.attachmentId == attachmentId);
+  }
+
+  @override
+  Future<Uint8List?> thumbnail(String attachmentId) async => null;
+}
+
+class FakeCaptureSource implements EvidenceCaptureSource {
+  CapturedEvidence? photo = capturedPhoto;
+  EvidenceFailureReason? failure;
+  List<CapturedEvidence> interrupted = const [];
+  bool isRecording = false;
+
+  @override
+  bool hasCamera = true;
+
+  @override
+  Future<CapturedEvidence?> takePhoto() async {
+    final reason = failure;
+    if (reason != null) throw EvidenceException(reason);
+    return photo;
+  }
+
+  @override
+  Future<CapturedEvidence?> choosePhoto() => takePhoto();
+
+  @override
+  Future<CapturedEvidence?> recordVideo() => takePhoto();
+
+  @override
+  Future<CapturedEvidence?> chooseVideo() => takePhoto();
+
+  @override
+  Future<CapturedEvidence?> chooseAudio() => takePhoto();
+
+  @override
+  Future<CapturedEvidence?> chooseDocument() => takePhoto();
+
+  @override
+  Future<List<CapturedEvidence>> recoverInterruptedCaptures() async =>
+      interrupted;
+
+  @override
+  Future<void> startVoiceNote() async {
+    final reason = failure;
+    if (reason != null) throw EvidenceException(reason);
+    isRecording = true;
+  }
+
+  @override
+  Future<CapturedEvidence?> finishVoiceNote() async {
+    isRecording = false;
+    return capturedVoiceNote;
+  }
+
+  @override
+  Future<void> discardVoiceNote() async => isRecording = false;
+}

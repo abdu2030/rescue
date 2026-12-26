@@ -110,6 +110,20 @@ Initial retention policy until jurisdiction-specific rules are defined:
 
 Deletion must be truthful: deleting local data must not claim deletion from backend, other devices, or mesh peers unless confirmed.
 
+## Evidence Handling
+
+Photos, videos, voice notes, audio files, and documents are sensitive personal data.
+
+- Evidence is optional. A report can always be saved without it.
+- Content is encrypted before it is listed as added. Encryption is described in `docs/persistence/local-schema.md`.
+- The camera, microphone, and pickers write an unencrypted temporary file inside the app's private storage. It is deleted once stored or refused, and the folder is emptied when the app starts, which covers a crash in between.
+- File types are checked from the content, not only the file name. Executables, archives, and unknown types are refused.
+- Originals are kept unchanged for their evidential value and may contain a GPS position. Transfer copies and thumbnails of photos are re-encoded without metadata. Future sync or relay must use the transfer copy unless the user agrees to share the original.
+- Files chosen from the device are marked as imported, and the app makes no claim about when or where they were captured.
+- Deleting evidence removes it from this phone only.
+
+Remaining risks: flash storage may keep fragments of the temporary file until they are overwritten, and an attacker who controls an unlocked phone can read evidence through the app.
+
 ## Logging and Diagnostics Boundaries
 
 Logs and diagnostics must not include:

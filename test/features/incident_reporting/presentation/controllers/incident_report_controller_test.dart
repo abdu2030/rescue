@@ -1,11 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rescue/features/incident_reporting/presentation/controllers/file_incident_draft_autosave_store.dart';
 import 'package:rescue/features/incident_reporting/presentation/controllers/incident_report_controller.dart';
+
+import '../../../../support/evidence_fakes.dart';
 
 void main() {
   test('selecting an incident type advances to location step', () {
     final controller = IncidentReportController(
-      autosaveStore: MemoryIncidentDraftAutosaveStore(),
+      autosaveStore: FakeDraftStore(),
       clock: () => DateTime.utc(2026, 8, 7, 10),
     );
 
@@ -17,7 +18,7 @@ void main() {
 
   test('queued draft state survives controller listener rebuilds', () {
     final controller = IncidentReportController(
-      autosaveStore: MemoryIncidentDraftAutosaveStore(),
+      autosaveStore: FakeDraftStore(),
       clock: () => DateTime.utc(2026, 8, 7, 10),
     );
     var changes = 0;
@@ -25,17 +26,14 @@ void main() {
 
     controller.updateLocationMode('Share approximate location');
     controller.updatePeopleAffected(5);
-    controller.updateVoiceNote(false);
-    controller.updatePhoto(true);
 
-    expect(changes, 4);
+    expect(changes, 2);
     expect(controller.draft.locationMode, 'Share approximate location');
     expect(controller.draft.peopleAffected, 5);
-    expect(controller.draft.attachmentLabels, ['Photo, 1.8 MB']);
   });
 
   test('autosaves and restores structured wizard fields', () {
-    final store = MemoryIncidentDraftAutosaveStore();
+    final store = FakeDraftStore();
     final first = IncidentReportController(
       autosaveStore: store,
       clock: () => DateTime.utc(2026, 8, 7, 10),
@@ -72,7 +70,7 @@ void main() {
 
   test('refreshes timestamp through the autosaved draft', () {
     var now = DateTime.utc(2026, 8, 7, 10);
-    final store = MemoryIncidentDraftAutosaveStore();
+    final store = FakeDraftStore();
     final controller = IncidentReportController(
       autosaveStore: store,
       clock: () => now,
@@ -89,31 +87,43 @@ void main() {
     expect(restored.draft.reportedAt, DateTime.utc(2026, 8, 7, 10, 30));
   });
 
-  test('file autosave store restores a draft after reopening', () async {
-    final fileName =
-        'incident-draft-${DateTime.now().microsecondsSinceEpoch}.json';
-    final store = await FileIncidentDraftAutosaveStore.open(fileName: fileName);
-    addTearDown(store.clearDraft);
+  test('keeps the draft id across edits and restarts', () {
+    final store = FakeDraftStore();
+    final first = IncidentReportController(autosaveStore: store);
+    final id = first.draft.draftId;
 
-    final first = IncidentReportController(
-      autosaveStore: store,
-      clock: () => DateTime.utc(2026, 8, 7, 10),
-    );
-    first.updateDescription('Smoke visible from the third floor.');
-    first.updateLocationSource('Manual map pin');
-    first.updateLocationAccuracy(40);
+    first.updateDescription('Smoke');
 
-    final reopened = await FileIncidentDraftAutosaveStore.open(
-      fileName: fileName,
-    );
-    addTearDown(reopened.clearDraft);
-    final restored = IncidentReportController(
-      autosaveStore: reopened,
-      clock: () => DateTime.utc(2026, 8, 7, 11),
-    );
+    expect(id, startsWith('drf_'));
+    expect(first.draft.draftId, id);
+    expect(IncidentReportController(autosaveStore: store).draft.draftId, id);
+  });
 
-    expect(restored.draft.description, 'Smoke visible from the third floor.');
-    expect(restored.draft.locationSource, 'Manual map pin');
-    expect(restored.draft.locationAccuracyMeters, 40);
+  test('shows a failed autosave until a later one succeeds', () async {
+    final store = FakeDraftStore()..failWrites = true;
+    final controller = IncidentReportController(autosaveStore: store);
+
+    controller.updateDescription('Smoke');
+    await pumpEventQueue();
+    expect(controller.isUnsaved, isTrue);
+
+    store.failWrites = false;
+    controller.updateDescription('Smoke on floor 3');
+    await pumpEventQueue();
+    expect(controller.isUnsaved, isFalse);
+  });
+
+  test('submitting reports whether the report was saved', () async {
+    final store = FakeDraftStore()..failWrites = true;
+    final controller = IncidentReportController(autosaveStore: store)
+      ..updateDescription('Smoke');
+
+    expect(await controller.submit(), isFalse);
+    expect(controller.isUnsaved, isTrue);
+    expect(store.draft?.description, 'Smoke');
+
+    store.failWrites = false;
+    expect(await controller.submit(), isTrue);
+    expect(store.completed.single.description, 'Smoke');
   });
 }

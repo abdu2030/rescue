@@ -1,0 +1,97 @@
+import 'dart:typed_data';
+
+import 'entities/evidence_attachment.dart';
+import 'entities/evidence_policy.dart';
+import 'entities/incident_report_draft.dart';
+
+abstract interface class IncidentDraftAutosaveStore {
+  /// False when drafts only live in memory. The UI must not claim that such a
+  /// report was saved.
+  bool get isDurable;
+
+  IncidentReportDraft? restoreDraft();
+
+  void saveDraft(IncidentReportDraft draft);
+
+  /// Completes when the latest draft is stored. Throws if it could not be.
+  Future<void> flush();
+
+  /// Turns the current draft into a saved report, so the next report starts
+  /// empty. Throws if the report could not be stored.
+  Future<void> completeDraft();
+}
+
+abstract interface class EvidenceRepository {
+  Future<List<EvidenceAttachment>> attachmentsFor(String draftId);
+
+  /// Encrypts [captured] and always removes its temporary plaintext file.
+  ///
+  /// Emits once the evidence is stored, then again if a compressed copy or
+  /// thumbnail becomes available. Throws [EvidenceException] when nothing was
+  /// stored; a failed thumbnail or compressed copy is not an error.
+  Stream<EvidenceAttachment> store(String draftId, CapturedEvidence captured);
+
+  /// Permanently deletes the evidence from this phone.
+  Future<void> remove(String attachmentId);
+
+  /// Decrypted JPEG thumbnail, or null when there is none or it is damaged.
+  Future<Uint8List?> thumbnail(String attachmentId);
+}
+
+/// Device capture. Methods return null when the user cancels and throw
+/// [EvidenceException] on failure.
+abstract interface class EvidenceCaptureSource {
+  bool get hasCamera;
+
+  Future<CapturedEvidence?> takePhoto();
+
+  Future<CapturedEvidence?> choosePhoto();
+
+  Future<CapturedEvidence?> recordVideo();
+
+  Future<CapturedEvidence?> chooseVideo();
+
+  Future<CapturedEvidence?> chooseAudio();
+
+  Future<CapturedEvidence?> chooseDocument();
+
+  /// Media captured just before the system closed the app.
+  Future<List<CapturedEvidence>> recoverInterruptedCaptures();
+
+  Future<void> startVoiceNote();
+
+  Future<CapturedEvidence?> finishVoiceNote();
+
+  Future<void> discardVoiceNote();
+}
+
+class EvidenceServices {
+  const EvidenceServices({
+    required this.repository,
+    required this.capture,
+    this.policy = const EvidencePolicy(),
+  });
+
+  final EvidenceRepository repository;
+  final EvidenceCaptureSource capture;
+  final EvidencePolicy policy;
+}
+
+class IncidentReportingServices {
+  const IncidentReportingServices({
+    required this.drafts,
+    this.evidence,
+    this.close = _nothingToClose,
+  });
+
+  final IncidentDraftAutosaveStore drafts;
+
+  /// Null when encrypted storage is unavailable. Evidence is refused rather
+  /// than stored unencrypted.
+  final EvidenceServices? evidence;
+
+  /// Releases the underlying storage.
+  final Future<void> Function() close;
+
+  static Future<void> _nothingToClose() async {}
+}

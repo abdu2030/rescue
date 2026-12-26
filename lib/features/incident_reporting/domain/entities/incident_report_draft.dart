@@ -1,5 +1,8 @@
+import '../../../../core/identifiers/opaque_id.dart';
+
 class IncidentReportDraft {
   IncidentReportDraft({
+    String? draftId,
     this.type = 'Medical emergency',
     this.description = '',
     this.urgency = 'Life-threatening',
@@ -12,13 +15,13 @@ class IncidentReportDraft {
     this.hasInjuredOrTrapped = true,
     this.hasAccessibilityNeeds = false,
     this.hasImmediateHazard = true,
-    this.hasVoiceNote = true,
-    this.hasPhoto = false,
-    this.hasVideo = false,
-  }) : reportedAt = reportedAt ?? _defaultReportedAt;
+  }) : draftId = draftId ?? newOpaqueId('drf'),
+       reportedAt = reportedAt ?? _defaultReportedAt;
 
   factory IncidentReportDraft.fromJson(Map<String, Object?> json) {
+    final draftId = json['draftId'];
     return IncidentReportDraft(
+      draftId: draftId is String && draftId.isNotEmpty ? draftId : null,
       type: _stringValue(json['type'], 'Medical emergency'),
       description: _stringValue(json['description'], ''),
       urgency: _stringValue(json['urgency'], 'Life-threatening'),
@@ -34,14 +37,13 @@ class IncidentReportDraft {
       hasInjuredOrTrapped: _boolValue(json['hasInjuredOrTrapped'], true),
       hasAccessibilityNeeds: _boolValue(json['hasAccessibilityNeeds'], false),
       hasImmediateHazard: _boolValue(json['hasImmediateHazard'], true),
-      hasVoiceNote: _boolValue(json['hasVoiceNote'], true),
-      hasPhoto: _boolValue(json['hasPhoto'], false),
-      hasVideo: _boolValue(json['hasVideo'], false),
     );
   }
 
   static final DateTime _defaultReportedAt = DateTime.utc(2026, 8, 7, 9);
 
+  /// Links evidence to this draft. Opaque and never shown to the user.
+  final String draftId;
   final String type;
   final String description;
   final String urgency;
@@ -54,9 +56,6 @@ class IncidentReportDraft {
   final bool hasInjuredOrTrapped;
   final bool hasAccessibilityNeeds;
   final bool hasImmediateHazard;
-  final bool hasVoiceNote;
-  final bool hasPhoto;
-  final bool hasVideo;
 
   String get formattedReportedAt {
     final local = reportedAt.toLocal();
@@ -68,14 +67,9 @@ class IncidentReportDraft {
     return '$year-$month-$day $hour:$minute';
   }
 
-  List<String> get attachmentLabels => [
-    if (hasVoiceNote) 'Voice note, compressed',
-    if (hasPhoto) 'Photo, 1.8 MB',
-    if (hasVideo) 'Short video, delayed until details are forwarded',
-  ];
-
   Map<String, Object?> toJson() {
     return {
+      'draftId': draftId,
       'type': type,
       'description': description,
       'urgency': urgency,
@@ -88,9 +82,6 @@ class IncidentReportDraft {
       'hasInjuredOrTrapped': hasInjuredOrTrapped,
       'hasAccessibilityNeeds': hasAccessibilityNeeds,
       'hasImmediateHazard': hasImmediateHazard,
-      'hasVoiceNote': hasVoiceNote,
-      'hasPhoto': hasPhoto,
-      'hasVideo': hasVideo,
     };
   }
 
@@ -107,11 +98,9 @@ class IncidentReportDraft {
     bool? hasInjuredOrTrapped,
     bool? hasAccessibilityNeeds,
     bool? hasImmediateHazard,
-    bool? hasVoiceNote,
-    bool? hasPhoto,
-    bool? hasVideo,
   }) {
     return IncidentReportDraft(
+      draftId: draftId,
       type: type ?? this.type,
       description: description ?? this.description,
       urgency: urgency ?? this.urgency,
@@ -126,9 +115,6 @@ class IncidentReportDraft {
       hasAccessibilityNeeds:
           hasAccessibilityNeeds ?? this.hasAccessibilityNeeds,
       hasImmediateHazard: hasImmediateHazard ?? this.hasImmediateHazard,
-      hasVoiceNote: hasVoiceNote ?? this.hasVoiceNote,
-      hasPhoto: hasPhoto ?? this.hasPhoto,
-      hasVideo: hasVideo ?? this.hasVideo,
     );
   }
 

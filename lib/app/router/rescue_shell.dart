@@ -17,10 +17,12 @@ class RescueShell extends StatefulWidget {
   const RescueShell({
     super.key,
     required this.foundationStatusController,
+    required this.reportingStorage,
     required this.onThemeChanged,
   });
 
   final FoundationStatusController foundationStatusController;
+  final IncidentReportingStorage reportingStorage;
   final ValueChanged<ThemeMode> onThemeChanged;
 
   @override
@@ -149,7 +151,8 @@ class _RescueShellState extends State<RescueShell> {
 
   void _openGuestSos() => _open(const GuestSosConfirmationScreen());
 
-  void _openReportFlow() => _open(const ReportFlowScreen());
+  void _openReportFlow() =>
+      _open(ReportFlowScreen(openServices: widget.reportingStorage.open));
 
   void _showRoleSheet() {
     showModalBottomSheet<void>(

@@ -27,3 +27,15 @@ RescueMesh targets Android first because mesh and offline field use need broad l
 - Bottom navigation remains reachable on compact screens.
 - Text remains readable with large accessibility text settings.
 - Exercise environment is visibly separated from production in build metadata and API target.
+
+## Evidence Smoke Tests
+
+These need a real device, because automated tests replace the camera, microphone, and video encoder.
+
+- Take a photo, record a video, record a voice note, and choose one file of each type. Each appears in the list and is still there after a force stop.
+- Refuse camera and microphone permission. The app explains it, and the report can still be saved.
+- Turn on "Don't keep activities" and take a photo. The photo is recovered when the app returns.
+- Send the app to the background while recording a voice note. The part already recorded is kept.
+- Choose a video over 60 MB. It is compressed to fit or refused with a reason, and the app stays responsive on the low-end phone.
+- Fill the device storage and add a photo. The app reports that storage is full and the report details are unaffected.
+- Copy the app's private folder from a debug build. No photo, audio, or report text is readable.
