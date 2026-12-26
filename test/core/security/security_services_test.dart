@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -27,6 +28,54 @@ void main() {
         keyMaterial?.identity.publicKeyFingerprint,
         first.publicKeyFingerprint,
       );
+    });
+
+    test('derives the ids from the public key', () async {
+      final repository = SecureStorageDeviceIdentityRepository(
+        store: MemorySecureKeyValueStore(),
+      );
+
+      final identity = await repository.loadOrCreate();
+      final fromPublicKey = DeviceIdentity.fromPublicKey(
+        base64Url.decode(base64Url.normalize(identity.publicKey)),
+        createdAt: identity.createdAt,
+      );
+
+      expect(fromPublicKey.deviceId, identity.deviceId);
+      expect(fromPublicKey.keyId, identity.keyId);
+      final seed =
+          (await repository.readKeyMaterialForSigning())!.signingSeedBase64Url;
+      expect(identity.publicKey, isNot(contains(seed.substring(0, 8))));
+    });
+
+    test('keeps the secret that an earlier version stored', () async {
+      final seed = base64Url.encode(List.filled(32, 5));
+      final store = MemorySecureKeyValueStore();
+      await store.write('rescuemesh.device.signing_seed', seed);
+      await store.write('rescuemesh.device.id', 'dev_old');
+      await store.write(
+        'rescuemesh.device.created_at',
+        '2026-08-06T08:00:00.000Z',
+      );
+      final repository = SecureStorageDeviceIdentityRepository(store: store);
+
+      final identity = await repository.loadOrCreate();
+      final material = await repository.readKeyMaterialForSigning();
+
+      expect(identity.createdAt, DateTime.utc(2026, 8, 6, 8));
+      expect(material?.signingSeedBase64Url, seed);
+    });
+
+    test('creates one key when two parts of the app ask at once', () async {
+      final store = MemorySecureKeyValueStore();
+      final identities = await Future.wait([
+        for (var i = 0; i < 4; i++)
+          SecureStorageDeviceIdentityRepository(store: store).loadOrCreate(),
+      ]);
+
+      expect(identities.map((identity) => identity.deviceId).toSet(), [
+        identities.first.deviceId,
+      ]);
     });
 
     test('rotates key material and device identity intentionally', () async {

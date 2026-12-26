@@ -2,18 +2,40 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
+import 'package:cryptography/cryptography.dart' show Ed25519;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class DeviceIdentity {
   const DeviceIdentity({
     required this.deviceId,
     required this.keyId,
+    required this.publicKey,
     required this.publicKeyFingerprint,
     required this.createdAt,
   });
 
+  /// The ids are derived from the public key, so anyone who sees a signed
+  /// message can check that it belongs to the device id it names.
+  factory DeviceIdentity.fromPublicKey(
+    List<int> publicKey, {
+    required DateTime createdAt,
+  }) {
+    final fingerprint = sha256.convert(publicKey).toString();
+    final deviceId = 'dev_${fingerprint.substring(0, 24)}';
+    return DeviceIdentity(
+      deviceId: deviceId,
+      keyId: 'key_${deviceId}_ed25519_${fingerprint.substring(24, 40)}',
+      publicKey: base64Url.encode(publicKey).replaceAll('=', ''),
+      publicKeyFingerprint: fingerprint,
+      createdAt: createdAt,
+    );
+  }
+
   final String deviceId;
   final String keyId;
+
+  /// Unpadded base64url Ed25519 public key.
+  final String publicKey;
   final String publicKeyFingerprint;
   final DateTime createdAt;
 }
@@ -72,9 +94,7 @@ class SecureStorageDeviceIdentityRepository
        _random = random ?? Random.secure(),
        _clock = clock ?? DateTime.now;
 
-  static const _deviceIdKey = 'rescuemesh.device.id';
-  static const _keyIdKey = 'rescuemesh.device.key_id';
-  static const _fingerprintKey = 'rescuemesh.device.public_fingerprint';
+  static const _publicKeyKey = 'rescuemesh.device.public_key';
   static const _createdAtKey = 'rescuemesh.device.created_at';
   static const _signingSeedKey = 'rescuemesh.device.signing_seed';
 
@@ -82,12 +102,24 @@ class SecureStorageDeviceIdentityRepository
   final Random _random;
   final DateTime Function() _clock;
 
+  /// Shared by all instances, because two at once could store the secret of one
+  /// key with the public part of another.
+  static Future<void> _lastAccess = Future.value();
+
+  static Future<T> _oneAtATime<T>(Future<T> Function() action) {
+    final result = _lastAccess.then((_) => action());
+    _lastAccess = result.then<void>((_) {}, onError: (_) {});
+    return result;
+  }
+
   @override
-  Future<DeviceIdentity> loadOrCreate() async {
+  Future<DeviceIdentity> loadOrCreate() => _oneAtATime(_loadOrCreate);
+
+  Future<DeviceIdentity> _loadOrCreate() async {
     final existing = await _readIdentity();
     if (existing != null) return existing;
 
-    await _writeNewIdentity(_clock().toUtc());
+    await _createIdentity();
     final created = await _readIdentity();
     if (created == null) {
       throw StateError('Device identity could not be created.');
@@ -97,51 +129,52 @@ class SecureStorageDeviceIdentityRepository
   }
 
   @override
-  Future<DeviceKeyMaterial?> readKeyMaterialForSigning() async {
-    final identity = await _readIdentity();
-    final seed = await _store.read(_signingSeedKey);
-    if (identity == null || seed == null) return null;
+  Future<DeviceKeyMaterial?> readKeyMaterialForSigning() {
+    return _oneAtATime(() async {
+      final identity = await _readIdentity();
+      final seed = await _store.read(_signingSeedKey);
+      if (identity == null || seed == null) return null;
 
-    return DeviceKeyMaterial(identity: identity, signingSeedBase64Url: seed);
+      return DeviceKeyMaterial(identity: identity, signingSeedBase64Url: seed);
+    });
   }
 
   @override
-  Future<void> rotateDeviceKey(DateTime now) async {
-    await _writeNewIdentity(now.toUtc());
-  }
+  Future<void> rotateDeviceKey(DateTime now) =>
+      _oneAtATime(() => _writeIdentity(_randomBytes(32), now));
 
-  Future<DeviceIdentity?> _readIdentity() async {
-    final deviceId = await _store.read(_deviceIdKey);
-    final keyId = await _store.read(_keyIdKey);
-    final fingerprint = await _store.read(_fingerprintKey);
-    final createdAtValue = await _store.read(_createdAtKey);
-    if (deviceId == null ||
-        keyId == null ||
-        fingerprint == null ||
-        createdAtValue == null) {
-      return null;
-    }
-
-    return DeviceIdentity(
-      deviceId: deviceId,
-      keyId: keyId,
-      publicKeyFingerprint: fingerprint,
-      createdAt: DateTime.parse(createdAtValue).toUtc(),
+  /// Keeps a seed that is already stored. Earlier versions derived the ids from
+  /// the secret seed and stored no public key.
+  Future<void> _createIdentity() async {
+    final seed = await _store.read(_signingSeedKey);
+    final createdAt = DateTime.tryParse(await _store.read(_createdAtKey) ?? '');
+    await _writeIdentity(
+      seed == null ? _randomBytes(32) : base64Url.decode(seed),
+      createdAt ?? _clock(),
     );
   }
 
-  Future<void> _writeNewIdentity(DateTime createdAt) async {
-    final signingSeed = _randomBytes(32);
-    final fingerprint = sha256.convert(signingSeed).toString();
-    final shortFingerprint = fingerprint.substring(0, 24);
-    final deviceId = 'dev_$shortFingerprint';
-    final keyId = 'key_${deviceId}_ed25519_${fingerprint.substring(24, 40)}';
+  Future<DeviceIdentity?> _readIdentity() async {
+    final publicKey = await _store.read(_publicKeyKey);
+    final createdAt = await _store.read(_createdAtKey);
+    if (publicKey == null || createdAt == null) return null;
 
-    await _store.write(_signingSeedKey, base64UrlEncode(signingSeed));
-    await _store.write(_fingerprintKey, fingerprint);
-    await _store.write(_deviceIdKey, deviceId);
-    await _store.write(_keyIdKey, keyId);
-    await _store.write(_createdAtKey, createdAt.toIso8601String());
+    return DeviceIdentity.fromPublicKey(
+      base64Url.decode(base64Url.normalize(publicKey)),
+      createdAt: DateTime.parse(createdAt).toUtc(),
+    );
+  }
+
+  Future<void> _writeIdentity(List<int> seed, DateTime createdAt) async {
+    final keyPair = await Ed25519().newKeyPairFromSeed(seed);
+    final publicKey = await keyPair.extractPublicKey();
+
+    // An interrupted key change must not leave a public key that does not match
+    // the seed, so it is removed first and written last.
+    await _store.delete(_publicKeyKey);
+    await _store.write(_signingSeedKey, base64UrlEncode(seed));
+    await _store.write(_createdAtKey, createdAt.toUtc().toIso8601String());
+    await _store.write(_publicKeyKey, base64UrlEncode(publicKey.bytes));
   }
 
   List<int> _randomBytes(int count) {
