@@ -33,12 +33,13 @@ lib/
 - `design_system` owns reusable visual primitives and contains no incident, assignment, alert, map, or mesh business rules.
 - `features/*/presentation` renders UI and forwards intent to controllers.
 - `features/*/domain` is pure Dart and owns feature concepts. It cannot import Flutter or infrastructure packages.
-- Future `features/*/data` modules will implement domain repository contracts and own persistence/API/native adapters.
+- `features/*/data` implements domain contracts and owns persistence, API, and native adapters. `incident_reporting/data` is the first: it owns encrypted drafts, the evidence vault, and camera, microphone, and file access.
+- `app` creates `IncidentReportingStorage` once and passes it to the report flow, so presentation code never imports `data`.
 
 ## Current Refactor Decisions
 
 - The large generated UI file was split in place instead of moving the project under `apps/mobile`, because the existing Flutter build is rooted here.
-- No database, HTTP, Firebase, or platform-channel code exists yet, so no data repositories were created during this refactor.
+- No database, HTTP, Firebase, or platform-channel code existed at the time, so no data repositories were created during this refactor.
 - Incident reporting received a controller and immutable draft entity because it already had cohesive flow state.
 - Delivery tracking received a pure Dart event entity; presentation maps delivery stages to icons so Flutter stays out of domain code.
 
@@ -47,4 +48,3 @@ lib/
 - Whether and when to migrate to the SRS monorepo layout.
 - State-management choice once persistence and sync are introduced.
 - Boundary for a future `packages/rescue_mesh_transport` plugin wrapping Nearby Connections, Wi-Fi Direct, and BLE.
-- Offline persistence and encryption strategy for queued incident reports.

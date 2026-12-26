@@ -1,15 +1,18 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../design_system/components/form_tiles.dart';
 import '../../../../design_system/components/info_band.dart';
 import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
+import '../../domain/entities/evidence_attachment.dart';
 import '../../domain/entities/incident_report_draft.dart';
+import '../evidence_text.dart';
 
 class ReviewStep extends StatelessWidget {
-  const ReviewStep({super.key, required this.draft});
+  const ReviewStep({super.key, required this.draft, required this.attachments});
 
   final IncidentReportDraft draft;
+  final List<EvidenceAttachment> attachments;
 
   @override
   Widget build(BuildContext context) {
@@ -75,9 +78,9 @@ class ReviewStep extends StatelessWidget {
         ),
         ReviewRow(
           'Attachments',
-          draft.attachmentLabels.isEmpty
+          attachments.isEmpty
               ? 'None'
-              : draft.attachmentLabels.join('\n'),
+              : attachments.map(evidenceSummary).join('\n'),
           Icons.attach_file_outlined,
         ),
       ],

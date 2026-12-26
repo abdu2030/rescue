@@ -2,9 +2,19 @@ import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 import 'package:sqlite3/sqlite3.dart' as sqlite;
+
+import '../security/database_key.dart';
+
+/// The bundled SQLite library has no encryption support, so opening the database
+/// would silently store protected data as plaintext.
+class DatabaseEncryptionUnavailableException implements Exception {
+  const DatabaseEncryptionUnavailableException();
+
+  @override
+  String toString() =>
+      'DatabaseEncryptionUnavailableException: SQLCipher is not active.';
+}
 
 class RescueMeshDatabase extends GeneratedDatabase {
   RescueMeshDatabase(super.executor);
@@ -14,11 +24,15 @@ class RescueMeshDatabase extends GeneratedDatabase {
   }
 
   factory RescueMeshDatabase.openEncrypted({
-    required String passphrase,
-    String databaseName = 'rescuemesh.sqlite',
+    required DatabaseKey key,
+    required File file,
   }) {
+    final keyLiteral = key.sqlCipherLiteral;
     return RescueMeshDatabase(
-      _openEncryptedConnection(passphrase, databaseName),
+      NativeDatabase.createInBackground(
+        file,
+        setup: (database) => _unlockSqlCipher(database, keyLiteral),
+      ),
     );
   }
 
@@ -29,14 +43,14 @@ class RescueMeshDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => const [];
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (_) async => _createSchema(),
     onUpgrade: (_, from, to) async {
-      if (from < 1) {
-        await _createSchema();
+      if (from < 2) {
+        await _createEvidenceSchema();
       }
     },
     beforeOpen: (_) async {
@@ -50,6 +64,56 @@ class RescueMeshDatabase extends GeneratedDatabase {
     await _createTables();
     await _createIntegrityTriggers();
     await _createIndexes();
+    await _createEvidenceSchema();
+  }
+
+  /// Added in schema version 2. Existing tables are left untouched.
+  Future<void> _createEvidenceSchema() async {
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS incident_drafts (
+        draft_id TEXT PRIMARY KEY NOT NULL,
+        status TEXT NOT NULL CHECK (status IN ('editing', 'saved')),
+        draft_json TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+    ''');
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS evidence_attachments (
+        attachment_id TEXT PRIMARY KEY NOT NULL,
+        draft_id TEXT NOT NULL
+          REFERENCES incident_drafts(draft_id) ON DELETE CASCADE,
+        kind TEXT NOT NULL,
+        origin TEXT NOT NULL,
+        display_name TEXT NOT NULL,
+        added_at TEXT NOT NULL
+      );
+    ''');
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS evidence_variants (
+        attachment_id TEXT NOT NULL
+          REFERENCES evidence_attachments(attachment_id) ON DELETE CASCADE,
+        variant TEXT NOT NULL
+          CHECK (variant IN ('original', 'transfer', 'thumbnail')),
+        mime_type TEXT NOT NULL,
+        byte_length INTEGER NOT NULL CHECK (byte_length >= 0),
+        stored_length INTEGER NOT NULL CHECK (stored_length >= 0),
+        content_hash TEXT NOT NULL,
+        file_name TEXT NOT NULL UNIQUE,
+        file_key BLOB NOT NULL CHECK (length(file_key) = 32),
+        width INTEGER,
+        height INTEGER,
+        PRIMARY KEY (attachment_id, variant)
+      );
+    ''');
+    await customStatement('''
+      CREATE INDEX IF NOT EXISTS idx_incident_drafts_status
+      ON incident_drafts(status, updated_at);
+    ''');
+    await customStatement('''
+      CREATE INDEX IF NOT EXISTS idx_evidence_attachments_draft
+      ON evidence_attachments(draft_id, added_at);
+    ''');
   }
 
   Future<void> _createTables() async {
@@ -188,28 +252,17 @@ class RescueMeshDatabase extends GeneratedDatabase {
   }
 }
 
-LazyDatabase _openEncryptedConnection(String passphrase, String databaseName) {
-  return LazyDatabase(() async {
-    if (passphrase.isEmpty) {
-      throw ArgumentError.value(passphrase, 'passphrase', 'must not be empty');
-    }
+void _unlockSqlCipher(sqlite.Database database, String keyLiteral) {
+  database.execute('PRAGMA key = "$keyLiteral"');
 
-    final directory = await getApplicationDocumentsDirectory();
-    final file = File(p.join(directory.path, databaseName));
+  // Plain SQLite ignores PRAGMA key without an error, so check explicitly.
+  if (database.select('PRAGMA cipher_version').isEmpty) {
+    throw const DatabaseEncryptionUnavailableException();
+  }
 
-    return NativeDatabase.createInBackground(
-      file,
-      setup: (database) {
-        _applySqlCipherKey(database, passphrase);
-        database.execute('PRAGMA cipher_memory_security = ON');
-        database.execute('PRAGMA foreign_keys = ON');
-      },
-    );
-  });
-}
-
-void _applySqlCipherKey(sqlite.Database database, String passphrase) {
-  final escaped = passphrase.replaceAll("'", "''");
-  database.execute("PRAGMA key = '$escaped'");
+  // The first read fails when the key does not match the file.
   database.select('SELECT count(*) FROM sqlite_master');
+  database.execute('PRAGMA cipher_memory_security = ON');
+  database.execute('PRAGMA temp_store = MEMORY');
+  database.execute('PRAGMA foreign_keys = ON');
 }

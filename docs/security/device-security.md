@@ -10,6 +10,14 @@ Day 6 establishes the local security shell for RescueMesh devices.
 - Public key fingerprint and key id can be shared for registration and receipt signing.
 - Device key rotation creates a new identity and must be treated as a new registration until the backend trusts it.
 
+## Local Database Key
+
+- The local database key is 256 random bits, created on first use and kept only in platform secure storage under `rescuemesh.database.key.v1`.
+- It is separate from the device signing key, so rotating the device identity does not affect stored reports.
+- A new key is never created for an existing database. If the key is lost, the old database and evidence folder are renamed with an `.unreadable-<timestamp>` suffix and a new database is started, so new emergency reports can still be saved.
+- If secure storage or SQLCipher is unavailable, reports stay in memory, the app says they are not saved, and evidence is refused. Nothing falls back to unencrypted storage.
+- Android backup and device transfer are disabled, because the key does not leave the device and a restored copy could not be opened.
+
 ## App Lock
 
 Protected organisation data requires device unlock through platform screen lock or biometrics. Guest emergency reporting remains available when protected data is locked.

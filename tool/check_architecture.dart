@@ -18,7 +18,10 @@ void main() {
     final content = file.readAsStringSync();
 
     if (normalized.contains('/domain/') &&
-        (content.contains('package:flutter/') || content.contains('dart:ui'))) {
+        (content.contains('package:flutter/') ||
+            content.contains('package:material_ui/') ||
+            content.contains('package:cupertino_ui/') ||
+            content.contains('dart:ui'))) {
       failures.add('$normalized imports Flutter from domain code.');
     }
 

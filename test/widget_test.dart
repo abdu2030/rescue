@@ -1,14 +1,24 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rescue/app/app.dart';
-import 'package:rescue/features/incident_reporting/presentation/controllers/incident_report_controller.dart';
-import 'package:rescue/features/incident_reporting/presentation/pages/report_flow_screen.dart';
+import 'package:rescue/features/incident_reporting/domain/incident_reporting_services.dart';
+import 'package:rescue/features/incident_reporting/incident_reporting.dart';
+
+import 'support/evidence_fakes.dart';
 
 void main() {
+  // Keeps tests away from the real storage of the computer they run on.
+  RescueMeshApp createApp() => RescueMeshApp(
+    reportingStorage: IncidentReportingStorage(
+      openEncrypted: () async =>
+          IncidentReportingServices(drafts: FakeDraftStore()),
+    ),
+  );
+
   testWidgets('shows guest emergency home without protected tabs', (
     tester,
   ) async {
-    await tester.pumpWidget(const RescueMeshApp());
+    await tester.pumpWidget(createApp());
     await tester.pumpAndSettle();
 
     expect(find.text('Emergency help'), findsOneWidget);
@@ -26,7 +36,7 @@ void main() {
   });
 
   testWidgets('saves one tap guest SOS offline', (tester) async {
-    await tester.pumpWidget(const RescueMeshApp());
+    await tester.pumpWidget(createApp());
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Save SOS now'));
@@ -41,14 +51,13 @@ void main() {
   });
 
   testWidgets('opens structured emergency report wizard', (tester) async {
-    final controller = IncidentReportController(
-      autosaveStore: MemoryIncidentDraftAutosaveStore(),
-      clock: () => DateTime.utc(2026, 8, 7, 10),
-    );
-    addTearDown(controller.dispose);
-
     await tester.pumpWidget(
-      MaterialApp(home: ReportFlowScreen(controller: controller)),
+      MaterialApp(
+        home: ReportFlowScreen(
+          openServices: () async =>
+              IncidentReportingServices(drafts: FakeDraftStore()),
+        ),
+      ),
     );
     await tester.pumpAndSettle();
 

@@ -1,0 +1,171 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+import 'package:rescue/core/persistence/evidence_store.dart';
+import 'package:rescue/core/persistence/local_database.dart';
+import 'package:rescue/core/persistence/repositories.dart';
+import 'package:rescue/core/security/database_key.dart';
+
+void main() {
+  final key = DatabaseKey(List.generate(32, (i) => i));
+  final now = DateTime.utc(2026, 8, 7, 12);
+  late Directory directory;
+  late File file;
+
+  setUp(() {
+    directory = Directory.systemTemp.createTempSync('database-test');
+    file = File(p.join(directory.path, 'rescuemesh.sqlite'));
+  });
+  tearDown(() => directory.deleteSync(recursive: true));
+
+  RescueMeshDatabase open([DatabaseKey? withKey]) =>
+      RescueMeshDatabase.openEncrypted(key: withKey ?? key, file: file);
+
+  test('stores no plaintext on disk and reopens with the same key', () async {
+    final database = open();
+    await DriftEvidenceStore(database).upsertDraft(
+      draftId: 'drf_1',
+      draftJson: '{"description":"Water near the low crossing"}',
+      now: now,
+    );
+
+    // Check while open, so the write-ahead log is covered too.
+    for (final entry in directory.listSync().whereType<File>()) {
+      final text = latin1.decode(entry.readAsBytesSync());
+      expect(text, isNot(contains('low crossing')), reason: entry.path);
+      expect(text, isNot(contains('SQLite format 3')), reason: entry.path);
+      expect(text, isNot(contains('incident_drafts')), reason: entry.path);
+    }
+    await database.close();
+
+    final reopened = open();
+    final draft = await DriftEvidenceStore(reopened).latestEditingDraft();
+    expect(draft?.draftJson, contains('low crossing'));
+    await reopened.close();
+  });
+
+  test('refuses to open with a different key', () async {
+    final database = open();
+    await DriftEvidenceStore(database).allFileNames();
+    await database.close();
+
+    final wrong = open(DatabaseKey(List.filled(32, 9)));
+    await expectLater(
+      DriftEvidenceStore(wrong).allFileNames(),
+      throwsA(anything),
+    );
+    await wrong.close();
+  });
+
+  test('upgrades version 1 without losing queued reports', () async {
+    final original = open();
+    await DriftRescueMeshLocalStore(original).enqueueOutbound(_message, now);
+    for (final table in [
+      'evidence_variants',
+      'evidence_attachments',
+      'incident_drafts',
+    ]) {
+      await original.customStatement('DROP TABLE $table');
+    }
+    await original.customStatement('PRAGMA user_version = 1');
+    await original.close();
+
+    final upgraded = open();
+    final queued = await DriftRescueMeshLocalStore(upgraded).dueOutbound(now);
+    expect(queued.single.envelopeId, 'env_1');
+
+    final evidence = DriftEvidenceStore(upgraded);
+    await evidence.upsertDraft(draftId: 'drf_1', draftJson: '{}', now: now);
+    expect((await evidence.latestEditingDraft())?.draftId, 'drf_1');
+    await upgraded.close();
+  });
+
+  group('evidence records', () {
+    late RescueMeshDatabase database;
+    late DriftEvidenceStore store;
+
+    setUp(() {
+      database = RescueMeshDatabase.memory();
+      store = DriftEvidenceStore(database);
+    });
+    tearDown(() => database.close());
+
+    test('requires an existing draft', () async {
+      await expectLater(
+        store.insertAttachment(_attachment('att_1', 'drf_missing')),
+        throwsA(anything),
+      );
+      expect(await store.allFileNames(), isEmpty);
+    });
+
+    test('counts usage per report and in total', () async {
+      for (final id in ['drf_1', 'drf_2']) {
+        await store.upsertDraft(draftId: id, draftJson: '{}', now: now);
+      }
+      await store.insertAttachment(_attachment('att_1', 'drf_1'));
+      await store.insertAttachment(_attachment('att_2', 'drf_1'));
+      await store.insertAttachment(_attachment('att_3', 'drf_2'));
+
+      final usage = await store.usage('drf_1');
+
+      expect(usage.draftFileCount, 2);
+      expect(usage.draftBytes, 200);
+      expect(usage.totalBytes, 300);
+    });
+
+    test('a saved report can no longer be edited as a draft', () async {
+      await store.upsertDraft(draftId: 'drf_1', draftJson: '{"a":1}', now: now);
+      await store.markDraftSaved('drf_1', now);
+      await store.upsertDraft(draftId: 'drf_1', draftJson: '{"a":2}', now: now);
+
+      expect(await store.latestEditingDraft(), isNull);
+      expect((await store.savedDrafts()).single.draftJson, '{"a":1}');
+      await expectLater(
+        store.markDraftSaved('drf_1', now),
+        throwsA(isA<StateError>()),
+      );
+    });
+  });
+}
+
+EvidenceAttachmentRecord _attachment(String id, String draftId) {
+  return EvidenceAttachmentRecord(
+    attachmentId: id,
+    draftId: draftId,
+    kind: 'photo',
+    origin: 'capturedInApp',
+    displayName: 'photo.jpg',
+    addedAt: DateTime.utc(2026, 8, 7, 12),
+    variants: [
+      EvidenceVariantRecord(
+        variant: 'original',
+        mimeType: 'image/jpeg',
+        byteLength: 60,
+        storedLength: 100,
+        contentHash: 'sha256:test',
+        fileName: '$id.original.rmev',
+        fileKey: Uint8List(32),
+      ),
+    ],
+  );
+}
+
+final _message = StoredMessageDraft(
+  envelopeId: 'env_1',
+  messageId: 'msg_1',
+  schemaVersion: 'rescuemesh.message-envelope.v1',
+  payloadType: 'incident.report.created.v1',
+  priority: 'critical',
+  audienceType: 'organisation',
+  hopLimit: 4,
+  payloadHash: 'hash',
+  signatureKeyId: 'key_1',
+  encryptionMode: 'xchacha20-poly1305',
+  receiptState: 'queued',
+  expiresAt: DateTime.utc(2026, 8, 9),
+  envelopeJson: '{}',
+  payloadJson: '{}',
+);

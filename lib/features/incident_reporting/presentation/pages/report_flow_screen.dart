@@ -1,6 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../controllers/file_incident_draft_autosave_store.dart';
+import '../../../../design_system/components/info_band.dart';
+import '../../../../design_system/tokens/rescue_tone.dart';
+import '../../domain/incident_reporting_services.dart';
+import '../controllers/evidence_controller.dart';
 import '../controllers/incident_report_controller.dart';
 import '../widgets/details_step.dart';
 import '../widgets/emergency_type_step.dart';
@@ -10,44 +13,43 @@ import '../widgets/review_step.dart';
 import 'offline_confirmation_screen.dart';
 
 class ReportFlowScreen extends StatefulWidget {
-  const ReportFlowScreen({super.key, IncidentReportController? controller})
-    : _controller = controller;
+  const ReportFlowScreen({super.key, required this.openServices});
 
-  final IncidentReportController? _controller;
+  /// Opens the storage and capture services shared by the whole app.
+  final Future<IncidentReportingServices> Function() openServices;
 
   @override
   State<ReportFlowScreen> createState() => _ReportFlowScreenState();
 }
 
 class _ReportFlowScreenState extends State<ReportFlowScreen> {
-  IncidentReportController? controller;
-  bool _isLoadingDraft = true;
+  IncidentReportController? _controller;
+  EvidenceController? _evidence;
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void initState() {
     super.initState();
-    final injectedController = widget._controller;
-    if (injectedController != null) {
-      controller = injectedController;
-      controller!.addListener(_onControllerChanged);
-      _isLoadingDraft = false;
-      return;
-    }
-
-    _loadAutosavedDraft();
+    // Phones cut off the microphone in the background, so keep what was
+    // recorded up to that point.
+    _lifecycle = AppLifecycleListener(
+      onPause: () => _evidence?.finishVoiceNote(),
+    );
+    _openDraft();
   }
 
   @override
   void dispose() {
-    controller?.removeListener(_onControllerChanged);
-    if (widget._controller == null) controller?.dispose();
+    _lifecycle.dispose();
+    _evidence?.dispose();
+    _controller?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final controller = this.controller;
-    if (_isLoadingDraft || controller == null) {
+    final controller = _controller;
+    if (controller == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Emergency report')),
         body: const Center(child: CircularProgressIndicator()),
@@ -83,16 +85,11 @@ class _ReportFlowScreenState extends State<ReportFlowScreen> {
         onRefreshTimestamp: controller.refreshTimestamp,
         onVisibilityPreference: controller.updateVisibilityPreference,
       ),
-      EvidenceStep(
-        voice: draft.hasVoiceNote,
-        photo: draft.hasPhoto,
-        video: draft.hasVideo,
-        onVoice: controller.updateVoiceNote,
-        onPhoto: controller.updatePhoto,
-        onVideo: controller.updateVideo,
-      ),
-      ReviewStep(draft: draft),
+      EvidenceStep(controller: _evidence),
+      ReviewStep(draft: draft, attachments: _evidence?.attachments ?? const []),
     ];
+    final isSecuring = _evidence?.activity == EvidenceActivity.securing;
+    final canSubmit = !isSecuring && !controller.isSubmitting;
 
     return Scaffold(
       appBar: AppBar(
@@ -119,6 +116,20 @@ class _ReportFlowScreenState extends State<ReportFlowScreen> {
               ],
             ),
           ),
+          if (controller.isUnsaved)
+            Semantics(
+              liveRegion: true,
+              child: const Padding(
+                padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: InfoBand(
+                  icon: Icons.warning_amber_outlined,
+                  title: 'Not saved on this phone',
+                  body:
+                      'The report could not be stored securely. Keep the app open, and call official emergency numbers if you can.',
+                  tone: RescueTone.critical,
+                ),
+              ),
+            ),
           Expanded(child: pages[controller.step]),
           SafeArea(
             top: false,
@@ -129,7 +140,7 @@ class _ReportFlowScreenState extends State<ReportFlowScreen> {
                   if (controller.step > 0)
                     Expanded(
                       child: OutlinedButton(
-                        onPressed: controller.back,
+                        onPressed: () => _changeStep(controller.back),
                         child: const Text('Back'),
                       ),
                     ),
@@ -137,13 +148,17 @@ class _ReportFlowScreenState extends State<ReportFlowScreen> {
                   Expanded(
                     flex: 2,
                     child: FilledButton(
-                      onPressed: controller.isReviewStep
-                          ? _showOfflineConfirmation
-                          : controller.next,
+                      onPressed: !controller.isReviewStep
+                          ? () => _changeStep(controller.next)
+                          : canSubmit
+                          ? _saveReport
+                          : null,
                       child: Text(
-                        controller.isReviewStep
-                            ? 'Save and send emergency report'
-                            : 'Continue',
+                        !controller.isReviewStep
+                            ? 'Continue'
+                            : isSecuring
+                            ? 'Encrypting evidence'
+                            : 'Save emergency report',
                       ),
                     ),
                   ),
@@ -156,31 +171,43 @@ class _ReportFlowScreenState extends State<ReportFlowScreen> {
     );
   }
 
-  Future<void> _loadAutosavedDraft() async {
-    IncidentDraftAutosaveStore autosaveStore;
-    try {
-      autosaveStore = await FileIncidentDraftAutosaveStore.open();
-    } on Object {
-      autosaveStore = MemoryIncidentDraftAutosaveStore();
-    }
+  Future<void> _openDraft() async {
+    final services = await widget.openServices();
     if (!mounted) return;
 
-    final loadedController = IncidentReportController(
-      autosaveStore: autosaveStore,
-    );
-    loadedController.addListener(_onControllerChanged);
+    final controller = IncidentReportController(autosaveStore: services.drafts);
+    controller.addListener(_onChanged);
+    final evidenceServices = services.evidence;
+    final evidence = evidenceServices == null
+        ? null
+        : EvidenceController(
+            services: evidenceServices,
+            draftId: controller.draft.draftId,
+            persistDraft: controller.persistDraft,
+          );
+    evidence?.addListener(_onChanged);
     setState(() {
-      controller = loadedController;
-      _isLoadingDraft = false;
+      _controller = controller;
+      _evidence = evidence;
     });
+    await evidence?.load();
   }
 
-  void _onControllerChanged() => setState(() {});
+  void _onChanged() => setState(() {});
 
-  void _showOfflineConfirmation() {
-    controller?.clearAutosavedDraft();
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => const OfflineConfirmationScreen()),
+  /// A recording must not continue unseen on another step.
+  void _changeStep(VoidCallback change) {
+    _evidence?.finishVoiceNote();
+    change();
+  }
+
+  Future<void> _saveReport() async {
+    final isSaved = await _controller!.submit();
+    if (!mounted || !isSaved) return;
+    await Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) => const OfflineConfirmationScreen(),
+      ),
     );
   }
 }

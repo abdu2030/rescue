@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class FilterBar extends StatelessWidget {
   const FilterBar({super.key, required this.labels});
