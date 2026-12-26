@@ -27,7 +27,11 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
   late final FoundationStatusController _foundationStatusController =
       FoundationStatusController();
   late final IncidentReportingStorage _reportingStorage =
-      widget.reportingStorage ?? IncidentReportingStorage();
+      widget.reportingStorage ??
+      IncidentReportingStorage(
+        // Only production builds may create reports that count as real.
+        isExercise: !AppEnvironmentConfig.current.usesProductionData,
+      );
 
   @override
   void initState() {

@@ -60,9 +60,51 @@ void main() {
     await wrong.close();
   });
 
+  /// Turns the open database back into the version 2 layout.
+  Future<void> removeVersion3(RescueMeshDatabase database) async {
+    for (final statement in [
+      'DROP TRIGGER incident_revisions_no_delete',
+      'DROP INDEX idx_outbound_incident',
+      'DROP TABLE logical_clocks',
+      'ALTER TABLE outbound_messages DROP COLUMN incident_id',
+      'ALTER TABLE outbound_messages DROP COLUMN logical_counter',
+      'ALTER TABLE incident_drafts DROP COLUMN incident_id',
+      "CREATE TRIGGER incident_revisions_no_delete BEFORE DELETE ON incident_revisions BEGIN SELECT RAISE(ABORT, 'immutable'); END",
+      'PRAGMA user_version = 2',
+    ]) {
+      await database.customStatement(statement);
+    }
+  }
+
+  test('upgrades version 2, also when an upgrade was interrupted', () async {
+    final original = open();
+    final store = DriftRescueMeshLocalStore(original);
+    await store.enqueueOutbound(_message, now);
+    await store.appendRevision(_revision);
+    await removeVersion3(original);
+    // The app was closed after the first new column was added.
+    await original.customStatement(
+      'ALTER TABLE outbound_messages ADD COLUMN incident_id TEXT',
+    );
+    await original.close();
+
+    final upgraded = open();
+    final upgradedStore = DriftRescueMeshLocalStore(upgraded);
+    final queued = await upgradedStore.dueOutbound(now);
+    expect(queued.single.envelopeId, 'env_1');
+    expect(await upgradedStore.revisionsForIncident('inc_1'), hasLength(1));
+    expect(await upgradedStore.nextLogicalCounter('dev_1'), 1);
+    await expectLater(
+      upgraded.customStatement('DELETE FROM incident_revisions'),
+      throwsA(anything),
+    );
+    await upgraded.close();
+  });
+
   test('upgrades version 1 without losing queued reports', () async {
     final original = open();
     await DriftRescueMeshLocalStore(original).enqueueOutbound(_message, now);
+    await removeVersion3(original);
     for (final table in [
       'evidence_variants',
       'evidence_attachments',
@@ -118,13 +160,16 @@ void main() {
 
     test('a saved report can no longer be edited as a draft', () async {
       await store.upsertDraft(draftId: 'drf_1', draftJson: '{"a":1}', now: now);
-      await store.markDraftSaved('drf_1', now);
+      await store.markDraftSaved('drf_1', incidentId: 'inc_1', now: now);
       await store.upsertDraft(draftId: 'drf_1', draftJson: '{"a":2}', now: now);
 
       expect(await store.latestEditingDraft(), isNull);
-      expect((await store.savedDrafts()).single.draftJson, '{"a":1}');
+      final row = await database
+          .customSelect('SELECT draft_json FROM incident_drafts')
+          .getSingle();
+      expect(row.read<String>('draft_json'), '{"a":1}');
       await expectLater(
-        store.markDraftSaved('drf_1', now),
+        store.markDraftSaved('drf_1', incidentId: 'inc_2', now: now),
         throwsA(isA<StateError>()),
       );
     });
@@ -152,6 +197,16 @@ EvidenceAttachmentRecord _attachment(String id, String draftId) {
     ],
   );
 }
+
+final _revision = IncidentRevisionDraft(
+  revisionId: 'rev_1',
+  incidentId: 'inc_1',
+  revisionNumber: 1,
+  actorId: 'dev_1',
+  payloadHash: 'hash',
+  revisionJson: '{}',
+  createdAt: DateTime.utc(2026, 8, 7),
+);
 
 final _message = StoredMessageDraft(
   envelopeId: 'env_1',

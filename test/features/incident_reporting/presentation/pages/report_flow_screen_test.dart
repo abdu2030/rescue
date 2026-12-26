@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rescue/core/identifiers/short_code.dart';
 import 'package:rescue/features/incident_reporting/domain/entities/evidence_policy.dart';
 import 'package:rescue/features/incident_reporting/domain/incident_reporting_services.dart';
 import 'package:rescue/features/incident_reporting/presentation/pages/offline_confirmation_screen.dart';
@@ -156,6 +157,9 @@ void main() {
     await tester.tap(find.text('Save emergency report'));
     await tester.pumpAndSettle();
     expect(find.byType(OfflineConfirmationScreen), findsOneWidget);
+    expect(find.text(shortCodeFor('inc_report')), findsOneWidget);
+    expect(find.text('Not passed on yet'), findsOneWidget);
+    expect(find.text('Practice version'), findsOneWidget);
     expect(drafts.completed.single.type, 'Flood');
   });
 }

@@ -24,11 +24,11 @@ void main() {
     var changes = 0;
     controller.addListener(() => changes++);
 
-    controller.updateLocationMode('Share approximate location');
+    controller.updatePlaceDescription('Near the bridge');
     controller.updatePeopleAffected(5);
 
     expect(changes, 2);
-    expect(controller.draft.locationMode, 'Share approximate location');
+    expect(controller.draft.placeDescription, 'Near the bridge');
     expect(controller.draft.peopleAffected, 5);
   });
 
@@ -43,8 +43,7 @@ void main() {
     first.updateUrgency('High urgency');
     first.updatePeopleAffected(7);
     first.updateAccessibilityNeeds(true);
-    first.updateLocationSource('Reporter description');
-    first.updateLocationAccuracy(250);
+    first.updatePlaceDescription('Behind the school');
     first.updateVisibilityPreference('Share with nearby relay devices');
 
     final restored = IncidentReportController(
@@ -60,8 +59,7 @@ void main() {
     expect(restored.draft.urgency, 'High urgency');
     expect(restored.draft.peopleAffected, 7);
     expect(restored.draft.hasAccessibilityNeeds, isTrue);
-    expect(restored.draft.locationSource, 'Reporter description');
-    expect(restored.draft.locationAccuracyMeters, 250);
+    expect(restored.draft.placeDescription, 'Behind the school');
     expect(
       restored.draft.visibilityPreference,
       'Share with nearby relay devices',
@@ -118,12 +116,12 @@ void main() {
     final controller = IncidentReportController(autosaveStore: store)
       ..updateDescription('Smoke');
 
-    expect(await controller.submit(), isFalse);
+    expect(await controller.submit(), isNull);
     expect(controller.isUnsaved, isTrue);
     expect(store.draft?.description, 'Smoke');
 
     store.failWrites = false;
-    expect(await controller.submit(), isTrue);
+    expect((await controller.submit())?.incidentId, 'inc_report');
     expect(store.completed.single.description, 'Smoke');
   });
 }

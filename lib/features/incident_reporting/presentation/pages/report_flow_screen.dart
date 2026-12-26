@@ -60,12 +60,8 @@ class _ReportFlowScreenState extends State<ReportFlowScreen> {
     final pages = [
       EmergencyTypeStep(onSelected: controller.selectType),
       LocationStep(
-        selected: draft.locationMode,
-        source: draft.locationSource,
-        accuracyMeters: draft.locationAccuracyMeters,
-        onChanged: controller.updateLocationMode,
-        onSourceChanged: controller.updateLocationSource,
-        onAccuracyChanged: controller.updateLocationAccuracy,
+        placeDescription: draft.placeDescription,
+        onPlaceDescription: controller.updatePlaceDescription,
       ),
       DetailsStep(
         description: draft.description,
@@ -202,11 +198,11 @@ class _ReportFlowScreenState extends State<ReportFlowScreen> {
   }
 
   Future<void> _saveReport() async {
-    final isSaved = await _controller!.submit();
-    if (!mounted || !isSaved) return;
+    final incident = await _controller!.submit();
+    if (!mounted || incident == null) return;
     await Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(
-        builder: (_) => const OfflineConfirmationScreen(),
+        builder: (_) => OfflineConfirmationScreen(incident: incident),
       ),
     );
   }

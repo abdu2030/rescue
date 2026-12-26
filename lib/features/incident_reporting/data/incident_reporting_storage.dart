@@ -5,22 +5,29 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../../../core/persistence/evidence_store.dart';
+import '../../../core/persistence/incident_outbox.dart';
 import '../../../core/persistence/local_database.dart';
+import '../../../core/persistence/repositories.dart';
 import '../../../core/security/database_key.dart';
 import '../../../core/security/device_identity.dart';
+import '../../../core/security/envelope_signing.dart';
 import '../domain/entities/evidence_policy.dart';
 import '../domain/incident_reporting_services.dart';
 import 'device_evidence_capture_source.dart';
 import 'encrypted_evidence_vault.dart';
+import 'encrypted_sos_outbox.dart';
 import 'evidence_media_processor.dart';
 import 'incident_draft_stores.dart';
 
 /// Opens the encrypted storage for reports once and shares it for the lifetime
 /// of the app.
 class IncidentReportingStorage {
+  /// [isExercise] marks everything written by this app as practice.
   IncidentReportingStorage({
+    required bool isExercise,
     Future<IncidentReportingServices> Function()? openEncrypted,
-  }) : _openEncrypted = openEncrypted ?? _openOnDevice;
+  }) : _openEncrypted =
+           openEncrypted ?? (() => _openOnDevice(isExercise: isExercise));
 
   final Future<IncidentReportingServices> Function() _openEncrypted;
   Future<IncidentReportingServices>? _opening;
@@ -50,12 +57,15 @@ class IncidentReportingStorage {
     }
   }
 
-  static Future<IncidentReportingServices> _openOnDevice() async {
+  static Future<IncidentReportingServices> _openOnDevice({
+    required bool isExercise,
+  }) async {
     final documents = await getApplicationDocumentsDirectory();
     return openEncryptedIncidentReporting(
       supportDirectory: await getApplicationSupportDirectory(),
       temporaryDirectory: await getTemporaryDirectory(),
       secureStore: FlutterSecureKeyValueStore(),
+      isExercise: isExercise,
       legacyDraftFile: File(
         p.join(documents.path, 'drafts', 'incident-report-draft.v1.json'),
       ),
@@ -67,6 +77,7 @@ Future<IncidentReportingServices> openEncryptedIncidentReporting({
   required Directory supportDirectory,
   required Directory temporaryDirectory,
   required SecureKeyValueStore secureStore,
+  required bool isExercise,
   File? legacyDraftFile,
   EvidenceMediaProcessor mediaProcessor = const DeviceEvidenceMediaProcessor(),
   EvidencePolicy policy = const EvidencePolicy(),
@@ -113,12 +124,25 @@ Future<IncidentReportingServices> openEncryptedIncidentReporting({
     );
     await vault.cleanUp();
 
-    return IncidentReportingServices(
-      drafts: await EncryptedIncidentDraftStore.open(
-        records,
-        legacyDraftFile: legacyDraftFile,
-        clock: clock,
+    final outbox = IncidentOutbox(
+      store: DriftRescueMeshLocalStore(database),
+      signer: DeviceEnvelopeSigner(
+        SecureStorageDeviceIdentityRepository(store: secureStore, clock: clock),
       ),
+      isExercise: isExercise,
+      clock: clock,
+    );
+    final drafts = await EncryptedIncidentDraftStore.open(
+      records,
+      outbox,
+      legacyDraftFile: legacyDraftFile,
+      clock: clock,
+    );
+    await drafts.queueEarlierReports();
+
+    return IncidentReportingServices(
+      drafts: drafts,
+      sos: EncryptedSosOutbox(outbox, clock: clock),
       evidence: EvidenceServices(
         repository: vault,
         capture: DeviceEvidenceCaptureSource(

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../domain/entities/incident_report_draft.dart';
+import '../../domain/entities/saved_incident.dart';
 import '../../domain/incident_reporting_services.dart';
 
 class IncidentReportController extends ChangeNotifier {
@@ -40,12 +41,8 @@ class IncidentReportController extends ChangeNotifier {
 
   void updateDescription(String value) =>
       _update(_draft.copyWith(description: value));
-  void updateLocationMode(String value) =>
-      _update(_draft.copyWith(locationMode: value));
-  void updateLocationSource(String value) =>
-      _update(_draft.copyWith(locationSource: value));
-  void updateLocationAccuracy(int value) =>
-      _update(_draft.copyWith(locationAccuracyMeters: value));
+  void updatePlaceDescription(String value) =>
+      _update(_draft.copyWith(placeDescription: value));
   void refreshTimestamp() =>
       _update(_draft.copyWith(reportedAt: _clock().toUtc()));
   void updateVisibilityPreference(String value) =>
@@ -80,19 +77,19 @@ class IncidentReportController extends ChangeNotifier {
     return _autosaveStore.flush();
   }
 
-  /// Saves the report on this phone and returns whether that succeeded.
-  Future<bool> submit() async {
-    if (_isSubmitting) return false;
+  /// Saves the report on this phone. Returns null when that did not succeed.
+  Future<SavedIncident?> submit() async {
+    if (_isSubmitting) return null;
     _isSubmitting = true;
     notifyListeners();
     try {
       _autosaveStore.saveDraft(_draft);
-      await _autosaveStore.completeDraft();
+      final incident = await _autosaveStore.completeDraft();
       _saveFailed = false;
-      return true;
+      return incident;
     } on Object {
       _saveFailed = true;
-      return false;
+      return null;
     } finally {
       _isSubmitting = false;
       if (!_isDisposed) notifyListeners();

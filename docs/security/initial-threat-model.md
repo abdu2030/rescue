@@ -86,6 +86,7 @@ Guest users must not:
 
 | Abuse case | Risk | Baseline control |
 | --- | --- | --- |
+| Changing or replaying a report on its way | Responders act on false details. | The device key signs the whole envelope including the original hop limit. Receivers drop changed, expired, and duplicate messages. |
 | False emergency report spam | Responders waste time or miss real incidents. | Rate-limit backend submissions, preserve local queued state, flag repeated reports, and require authority acknowledgement before escalation labels. |
 | Impersonating responders | Users may trust unsafe instructions. | Use organisation-scoped roles, signed sessions, device revocation, and clear role labels. |
 | Stolen phone with cached data | Sensitive reports or maps exposed. | Require secure unlock for protected views, minimise guest data, encrypt future persistence, allow remote revocation for organisation data. |
@@ -109,6 +110,11 @@ Initial retention policy until jurisdiction-specific rules are defined:
 - Production incident records: final schedule must be set with the deploying organisation before launch.
 
 Deletion must be truthful: deleting local data must not claim deletion from backend, other devices, or mesh peers unless confirmed.
+
+## Reports and SOS
+
+- Reports and SOS contain only what the person entered or the phone measured. The app has no access to the phone's position or battery level yet, so an SOS says that the place is unknown.
+- Until the first attempt to pass it on, a report can be removed from the phone without a trace of its content. Later corrections need a signed cancellation.
 
 ## Evidence Handling
 
@@ -148,7 +154,7 @@ Before adding persistence, sync, or mesh transport, implement or decide:
 - Local encrypted storage strategy for sensitive personal and operational data.
 - Backend authentication and organisation-scoped authorisation model.
 - Audit event format for admin, delivery acknowledgement, revocation, and export actions.
-- Message signing or equivalent integrity protection for mesh relay payloads.
+- Encryption of report payloads for their recipients. Signing exists since protocol v1.1. Until encryption exists, private messages are marked `unsealed` and cannot leave the phone.
 - Replay protection and idempotency keys for report submission and delivery events.
 - Data migration plan for retention and deletion rules.
 

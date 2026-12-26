@@ -1,8 +1,15 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:rescue/core/persistence/evidence_store.dart';
+import 'package:rescue/core/persistence/local_database.dart';
+import 'package:rescue/core/persistence/repositories.dart';
+import 'package:rescue/core/protocol/message_envelope.dart';
+import 'package:rescue/core/security/database_key.dart';
+import 'package:rescue/core/security/envelope_signing.dart';
 import 'package:rescue/features/incident_reporting/data/incident_reporting_storage.dart';
 import 'package:rescue/features/incident_reporting/domain/entities/evidence_attachment.dart';
 import 'package:rescue/features/incident_reporting/domain/entities/incident_report_draft.dart';
@@ -16,6 +23,9 @@ void main() {
   late MemorySecureStore secureStore;
   late DateTime now;
   final opened = <IncidentReportingServices>[];
+
+  // Some tests read the file over a second connection on purpose.
+  setUpAll(() => driftRuntimeOptions.dontWarnAboutMultipleDatabases = true);
 
   setUp(() {
     directory = Directory.systemTemp.createTempSync('storage-test');
@@ -35,6 +45,7 @@ void main() {
       supportDirectory: Directory(p.join(directory.path, 'support')),
       temporaryDirectory: Directory(p.join(directory.path, 'temporary')),
       secureStore: secureStore,
+      isExercise: true,
       legacyDraftFile: legacyDraftFile,
       clock: () => now,
     );
@@ -66,6 +77,32 @@ void main() {
         )
         .last;
   }
+
+  /// Reads the outbox over its own connection, like the next start of the app.
+  Future<T> readStore<T>(
+    Future<T> Function(RescueMeshDatabase database) read,
+  ) async {
+    final database = RescueMeshDatabase.openEncrypted(
+      key: await SecureStorageDatabaseKeyRepository(
+        store: secureStore,
+      ).loadOrCreate(databaseExists: true),
+      file: File(
+        p.join(directory.path, 'support', 'rescuemesh', 'rescuemesh.sqlite'),
+      ),
+    );
+    try {
+      return await read(database);
+    } finally {
+      await database.close();
+    }
+  }
+
+  Future<List<StoredMessage>> dueMessages() => readStore(
+    (database) => DriftRescueMeshLocalStore(database).dueOutbound(now),
+  );
+
+  Map<String, Object?> decode(String json) =>
+      jsonDecode(json) as Map<String, Object?>;
 
   List<String> evidenceFiles() => Directory(
     p.join(directory.path, 'support', 'rescuemesh', 'evidence'),
@@ -125,6 +162,129 @@ void main() {
     expect(evidenceFiles(), hasLength(1));
   });
 
+  test('queues exactly what the person reported, with its evidence', () async {
+    final services = await open();
+    final draft = IncidentReportDraft(
+      type: 'Flood',
+      urgency: 'High urgency',
+      description: 'ውሃ እየጨመረ ነው',
+      placeDescription: ' Behind the school ',
+      reportedAt: DateTime.utc(2026, 8, 7, 11, 30),
+      peopleAffected: 4,
+    );
+    services.drafts.saveDraft(draft);
+    await services.drafts.flush();
+    final attachment = await addDocument(services, draft.draftId);
+    final saved = await services.drafts.completeDraft();
+
+    final message = (await dueMessages()).single;
+    final payload = decode(message.payloadJson);
+    final envelope = MessageEnvelope.fromJson(decode(message.envelopeJson));
+    expect(message.payloadType, 'incident.report.created.v1');
+    expect(message.priority, 'urgent');
+    expect(await hasValidSignature(envelope), isTrue);
+    expect(envelope.matchesPayload(payload), isTrue);
+    expect(payload, {
+      'incidentId': saved.incidentId,
+      'revisionId': startsWith('rev_'),
+      'revisionNumber': 1,
+      'reporterScope': 'guest',
+      'incidentType': 'flood',
+      'urgency': 'high',
+      'capturedAt': '2026-08-07T11:30:00.000Z',
+      'location': {
+        'source': 'reporterDescription',
+        'description': 'Behind the school',
+      },
+      'description': 'ውሃ እየጨመረ ነው',
+      'peopleAffected': 4,
+      'hasInjuredOrTrapped': true,
+      'hasAccessibilityNeeds': false,
+      'hasImmediateHazard': true,
+      'visibility': 'authorisedResponders',
+      'evidence': [
+        {
+          'attachmentId': attachment.attachmentId,
+          'kind': 'document',
+          'origin': 'importedFromDevice',
+          'files': [
+            {
+              'variant': 'original',
+              'mimeType': 'text/plain',
+              'byteLength': 17,
+              'contentHash': attachment.variants.single.contentHash,
+            },
+          ],
+        },
+      ],
+    });
+  });
+
+  test('says that the place is unknown instead of inventing one', () async {
+    final services = await open();
+    services.drafts.saveDraft(IncidentReportDraft());
+    await services.drafts.completeDraft();
+
+    final payload = decode((await dueMessages()).single.payloadJson);
+    expect(payload['location'], {'source': 'unknown'});
+  });
+
+  test('an SOS is on disk as soon as saving completes', () async {
+    final services = await open();
+    final saved = await services.sos!.save(languageCode: 'am');
+
+    // The first connection is still open, as if the app was killed.
+    expect(await dueMessages(), isEmpty);
+    now = now.add(sosCancelWindow);
+    final message = (await dueMessages()).single;
+    expect(message.incidentId, saved.incidentId);
+    expect(message.priority, 'critical');
+    expect(decode(message.payloadJson), {
+      'incidentId': saved.incidentId,
+      'revisionId': startsWith('rev_'),
+      'revisionNumber': 1,
+      'reporterScope': 'guest',
+      'capturedAt': '2026-08-07T12:00:00.000Z',
+      'language': 'am',
+      'location': {'source': 'unknown'},
+    });
+
+    expect(await services.sos!.cancel(saved.incidentId), isTrue);
+    expect(await dueMessages(), isEmpty);
+  });
+
+  test('queues reports that an earlier version only marked as saved', () async {
+    final first = await open();
+    final draft = IncidentReportDraft(
+      description: 'Bridge is blocked',
+      reportedAt: DateTime.utc(2026, 8, 6, 9),
+    );
+    first.drafts.saveDraft(draft);
+    await first.drafts.flush();
+    await readStore(
+      (database) => database.customStatement(
+        "UPDATE incident_drafts SET status = 'saved'",
+      ),
+    );
+    await close(first);
+
+    await close(await open());
+    final message = (await dueMessages()).single;
+    expect(decode(message.payloadJson)['description'], 'Bridge is blocked');
+    expect(
+      decode(message.payloadJson)['capturedAt'],
+      '2026-08-06T09:00:00.000Z',
+    );
+
+    // The next start must not queue it a second time.
+    await close(await open());
+    expect(await dueMessages(), hasLength(1));
+    final left = await readStore(
+      (database) => DriftEvidenceStore(database).savedDraftsWithoutIncident(),
+    );
+    expect(left, isEmpty);
+  });
+
   test('deletes an unfinished draft and its evidence after 72 hours', () async {
     final first = await open();
     final draft = IncidentReportDraft();
@@ -182,6 +342,7 @@ void main() {
       var isBroken = true;
       final working = FakeDraftStore();
       final storage = IncidentReportingStorage(
+        isExercise: true,
         openEncrypted: () async {
           if (isBroken) throw StateError('no secure storage');
           return IncidentReportingServices(drafts: working);
@@ -191,6 +352,7 @@ void main() {
       final fallback = await storage.open();
       expect(fallback.drafts.isDurable, isFalse);
       expect(fallback.evidence, isNull);
+      expect(fallback.sos, isNull);
       fallback.drafts.saveDraft(IncidentReportDraft(description: 'Kept'));
       await expectLater(
         fallback.drafts.completeDraft(),
