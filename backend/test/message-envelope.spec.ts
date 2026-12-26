@@ -12,6 +12,9 @@ import {
   MessageEnvelope,
   passedOn,
   payloadHashFor,
+  receiptStates,
+  receiptTrustLevels,
+  validateDeliveryReceipt,
   validateMessageEnvelope,
 } from "../src/protocol/message-envelope";
 
@@ -26,6 +29,9 @@ const fixtureDir = join(__dirname, "..", "..", "docs", "protocol", "fixtures");
 const incidentFile = "incident-report-envelope.v1.1.json";
 const sosFile = "sos-envelope.v1.1.json";
 const alertFile = "public-alert-envelope.v1.1.json";
+const receiptFile = "delivery-receipt-envelope.v1.1.json";
+const correctionFile = "incident-correction-envelope.v1.1.json";
+const cancellationFile = "incident-cancellation-envelope.v1.1.json";
 
 function readFixture(fileName: string): ProtocolFixture {
   return JSON.parse(
@@ -34,18 +40,22 @@ function readFixture(fileName: string): ProtocolFixture {
 }
 
 describe("message envelope fixtures", () => {
-  it.each([incidentFile, sosFile, alertFile])(
-    "%s matches the v1.1 protocol contract",
-    (fileName) => {
-      const fixture = readFixture(fileName);
+  it.each([
+    incidentFile,
+    correctionFile,
+    cancellationFile,
+    sosFile,
+    receiptFile,
+    alertFile,
+  ])("%s matches the v1.1 protocol contract", (fileName) => {
+    const fixture = readFixture(fileName);
 
-      expect(validateMessageEnvelope(fixture.envelope)).toEqual([]);
-      expect(hasValidSignature(fixture.envelope)).toBe(true);
-      expect(() =>
-        assertPayloadMatchesHash(fixture.payload, fixture.envelope),
-      ).not.toThrow();
-    },
-  );
+    expect(validateMessageEnvelope(fixture.envelope)).toEqual([]);
+    expect(hasValidSignature(fixture.envelope)).toBe(true);
+    expect(() =>
+      assertPayloadMatchesHash(fixture.payload, fixture.envelope),
+    ).not.toThrow();
+  });
 
   it("notices a changed payload", () => {
     const incident = readFixture(incidentFile);
@@ -114,13 +124,75 @@ describe("relaying", () => {
   });
 });
 
+describe("receipts", () => {
+  const receipt = { messageId: "msg_1", state: "received" };
+
+  it("accepts the receipt of the coordination centre", () => {
+    const { envelope, payload } = readFixture(receiptFile);
+
+    expect(validateDeliveryReceipt(payload, envelope.trustLevel)).toEqual([]);
+    expect(payload).toEqual({
+      messageId: readFixture(sosFile).envelope.messageId,
+      state: "received",
+    });
+  });
+
+  it("does not let a carrier speak for the centre", () => {
+    expect(validateDeliveryReceipt(receipt, 0)).toEqual([
+      "received needs a higher trust level.",
+    ]);
+    expect(
+      validateDeliveryReceipt({ ...receipt, state: "relayed" }, 0),
+    ).toEqual([]);
+    expect(
+      receiptStates.map((state) => receiptTrustLevels[state] ?? null),
+    ).toEqual([null, null, 0, 0, 4, 3, 3, null, null, 3, null]);
+  });
+
+  it("needs a reason for a refusal, and only then", () => {
+    const refusal = { ...receipt, state: "rejected" };
+
+    expect(
+      validateDeliveryReceipt({ ...refusal, reason: "duplicate" }, 3),
+    ).toEqual([]);
+    for (const wrong of [
+      refusal,
+      { ...refusal, reason: "because" },
+      { ...receipt, reason: "duplicate" },
+    ]) {
+      expect(validateDeliveryReceipt(wrong, 4)).toEqual([
+        "reason must be given for a refusal, and only then.",
+      ]);
+    }
+  });
+
+  it.each([null, "received", {}, { ...receipt, state: "queued" }])(
+    "rejects something that is not a receipt: %j",
+    (payload) => {
+      expect(validateDeliveryReceipt(payload, 4)).not.toEqual([]);
+    },
+  );
+
+  it("rejects added fields and names of built-in properties", () => {
+    expect(validateDeliveryReceipt({ ...receipt, note: "x" }, 4)).toEqual([
+      "note is not allowed.",
+    ]);
+    expect(
+      validateDeliveryReceipt({ ...receipt, state: "toString" }, 4),
+    ).toEqual(["state must be one that needs a receipt."]);
+  });
+});
+
 describe("envelope rules", () => {
   it("keeps receipt transitions truthful", () => {
     expect(canTransitionReceiptState("queued", "relayed")).toBe(true);
     expect(canTransitionReceiptState("queued", "cancelled")).toBe(true);
     expect(canTransitionReceiptState("relayed", "uploaded")).toBe(true);
     expect(canTransitionReceiptState("relayed", "acknowledged")).toBe(true);
-    expect(canTransitionReceiptState("queued", "acknowledged")).toBe(false);
+    expect(canTransitionReceiptState("queued", "acknowledged")).toBe(true);
+    expect(canTransitionReceiptState("acknowledged", "rejected")).toBe(true);
+    expect(canTransitionReceiptState("received", "relayed")).toBe(false);
+    expect(canTransitionReceiptState("cancelled", "received")).toBe(false);
     expect(canTransitionReceiptState("rejected", "queued")).toBe(false);
     expect(isTerminalReceiptState("expired")).toBe(true);
     expect(isTerminalReceiptState("cancelled")).toBe(true);

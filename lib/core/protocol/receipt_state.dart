@@ -1,6 +1,8 @@
 /// The one set of delivery states used in code, storage, and the protocol.
 ///
-/// Everything after [queued] needs a receipt signed by whoever it speaks about.
+/// [relayed], [uploaded], [received], [acknowledged], [verified], and [rejected]
+/// need a receipt signed by whoever they speak about. [expired] follows from the
+/// clock and is not stored.
 enum ReceiptState {
   draft,
   queued,
@@ -20,24 +22,50 @@ enum ReceiptState {
 
   static const _next = <ReceiptState, Set<ReceiptState>>{
     draft: {queued},
-    queued: {relayed, uploaded, expired, cancelled, rejected, failed},
-    // Receipts can be lost on the way, so later ones may skip a state.
-    relayed: {
+    // Receipts can be lost on the way. Each one proves its own state, so a later
+    // one may skip states.
+    queued: {
+      relayed,
       uploaded,
       received,
       acknowledged,
+      verified,
       expired,
       cancelled,
       rejected,
       failed,
     },
-    uploaded: {received, acknowledged, expired, cancelled, rejected},
-    received: {acknowledged, expired, cancelled, rejected},
-    acknowledged: {verified, expired, cancelled},
+    relayed: {
+      uploaded,
+      received,
+      acknowledged,
+      verified,
+      expired,
+      cancelled,
+      rejected,
+      failed,
+    },
+    uploaded: {received, acknowledged, verified, expired, cancelled, rejected},
+    received: {acknowledged, verified, expired, cancelled, rejected},
+    acknowledged: {verified, expired, cancelled, rejected},
     verified: {expired, cancelled},
-    failed: {queued, expired, cancelled},
+    // The attempt may have worked although this phone did not notice it.
+    failed: {
+      queued,
+      relayed,
+      uploaded,
+      received,
+      acknowledged,
+      verified,
+      expired,
+      cancelled,
+      rejected,
+    },
     expired: {},
     cancelled: {},
     rejected: {},
   };
 }
+
+/// Why an attempt to pass a message on did not work.
+enum PassOnFailure { connectionLost, refusedByPhone }

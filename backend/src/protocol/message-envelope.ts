@@ -11,6 +11,10 @@ export const maxTextEnvelopeBytes = 16 * 1024;
 export const minimumTrustLevels: Readonly<Record<string, number>> = {
   "incident.sos.created.v1": 0,
   "incident.report.created.v1": 0,
+  "incident.corrected.v1": 0,
+  "incident.cancelled.v1": 0,
+  // Most receipts need more. That depends on what they say.
+  "message.receipt.v1": 0,
   "public.alert.issued.v1": 4,
 };
 
@@ -61,6 +65,33 @@ export const receiptStates = [
   "failed",
 ] as const;
 export type ReceiptState = (typeof receiptStates)[number];
+
+/** States that need a receipt, with the lowest level that may sign for them. */
+export const receiptTrustLevels: Readonly<
+  Partial<Record<ReceiptState, number>>
+> = {
+  relayed: 0,
+  uploaded: 0,
+  received: 4,
+  acknowledged: 3,
+  verified: 3,
+  rejected: 3,
+};
+
+export const refusalReasons = [
+  "duplicate",
+  "notEnoughInformation",
+  "outsideArea",
+  "other",
+] as const;
+export type RefusalReason = (typeof refusalReasons)[number];
+
+export const cancellationReasons = [
+  "mistake",
+  "noLongerNeeded",
+  "duplicate",
+] as const;
+export type CancellationReason = (typeof cancellationReasons)[number];
 
 export interface LogicalClock {
   nodeId: string;
@@ -144,25 +175,55 @@ const allowedReceiptTransitions: Readonly<
   Record<ReceiptState, readonly ReceiptState[]>
 > = {
   draft: ["queued"],
-  queued: ["relayed", "uploaded", "expired", "cancelled", "rejected", "failed"],
-  // Receipts can be lost on the way, so later ones may skip a state.
-  relayed: [
+  // Receipts can be lost on the way. Each one proves its own state, so a later
+  // one may skip states.
+  queued: [
+    "relayed",
     "uploaded",
     "received",
     "acknowledged",
+    "verified",
     "expired",
     "cancelled",
     "rejected",
     "failed",
   ],
-  uploaded: ["received", "acknowledged", "expired", "cancelled", "rejected"],
-  received: ["acknowledged", "expired", "cancelled", "rejected"],
-  acknowledged: ["verified", "expired", "cancelled"],
+  relayed: [
+    "uploaded",
+    "received",
+    "acknowledged",
+    "verified",
+    "expired",
+    "cancelled",
+    "rejected",
+    "failed",
+  ],
+  uploaded: [
+    "received",
+    "acknowledged",
+    "verified",
+    "expired",
+    "cancelled",
+    "rejected",
+  ],
+  received: ["acknowledged", "verified", "expired", "cancelled", "rejected"],
+  acknowledged: ["verified", "expired", "cancelled", "rejected"],
   verified: ["expired", "cancelled"],
   expired: [],
   cancelled: [],
   rejected: [],
-  failed: ["queued", "expired", "cancelled"],
+  // The attempt may have worked although the phone did not notice it.
+  failed: [
+    "queued",
+    "relayed",
+    "uploaded",
+    "received",
+    "acknowledged",
+    "verified",
+    "expired",
+    "cancelled",
+    "rejected",
+  ],
 };
 
 export function canonicalizeJson(value: unknown): string {
@@ -259,6 +320,39 @@ export function validateMessageEnvelope(envelope: unknown): string[] {
     }
   }
 
+  return failures;
+}
+
+/**
+ * Checks what a receipt says. `trustLevel` must be proven by the caller and not
+ * be taken from the envelope, where it is only a claim.
+ */
+export function validateDeliveryReceipt(
+  payload: unknown,
+  trustLevel: number,
+): string[] {
+  if (!isRecord(payload)) return ["receipt must be an object."];
+  const failures: string[] = [];
+
+  requireString(payload, "messageId", failures);
+  const minimum = Object.hasOwn(receiptTrustLevels, String(payload.state))
+    ? receiptTrustLevels[payload.state as ReceiptState]
+    : undefined;
+  if (minimum === undefined) {
+    failures.push("state must be one that needs a receipt.");
+  } else if (trustLevel < minimum) {
+    failures.push(`${String(payload.state)} needs a higher trust level.`);
+  }
+
+  const hasReason = refusalReasons.includes(payload.reason as RefusalReason);
+  if (payload.state === "rejected" ? !hasReason : "reason" in payload) {
+    failures.push("reason must be given for a refusal, and only then.");
+  }
+  for (const field of Object.keys(payload)) {
+    if (!["messageId", "state", "reason"].includes(field)) {
+      failures.push(`${field} is not allowed.`);
+    }
+  }
   return failures;
 }
 

@@ -34,12 +34,19 @@ enum SenderTrustLevel {
 abstract final class PayloadType {
   static const sosCreated = 'incident.sos.created.v1';
   static const reportCreated = 'incident.report.created.v1';
+  static const incidentCorrected = 'incident.corrected.v1';
+  static const incidentCancelled = 'incident.cancelled.v1';
+  static const messageReceipt = 'message.receipt.v1';
   static const publicAlertIssued = 'public.alert.issued.v1';
 }
 
 const _minimumTrustLevels = <String, SenderTrustLevel>{
   PayloadType.sosCreated: SenderTrustLevel.guest,
   PayloadType.reportCreated: SenderTrustLevel.guest,
+  PayloadType.incidentCorrected: SenderTrustLevel.guest,
+  PayloadType.incidentCancelled: SenderTrustLevel.guest,
+  // Most receipts need more. That depends on what they say.
+  PayloadType.messageReceipt: SenderTrustLevel.guest,
   PayloadType.publicAlertIssued: SenderTrustLevel.organisation,
 };
 
@@ -150,7 +157,8 @@ class MessageEnvelope {
     this.hopsMade = 0,
   });
 
-  /// Throws [FormatException] when the parts that relays rely on are not valid.
+  /// Throws [FormatException] when a part that this phone relies on is not valid.
+  /// Anybody can sign nonsense with a key of their own.
   factory MessageEnvelope.fromJson(Map<String, Object?> json) {
     final content = {...json}
       ..remove('signature')
@@ -166,8 +174,26 @@ class MessageEnvelope {
     if (hopsMade is! int || hopsMade < 0 || hopsMade > hopLimit) {
       throw const FormatException('The hop count is above its signed limit.');
     }
-    if (DateTime.tryParse('${json['expiresAt']}')?.isUtc != true) {
-      throw const FormatException('The expiry time is not valid.');
+    for (final field in ['createdAt', 'expiresAt']) {
+      if (DateTime.tryParse('${json[field]}')?.isUtc != true) {
+        throw FormatException('The time in $field is not valid.');
+      }
+    }
+    final trustLevel = json['trustLevel'];
+    if (json
+        case {
+          'envelopeId': String _,
+          'messageId': String _,
+          'payloadType': String _,
+          'exercise': bool _,
+          'logicalClock': {'nodeId': String _},
+        }
+        when trustLevel is int &&
+            trustLevel >= 0 &&
+            trustLevel < SenderTrustLevel.values.length) {
+      // Complete.
+    } else {
+      throw const FormatException('The envelope is malformed.');
     }
     return MessageEnvelope(
       content: content,
@@ -186,6 +212,23 @@ class MessageEnvelope {
   final int hopsMade;
 
   int get hopLimit => content['hopLimit']! as int;
+
+  String get envelopeId => content['envelopeId']! as String;
+
+  String get messageId => content['messageId']! as String;
+
+  String get payloadType => content['payloadType']! as String;
+
+  bool get isExercise => content['exercise']! as bool;
+
+  /// The device that wrote the message. Only true if the signature is valid.
+  String get senderId => (content['logicalClock']! as Map)['nodeId'] as String;
+
+  /// What the sender claims to be. Nothing proves it here.
+  SenderTrustLevel get claimedTrustLevel =>
+      SenderTrustLevel.values[content['trustLevel']! as int];
+
+  DateTime get createdAt => DateTime.parse(content['createdAt']! as String);
 
   DateTime get expiresAt => DateTime.parse(content['expiresAt']! as String);
 
