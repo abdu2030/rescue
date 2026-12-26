@@ -1,4 +1,5 @@
 import '../../../core/persistence/evidence_store.dart';
+import '../../../core/protocol/incident_payload.dart';
 import '../../../core/protocol/message_envelope.dart';
 import '../domain/entities/incident_report_draft.dart';
 
@@ -9,7 +10,7 @@ Map<String, Object?> sosDetails({
 }) => {
   'capturedAt': protocolTimestamp(capturedAt),
   'language': languageCode,
-  'location': _unknownLocation,
+  'location': describedLocation(''),
 };
 
 /// Everything the person entered. Stable codes replace the English labels, so
@@ -18,14 +19,11 @@ Map<String, Object?> reportDetails(
   IncidentReportDraft draft,
   List<EvidenceAttachmentRecord> evidence,
 ) {
-  final place = draft.placeDescription.trim();
   return {
     'capturedAt': protocolTimestamp(draft.reportedAt),
     'incidentType': _incidentTypes[draft.type] ?? 'other',
     'urgency': _urgencies[draft.urgency]?.code ?? 'lifeThreatening',
-    'location': place.isEmpty
-        ? _unknownLocation
-        : {'source': 'reporterDescription', 'description': place},
+    'location': describedLocation(draft.placeDescription),
     'description': draft.description.trim(),
     'peopleAffected': draft.peopleAffected,
     'hasInjuredOrTrapped': draft.hasInjuredOrTrapped,
@@ -56,8 +54,6 @@ Map<String, Object?> reportDetails(
 
 MessagePriority reportPriority(IncidentReportDraft draft) =>
     _urgencies[draft.urgency]?.priority ?? MessagePriority.critical;
-
-const _unknownLocation = {'source': 'unknown'};
 
 const _incidentTypes = {
   'Medical emergency': 'medical',

@@ -1,0 +1,205 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:path/path.dart' as p;
+
+import '../../../core/persistence/device_storage.dart';
+import '../../../core/persistence/repositories.dart';
+import '../../../core/protocol/delivery_receipt.dart';
+import '../../../core/protocol/incident_payload.dart';
+import '../../../core/protocol/message_envelope.dart';
+import '../../../core/protocol/receipt_state.dart';
+import '../domain/entities/tracked_incident.dart';
+import '../domain/incident_tracking.dart';
+
+/// Builds the report list from signed messages and checked receipts only.
+class StoredIncidentTracking implements IncidentTracking {
+  const StoredIncidentTracking(this._storage);
+
+  final DeviceStorage _storage;
+
+  @override
+  Stream<void> get changes => _storage.changes;
+
+  @override
+  Future<TrackedReports> load() async {
+    // One moment for all of it, so that a state never appears without its proof.
+    return _storage.database.transaction(() async {
+      final messages = <String, List<StoredMessage>>{};
+      for (final message in await _storage.messages.incidentMessages()) {
+        (messages[message.incidentId!] ??= []).add(message);
+      }
+      final receipts = <String, List<StoredReceipt>>{};
+      for (final receipt in await _storage.messages.incidentReceipts()) {
+        (receipts[receipt.messageId] ??= []).add(receipt);
+      }
+      final startTimes = await _storage.evidence.startTimesByIncident();
+      final draft = await _storage.evidence.latestEditingDraft();
+
+      final incidents = [
+        for (final MapEntry(:key, :value) in messages.entries)
+          _incident(key, value, receipts, startTimes[key]),
+      ]..sort((a, b) => b.savedAt.compareTo(a.savedAt));
+      return (
+        unfinished: draft == null
+            ? null
+            : UnfinishedReport(changedAt: draft.updatedAt),
+        incidents: incidents,
+      );
+    });
+  }
+
+  @override
+  Future<void> correct(TrackedIncident incident, IncidentDetails corrected) {
+    final fields = incident.details.differences(corrected);
+    return _storage.outbox.correct(
+      incident.incidentId,
+      changes: {
+        for (final field in fields)
+          _fieldNames[field]!: switch (field) {
+            IncidentField.place => describedLocation(corrected.place),
+            IncidentField.description => corrected.description.trim(),
+            IncidentField.peopleAffected => corrected.peopleAffected,
+            IncidentField.injuredOrTrapped => corrected.hasInjuredOrTrapped,
+            IncidentField.accessibilityNeeds => corrected.hasAccessibilityNeeds,
+            IncidentField.immediateHazard => corrected.hasImmediateHazard,
+          },
+      },
+    );
+  }
+
+  @override
+  Future<bool> remove(String incidentId) async {
+    var fileNames = const <String>[];
+    final isRemoved = await _storage.outbox.withdraw(
+      incidentId,
+      alsoRemove: () async =>
+          fileNames = await _storage.evidence.deleteDraftOfIncident(incidentId),
+    );
+    // Their keys are gone, so a file that stays behind is unreadable. It is
+    // deleted at the next start.
+    for (final fileName in fileNames) {
+      try {
+        await File(p.join(_storage.evidenceDirectory.path, fileName)).delete();
+      } on FileSystemException {
+        continue;
+      }
+    }
+    return isRemoved;
+  }
+
+  @override
+  Future<void> cancel(String incidentId, CancellationReason reason) =>
+      _storage.outbox.cancel(incidentId, reason: reason);
+}
+
+const _fieldNames = {
+  IncidentField.place: 'location',
+  IncidentField.description: 'description',
+  IncidentField.peopleAffected: 'peopleAffected',
+  IncidentField.injuredOrTrapped: 'hasInjuredOrTrapped',
+  IncidentField.accessibilityNeeds: 'hasAccessibilityNeeds',
+  IncidentField.immediateHazard: 'hasImmediateHazard',
+};
+
+TrackedIncident _incident(
+  String incidentId,
+  List<StoredMessage> messages,
+  Map<String, List<StoredReceipt>> receipts,
+  DateTime? startedAt,
+) {
+  final revisions = [
+    for (final message in messages)
+      (message: message, payload: _payload(message)),
+  ]..sort((a, b) => _revisionNumber(a.payload) - _revisionNumber(b.payload));
+  final (message: report, payload: reported) = revisions.first;
+
+  var details = const IncidentDetails();
+  final updates = <IncidentUpdate>[];
+  for (final (:message, :payload) in revisions) {
+    final changes = switch (message.payloadType) {
+      PayloadType.incidentCorrected =>
+        payload['changes']! as Map<String, Object?>,
+      PayloadType.incidentCancelled => const <String, Object?>{},
+      _ => payload,
+    };
+    details = _apply(details, changes);
+    updates.add(_update(message, payload, changes, receipts));
+  }
+
+  return TrackedIncident(
+    incidentId: incidentId,
+    isSos: report.payloadType == PayloadType.sosCreated,
+    typeCode: reported['incidentType'] as String?,
+    isExercise: MessageEnvelope.fromJson(
+      jsonDecode(report.envelopeJson) as Map<String, Object?>,
+    ).isExercise,
+    startedAt: startedAt,
+    details: details,
+    updates: updates,
+    canBeRemoved: messages.every(
+      (message) =>
+          message.receiptState == ReceiptState.queued.name &&
+          message.attemptCount == 0,
+    ),
+  );
+}
+
+IncidentUpdate _update(
+  StoredMessage message,
+  Map<String, Object?> payload,
+  Map<String, Object?> changes,
+  Map<String, List<StoredReceipt>> receipts,
+) {
+  final state = ReceiptState.values.byName(message.receiptState);
+  final kind = switch (message.payloadType) {
+    PayloadType.incidentCorrected => IncidentUpdateKind.corrected,
+    PayloadType.incidentCancelled => IncidentUpdateKind.cancelled,
+    _ => IncidentUpdateKind.created,
+  };
+  return IncidentUpdate(
+    kind: kind,
+    savedAt: message.createdAt,
+    expiresAt: message.expiresAt,
+    state: state,
+    receipts: [
+      for (final receipt in receipts[message.messageId] ?? const [])
+        CheckedReceipt(
+          state: receipt.state,
+          signedAt: receipt.signedAt,
+          receivedAt: receipt.receivedAt,
+          reason: RefusalReason.values.asNameMap()[receipt.reason],
+        ),
+    ],
+    failedAt: state == ReceiptState.failed ? message.stateChangedAt : null,
+    failure: PassOnFailure.values.asNameMap()[message.stateReason],
+    changedFields: {
+      if (kind == IncidentUpdateKind.corrected)
+        for (final MapEntry(:key, :value) in _fieldNames.entries)
+          if (changes.containsKey(value)) key,
+    },
+    cancellationReason: CancellationReason.values
+        .asNameMap()[payload['reason']],
+  );
+}
+
+IncidentDetails _apply(IncidentDetails details, Map<String, Object?> changes) =>
+    details.copyWith(
+      place: switch (changes['location']) {
+        {'source': 'reporterDescription', 'description': final String place} =>
+          place,
+        {'source': 'unknown'} => '',
+        _ => null,
+      },
+      description: changes['description'] as String?,
+      peopleAffected: changes['peopleAffected'] as int?,
+      hasInjuredOrTrapped: changes['hasInjuredOrTrapped'] as bool?,
+      hasAccessibilityNeeds: changes['hasAccessibilityNeeds'] as bool?,
+      hasImmediateHazard: changes['hasImmediateHazard'] as bool?,
+    );
+
+int _revisionNumber(Map<String, Object?> payload) =>
+    payload['revisionNumber']! as int;
+
+Map<String, Object?> _payload(StoredMessage message) =>
+    jsonDecode(message.payloadJson) as Map<String, Object?>;

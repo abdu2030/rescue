@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:drift/drift.dart' show QueryRow, Variable;
+import 'package:drift/drift.dart' show QueryRow, TableUpdate, Variable;
 
 import 'local_database.dart';
 
@@ -98,6 +98,13 @@ abstract interface class IncidentDraftRepository {
 
   /// Deletes abandoned drafts and returns the evidence file names they owned.
   Future<List<String>> deleteEditingDraftsBefore(DateTime cutoff);
+
+  /// Deletes the draft that [incidentId] was made from and returns the evidence
+  /// file names it owned. Without their keys the files are unreadable.
+  Future<List<String>> deleteDraftOfIncident(String incidentId);
+
+  /// When the person began to write each report.
+  Future<Map<String, DateTime>> startTimesByIncident();
 }
 
 abstract interface class EvidenceAttachmentRepository {
@@ -128,9 +135,9 @@ class DriftEvidenceStore
     required String draftId,
     required String draftJson,
     required DateTime now,
-  }) {
+  }) async {
     final timestamp = _encodeDate(now);
-    return database.customStatement(
+    await database.customStatement(
       '''
         INSERT INTO incident_drafts (
           draft_id, status, draft_json, created_at, updated_at
@@ -142,6 +149,7 @@ class DriftEvidenceStore
       ''',
       [draftId, draftJson, timestamp, timestamp],
     );
+    database.notifyUpdates({const TableUpdate('incident_drafts')});
   }
 
   @override
@@ -189,21 +197,46 @@ class DriftEvidenceStore
   }
 
   @override
-  Future<List<String>> deleteEditingDraftsBefore(DateTime cutoff) {
-    final variables = [Variable.withString(_encodeDate(cutoff))];
+  Future<List<String>> deleteEditingDraftsBefore(DateTime cutoff) =>
+      _deleteDrafts(
+        "status = 'editing' AND updated_at < ?",
+        _encodeDate(cutoff),
+      );
+
+  @override
+  Future<List<String>> deleteDraftOfIncident(String incidentId) =>
+      _deleteDrafts('incident_id = ?', incidentId);
+
+  Future<List<String>> _deleteDrafts(String condition, String value) {
+    final variables = [Variable.withString(value)];
     return database.transaction(() async {
       final rows = await database.customSelect('''
         SELECT v.file_name FROM evidence_variants v
         JOIN evidence_attachments a ON a.attachment_id = v.attachment_id
-        JOIN incident_drafts d ON d.draft_id = a.draft_id
-        WHERE d.status = 'editing' AND d.updated_at < ?
+        WHERE a.draft_id IN (
+          SELECT draft_id FROM incident_drafts WHERE $condition
+        )
       ''', variables: variables).get();
       await database.customUpdate(
-        "DELETE FROM incident_drafts WHERE status = 'editing' AND updated_at < ?",
+        'DELETE FROM incident_drafts WHERE $condition',
         variables: variables,
       );
       return _fileNames(rows);
     });
+  }
+
+  @override
+  Future<Map<String, DateTime>> startTimesByIncident() async {
+    final rows = await database.customSelect('''
+      SELECT incident_id, created_at FROM incident_drafts
+      WHERE incident_id IS NOT NULL
+    ''').get();
+    return {
+      for (final row in rows)
+        row.read<String>('incident_id'): DateTime.parse(
+          row.read<String>('created_at'),
+        ).toUtc(),
+    };
   }
 
   @override

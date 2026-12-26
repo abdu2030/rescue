@@ -118,7 +118,7 @@ Audience checks must include environment and organisation scope before display o
 | 1 | Registered citizen | Also witnesses and family messages | Registered sender |
 | 2 | Verified volunteer | Also availability and accepted runs | Volunteer, with organisation |
 | 3 | Responder or coordinator | Also task updates, hazards, and assignments | Role and organisation |
-| 4 | Organisation or server key | Also alerts, revocations, drop points, and receipts | Official or organisation |
+| 4 | Organisation or server key | Also alerts, revocations, drop points, and receipts that say `received` | Official or organisation |
 
 The level is only a claim. A receiver that cannot prove a higher level treats the sender as level 0. Until registration exists, the app signs everything with level 0.
 
@@ -175,24 +175,62 @@ Receipt state is local evidence about a message, not a promise that help is comi
 | `expired` | No new relay should occur because `expiresAt` passed. |
 | `cancelled` | The sender withdrew it. |
 | `rejected` | Authorised processing rejected the message. |
-| `failed` | Local processing failed and needs retry or user-visible repair. |
+| `failed` | The last attempt to pass it on did not work. The other phone may still have it. |
 
 Allowed forward transitions:
 
 ```text
 draft -> queued
-queued -> relayed | uploaded | expired | cancelled | rejected | failed
-relayed -> uploaded | received | acknowledged | expired | cancelled | rejected | failed
-uploaded -> received | acknowledged | expired | cancelled | rejected
-received -> acknowledged | expired | cancelled | rejected
-acknowledged -> verified | expired | cancelled
+queued -> relayed | uploaded | received | acknowledged | verified | expired | cancelled | rejected | failed
+relayed -> uploaded | received | acknowledged | verified | expired | cancelled | rejected | failed
+uploaded -> received | acknowledged | verified | expired | cancelled | rejected
+received -> acknowledged | verified | expired | cancelled | rejected
+acknowledged -> verified | expired | cancelled | rejected
 verified -> expired | cancelled
-failed -> queued | expired | cancelled
+failed -> queued | relayed | uploaded | received | acknowledged | verified | expired | cancelled | rejected
 ```
 
-Every state after `queued`, except `expired`, `failed`, and `cancelled`, needs a signed receipt that names the message, the state, the time, and the signer. The receipt payload family is defined together with its first use.
+A state may skip others, because receipts can be lost on the way and each one proves its own state. No state goes back to a weaker one.
+
+`relayed`, `uploaded`, `received`, `acknowledged`, `verified`, and `rejected` need a signed receipt. `expired` follows from the clock, so it is calculated and not stored. A message that was `received` or more before it expired keeps that state on the screen.
 
 `rejected`, `cancelled`, and `expired` are terminal for relay. New evidence should create a new message id rather than rewriting a terminal receipt.
+
+## Receipts
+
+A receipt is a message of its own, `message.receipt.v1`. Its payload names the message (`messageId`) and the `state`, and for `rejected` a `reason`: `duplicate`, `notEnoughInformation`, `outsideArea`, or `other`. The envelope adds who says it and when. It is signed by the phone or server that it speaks about, and addressed to the device that sent the message.
+
+| State | Who may sign it | Lowest proven level |
+| --- | --- | --- |
+| `relayed` | The phone that now carries the message | 0 |
+| `uploaded` | The phone that handed it to the backend | 0 |
+| `received` | The coordination centre | 4 |
+| `acknowledged`, `verified`, `rejected` | A coordinator | 3 |
+
+A phone accepts a receipt only when all of this is true:
+
+1. envelope and payload have exactly the defined fields,
+2. the receipt is about a message that this phone wrote,
+3. payload hash and signature are valid,
+4. `exercise` is the same as in the message, so practice never confirms a real report,
+5. the signer has the level in the table, claimed and proven,
+6. a `relayed` receipt is not signed by the sender of the message.
+
+Any other receipt changes nothing. When it is about a message of this phone and fails rule 3 to 6, the audit log records the refusal.
+
+- Until registration exists, no signer can prove a level above 0. So the app refuses every `received`, `acknowledged`, `verified`, and `rejected` receipt.
+- `relayed` and `uploaded` are statements of phones that nobody checked. One person can sign with many keys, so a high number of phones proves nothing. The app keeps at most 50 of each per message, and 20 refusals per report.
+- Expiry stops a receipt from being passed on. One that arrives late still proves its state.
+- The time in a receipt comes from the signer's clock. The app shows it only within the time between saving the message and receiving the receipt.
+
+## Corrections and Cancellations
+
+A report is never changed after it was signed. The person who wrote it adds a message instead:
+
+- `incident.corrected.v1` carries `changes`, with only the fields that are different. An unmentioned field stays as it was.
+- `incident.cancelled.v1` carries a `reason`: `mistake`, `noLongerNeeded`, or `duplicate`. Phones that have the report show it as cancelled and keep the history. Nothing can follow a cancellation.
+
+Both carry `parentRevisionId` and the next `revisionNumber`, and take `priority` and `exercise` from the report. A receiver applies them in the order of `revisionNumber`, and only when they are signed by the device that signed revision 1. Receiving messages from other phones is not built yet, so that check is a rule for the mesh transport.
 
 ## Payload Families
 
@@ -200,9 +238,12 @@ Every state after `queued`, except `expired`, `failed`, and `cancelled`, needs a
 | --- | --- | --- |
 | `incident.sos.created.v1` | 0 | `capturedAt`, `language`, `location`, and `batteryPercent` when known |
 | `incident.report.created.v1` | 0 | `capturedAt`, `incidentType`, `urgency`, `location`, `description`, `peopleAffected`, three yes-or-no answers, `visibility`, and `evidence` |
+| `incident.corrected.v1` | 0 | `changes` and `parentRevisionId` |
+| `incident.cancelled.v1` | 0 | `reason` and `parentRevisionId` |
+| `message.receipt.v1` | 0, see [Receipts](#receipts) | `messageId`, `state`, and `reason` for a refusal |
 | `public.alert.issued.v1` | 4 | Alert text, category, severity, and region |
 
-Both incident families also carry `incidentId`, `revisionId`, `revisionNumber`, and `reporterScope`. A later edit is a new revision with the next number, never a change of this one.
+The incident families also carry `incidentId`, `revisionId`, `revisionNumber`, and `reporterScope`.
 
 - `capturedAt` is when the person reported it. `createdAt` in the envelope is when the phone saved it.
 - `location.source` says where the place comes from: `gps` with `latitudeE7`, `longitudeE7`, `accuracyMeters`, and its own `capturedAt`; `reporterDescription` with the person's words; or `unknown`. A phone must never fill in a place, accuracy, or battery level that it did not measure.
@@ -221,7 +262,10 @@ Radio and QR use zlib data (RFC 1950) of the canonical JSON array `[envelope, pa
 Fixtures live in `docs/protocol/fixtures/` and are checked by the backend and the app tests:
 
 - `incident-report-envelope.v1.1.json`: guest incident report, with Amharic text, an emoji, quotes, and a line break.
+- `incident-correction-envelope.v1.1.json`: correction of that report by the same phone.
+- `incident-cancellation-envelope.v1.1.json`: cancellation that follows the correction.
 - `sos-envelope.v1.1.json`: guest SOS, also in compact form.
+- `delivery-receipt-envelope.v1.1.json`: receipt of the coordination centre for that SOS.
 - `public-alert-envelope.v1.1.json`: public alert with `encryption.mode: none`.
 
-Each fixture contains both `payload` and `envelope`. The signatures are real. Their seed is `sha256(testKeyLabel)`, so these keys are public and must never be trusted outside tests. The encryption metadata of the incident and SOS fixtures is an example, because sealing is not implemented yet.
+Each fixture contains both `payload` and `envelope`. The signatures are real. Their seed is `sha256(testKeyLabel)`, so these keys are public and must never be trusted outside tests. The encryption metadata of the private fixtures is an example, because sealing is not implemented yet.

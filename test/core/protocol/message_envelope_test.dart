@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rescue/core/protocol/canonical_json.dart';
 import 'package:rescue/core/protocol/compact_form.dart';
+import 'package:rescue/core/protocol/delivery_receipt.dart';
 import 'package:rescue/core/protocol/message_envelope.dart';
 import 'package:rescue/core/protocol/receipt_state.dart';
 import 'package:rescue/core/security/envelope_signing.dart';
@@ -26,10 +27,29 @@ _Fixture _fixture(String name) {
   );
 }
 
+SenderTrustLevel? _minimumTrustLevel(ReceiptState state) {
+  try {
+    return DeliveryReceipt(
+      messageId: 'msg_1',
+      state: state,
+      reason: state == ReceiptState.rejected ? RefusalReason.other : null,
+    ).minimumTrustLevel;
+  } on ArgumentError {
+    return null;
+  }
+}
+
 void main() {
   final now = DateTime.utc(2026, 8, 5, 9);
 
-  for (final name in ['incident-report', 'sos', 'public-alert']) {
+  for (final name in [
+    'incident-report',
+    'incident-correction',
+    'incident-cancellation',
+    'sos',
+    'delivery-receipt',
+    'public-alert',
+  ]) {
     test('accepts the $name fixture', () async {
       final fixture = _fixture(name);
       final envelope = MessageEnvelope.fromJson(fixture.envelope);
@@ -120,11 +140,56 @@ void main() {
     expect(SenderTrustLevel.organisation.mayCreate('unknown.v1'), isFalse);
   });
 
-  test('receipt states never claim more than was proven', () {
+  test('a receipt names a message, a state, and who may say it', () {
+    final fixture = _fixture('delivery-receipt');
+    final receipt = DeliveryReceipt.fromPayload(fixture.payload);
+
+    expect(receipt.messageId, _fixture('sos').envelope['messageId']);
+    expect(receipt.state, ReceiptState.received);
+    expect(receipt.toPayload(), fixture.payload);
+    expect(
+      {
+        for (final state in ReceiptState.values)
+          state.name: ?_minimumTrustLevel(state)?.level,
+      },
+      {
+        'relayed': 0,
+        'uploaded': 0,
+        'received': 4,
+        'acknowledged': 3,
+        'verified': 3,
+        'rejected': 3,
+      },
+    );
+  });
+
+  test('rejects an envelope with missing or wrong fields', () {
+    final json = _fixture('delivery-receipt').envelope;
+    for (final change in <Map<String, Object?>>[
+      {'createdAt': 'today'},
+      {'messageId': 1},
+      {'trustLevel': 5},
+      {'trustLevel': '0'},
+      {'exercise': null},
+      {
+        'logicalClock': {'counter': 1},
+      },
+    ]) {
+      expect(
+        () => MessageEnvelope.fromJson({...json, ...change}),
+        throwsFormatException,
+        reason: '$change',
+      );
+    }
+  });
+
+  test('receipt states never go back to a weaker claim', () {
     expect(ReceiptState.queued.canBecome(ReceiptState.relayed), isTrue);
-    expect(ReceiptState.queued.canBecome(ReceiptState.cancelled), isTrue);
-    expect(ReceiptState.queued.canBecome(ReceiptState.acknowledged), isFalse);
-    expect(ReceiptState.relayed.canBecome(ReceiptState.uploaded), isTrue);
+    expect(ReceiptState.queued.canBecome(ReceiptState.acknowledged), isTrue);
+    expect(ReceiptState.acknowledged.canBecome(ReceiptState.rejected), isTrue);
+    expect(ReceiptState.received.canBecome(ReceiptState.relayed), isFalse);
+    expect(ReceiptState.received.canBecome(ReceiptState.failed), isFalse);
+    expect(ReceiptState.cancelled.canBecome(ReceiptState.received), isFalse);
     expect(ReceiptState.values.where((state) => state.isTerminal), [
       ReceiptState.expired,
       ReceiptState.cancelled,

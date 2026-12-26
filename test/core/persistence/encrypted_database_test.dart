@@ -60,8 +60,23 @@ void main() {
     await wrong.close();
   });
 
+  /// Turns the open database back into the version 3 layout.
+  Future<void> removeVersion4(RescueMeshDatabase database) async {
+    for (final statement in [
+      'DROP TRIGGER outbound_state_proof_insert',
+      'DROP TRIGGER outbound_state_proof_update',
+      'DROP TABLE message_receipts',
+      'ALTER TABLE outbound_messages DROP COLUMN state_changed_at',
+      'ALTER TABLE outbound_messages DROP COLUMN state_reason',
+      'PRAGMA user_version = 3',
+    ]) {
+      await database.customStatement(statement);
+    }
+  }
+
   /// Turns the open database back into the version 2 layout.
   Future<void> removeVersion3(RescueMeshDatabase database) async {
+    await removeVersion4(database);
     for (final statement in [
       'DROP TRIGGER incident_revisions_no_delete',
       'DROP INDEX idx_outbound_incident',
@@ -75,6 +90,28 @@ void main() {
       await database.customStatement(statement);
     }
   }
+
+  test('upgrades version 3, also when an upgrade was interrupted', () async {
+    final original = open();
+    await DriftRescueMeshLocalStore(original).enqueueOutbound(_message, now);
+    await removeVersion4(original);
+    await original.customStatement(
+      'ALTER TABLE outbound_messages ADD COLUMN state_changed_at TEXT',
+    );
+    await original.close();
+
+    final upgraded = open();
+    final store = DriftRescueMeshLocalStore(upgraded);
+    expect((await store.dueOutbound(now)).single.envelopeId, 'env_1');
+    expect(await store.incidentReceipts(), isEmpty);
+    await expectLater(
+      upgraded.customStatement(
+        "UPDATE outbound_messages SET receipt_state = 'received'",
+      ),
+      throwsA(anything),
+    );
+    await upgraded.close();
+  });
 
   test('upgrades version 2, also when an upgrade was interrupted', () async {
     final original = open();

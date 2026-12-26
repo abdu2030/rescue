@@ -1,0 +1,51 @@
+{
+  "name": "receipt of the coordination centre for the SOS",
+  "testKeyLabel": "rescuemesh test organisation",
+  "payload": {
+    "messageId": "msg_8f3b6d2a10c94e57b7a1e0c5d4f92b38",
+    "state": "received"
+  },
+  "envelope": {
+    "schemaVersion": "rescuemesh.message-envelope.v1.1",
+    "envelopeId": "env_f82a6c1d9b3e4705a4c7e0d5b1f86392",
+    "messageId": "msg_0d9b7e5c3a1f4826b8d6f4e2c0a19753",
+    "createdAt": "2026-08-05T08:41:00.000Z",
+    "expiresAt": "2026-08-08T08:41:00.000Z",
+    "logicalClock": {
+      "nodeId": "dev_c968d6f8f18f43664e381976",
+      "counter": 109
+    },
+    "priority": "critical",
+    "trustLevel": 4,
+    "exercise": true,
+    "audience": {
+      "type": "device",
+      "deviceId": "dev_63a872ee399ccefe66fd91c7"
+    },
+    "hopLimit": 7,
+    "payloadType": "message.receipt.v1",
+    "encryption": {
+      "mode": "xchacha20-poly1305",
+      "keyId": "key_org_addis_field_exercise_2026_08",
+      "nonce": "bm9uY2VfMjAyNjA4MDVfMDAx",
+      "recipients": [
+        {
+          "type": "device",
+          "id": "dev_63a872ee399ccefe66fd91c7"
+        }
+      ]
+    },
+    "payloadHash": {
+      "algorithm": "sha-256",
+      "canonicalization": "json-c14n-v1",
+      "value": "WIv6CvRG72gPvm654vEd6XT1IUkYVlNLoVcBGK_P-Sc"
+    },
+    "signature": {
+      "algorithm": "ed25519",
+      "keyId": "key_dev_c968d6f8f18f43664e381976_ed25519_d51f56896687ed67",
+      "publicKey": "uQWMsziGfhrjv_IpotPA2fU8GdLzV5dO_lX5w5hlftM",
+      "value": "d8Cyb5s5HJZg7UqhN5q3XcMAbStnH3j280TQrSIdVe0EYOn-zV0Q2KintRm84JVKL3KgwshVAphBniaDlcaICA"
+    },
+    "hopsMade": 0
+  }
+}

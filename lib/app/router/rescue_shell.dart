@@ -9,6 +9,7 @@ import '../../features/mesh_status/mesh_status.dart';
 import '../../features/offline_maps/offline_maps.dart';
 import '../../features/onboarding/onboarding.dart';
 import '../../features/settings/settings.dart';
+import '../app_services.dart';
 import '../foundation/foundation_status.dart';
 import '../foundation/foundation_status_bar.dart';
 import 'user_role.dart';
@@ -17,12 +18,12 @@ class RescueShell extends StatefulWidget {
   const RescueShell({
     super.key,
     required this.foundationStatusController,
-    required this.reportingStorage,
+    required this.services,
     required this.onThemeChanged,
   });
 
   final FoundationStatusController foundationStatusController;
-  final IncidentReportingStorage reportingStorage;
+  final AppServices services;
   final ValueChanged<ThemeMode> onThemeChanged;
 
   @override
@@ -106,7 +107,7 @@ class _RescueShellState extends State<RescueShell> {
 
   List<Widget> _screens() => switch (_role) {
     UserRole.guest => [
-      EmergencyHomeScreen(onSos: _openSos, onReport: _openReportFlow),
+      _home(),
       EmergencyTypeStep(onSelected: (_) => _openReportFlow()),
       const SafetyScreen(),
     ],
@@ -133,9 +134,9 @@ class _RescueShellState extends State<RescueShell> {
       ),
     ],
     _ => [
-      EmergencyHomeScreen(onSos: _openSos, onReport: _openReportFlow),
+      _home(),
       const MapScreen(showTeams: false),
-      const ReportsScreen(),
+      _reports(),
       const AlertsScreen(),
       MoreScreen(
         isGuest: _role == UserRole.guest,
@@ -145,15 +146,34 @@ class _RescueShellState extends State<RescueShell> {
     ],
   };
 
+  Widget _home() => EmergencyHomeScreen(
+    onSos: _openSos,
+    onReport: _openReportFlow,
+    onMyReports: _openMyReports,
+  );
+
+  Widget _reports() => ReportsScreen(
+    openTracking: widget.services.openTracking,
+    onContinueReport: _openReportFlow,
+  );
+
   void _open(Widget screen) {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
   }
 
   void _openSos() =>
-      _open(SosScreen(openServices: widget.reportingStorage.open));
+      _open(SosScreen(openServices: widget.services.reportingStorage.open));
 
-  void _openReportFlow() =>
-      _open(ReportFlowScreen(openServices: widget.reportingStorage.open));
+  void _openReportFlow() => _open(
+    ReportFlowScreen(openServices: widget.services.reportingStorage.open),
+  );
+
+  void _openMyReports() => _open(
+    Scaffold(
+      appBar: AppBar(title: const Text('My reports')),
+      body: _reports(),
+    ),
+  );
 
   void _showRoleSheet() {
     showModalBottomSheet<void>(

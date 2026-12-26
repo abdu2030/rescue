@@ -34,6 +34,7 @@ class SosController extends ChangeNotifier {
   int _secondsLeft = 0;
   bool _isChanging = false;
   bool _cancelFailed = false;
+  SosCancellation? _cancellation;
   bool _isDisposed = false;
 
   SosStage get stage => _stage;
@@ -44,9 +45,13 @@ class SosController extends ChangeNotifier {
   bool get isChanging => _isChanging;
   bool get cancelFailed => _cancelFailed;
 
+  /// How the SOS was cancelled. Null until then.
+  SosCancellation? get cancellation => _cancellation;
+
   /// Stores a new SOS. Called at once, and again when the person retries.
   Future<void> save() async {
     _cancelFailed = false;
+    _cancellation = null;
     _set(SosStage.saving);
     try {
       final outbox = (await _openServices()).sos;
@@ -61,14 +66,13 @@ class SosController extends ChangeNotifier {
   }
 
   Future<void> cancel() => _change((outbox, incidentId) async {
-    var isRemoved = false;
     try {
-      isRemoved = await outbox.cancel(incidentId);
+      _cancellation = await outbox.cancel(incidentId);
+      _cancelFailed = false;
+      _finish(SosStage.cancelled);
     } on Object {
-      // Reported below: the SOS is still stored.
+      _cancelFailed = true;
     }
-    _cancelFailed = !isRemoved;
-    if (isRemoved) _finish(SosStage.cancelled);
   });
 
   Future<void> passOnNow() => _change((outbox, incidentId) async {

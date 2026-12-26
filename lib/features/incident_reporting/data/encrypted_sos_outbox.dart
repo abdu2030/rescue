@@ -1,4 +1,5 @@
 import '../../../core/persistence/incident_outbox.dart';
+import '../../../core/protocol/incident_payload.dart';
 import '../../../core/protocol/message_envelope.dart';
 import '../domain/entities/saved_incident.dart';
 import '../domain/incident_reporting_services.dart';
@@ -24,7 +25,11 @@ class EncryptedSosOutbox implements SosOutbox {
   }
 
   @override
-  Future<bool> cancel(String incidentId) => _outbox.withdraw(incidentId);
+  Future<SosCancellation> cancel(String incidentId) async {
+    if (await _outbox.withdraw(incidentId)) return SosCancellation.removed;
+    await _outbox.cancel(incidentId, reason: CancellationReason.mistake);
+    return SosCancellation.signed;
+  }
 
   @override
   Future<bool> passOnNow(String incidentId) => _outbox.release(incidentId);

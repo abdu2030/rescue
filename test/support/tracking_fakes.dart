@@ -1,0 +1,89 @@
+import 'dart:async';
+
+import 'package:rescue/core/protocol/incident_payload.dart';
+import 'package:rescue/core/protocol/receipt_state.dart';
+import 'package:rescue/features/delivery_tracking/delivery_tracking.dart';
+
+final trackingNow = DateTime.utc(2026, 8, 7, 12);
+
+IncidentUpdate trackedUpdate({
+  IncidentUpdateKind kind = IncidentUpdateKind.created,
+  ReceiptState state = ReceiptState.queued,
+  DateTime? savedAt,
+  List<(ReceiptState, DateTime)> receipts = const [],
+  CancellationReason? cancellationReason,
+}) {
+  final time = savedAt ?? trackingNow.subtract(const Duration(hours: 1));
+  return IncidentUpdate(
+    kind: kind,
+    savedAt: time,
+    expiresAt: time.add(const Duration(hours: 72)),
+    state: state,
+    receipts: [
+      for (final (state, at) in receipts)
+        CheckedReceipt(state: state, signedAt: at, receivedAt: at),
+    ],
+    cancellationReason: cancellationReason,
+  );
+}
+
+TrackedIncident trackedSos({
+  List<IncidentUpdate>? updates,
+  bool canBeRemoved = true,
+}) => TrackedIncident(
+  incidentId: 'inc_sos',
+  isSos: true,
+  isExercise: true,
+  details: const IncidentDetails(),
+  updates: updates ?? [trackedUpdate()],
+  canBeRemoved: canBeRemoved,
+);
+
+class FakeIncidentTracking implements IncidentTracking {
+  FakeIncidentTracking(this.incidents, {this.unfinished});
+
+  List<TrackedIncident> incidents;
+  UnfinishedReport? unfinished;
+  bool failWrites = false;
+
+  /// True when the report is handed to another phone while the question is open.
+  bool isPassedOnMeanwhile = false;
+  final List<(String, IncidentDetails)> corrected = [];
+  final List<(String, CancellationReason)> cancelled = [];
+  final _changes = StreamController<void>.broadcast();
+
+  void announce() => _changes.add(null);
+
+  @override
+  Stream<void> get changes => _changes.stream;
+
+  @override
+  Future<TrackedReports> load() async =>
+      (unfinished: unfinished, incidents: List.of(incidents));
+
+  @override
+  Future<void> correct(
+    TrackedIncident incident,
+    IncidentDetails details,
+  ) async {
+    if (failWrites) throw StateError('write failed');
+    corrected.add((incident.incidentId, details));
+  }
+
+  @override
+  Future<bool> remove(String incidentId) async {
+    if (isPassedOnMeanwhile) return false;
+    if (failWrites) throw StateError('write failed');
+    incidents = [
+      for (final incident in incidents)
+        if (incident.incidentId != incidentId) incident,
+    ];
+    return true;
+  }
+
+  @override
+  Future<void> cancel(String incidentId, CancellationReason reason) async {
+    if (failWrites) throw StateError('write failed');
+    cancelled.add((incidentId, reason));
+  }
+}

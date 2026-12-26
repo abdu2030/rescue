@@ -15,7 +15,8 @@ Day 5 introduces the local-first persistence foundation for RescueMesh.
 | Table | Purpose |
 | --- | --- |
 | `inbound_messages` | Transactional inbox for received envelopes and payloads. |
-| `outbound_messages` | Transactional outbox for queued local submissions, receipts, and relay attempts. Linked to its incident. |
+| `outbound_messages` | Transactional outbox for queued local submissions and relay attempts, with the delivery state. Linked to its incident. |
+| `message_receipts` | Checked receipts for messages of this phone, one per message, signer, and state. They cannot be changed or deleted. |
 | `incident_revisions` | Append-only immutable incident revisions. |
 | `audit_events` | Local audit chain for sensitive operations and delivery evidence. |
 | `peer_checkpoints` | Per-peer relay checkpoint and trust window. |
@@ -39,12 +40,29 @@ The app says that something is saved only after this transaction.
 - An SOS may not leave the phone for 10 seconds. The end of that time is stored in `next_attempt_at`, so it also ends when the app is closed.
 - The outbox hands out messages by priority, then expiry, message number, and envelope id.
 - Messages are stored with `encryption_mode` `unsealed` until a key for the recipients exists. They cannot be passed on in that state. See `docs/protocol/message-envelope-v1.md`.
-- Queueing the same envelope again changes nothing, and `markOutboundReceipt` refuses state changes that the protocol does not allow.
-- A transport must record an attempt with `markOutboundReceipt` before the first byte leaves the phone. Cancelling relies on it.
+- Queueing the same envelope again changes nothing.
+- A transport must call `recordAttempt` before the first byte leaves the phone. Cancelling relies on it. When the attempt did not work, it calls `markFailed` with a reason.
 
-## Cancelling
+## Delivery States
 
-Until the first attempt to pass a report on, its sender can remove it completely: the message and its revisions are deleted, and the audit log keeps only that it was withdrawn. After an attempt, even a failed one, another phone may have it. Then the history stays and a signed cancellation is needed.
+`DeliveryReceipts.accept` is the only way to a state that somebody else has to prove. It checks the receipt as described in `docs/protocol/message-envelope-v1.md`, then stores it together with the new state and an audit event `receipt.accepted`. A refused receipt changes no state and leaves the audit event `receipt.refused`.
+
+- A trigger rejects every such state in `outbound_messages` that has no stored receipt, whatever code writes it.
+- A receipt that arrives late is stored, but never moves the state back.
+- `expired` is calculated from `expires_at` when the state is shown.
+- The timeline is built from messages and receipts, read in one transaction. There is no separate copy of it that could be wrong.
+
+## Correcting and Cancelling
+
+A correction is a new signed revision and a new message. The earlier ones stay as they are.
+
+Until the first attempt to pass a report on, its sender can remove it completely: its messages, revisions, draft, and evidence are deleted, and the audit log keeps only that it was withdrawn. After an attempt, even a failed one, another phone may have it. Then the history stays, a signed cancellation is queued, and messages of that report that still wait are marked `cancelled` and not passed on.
+
+A cancelled or refused report accepts no further changes.
+
+## One Shared Storage
+
+`openDeviceStorage` opens the database, the device key, and the evidence folder. `SharedDeviceStorage` gives all features the same instance, because two open connections would not notice each other's changes. A failed start is tried again at the next use.
 
 ## Evidence Files
 
@@ -71,17 +89,18 @@ The limits are defined once, in `EvidencePolicy`.
 - Incident revisions are append-only. SQL triggers reject every update, and every delete except the cancellation described above.
 - Inbox and outbox can be written in one transaction when a received envelope needs a receipt queued immediately.
 - Outbound delivery state updates are explicit and do not imply authority acknowledgement.
-- Audit events are append-only at the repository level. Each event written by `IncidentOutbox` contains the hash of the one before it. Backend verification of that chain is still to come.
+- Audit events are append-only at the repository level. Each event written by `AuditLog` contains the hash of the one before it. Backend verification of that chain is still to come.
 - A saved draft cannot return to `editing` or be overwritten by a late autosave.
 - Unfinished drafts and their evidence are deleted 72 hours after the last edit, the next time the app starts. Saved reports are not affected.
 - Peer checkpoints and sync cursors are scope-aware so future sync code can avoid cross-organisation leakage.
 
 ## Migration Notes
 
-Schema version is currently `3`.
+Schema version is currently `4`.
 
 - Version 2 added the draft and evidence tables and left the version 1 tables unchanged.
 - Version 3 added `logical_clocks`, the incident links, and `outbound_messages.logical_counter`, and allowed deleting a cancelled report. Existing rows are kept. Every step can be repeated, because the app may be closed during an upgrade.
+- Version 4 added `message_receipts`, the two state columns of `outbound_messages`, and the triggers that ask for a receipt. No earlier version could store a proven state, because nothing ever left a phone.
 - Reports that version 2 only marked as saved are signed and queued at the next start, with their original time.
 
  Future migrations must preserve queued inbox/outbox state, immutable revisions, audit events, peer checkpoints, and sync cursors unless an explicit data migration and retention rule says otherwise.

@@ -43,7 +43,7 @@ class RescueMeshDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => const [];
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -54,6 +54,9 @@ class RescueMeshDatabase extends GeneratedDatabase {
       }
       if (from < 3) {
         await _createSignedOutboxSchema();
+      }
+      if (from < 4) {
+        await _createReceiptSchema();
       }
     },
     beforeOpen: (_) async {
@@ -69,7 +72,56 @@ class RescueMeshDatabase extends GeneratedDatabase {
     await _createIndexes();
     await _createEvidenceSchema();
     await _createSignedOutboxSchema();
+    await _createReceiptSchema();
   }
+
+  /// Added in schema version 4. Every step can be repeated.
+  Future<void> _createReceiptSchema() async {
+    await _addColumn('outbound_messages', 'state_changed_at', 'TEXT');
+    await _addColumn('outbound_messages', 'state_reason', 'TEXT');
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS message_receipts (
+        envelope_id TEXT PRIMARY KEY NOT NULL,
+        message_id TEXT NOT NULL,
+        incident_id TEXT,
+        state TEXT NOT NULL CHECK (state IN ($_provenStates)),
+        reason TEXT,
+        signer_id TEXT NOT NULL,
+        signed_at TEXT NOT NULL,
+        received_at TEXT NOT NULL,
+        envelope_json TEXT NOT NULL,
+        payload_json TEXT NOT NULL,
+        UNIQUE (message_id, signer_id, state)
+      );
+    ''');
+    for (final change in ['UPDATE', 'DELETE']) {
+      await customStatement('''
+        CREATE TRIGGER IF NOT EXISTS message_receipts_no_${change.toLowerCase()}
+        BEFORE $change ON message_receipts
+        BEGIN
+          SELECT RAISE(ABORT, 'receipts are immutable');
+        END;
+      ''');
+    }
+    // The app must not claim more than somebody signed for, whatever code
+    // writes the state.
+    for (final change in ['INSERT', 'UPDATE']) {
+      await customStatement('''
+        CREATE TRIGGER IF NOT EXISTS outbound_state_proof_${change.toLowerCase()}
+        BEFORE $change ON outbound_messages
+        WHEN NEW.receipt_state IN ($_provenStates) AND NOT EXISTS (
+          SELECT 1 FROM message_receipts
+          WHERE message_id = NEW.message_id AND state = NEW.receipt_state
+        )
+        BEGIN
+          SELECT RAISE(ABORT, 'this state needs a signed receipt');
+        END;
+      ''');
+    }
+  }
+
+  static const _provenStates =
+      "'relayed', 'uploaded', 'received', 'acknowledged', 'verified', 'rejected'";
 
   /// Added in schema version 3. Every step can be repeated, because the app may
   /// be closed before the new version number is stored.

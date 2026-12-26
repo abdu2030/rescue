@@ -70,6 +70,7 @@ Guest mode exists to reduce friction in emergencies, not to grant broad access.
 Guest users may:
 
 - Create a local emergency report draft.
+- See, correct, and cancel the SOS and reports that were written on this phone.
 - Add incident type, approximate location, description, and optional evidence.
 - View basic safety instructions and public alert information already bundled or public.
 - Continue later by signing in or joining an organisation when connectivity and identity are available.
@@ -87,6 +88,8 @@ Guest users must not:
 | Abuse case | Risk | Baseline control |
 | --- | --- | --- |
 | Changing or replaying a report on its way | Responders act on false details. | The device key signs the whole envelope including the original hop limit. Receivers drop changed, expired, and duplicate messages. |
+| Forging a confirmation | Someone waits for help that nobody sends. | A state changes only with a receipt signed by the phone or server it speaks about. A carrier cannot sign for the coordination centre. Refused receipts are logged. |
+| Pretending that many phones carry a report | The sender trusts a number that one person made up. | The app says that carrying does not mean that help is coming, and keeps at most 50 such receipts per message. |
 | False emergency report spam | Responders waste time or miss real incidents. | Rate-limit backend submissions, preserve local queued state, flag repeated reports, and require authority acknowledgement before escalation labels. |
 | Impersonating responders | Users may trust unsafe instructions. | Use organisation-scoped roles, signed sessions, device revocation, and clear role labels. |
 | Stolen phone with cached data | Sensitive reports or maps exposed. | Require secure unlock for protected views, minimise guest data, encrypt future persistence, allow remote revocation for organisation data. |
@@ -114,7 +117,10 @@ Deletion must be truthful: deleting local data must not claim deletion from back
 ## Reports and SOS
 
 - Reports and SOS contain only what the person entered or the phone measured. The app has no access to the phone's position or battery level yet, so an SOS says that the place is unknown.
-- Until the first attempt to pass it on, a report can be removed from the phone without a trace of its content. Later corrections need a signed cancellation.
+- Until the first attempt to pass it on, a report can be removed from the phone without a trace of its content. After that it can be corrected or cancelled, and both add a signed message. Phones that already have the report keep its history.
+- Cancelling asks first, because it cannot be undone.
+- "My reports" shows the reports of this phone without another unlock, also to guests. Anyone who holds the unlocked phone can read, correct, and cancel them. The app lock described in `docs/security/device-security.md` does not cover this screen yet.
+- Until registration exists, the app refuses every receipt that speaks for the coordination centre, including real ones.
 
 ## Evidence Handling
 

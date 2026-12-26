@@ -71,6 +71,8 @@ class StoredMessage {
     this.nextAttemptAt,
     this.attemptCount = 0,
     this.incidentId,
+    this.stateChangedAt,
+    this.stateReason,
   });
 
   final String envelopeId;
@@ -93,6 +95,39 @@ class StoredMessage {
   final DateTime? nextAttemptAt;
   final int attemptCount;
   final String? incidentId;
+
+  /// Set when a state was reached without a receipt: failed or cancelled.
+  final DateTime? stateChangedAt;
+  final String? stateReason;
+}
+
+/// A checked receipt together with the signed message that proves it.
+class StoredReceipt {
+  const StoredReceipt({
+    required this.envelopeId,
+    required this.messageId,
+    required this.state,
+    required this.signerId,
+    required this.signedAt,
+    required this.receivedAt,
+    required this.envelopeJson,
+    required this.payloadJson,
+    this.incidentId,
+    this.reason,
+  });
+
+  final String envelopeId;
+
+  /// The message that the receipt is about.
+  final String messageId;
+  final String? incidentId;
+  final ReceiptState state;
+  final String? reason;
+  final String signerId;
+  final DateTime signedAt;
+  final DateTime receivedAt;
+  final String envelopeJson;
+  final String payloadJson;
 }
 
 class IncidentRevisionDraft {
@@ -254,12 +289,32 @@ abstract interface class OutboxRepository {
   /// Messages that may be passed on now, most important first.
   Future<List<StoredMessage>> dueOutbound(DateTime now, {int limit = 50});
 
-  /// Records the result of an attempt to pass the message on. Throws a
-  /// [StateError] for a change that the protocol does not allow.
-  Future<void> markOutboundReceipt({
-    required String envelopeId,
-    required ReceiptState receiptState,
+  /// Call it before the first byte leaves this phone. From then on another phone
+  /// may have the message, so it can no longer be removed without a trace.
+  Future<void> recordAttempt(String envelopeId);
+
+  /// Records that an attempt did not work. Throws a [StateError] when the
+  /// protocol does not allow it.
+  Future<void> markFailed(
+    String envelopeId, {
+    required PassOnFailure reason,
+    required DateTime now,
     DateTime? nextAttemptAt,
+  });
+
+  /// All messages about one incident of this phone, in no special order. Their
+  /// payloads have the revision number.
+  Future<List<StoredMessage>> messagesForIncident(String incidentId);
+
+  /// The same for all incidents of this phone.
+  Future<List<StoredMessage>> incidentMessages();
+
+  /// Stops passing on every message about the incident except [exceptEnvelopeId],
+  /// which tells the other phones that it was cancelled.
+  Future<void> cancelMessages(
+    String incidentId, {
+    required String exceptEnvelopeId,
+    required DateTime now,
   });
 
   /// Ends the waiting time of an incident that was never passed on. Returns
@@ -282,6 +337,20 @@ abstract interface class InboxOutboxRepository
     required StoredMessageDraft receipt,
     required DateTime queuedAt,
   });
+}
+
+abstract interface class ReceiptRepository {
+  Future<StoredMessage?> outboundByMessageId(String messageId);
+
+  /// Stores a checked receipt and moves the message to the proven state, unless
+  /// a later one was reached before. Returns false when the signer already said
+  /// the same.
+  Future<bool> recordReceipt(StoredReceipt receipt);
+
+  Future<int> receiptCount(String messageId, ReceiptState state);
+
+  /// Receipts for all incidents of this phone.
+  Future<List<StoredReceipt>> incidentReceipts();
 }
 
 abstract interface class IncidentRevisionRepository {
@@ -318,6 +387,7 @@ abstract interface class SyncCursorRepository {
 class DriftRescueMeshLocalStore
     implements
         InboxOutboxRepository,
+        ReceiptRepository,
         IncidentRevisionRepository,
         AuditEventRepository,
         PeerCheckpointRepository,
@@ -325,6 +395,9 @@ class DriftRescueMeshLocalStore
   DriftRescueMeshLocalStore(this.database);
 
   final RescueMeshDatabase database;
+
+  void _announceChange() =>
+      database.notifyUpdates({const TableUpdate('outbound_messages')});
 
   @override
   Future<void> saveInbound(StoredMessageDraft message, DateTime receivedAt) {
@@ -358,11 +431,15 @@ class DriftRescueMeshLocalStore
   }
 
   @override
-  Future<void> enqueueOutbound(StoredMessageDraft message, DateTime queuedAt) {
-    return database.customStatement(
+  Future<void> enqueueOutbound(
+    StoredMessageDraft message,
+    DateTime queuedAt,
+  ) async {
+    await database.customStatement(
       _insertOutboundSql,
       _outboundValues(message, queuedAt),
     );
+    _announceChange();
   }
 
   @override
@@ -401,9 +478,23 @@ class DriftRescueMeshLocalStore
   }
 
   @override
-  Future<void> markOutboundReceipt({
-    required String envelopeId,
-    required ReceiptState receiptState,
+  Future<void> recordAttempt(String envelopeId) async {
+    final changed = await database.customUpdate(
+      '''
+        UPDATE outbound_messages SET attempt_count = attempt_count + 1
+        WHERE envelope_id = ?
+      ''',
+      variables: [Variable.withString(envelopeId)],
+    );
+    if (changed != 1) throw StateError('$envelopeId is not in the outbox.');
+    _announceChange();
+  }
+
+  @override
+  Future<void> markFailed(
+    String envelopeId, {
+    required PassOnFailure reason,
+    required DateTime now,
     DateTime? nextAttemptAt,
   }) {
     return database.transaction(() async {
@@ -415,21 +506,158 @@ class DriftRescueMeshLocalStore
           .getSingleOrNull();
       if (row == null) throw StateError('$envelopeId is not in the outbox.');
 
+      const failed = ReceiptState.failed;
       final current = ReceiptState.values.byName(row.read('receipt_state'));
-      if (current != receiptState && !current.canBecome(receiptState)) {
-        throw StateError(
-          'A ${current.name} message cannot become ${receiptState.name}.',
-        );
+      if (current != failed && !current.canBecome(failed)) {
+        throw StateError('A ${current.name} message cannot fail.');
       }
       await database.customStatement(
         '''
           UPDATE outbound_messages
-          SET receipt_state = ?, next_attempt_at = ?, attempt_count = attempt_count + 1
+          SET receipt_state = ?, state_reason = ?, state_changed_at = ?,
+            next_attempt_at = ?, attempt_count = max(attempt_count, 1)
           WHERE envelope_id = ?
         ''',
-        [receiptState.name, _encodeNullableDate(nextAttemptAt), envelopeId],
+        [
+          failed.name,
+          reason.name,
+          _encodeDate(now),
+          _encodeNullableDate(nextAttemptAt),
+          envelopeId,
+        ],
       );
+      _announceChange();
     });
+  }
+
+  @override
+  Future<List<StoredMessage>> messagesForIncident(String incidentId) async {
+    final rows = await database
+        .customSelect(
+          '''
+        SELECT * FROM outbound_messages WHERE incident_id = ?
+      ''',
+          variables: [Variable.withString(incidentId)],
+        )
+        .get();
+    return rows.map(_storedOutbound).toList(growable: false);
+  }
+
+  @override
+  Future<List<StoredMessage>> incidentMessages() async {
+    final rows = await database.customSelect('''
+      SELECT * FROM outbound_messages WHERE incident_id IS NOT NULL
+    ''').get();
+    return rows.map(_storedOutbound).toList(growable: false);
+  }
+
+  @override
+  Future<void> cancelMessages(
+    String incidentId, {
+    required String exceptEnvelopeId,
+    required DateTime now,
+  }) async {
+    await database.customUpdate(
+      '''
+        UPDATE outbound_messages
+        SET receipt_state = 'cancelled', state_reason = NULL,
+          state_changed_at = ?
+        WHERE incident_id = ? AND envelope_id != ?
+          AND receipt_state NOT IN ('expired', 'cancelled', 'rejected')
+      ''',
+      variables: [
+        Variable.withString(_encodeDate(now)),
+        Variable.withString(incidentId),
+        Variable.withString(exceptEnvelopeId),
+      ],
+    );
+    _announceChange();
+  }
+
+  @override
+  Future<StoredMessage?> outboundByMessageId(String messageId) async {
+    final rows = await database
+        .customSelect(
+          'SELECT * FROM outbound_messages WHERE message_id = ? LIMIT 1',
+          variables: [Variable.withString(messageId)],
+        )
+        .get();
+    return rows.isEmpty ? null : _storedOutbound(rows.single);
+  }
+
+  @override
+  Future<bool> recordReceipt(StoredReceipt receipt) {
+    return database.transaction(() async {
+      final added = await database.customUpdate(
+        '''
+          INSERT INTO message_receipts (
+            envelope_id, message_id, incident_id, state, reason, signer_id,
+            signed_at, received_at, envelope_json, payload_json
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT DO NOTHING
+        ''',
+        variables: [
+          Variable.withString(receipt.envelopeId),
+          Variable.withString(receipt.messageId),
+          Variable(receipt.incidentId),
+          Variable.withString(receipt.state.name),
+          Variable(receipt.reason),
+          Variable.withString(receipt.signerId),
+          Variable.withString(_encodeDate(receipt.signedAt)),
+          Variable.withString(_encodeDate(receipt.receivedAt)),
+          Variable.withString(receipt.envelopeJson),
+          Variable.withString(receipt.payloadJson),
+        ],
+      );
+      if (added == 0) return false;
+
+      final before = [
+        for (final state in ReceiptState.values)
+          if (state.canBecome(receipt.state)) "'${state.name}'",
+      ].join(', ');
+      // The receipt also proves that an attempt was made.
+      await database.customUpdate(
+        '''
+          UPDATE outbound_messages
+          SET attempt_count = max(attempt_count, 1),
+            receipt_state = CASE WHEN receipt_state IN ($before)
+              THEN ?1 ELSE receipt_state END
+          WHERE message_id = ?2
+        ''',
+        variables: [
+          Variable.withString(receipt.state.name),
+          Variable.withString(receipt.messageId),
+        ],
+      );
+      _announceChange();
+      return true;
+    });
+  }
+
+  @override
+  Future<int> receiptCount(String messageId, ReceiptState state) async {
+    final row = await database
+        .customSelect(
+          '''
+        SELECT count(*) AS n FROM message_receipts
+        WHERE message_id = ? AND state = ?
+      ''',
+          variables: [
+            Variable.withString(messageId),
+            Variable.withString(state.name),
+          ],
+        )
+        .getSingle();
+    return row.read<int>('n');
+  }
+
+  @override
+  Future<List<StoredReceipt>> incidentReceipts() async {
+    final rows = await database.customSelect('''
+      SELECT * FROM message_receipts WHERE incident_id IS NOT NULL
+      ORDER BY received_at, envelope_id
+    ''').get();
+    return rows.map(_storedReceipt).toList(growable: false);
   }
 
   @override
@@ -468,6 +696,7 @@ class DriftRescueMeshLocalStore
       ]) {
         await database.customUpdate(statement, variables: variables);
       }
+      _announceChange();
       return true;
     });
   }
@@ -787,6 +1016,25 @@ StoredMessage _storedOutbound(QueryRow row) {
     ),
     attemptCount: row.read<int>('attempt_count'),
     incidentId: row.readNullable<String>('incident_id'),
+    stateChangedAt: _decodeNullableDate(
+      row.readNullable<String>('state_changed_at'),
+    ),
+    stateReason: row.readNullable<String>('state_reason'),
+  );
+}
+
+StoredReceipt _storedReceipt(QueryRow row) {
+  return StoredReceipt(
+    envelopeId: row.read<String>('envelope_id'),
+    messageId: row.read<String>('message_id'),
+    incidentId: row.readNullable<String>('incident_id'),
+    state: ReceiptState.values.byName(row.read<String>('state')),
+    reason: row.readNullable<String>('reason'),
+    signerId: row.read<String>('signer_id'),
+    signedAt: _decodeDate(row.read<String>('signed_at')),
+    receivedAt: _decodeDate(row.read<String>('received_at')),
+    envelopeJson: row.read<String>('envelope_json'),
+    payloadJson: row.read<String>('payload_json'),
   );
 }
 

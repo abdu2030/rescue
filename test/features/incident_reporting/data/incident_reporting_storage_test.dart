@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:rescue/core/persistence/device_storage.dart';
 import 'package:rescue/core/persistence/evidence_store.dart';
 import 'package:rescue/core/persistence/local_database.dart';
 import 'package:rescue/core/persistence/repositories.dart';
@@ -22,7 +23,7 @@ void main() {
   late Directory directory;
   late MemorySecureStore secureStore;
   late DateTime now;
-  final opened = <IncidentReportingServices>[];
+  final opened = <IncidentReportingServices, DeviceStorage>{};
 
   // Some tests read the file over a second connection on purpose.
   setUpAll(() => driftRuntimeOptions.dontWarnAboutMultipleDatabases = true);
@@ -33,29 +34,32 @@ void main() {
     now = DateTime.utc(2026, 8, 7, 12);
   });
   tearDown(() async {
-    for (final services in opened) {
-      await services.close();
+    for (final storage in opened.values) {
+      await storage.close();
     }
     opened.clear();
     directory.deleteSync(recursive: true);
   });
 
   Future<IncidentReportingServices> open({File? legacyDraftFile}) async {
-    final services = await openEncryptedIncidentReporting(
+    final storage = await openDeviceStorage(
       supportDirectory: Directory(p.join(directory.path, 'support')),
-      temporaryDirectory: Directory(p.join(directory.path, 'temporary')),
       secureStore: secureStore,
       isExercise: true,
+      clock: () => now,
+    );
+    final services = await openEncryptedIncidentReporting(
+      storage,
+      temporaryDirectory: Directory(p.join(directory.path, 'temporary')),
       legacyDraftFile: legacyDraftFile,
       clock: () => now,
     );
-    opened.add(services);
+    opened[services] = storage;
     return services;
   }
 
   Future<void> close(IncidentReportingServices services) async {
-    opened.remove(services);
-    await services.close();
+    await opened.remove(services)!.close();
   }
 
   Future<EvidenceAttachment> addDocument(
@@ -249,7 +253,10 @@ void main() {
       'location': {'source': 'unknown'},
     });
 
-    expect(await services.sos!.cancel(saved.incidentId), isTrue);
+    expect(
+      await services.sos!.cancel(saved.incidentId),
+      SosCancellation.removed,
+    );
     expect(await dueMessages(), isEmpty);
   });
 
@@ -342,7 +349,6 @@ void main() {
       var isBroken = true;
       final working = FakeDraftStore();
       final storage = IncidentReportingStorage(
-        isExercise: true,
         openEncrypted: () async {
           if (isBroken) throw StateError('no secure storage');
           return IncidentReportingServices(drafts: working);

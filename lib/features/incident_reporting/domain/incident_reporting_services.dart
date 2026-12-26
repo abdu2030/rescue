@@ -25,12 +25,21 @@ abstract interface class IncidentDraftAutosaveStore {
   Future<SavedIncident> completeDraft();
 }
 
+enum SosCancellation {
+  /// Nothing is left, and no other phone has it.
+  removed,
+
+  /// A signed cancellation is saved and follows the SOS.
+  signed,
+}
+
 abstract interface class SosOutbox {
   /// Completes when the SOS is stored on this phone. Throws if it is not.
   Future<SavedIncident> save({required String languageCode});
 
-  /// Removes the SOS. Returns false once there was an attempt to pass it on.
-  Future<bool> cancel(String incidentId);
+  /// Removes the SOS, or signs a cancellation when another phone may already
+  /// have it. Throws if neither was stored.
+  Future<SosCancellation> cancel(String incidentId);
 
   /// Ends the waiting time early. Returns false when the SOS is not waiting.
   Future<bool> passOnNow(String incidentId);
@@ -97,7 +106,6 @@ class IncidentReportingServices {
     required this.drafts,
     this.sos,
     this.evidence,
-    this.close = _nothingToClose,
   });
 
   final IncidentDraftAutosaveStore drafts;
@@ -108,9 +116,4 @@ class IncidentReportingServices {
   /// Null when encrypted storage is unavailable. Evidence is refused rather
   /// than stored unencrypted.
   final EvidenceServices? evidence;
-
-  /// Releases the underlying storage.
-  final Future<void> Function() close;
-
-  static Future<void> _nothingToClose() async {}
 }

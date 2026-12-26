@@ -10,6 +10,7 @@ class ReportTile extends StatelessWidget {
     required this.time,
     required this.icon,
     required this.tone,
+    this.onTap,
   });
 
   final String title;
@@ -17,11 +18,11 @@ class ReportTile extends StatelessWidget {
   final String time;
   final IconData icon;
   final RescueTone tone;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
+    final tile = Ink(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
@@ -50,7 +51,18 @@ class ReportTile extends StatelessWidget {
               ],
             ),
           ),
+          if (onTap != null) const Icon(Icons.chevron_right_outlined),
         ],
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: MergeSemantics(
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(8),
+          child: tile,
+        ),
       ),
     );
   }

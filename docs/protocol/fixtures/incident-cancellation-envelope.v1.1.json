@@ -1,0 +1,55 @@
+{
+  "name": "signed cancellation of the incident report",
+  "testKeyLabel": "rescuemesh test phone",
+  "payload": {
+    "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+    "revisionId": "rev_8d1f4c7a0e3b4692b5d8a1c4f7e0936b",
+    "parentRevisionId": "rev_2c5e8b1f7a4d40963e0c9b6d5a8f1e73",
+    "revisionNumber": 3,
+    "reporterScope": "guest",
+    "reason": "noLongerNeeded"
+  },
+  "envelope": {
+    "schemaVersion": "rescuemesh.message-envelope.v1.1",
+    "envelopeId": "env_c60d3b8f1e924a57b3d8f4a1069e7c25",
+    "messageId": "msg_5a0c8e4f2b7146d39c1e8d7f3a6b0942",
+    "createdAt": "2026-08-05T09:30:00.000Z",
+    "expiresAt": "2026-08-08T09:30:00.000Z",
+    "logicalClock": {
+      "nodeId": "dev_63a872ee399ccefe66fd91c7",
+      "counter": 45
+    },
+    "priority": "critical",
+    "trustLevel": 0,
+    "exercise": true,
+    "audience": {
+      "type": "incident",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10"
+    },
+    "hopLimit": 7,
+    "payloadType": "incident.cancelled.v1",
+    "encryption": {
+      "mode": "xchacha20-poly1305",
+      "keyId": "key_org_addis_field_exercise_2026_08",
+      "nonce": "bm9uY2VfMjAyNjA4MDVfMDAx",
+      "recipients": [
+        {
+          "type": "organisation",
+          "id": "org_addis_field_exercise"
+        }
+      ]
+    },
+    "payloadHash": {
+      "algorithm": "sha-256",
+      "canonicalization": "json-c14n-v1",
+      "value": "Y0F5lWkBV6d1A7AxM6A4dycEh0UBAqVaul_6QKdJWus"
+    },
+    "signature": {
+      "algorithm": "ed25519",
+      "keyId": "key_dev_63a872ee399ccefe66fd91c7_ed25519_3e6526d7c36753e7",
+      "publicKey": "128ViHVjri0W4wBCRVOr4imXQLVFyuBvTEeR0IgBehY",
+      "value": "wbB8-r_RxYds32_y-_Bfsys4OpffNIn5nlMJQI4ikMNJN6O1Zj_6ghJbWNDX_y99GxgCw01nOrUuL2Ux4gp6Aw"
+    },
+    "hopsMade": 0
+  }
+}

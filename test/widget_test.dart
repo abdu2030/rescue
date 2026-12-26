@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rescue/app/app.dart';
+import 'package:rescue/app/app_services.dart';
 import 'package:rescue/features/incident_reporting/domain/incident_reporting_services.dart';
 import 'package:rescue/features/incident_reporting/incident_reporting.dart';
 
 import 'support/evidence_fakes.dart';
+import 'support/tracking_fakes.dart';
 
 void main() {
   late FakeSosOutbox sos;
@@ -12,10 +14,14 @@ void main() {
 
   // Keeps tests away from the real storage of the computer they run on.
   RescueMeshApp createApp() => RescueMeshApp(
-    reportingStorage: IncidentReportingStorage(
-      isExercise: true,
-      openEncrypted: () async =>
-          IncidentReportingServices(drafts: FakeDraftStore(), sos: sos),
+    services: AppServices(
+      reportingStorage: IncidentReportingStorage(
+        openEncrypted: () async =>
+            IncidentReportingServices(drafts: FakeDraftStore(), sos: sos),
+      ),
+      openTracking: () async => FakeIncidentTracking([
+        trackedSos(updates: [trackedUpdate(savedAt: DateTime.now())]),
+      ]),
     ),
   );
 
@@ -59,6 +65,25 @@ void main() {
     await tester.tap(find.text('Save SOS now'));
     await tester.pumpAndSettle();
     expect(sos.saved, hasLength(2));
+  });
+
+  testWidgets('a guest can follow the reports of this phone', (tester) async {
+    await tester.pumpWidget(createApp());
+    await tester.pumpAndSettle();
+
+    final myReports = find.text('See what happened to your SOS and reports');
+    await tester.scrollUntilVisible(
+      myReports,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(myReports);
+    await tester.pumpAndSettle();
+    await tester.tap(myReports);
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 report is only on this phone'), findsOneWidget);
+    expect(find.textContaining(trackedSos().shortCode), findsOneWidget);
   });
 
   testWidgets('opens structured emergency report wizard', (tester) async {

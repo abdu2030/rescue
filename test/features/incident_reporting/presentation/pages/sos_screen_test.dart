@@ -96,13 +96,30 @@ void main() {
   });
 
   testWidgets('does not claim a cancellation that failed', (tester) async {
-    sos.canCancel = false;
+    sos.failCancel = true;
     await openScreen(tester);
     await tester.tap(find.text('Cancel SOS'));
     await tester.pump();
 
     expect(find.text('The SOS was not cancelled'), findsOneWidget);
     expect(find.text('SOS saved on this phone'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 11));
+  });
+
+  testWidgets('says that a cancellation follows an SOS that was passed on', (
+    tester,
+  ) async {
+    sos.wasPassedOn = true;
+    await openScreen(tester);
+    await tester.tap(find.text('Cancel SOS'));
+    await tester.pump();
+
+    expect(find.text('SOS cancelled'), findsOneWidget);
+    expect(find.textContaining('No other phone has it'), findsNothing);
+    expect(
+      find.textContaining('A signed cancellation is saved on this phone'),
+      findsOneWidget,
+    );
     await tester.pump(const Duration(seconds: 11));
   });
 

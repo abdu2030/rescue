@@ -52,8 +52,10 @@ class FakeDraftStore implements IncidentDraftAutosaveStore {
 class FakeSosOutbox implements SosOutbox {
   bool failWrites = false;
 
-  /// False once the SOS was handed to another phone.
-  bool canCancel = true;
+  bool failCancel = false;
+
+  /// True once the SOS was handed to another phone.
+  bool wasPassedOn = false;
   final List<String> saved = [];
   final List<String> cancelled = [];
   final List<String> released = [];
@@ -66,9 +68,10 @@ class FakeSosOutbox implements SosOutbox {
   }
 
   @override
-  Future<bool> cancel(String incidentId) async {
-    if (canCancel) cancelled.add(incidentId);
-    return canCancel;
+  Future<SosCancellation> cancel(String incidentId) async {
+    if (failCancel) throw StateError('write failed');
+    cancelled.add(incidentId);
+    return wasPassedOn ? SosCancellation.signed : SosCancellation.removed;
   }
 
   @override

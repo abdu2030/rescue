@@ -72,8 +72,12 @@ class _SosScreenState extends State<SosScreen> {
             ],
             SosStage.waiting ||
             SosStage.ready => incident == null ? const [] : _saved(incident),
-            SosStage.cancelled => const [
-              Text('It was removed from this phone. No other phone has it.'),
+            SosStage.cancelled => [
+              Text(switch (_controller.cancellation) {
+                SosCancellation.signed =>
+                  'Another phone may already have it. A signed cancellation is saved on this phone and will follow it.',
+                _ => 'It was removed from this phone. No other phone has it.',
+              }),
             ],
           },
         ],
