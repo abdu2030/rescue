@@ -1,0 +1,77 @@
+import 'dart:convert';
+
+import 'package:cryptography/cryptography.dart';
+
+import '../protocol/message_envelope.dart';
+import 'device_identity.dart';
+
+/// Signs messages with the key of this phone.
+class DeviceEnvelopeSigner {
+  const DeviceEnvelopeSigner(this._identities);
+
+  final DeviceIdentityRepository _identities;
+
+  Future<DeviceIdentity> identity() => _identities.loadOrCreate();
+
+  /// Throws when this phone has no usable signing key.
+  Future<MessageEnvelope> sign(EnvelopeContent content) async {
+    final material = await _identities.readKeyMaterialForSigning();
+    if (material == null) throw StateError('This phone has no signing key.');
+    if (material.identity.deviceId != content.nodeId) {
+      throw StateError('The signing key changed while a message was written.');
+    }
+
+    final json = content.toJson();
+    final signature = await Ed25519().sign(
+      signingInputFor(json),
+      keyPair: SimpleKeyPairData(
+        base64Url.decode(material.signingSeedBase64Url),
+        publicKey: SimplePublicKey(
+          _decode(material.identity.publicKey),
+          type: KeyPairType.ed25519,
+        ),
+        type: KeyPairType.ed25519,
+      ),
+    );
+    return MessageEnvelope(
+      content: json,
+      signature: EnvelopeSignature(
+        keyId: material.identity.keyId,
+        publicKey: material.identity.publicKey,
+        value: base64Url.encode(signature.bytes).replaceAll('=', ''),
+      ),
+    );
+  }
+}
+
+/// Whether the message is unchanged and comes from the device it names.
+///
+/// This does not say who the person is or that the content is true.
+Future<bool> hasValidSignature(MessageEnvelope envelope) async {
+  try {
+    final signature = envelope.signature;
+    final publicKey = _decode(signature.publicKey);
+    final sender = DeviceIdentity.fromPublicKey(
+      publicKey,
+      createdAt: DateTime.utc(1970),
+    );
+    final clock = envelope.content['logicalClock'];
+    if (signature.keyId != sender.keyId ||
+        clock is! Map ||
+        clock['nodeId'] != sender.deviceId) {
+      return false;
+    }
+    return await Ed25519().verify(
+      envelope.signingInput,
+      signature: Signature(
+        _decode(signature.value),
+        publicKey: SimplePublicKey(publicKey, type: KeyPairType.ed25519),
+      ),
+    );
+  } on Object {
+    // Malformed input from another phone is an invalid signature, not a crash.
+    return false;
+  }
+}
+
+List<int> _decode(String value) => base64Url.decode(base64Url.normalize(value));

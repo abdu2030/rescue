@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:rescue/features/incident_reporting/domain/entities/evidence_attachment.dart';
 import 'package:rescue/features/incident_reporting/domain/entities/evidence_policy.dart';
 import 'package:rescue/features/incident_reporting/domain/entities/incident_report_draft.dart';
+import 'package:rescue/features/incident_reporting/domain/entities/saved_incident.dart';
 import 'package:rescue/features/incident_reporting/domain/incident_reporting_services.dart';
 
 const capturedPhoto = CapturedEvidence(
@@ -40,11 +41,51 @@ class FakeDraftStore implements IncidentDraftAutosaveStore {
   }
 
   @override
-  Future<void> completeDraft() async {
+  Future<SavedIncident> completeDraft() async {
     if (failWrites) throw StateError('write failed');
     completed.add(draft!);
     draft = null;
+    return _savedIncident('inc_report');
   }
+}
+
+class FakeSosOutbox implements SosOutbox {
+  bool failWrites = false;
+
+  /// False once the SOS was handed to another phone.
+  bool canCancel = true;
+  final List<String> saved = [];
+  final List<String> cancelled = [];
+  final List<String> released = [];
+
+  @override
+  Future<SavedIncident> save({required String languageCode}) async {
+    if (failWrites) throw StateError('write failed');
+    saved.add('inc_sos_${saved.length + 1}');
+    return _savedIncident(saved.last, wait: sosCancelWindow);
+  }
+
+  @override
+  Future<bool> cancel(String incidentId) async {
+    if (canCancel) cancelled.add(incidentId);
+    return canCancel;
+  }
+
+  @override
+  Future<bool> passOnNow(String incidentId) async {
+    released.add(incidentId);
+    return true;
+  }
+}
+
+SavedIncident _savedIncident(String id, {Duration wait = Duration.zero}) {
+  final now = DateTime.utc(2026, 8, 7, 12);
+  return SavedIncident(
+    incidentId: id,
+    savedAt: now,
+    passOnFrom: now.add(wait),
+    isExercise: true,
+  );
 }
 
 class FakeEvidenceRepository implements EvidenceRepository {

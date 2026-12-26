@@ -45,11 +45,10 @@ class ReviewStep extends StatelessWidget {
           draft.formattedReportedAt,
           Icons.schedule_outlined,
         ),
-        ReviewRow('Location', draft.locationMode, Icons.place_outlined),
         ReviewRow(
-          'Location source',
-          '${draft.locationSource}, about ${draft.locationAccuracyMeters} m accuracy',
-          Icons.my_location_outlined,
+          'Place',
+          draft.placeDescription.isEmpty ? 'Not known' : draft.placeDescription,
+          Icons.place_outlined,
         ),
         ReviewRow(
           'People affected',

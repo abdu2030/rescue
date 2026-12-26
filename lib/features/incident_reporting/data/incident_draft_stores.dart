@@ -1,9 +1,15 @@
 import 'dart:convert';
+import 'dart:developer' as developer;
 import 'dart:io';
 
 import '../../../core/persistence/evidence_store.dart';
+import '../../../core/persistence/incident_outbox.dart';
+import '../../../core/protocol/message_envelope.dart';
 import '../domain/entities/incident_report_draft.dart';
+import '../domain/entities/saved_incident.dart';
 import '../domain/incident_reporting_services.dart';
+import 'encrypted_sos_outbox.dart';
+import 'incident_payloads.dart';
 
 /// Keeps the draft for this app session only.
 class MemoryIncidentDraftStore implements IncidentDraftAutosaveStore {
@@ -22,19 +28,25 @@ class MemoryIncidentDraftStore implements IncidentDraftAutosaveStore {
   Future<void> flush() async {}
 
   @override
-  Future<void> completeDraft() async {
+  Future<SavedIncident> completeDraft() async {
     throw StateError('Reports cannot be saved without encrypted storage.');
   }
 }
 
 /// Autosaves the draft to the encrypted database.
 class EncryptedIncidentDraftStore implements IncidentDraftAutosaveStore {
-  EncryptedIncidentDraftStore._(this._records, this._draft, this._clock);
+  EncryptedIncidentDraftStore._(
+    this._records,
+    this._outbox,
+    this._draft,
+    this._clock,
+  );
 
   /// Loads the unfinished draft. A plaintext draft written by an earlier version
   /// is moved into the encrypted database and its file is deleted.
   static Future<EncryptedIncidentDraftStore> open(
-    IncidentDraftRepository records, {
+    DriftEvidenceStore records,
+    IncidentOutbox outbox, {
     File? legacyDraftFile,
     DateTime Function() clock = DateTime.now,
   }) async {
@@ -53,10 +65,11 @@ class EncryptedIncidentDraftStore implements IncidentDraftAutosaveStore {
       }
       await legacyDraftFile.delete();
     }
-    return EncryptedIncidentDraftStore._(records, draft, clock);
+    return EncryptedIncidentDraftStore._(records, outbox, draft, clock);
   }
 
-  final IncidentDraftRepository _records;
+  final DriftEvidenceStore _records;
+  final IncidentOutbox _outbox;
   final DateTime Function() _clock;
   IncidentReportDraft? _draft;
   Future<void> _lastWrite = Future.value();
@@ -87,14 +100,48 @@ class EncryptedIncidentDraftStore implements IncidentDraftAutosaveStore {
   Future<void> flush() => _lastWrite;
 
   @override
-  Future<void> completeDraft() async {
+  Future<SavedIncident> completeDraft() async {
     final draft = _draft;
     if (draft == null) throw StateError('There is no draft to save.');
     await _lastWrite.catchError((_) {});
     // Write again so that an earlier failed autosave cannot save stale details.
     await _writeCurrentDraft();
-    await _records.markDraftSaved(draft.draftId, _clock());
+    final queued = await _queue(draft);
     _draft = null;
+    return savedIncident(queued, isExercise: _outbox.isExercise);
+  }
+
+  /// Queues reports that an earlier version saved but never placed in the
+  /// outbox. They keep their original time.
+  Future<void> queueEarlierReports() async {
+    for (final record in await _records.savedDraftsWithoutIncident()) {
+      final draft = _decode(record.draftJson);
+      if (draft == null) continue;
+      try {
+        await _queue(draft);
+      } on Object catch (error) {
+        // It stays stored and is tried again at the next start.
+        developer.log(
+          'An earlier report could not be queued',
+          name: 'rescuemesh.storage',
+          error: error.runtimeType,
+        );
+      }
+    }
+  }
+
+  Future<QueuedIncident> _queue(IncidentReportDraft draft) async {
+    final evidence = await _records.attachmentsForDraft(draft.draftId);
+    return _outbox.queue(
+      payloadType: PayloadType.reportCreated,
+      priority: reportPriority(draft),
+      details: reportDetails(draft, evidence),
+      alsoStore: (incidentId, now) => _records.markDraftSaved(
+        draft.draftId,
+        incidentId: incidentId,
+        now: now,
+      ),
+    );
   }
 
   Future<void> _writeCurrentDraft() async {

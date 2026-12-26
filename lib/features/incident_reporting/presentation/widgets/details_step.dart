@@ -59,6 +59,7 @@ class DetailsStep extends StatelessWidget {
           initialValue: description,
           minLines: 3,
           maxLines: 5,
+          maxLength: 2000,
           decoration: const InputDecoration(
             labelText: 'What happened?',
             hintText: 'Example: A minibus rolled over near the intersection.',

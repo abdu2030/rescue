@@ -85,10 +85,16 @@ abstract interface class IncidentDraftRepository {
 
   Future<IncidentDraftRecord?> latestEditingDraft();
 
-  /// Moves a draft out of editing. Throws when the draft is not being edited.
-  Future<void> markDraftSaved(String draftId, DateTime now);
+  /// Closes the draft and links it to the incident made from it. Throws when it
+  /// already has one, so that a report cannot be queued twice.
+  Future<void> markDraftSaved(
+    String draftId, {
+    required String incidentId,
+    required DateTime now,
+  });
 
-  Future<List<IncidentDraftRecord>> savedDrafts();
+  /// Reports that earlier versions saved without placing them in the outbox.
+  Future<List<IncidentDraftRecord>> savedDraftsWithoutIncident();
 
   /// Deletes abandoned drafts and returns the evidence file names they owned.
   Future<List<String>> deleteEditingDraftsBefore(DateTime cutoff);
@@ -150,13 +156,19 @@ class DriftEvidenceStore
   }
 
   @override
-  Future<void> markDraftSaved(String draftId, DateTime now) async {
+  Future<void> markDraftSaved(
+    String draftId, {
+    required String incidentId,
+    required DateTime now,
+  }) async {
     final changed = await database.customUpdate(
       '''
-        UPDATE incident_drafts SET status = 'saved', updated_at = ?
-        WHERE draft_id = ? AND status = 'editing'
+        UPDATE incident_drafts
+        SET status = 'saved', incident_id = ?, updated_at = ?
+        WHERE draft_id = ? AND incident_id IS NULL
       ''',
       variables: [
+        Variable.withString(incidentId),
         Variable.withString(_encodeDate(now)),
         Variable.withString(draftId),
       ],
@@ -167,10 +179,10 @@ class DriftEvidenceStore
   }
 
   @override
-  Future<List<IncidentDraftRecord>> savedDrafts() async {
+  Future<List<IncidentDraftRecord>> savedDraftsWithoutIncident() async {
     final rows = await database.customSelect('''
       SELECT * FROM incident_drafts
-      WHERE status = 'saved'
+      WHERE status = 'saved' AND incident_id IS NULL
       ORDER BY updated_at
     ''').get();
     return rows.map(_draft).toList(growable: false);

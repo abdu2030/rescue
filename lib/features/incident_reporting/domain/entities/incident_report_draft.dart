@@ -6,9 +6,7 @@ class IncidentReportDraft {
     this.type = 'Medical emergency',
     this.description = '',
     this.urgency = 'Life-threatening',
-    this.locationMode = 'Use precise location',
-    this.locationSource = 'Device GPS',
-    this.locationAccuracyMeters = 18,
+    this.placeDescription = '',
     this.visibilityPreference = 'Share with authorised responders only',
     DateTime? reportedAt,
     this.peopleAffected = 2,
@@ -16,7 +14,7 @@ class IncidentReportDraft {
     this.hasAccessibilityNeeds = false,
     this.hasImmediateHazard = true,
   }) : draftId = draftId ?? newOpaqueId('drf'),
-       reportedAt = reportedAt ?? _defaultReportedAt;
+       reportedAt = reportedAt ?? DateTime.now().toUtc();
 
   factory IncidentReportDraft.fromJson(Map<String, Object?> json) {
     final draftId = json['draftId'];
@@ -25,9 +23,7 @@ class IncidentReportDraft {
       type: _stringValue(json['type'], 'Medical emergency'),
       description: _stringValue(json['description'], ''),
       urgency: _stringValue(json['urgency'], 'Life-threatening'),
-      locationMode: _stringValue(json['locationMode'], 'Use precise location'),
-      locationSource: _stringValue(json['locationSource'], 'Device GPS'),
-      locationAccuracyMeters: _intValue(json['locationAccuracyMeters'], 18),
+      placeDescription: _stringValue(json['placeDescription'], ''),
       visibilityPreference: _stringValue(
         json['visibilityPreference'],
         'Share with authorised responders only',
@@ -40,16 +36,14 @@ class IncidentReportDraft {
     );
   }
 
-  static final DateTime _defaultReportedAt = DateTime.utc(2026, 8, 7, 9);
-
   /// Links evidence to this draft. Opaque and never shown to the user.
   final String draftId;
   final String type;
   final String description;
   final String urgency;
-  final String locationMode;
-  final String locationSource;
-  final int locationAccuracyMeters;
+
+  /// Where it happened in the reporter's own words. Empty when not known.
+  final String placeDescription;
   final String visibilityPreference;
   final DateTime reportedAt;
   final int peopleAffected;
@@ -73,9 +67,7 @@ class IncidentReportDraft {
       'type': type,
       'description': description,
       'urgency': urgency,
-      'locationMode': locationMode,
-      'locationSource': locationSource,
-      'locationAccuracyMeters': locationAccuracyMeters,
+      'placeDescription': placeDescription,
       'visibilityPreference': visibilityPreference,
       'reportedAt': reportedAt.toUtc().toIso8601String(),
       'peopleAffected': peopleAffected,
@@ -89,9 +81,7 @@ class IncidentReportDraft {
     String? type,
     String? description,
     String? urgency,
-    String? locationMode,
-    String? locationSource,
-    int? locationAccuracyMeters,
+    String? placeDescription,
     String? visibilityPreference,
     DateTime? reportedAt,
     int? peopleAffected,
@@ -104,10 +94,7 @@ class IncidentReportDraft {
       type: type ?? this.type,
       description: description ?? this.description,
       urgency: urgency ?? this.urgency,
-      locationMode: locationMode ?? this.locationMode,
-      locationSource: locationSource ?? this.locationSource,
-      locationAccuracyMeters:
-          locationAccuracyMeters ?? this.locationAccuracyMeters,
+      placeDescription: placeDescription ?? this.placeDescription,
       visibilityPreference: visibilityPreference ?? this.visibilityPreference,
       reportedAt: reportedAt ?? this.reportedAt,
       peopleAffected: peopleAffected ?? this.peopleAffected,

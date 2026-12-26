@@ -7,11 +7,15 @@ import 'package:rescue/features/incident_reporting/incident_reporting.dart';
 import 'support/evidence_fakes.dart';
 
 void main() {
+  late FakeSosOutbox sos;
+  setUp(() => sos = FakeSosOutbox());
+
   // Keeps tests away from the real storage of the computer they run on.
   RescueMeshApp createApp() => RescueMeshApp(
     reportingStorage: IncidentReportingStorage(
+      isExercise: true,
       openEncrypted: () async =>
-          IncidentReportingServices(drafts: FakeDraftStore()),
+          IncidentReportingServices(drafts: FakeDraftStore(), sos: sos),
     ),
   );
 
@@ -35,19 +39,26 @@ void main() {
     expect(find.text('Teams'), findsNothing);
   });
 
-  testWidgets('saves one tap guest SOS offline', (tester) async {
+  testWidgets('one tap saves exactly one SOS', (tester) async {
     await tester.pumpWidget(createApp());
     await tester.pumpAndSettle();
 
+    // Stressed people tap more than once. The screen saves as it opens.
     await tester.tap(find.text('Save SOS now'));
+    await tester.tap(find.text('Save SOS now'), warnIfMissed: false);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(find.text('Save SOS now'), warnIfMissed: false);
     await tester.pumpAndSettle();
 
-    expect(find.text('SOS saved'), findsOneWidget);
-    expect(find.text('Guest SOS saved on this phone'), findsOneWidget);
-    expect(find.text('Waiting for delivery route'), findsOneWidget);
-    expect(find.text('Minimal guest report'), findsOneWidget);
-    expect(find.text('Emergency SOS'), findsOneWidget);
-    expect(find.text('Guest reporter'), findsOneWidget);
+    expect(sos.saved, hasLength(1));
+    expect(find.text('SOS saved on this phone'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 11));
+    await tester.tap(find.text('Return home'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save SOS now'));
+    await tester.pumpAndSettle();
+    expect(sos.saved, hasLength(2));
   });
 
   testWidgets('opens structured emergency report wizard', (tester) async {
@@ -67,9 +78,9 @@ void main() {
     await tester.tap(find.text('Flood'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Confirm location'), findsOneWidget);
-    expect(find.text('Location source and accuracy'), findsOneWidget);
-    expect(find.textContaining('Accuracy:'), findsOneWidget);
+    expect(find.text('Where is it?'), findsOneWidget);
+    expect(find.text('Place or landmark'), findsOneWidget);
+    expect(find.textContaining('Accuracy'), findsNothing);
 
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();

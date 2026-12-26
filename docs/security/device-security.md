@@ -4,18 +4,25 @@ Day 6 establishes the local security shell for RescueMesh devices.
 
 ## Device Identity
 
-- The app generates a local opaque `dev_` identifier from secure random key material.
+- The app generates an Ed25519 key pair from secure random bytes. The `dev_` identifier and the key id are derived from its public key, so a receiver can check that a signed message belongs to the device it names.
+- Earlier versions derived both ids from the secret seed. The seed is kept, and the ids change once. Nothing had been signed or registered with the old ones.
 - The device id must not be a hardware serial, IMEI, phone number, advertising id, or OS account id.
-- Signing seed material is stored through platform secure storage only.
-- Public key fingerprint and key id can be shared for registration and receipt signing.
+- Signing seed material is stored through platform secure storage only. Access is serialised, so that two parts of the app cannot create two different keys.
+- Public key, fingerprint, and key id can be shared. They are part of every signed message.
 - Device key rotation creates a new identity and must be treated as a new registration until the backend trusts it.
+
+## Signed Reports
+
+- Every report and SOS is signed with the device key when it is saved. A signature proves the device, not the person.
+- Until registration exists, every phone signs as an unregistered guest (`trustLevel` 0).
+- Builds that are not production builds sign `exercise: true` and show that on the confirmation.
 
 ## Local Database Key
 
 - The local database key is 256 random bits, created on first use and kept only in platform secure storage under `rescuemesh.database.key.v1`.
 - It is separate from the device signing key, so rotating the device identity does not affect stored reports.
 - A new key is never created for an existing database. If the key is lost, the old database and evidence folder are renamed with an `.unreadable-<timestamp>` suffix and a new database is started, so new emergency reports can still be saved.
-- If secure storage or SQLCipher is unavailable, reports stay in memory, the app says they are not saved, and evidence is refused. Nothing falls back to unencrypted storage.
+- If secure storage or SQLCipher is unavailable, reports stay in memory, the app says they are not saved, evidence is refused, and an SOS is shown as not saved with a way to try again. Nothing falls back to unencrypted storage.
 - Android backup and device transfer are disabled, because the key does not leave the device and a restored copy could not be opened.
 
 ## App Lock

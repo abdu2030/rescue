@@ -1,0 +1,64 @@
+{
+  "name": "signed guest SOS with place, battery, and compact form",
+  "testKeyLabel": "rescuemesh test phone",
+  "payload": {
+    "incidentId": "inc_0b7e4a1d93c25f6880e4d7b1a2c93f56",
+    "revisionId": "rev_64a1f8c02b7d4e39950de1c7b8a3f412",
+    "revisionNumber": 1,
+    "reporterScope": "guest",
+    "capturedAt": "2026-08-05T08:10:00.000Z",
+    "language": "am",
+    "location": {
+      "source": "gps",
+      "latitudeE7": 90320000,
+      "longitudeE7": 387460000,
+      "accuracyMeters": 120,
+      "capturedAt": "2026-08-05T08:02:00.000Z"
+    },
+    "batteryPercent": 37
+  },
+  "envelope": {
+    "schemaVersion": "rescuemesh.message-envelope.v1.1",
+    "envelopeId": "env_e41c9a7702bd4c8f9a35f6d0187b2c64",
+    "messageId": "msg_8f3b6d2a10c94e57b7a1e0c5d4f92b38",
+    "createdAt": "2026-08-05T08:10:00.000Z",
+    "expiresAt": "2026-08-08T08:10:00.000Z",
+    "logicalClock": {
+      "nodeId": "dev_63a872ee399ccefe66fd91c7",
+      "counter": 43
+    },
+    "priority": "critical",
+    "trustLevel": 0,
+    "exercise": true,
+    "audience": {
+      "type": "incident",
+      "incidentId": "inc_0b7e4a1d93c25f6880e4d7b1a2c93f56"
+    },
+    "hopLimit": 7,
+    "payloadType": "incident.sos.created.v1",
+    "encryption": {
+      "mode": "xchacha20-poly1305",
+      "keyId": "key_org_addis_field_exercise_2026_08",
+      "nonce": "bm9uY2VfMjAyNjA4MDVfMDAx",
+      "recipients": [
+        {
+          "type": "organisation",
+          "id": "org_addis_field_exercise"
+        }
+      ]
+    },
+    "payloadHash": {
+      "algorithm": "sha-256",
+      "canonicalization": "json-c14n-v1",
+      "value": "PB-Gi2_5kCrjIlqV0czYpz2LDQQwRhLKLQA7Z06QGvM"
+    },
+    "signature": {
+      "algorithm": "ed25519",
+      "keyId": "key_dev_63a872ee399ccefe66fd91c7_ed25519_3e6526d7c36753e7",
+      "publicKey": "128ViHVjri0W4wBCRVOr4imXQLVFyuBvTEeR0IgBehY",
+      "value": "ZJ4RGHmvD9n4PMq0nteUnVOXiY8mbkkwQf-cgcS9lfKDqrimayOZa_zKescvbCaXfUEz8zObBMYi6CizRLugBA"
+    },
+    "hopsMade": 0
+  },
+  "compact": "ePkqTjNy1dTLbtpAFAbgJ0I6c_FcurNxSlLsEruJg-nCmisxYFScAMVPX9GqUZs6KUHddHsWc0a_zv99_kuFQXNHFbKSGBx4JgQ4arlGChtJ_PcrO6niYgDBDYh36LSKH0uqrK0fKl-7la1-FrA6vlaBOJEA3chtiQufLsLDx0VI07jwaRx-fYWGvq1v4sJRZKTiHLC21AgvFQk8s4AE19gw-hsnj-22VxMxAPFHXGdoQskzThhRgmPniJTGOO8Y81Yiw_uYEZ5oZrFCYCR1AddcIQcmsNRLrIn49wxdR4NRjatgOWwXV6tNAaYrv3Q4ibNsn98n4yQL-QxYNtql_4tYLwX-JBlxLMDMckMYD4jjz2RDWBT1ZbFoa7ij-2iYF5OW1s00S4r3h220u7lwOVzNI3df_hLk7APNR5fNLpZrep1uYP3obtfFZFqXotHL5T7zAzM3n-TKj-NNWzfqMJmpqhu7B7PTQzX1txed6CY6SsuaDesuT7bzKDyJVsJ7uesF4Bxu3kQvhlc_A_hFewkGgB6BKfsxP9thRhXywgDW3NLjWQRgHTJcC0U8Rbjf6W_Hw8qp"
+}

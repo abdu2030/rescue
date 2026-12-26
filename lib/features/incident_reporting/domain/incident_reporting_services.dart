@@ -3,6 +3,10 @@ import 'dart:typed_data';
 import 'entities/evidence_attachment.dart';
 import 'entities/evidence_policy.dart';
 import 'entities/incident_report_draft.dart';
+import 'entities/saved_incident.dart';
+
+/// An SOS stays on the phone this long, so that a mistake can be cancelled.
+const sosCancelWindow = Duration(seconds: 10);
 
 abstract interface class IncidentDraftAutosaveStore {
   /// False when drafts only live in memory. The UI must not claim that such a
@@ -16,9 +20,20 @@ abstract interface class IncidentDraftAutosaveStore {
   /// Completes when the latest draft is stored. Throws if it could not be.
   Future<void> flush();
 
-  /// Turns the current draft into a saved report, so the next report starts
+  /// Signs and queues the current draft as a report, so the next one starts
   /// empty. Throws if the report could not be stored.
-  Future<void> completeDraft();
+  Future<SavedIncident> completeDraft();
+}
+
+abstract interface class SosOutbox {
+  /// Completes when the SOS is stored on this phone. Throws if it is not.
+  Future<SavedIncident> save({required String languageCode});
+
+  /// Removes the SOS. Returns false once there was an attempt to pass it on.
+  Future<bool> cancel(String incidentId);
+
+  /// Ends the waiting time early. Returns false when the SOS is not waiting.
+  Future<bool> passOnNow(String incidentId);
 }
 
 abstract interface class EvidenceRepository {
@@ -80,11 +95,15 @@ class EvidenceServices {
 class IncidentReportingServices {
   const IncidentReportingServices({
     required this.drafts,
+    this.sos,
     this.evidence,
     this.close = _nothingToClose,
   });
 
   final IncidentDraftAutosaveStore drafts;
+
+  /// Null when encrypted storage is unavailable, so an SOS cannot be saved.
+  final SosOutbox? sos;
 
   /// Null when encrypted storage is unavailable. Evidence is refused rather
   /// than stored unencrypted.

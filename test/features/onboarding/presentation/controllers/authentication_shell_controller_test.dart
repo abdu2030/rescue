@@ -12,6 +12,7 @@ void main() {
         DeviceIdentity(
           deviceId: 'dev_test',
           keyId: 'key_dev_test_ed25519',
+          publicKey: 'public_key',
           publicKeyFingerprint: 'fingerprint',
           createdAt: DateTime.utc(2026, 8, 6),
         ),
@@ -66,6 +67,7 @@ void main() {
         DeviceIdentity(
           deviceId: 'dev_test',
           keyId: 'key_dev_test_ed25519',
+          publicKey: 'public_key',
           publicKeyFingerprint: 'fingerprint',
           createdAt: DateTime.utc(2026, 8, 6),
         ),
@@ -104,6 +106,7 @@ class MemoryDeviceIdentityRepository implements DeviceIdentityRepository {
     identity = DeviceIdentity(
       deviceId: 'dev_rotated',
       keyId: 'key_dev_rotated_ed25519',
+      publicKey: 'rotated_public_key',
       publicKeyFingerprint: 'rotated',
       createdAt: now,
     );

@@ -1,7 +1,32 @@
-import { createHash } from "node:crypto";
+import { createHash, createPublicKey, verify } from "node:crypto";
+import { inflateSync } from "node:zlib";
 
-export const messageEnvelopeSchemaVersion = "rescuemesh.message-envelope.v1";
+export const messageEnvelopeSchemaVersion = "rescuemesh.message-envelope.v1.1";
 export const payloadCanonicalization = "json-c14n-v1";
+export const maxHopLimit = 32;
+export const maxTrustLevel = 4;
+export const maxTextEnvelopeBytes = 16 * 1024;
+
+/** Payload families this version accepts, with the lowest level that may send them. */
+export const minimumTrustLevels: Readonly<Record<string, number>> = {
+  "incident.sos.created.v1": 0,
+  "incident.report.created.v1": 0,
+  "public.alert.issued.v1": 4,
+};
+
+/** Shared with the phones. Changing one character needs a new schema version. */
+const compactDictionary = [
+  '[{"audience":{"incidentId":"inc_","type":"incident"},"createdAt":"2026-01-01T00:00:00.000Z",',
+  '"encryption":{"keyId":"key_","mode":"xchacha20-poly1305","nonce":"","recipients":[{"id":"org_","type":"organisation"}]},',
+  '"envelopeId":"env_","exercise":false,"expiresAt":"2026-01-01T00:00:00.000Z","hopLimit":7,"hopsMade":0,',
+  '"logicalClock":{"counter":1,"nodeId":"dev_"},"messageId":"msg_",',
+  '"payloadHash":{"algorithm":"sha-256","canonicalization":"json-c14n-v1","value":""},',
+  '"payloadType":"incident.sos.created.v1","priority":"critical","schemaVersion":"rescuemesh.message-envelope.v1.1",',
+  '"signature":{"algorithm":"ed25519","keyId":"key_dev__ed25519_","publicKey":"","value":""},"trustLevel":0},',
+  '{"batteryPercent":50,"capturedAt":"2026-01-01T00:00:00.000Z","incidentId":"inc_","language":"am",',
+  '"location":{"accuracyMeters":10,"capturedAt":"2026-01-01T00:00:00.000Z","latitudeE7":90,"longitudeE7":387,"source":"gps"},',
+  '"reporterScope":"guest","revisionId":"rev_","revisionNumber":1}]',
+].join("");
 
 export const priorities = ["critical", "urgent", "normal", "low"] as const;
 export type MessagePriority = (typeof priorities)[number];
@@ -26,10 +51,12 @@ export const receiptStates = [
   "draft",
   "queued",
   "relayed",
+  "uploaded",
   "received",
   "acknowledged",
   "verified",
   "expired",
+  "cancelled",
   "rejected",
   "failed",
 ] as const;
@@ -59,8 +86,8 @@ export interface PayloadHash {
 export interface SignatureMetadata {
   algorithm: "ed25519";
   keyId: string;
+  publicKey: string;
   value: string;
-  signedFields: string[];
 }
 
 export interface EncryptionRecipient {
@@ -75,13 +102,6 @@ export interface EncryptionMetadata {
   recipients?: EncryptionRecipient[];
 }
 
-export interface ReceiptMetadata {
-  state: ReceiptState;
-  updatedAt: string;
-  byNodeId?: string;
-  evidenceId?: string;
-}
-
 export interface MessageEnvelope {
   schemaVersion: typeof messageEnvelopeSchemaVersion;
   envelopeId: string;
@@ -90,29 +110,59 @@ export interface MessageEnvelope {
   expiresAt: string;
   logicalClock: LogicalClock;
   priority: MessagePriority;
+  trustLevel: number;
+  exercise: boolean;
   audience: MessageAudience;
   hopLimit: number;
   payloadType: string;
   payloadHash: PayloadHash;
-  signature: SignatureMetadata;
   encryption: EncryptionMetadata;
-  receipt: ReceiptMetadata;
+  signature: SignatureMetadata;
+  hopsMade: number;
 }
 
-const terminalReceiptStates = new Set<ReceiptState>(["expired", "rejected"]);
+const envelopeFields = new Set<string>([
+  "schemaVersion",
+  "envelopeId",
+  "messageId",
+  "createdAt",
+  "expiresAt",
+  "logicalClock",
+  "priority",
+  "trustLevel",
+  "exercise",
+  "audience",
+  "hopLimit",
+  "payloadType",
+  "payloadHash",
+  "encryption",
+  "signature",
+  "hopsMade",
+]);
 
 const allowedReceiptTransitions: Readonly<
   Record<ReceiptState, readonly ReceiptState[]>
 > = {
   draft: ["queued"],
-  queued: ["relayed", "expired", "failed", "rejected"],
-  relayed: ["received", "acknowledged", "expired", "failed"],
-  received: ["acknowledged", "rejected", "expired"],
-  acknowledged: ["verified", "expired"],
-  verified: ["expired"],
+  queued: ["relayed", "uploaded", "expired", "cancelled", "rejected", "failed"],
+  // Receipts can be lost on the way, so later ones may skip a state.
+  relayed: [
+    "uploaded",
+    "received",
+    "acknowledged",
+    "expired",
+    "cancelled",
+    "rejected",
+    "failed",
+  ],
+  uploaded: ["received", "acknowledged", "expired", "cancelled", "rejected"],
+  received: ["acknowledged", "expired", "cancelled", "rejected"],
+  acknowledged: ["verified", "expired", "cancelled"],
+  verified: ["expired", "cancelled"],
   expired: [],
+  cancelled: [],
   rejected: [],
-  failed: ["queued", "expired"],
+  failed: ["queued", "expired", "cancelled"],
 };
 
 export function canonicalizeJson(value: unknown): string {
@@ -121,11 +171,12 @@ export function canonicalizeJson(value: unknown): string {
   if (typeof value === "string") return JSON.stringify(value);
 
   if (typeof value === "number") {
-    if (!Number.isFinite(value)) {
-      throw new Error("Cannot canonicalize non-finite numbers.");
+    // Languages write fractions differently, which would change the hash.
+    if (!Number.isSafeInteger(value)) {
+      throw new Error("Only whole numbers can be canonicalized.");
     }
 
-    return JSON.stringify(value);
+    return String(value === 0 ? 0 : value);
   }
 
   if (typeof value === "boolean") return value ? "true" : "false";
@@ -175,7 +226,25 @@ export function validateMessageEnvelope(envelope: unknown): string[] {
   requireIsoDate(envelope, "createdAt", failures);
   requireIsoDate(envelope, "expiresAt", failures);
   requireString(envelope, "payloadType", failures);
-  requireIntegerRange(envelope, "hopLimit", 0, 32, failures);
+  requireIntegerRange(envelope, "trustLevel", 0, maxTrustLevel, failures);
+  if (typeof envelope.exercise !== "boolean") {
+    failures.push("exercise must be true or false.");
+  }
+  requireIntegerRange(envelope, "hopLimit", 0, maxHopLimit, failures);
+  requireIntegerRange(envelope, "hopsMade", 0, maxHopLimit, failures);
+  if (Number(envelope.hopsMade) > Number(envelope.hopLimit)) {
+    failures.push("hopsMade must not be above hopLimit.");
+  }
+  for (const field of Object.keys(envelope)) {
+    if (!envelopeFields.has(field)) failures.push(`${field} is not allowed.`);
+  }
+
+  const minimumTrustLevel = minimumTrustLevels[String(envelope.payloadType)];
+  if (minimumTrustLevel === undefined) {
+    failures.push("payloadType is not supported.");
+  } else if (Number(envelope.trustLevel) < minimumTrustLevel) {
+    failures.push(`${envelope.payloadType} needs a higher trustLevel.`);
+  }
 
   validateLogicalClock(envelope.logicalClock, failures);
   validatePriority(envelope.priority, failures);
@@ -183,7 +252,6 @@ export function validateMessageEnvelope(envelope: unknown): string[] {
   validatePayloadHash(envelope.payloadHash, failures);
   validateSignature(envelope.signature, failures);
   validateEncryption(envelope.encryption, envelope.audience, failures);
-  validateReceipt(envelope.receipt, failures);
 
   if (isIsoDate(envelope.createdAt) && isIsoDate(envelope.expiresAt)) {
     if (Date.parse(envelope.expiresAt) <= Date.parse(envelope.createdAt)) {
@@ -195,7 +263,7 @@ export function validateMessageEnvelope(envelope: unknown): string[] {
 }
 
 export function isTerminalReceiptState(state: ReceiptState): boolean {
-  return terminalReceiptStates.has(state);
+  return allowedReceiptTransitions[state].length === 0;
 }
 
 export function canTransitionReceiptState(
@@ -203,6 +271,62 @@ export function canTransitionReceiptState(
   to: ReceiptState,
 ): boolean {
   return allowedReceiptTransitions[from].includes(to);
+}
+
+/**
+ * Whether the message is unchanged and comes from the device it names. This
+ * does not say who the person is or that the content is true.
+ */
+export function hasValidSignature(envelope: MessageEnvelope): boolean {
+  try {
+    const { signature, logicalClock } = envelope;
+    // Everything except these two is signed, so an added field is noticed too.
+    const content = Object.fromEntries(
+      Object.entries(envelope).filter(
+        ([field]) => field !== "signature" && field !== "hopsMade",
+      ),
+    );
+    const publicKey = Buffer.from(signature.publicKey, "base64url");
+    const fingerprint = createHash("sha256").update(publicKey).digest("hex");
+    const deviceId = `dev_${fingerprint.slice(0, 24)}`;
+    const keyId = `key_${deviceId}_ed25519_${fingerprint.slice(24, 40)}`;
+    if (signature.keyId !== keyId || logicalClock.nodeId !== deviceId) {
+      return false;
+    }
+    return verify(
+      null,
+      Buffer.from(canonicalizeJson(content), "utf8"),
+      createPublicKey({
+        key: { kty: "OKP", crv: "Ed25519", x: signature.publicKey },
+        format: "jwk",
+      }),
+      Buffer.from(signature.value, "base64url"),
+    );
+  } catch {
+    // Malformed input is an invalid signature, not a server error.
+    return false;
+  }
+}
+
+/** The copy handed to the next phone. The signature stays valid. */
+export function passedOn(envelope: MessageEnvelope): MessageEnvelope {
+  if (envelope.hopsMade >= envelope.hopLimit) {
+    throw new Error("This message has reached its hop limit.");
+  }
+  return { ...envelope, hopsMade: envelope.hopsMade + 1 };
+}
+
+/** Opens the compact form used for radio and QR. Throws when it is not valid. */
+export function decodeCompact(bytes: Uint8Array): {
+  envelope: unknown;
+  payload: unknown;
+} {
+  const text = inflateSync(bytes, {
+    dictionary: Buffer.from(compactDictionary, "utf8"),
+    maxOutputLength: maxTextEnvelopeBytes,
+  }).toString("utf8");
+  const [envelope, payload] = JSON.parse(text) as [unknown, unknown];
+  return { envelope, payload };
 }
 
 export function assertPayloadMatchesHash(
@@ -299,12 +423,8 @@ function validateSignature(value: unknown, failures: string[]): void {
   if (value.algorithm !== "ed25519")
     failures.push("signature.algorithm must be ed25519.");
   requireString(value, "keyId", failures, "signature.keyId");
+  requireBase64Url(value, "publicKey", failures, "signature.publicKey");
   requireBase64Url(value, "value", failures, "signature.value");
-  if (!isStringArray(value.signedFields) || value.signedFields.length === 0) {
-    failures.push(
-      "signature.signedFields must be a non-empty array of strings.",
-    );
-  }
 }
 
 function validateEncryption(
@@ -314,6 +434,13 @@ function validateEncryption(
 ): void {
   if (!isRecord(value)) {
     failures.push("encryption must be an object.");
+    return;
+  }
+
+  if (value.mode === "unsealed") {
+    failures.push(
+      "unsealed messages must not leave the phone that wrote them.",
+    );
     return;
   }
 
@@ -341,22 +468,6 @@ function validateEncryption(
       "encryption.recipients must be a non-empty array for encrypted messages.",
     );
   }
-}
-
-function validateReceipt(value: unknown, failures: string[]): void {
-  if (!isRecord(value)) {
-    failures.push("receipt must be an object.");
-    return;
-  }
-
-  if (!receiptStates.includes(value.state as ReceiptState)) {
-    failures.push(`receipt.state must be one of ${receiptStates.join(", ")}.`);
-  }
-  requireIsoDate(value, "updatedAt", failures, "receipt.updatedAt");
-  if ("byNodeId" in value)
-    requireString(value, "byNodeId", failures, "receipt.byNodeId");
-  if ("evidenceId" in value)
-    requireString(value, "evidenceId", failures, "receipt.evidenceId");
 }
 
 function requireString(

@@ -106,7 +106,7 @@ class _RescueShellState extends State<RescueShell> {
 
   List<Widget> _screens() => switch (_role) {
     UserRole.guest => [
-      EmergencyHomeScreen(onSos: _openGuestSos, onReport: _openReportFlow),
+      EmergencyHomeScreen(onSos: _openSos, onReport: _openReportFlow),
       EmergencyTypeStep(onSelected: (_) => _openReportFlow()),
       const SafetyScreen(),
     ],
@@ -133,7 +133,7 @@ class _RescueShellState extends State<RescueShell> {
       ),
     ],
     _ => [
-      EmergencyHomeScreen(onSos: _openGuestSos, onReport: _openReportFlow),
+      EmergencyHomeScreen(onSos: _openSos, onReport: _openReportFlow),
       const MapScreen(showTeams: false),
       const ReportsScreen(),
       const AlertsScreen(),
@@ -149,7 +149,8 @@ class _RescueShellState extends State<RescueShell> {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
   }
 
-  void _openGuestSos() => _open(const GuestSosConfirmationScreen());
+  void _openSos() =>
+      _open(SosScreen(openServices: widget.reportingStorage.open));
 
   void _openReportFlow() =>
       _open(ReportFlowScreen(openServices: widget.reportingStorage.open));

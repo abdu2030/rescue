@@ -43,7 +43,7 @@ class RescueMeshDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => const [];
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -51,6 +51,9 @@ class RescueMeshDatabase extends GeneratedDatabase {
     onUpgrade: (_, from, to) async {
       if (from < 2) {
         await _createEvidenceSchema();
+      }
+      if (from < 3) {
+        await _createSignedOutboxSchema();
       }
     },
     beforeOpen: (_) async {
@@ -65,6 +68,59 @@ class RescueMeshDatabase extends GeneratedDatabase {
     await _createIntegrityTriggers();
     await _createIndexes();
     await _createEvidenceSchema();
+    await _createSignedOutboxSchema();
+  }
+
+  /// Added in schema version 3. Every step can be repeated, because the app may
+  /// be closed before the new version number is stored.
+  Future<void> _createSignedOutboxSchema() async {
+    await _addColumn('outbound_messages', 'incident_id', 'TEXT');
+    await _addColumn(
+      'outbound_messages',
+      'logical_counter',
+      'INTEGER NOT NULL DEFAULT 0',
+    );
+    await _addColumn('incident_drafts', 'incident_id', 'TEXT');
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS logical_clocks (
+        node_id TEXT PRIMARY KEY NOT NULL,
+        counter INTEGER NOT NULL CHECK (counter >= 1)
+      );
+    ''');
+    await customStatement('''
+      CREATE INDEX IF NOT EXISTS idx_outbound_incident
+      ON outbound_messages(incident_id);
+    ''');
+
+    // History stays immutable once any other device could have seen it. Until
+    // then the person who wrote the report may remove it completely.
+    await customStatement(
+      'DROP TRIGGER IF EXISTS incident_revisions_no_delete',
+    );
+    await customStatement('''
+      CREATE TRIGGER incident_revisions_no_delete
+      BEFORE DELETE ON incident_revisions
+      WHEN NOT EXISTS (
+        SELECT 1 FROM outbound_messages WHERE incident_id = OLD.incident_id
+      ) OR EXISTS (
+        SELECT 1 FROM outbound_messages
+        WHERE incident_id = OLD.incident_id
+          AND (receipt_state != 'cancelled' OR attempt_count > 0)
+      )
+      BEGIN
+        SELECT RAISE(ABORT, 'incident revisions are immutable');
+      END;
+    ''');
+  }
+
+  Future<void> _addColumn(String table, String column, String type) async {
+    final existing = await customSelect(
+      'SELECT 1 FROM pragma_table_info(?) WHERE name = ?',
+      variables: [Variable.withString(table), Variable.withString(column)],
+    ).get();
+    if (existing.isEmpty) {
+      await customStatement('ALTER TABLE $table ADD COLUMN $column $type');
+    }
   }
 
   /// Added in schema version 2. Existing tables are left untouched.

@@ -1,0 +1,196 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rescue/core/protocol/canonical_json.dart';
+import 'package:rescue/core/protocol/compact_form.dart';
+import 'package:rescue/core/protocol/message_envelope.dart';
+import 'package:rescue/core/protocol/receipt_state.dart';
+import 'package:rescue/core/security/envelope_signing.dart';
+
+typedef _Fixture = ({
+  Map<String, Object?> envelope,
+  Map<String, Object?> payload,
+  String? compact,
+});
+
+/// The backend checks the same files, so both sides must agree on every byte.
+_Fixture _fixture(String name) {
+  final file = File('docs/protocol/fixtures/$name-envelope.v1.1.json');
+  final json = jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
+  return (
+    envelope: json['envelope']! as Map<String, Object?>,
+    payload: json['payload']! as Map<String, Object?>,
+    compact: json['compact'] as String?,
+  );
+}
+
+void main() {
+  final now = DateTime.utc(2026, 8, 5, 9);
+
+  for (final name in ['incident-report', 'sos', 'public-alert']) {
+    test('accepts the $name fixture', () async {
+      final fixture = _fixture(name);
+      final envelope = MessageEnvelope.fromJson(fixture.envelope);
+
+      expect(await hasValidSignature(envelope), isTrue);
+      expect(envelope.matchesPayload(fixture.payload), isTrue);
+      expect(envelope.matchesPayload({...fixture.payload, 'x': 1}), isFalse);
+      expect(envelope.toJson(), fixture.envelope);
+    });
+  }
+
+  group('relaying', () {
+    test('keeps the signature valid over four phones', () async {
+      var envelope = MessageEnvelope.fromJson(_fixture('sos').envelope);
+      for (var phone = 1; phone <= 4; phone++) {
+        envelope = MessageEnvelope.fromJson(envelope.passedOn(now).toJson());
+        expect(envelope.hopsMade, phone);
+        expect(await hasValidSignature(envelope), isTrue);
+      }
+    });
+
+    test('stops at the limit and at the expiry time', () {
+      var envelope = MessageEnvelope.fromJson(_fixture('sos').envelope);
+      expect(() => envelope.passedOn(envelope.expiresAt), throwsStateError);
+
+      for (var i = 0; i < envelope.hopLimit; i++) {
+        envelope = envelope.passedOn(now);
+      }
+      expect(() => envelope.passedOn(now), throwsStateError);
+    });
+
+    test('rejects a count above the limit', () {
+      final json = _fixture('sos').envelope;
+      for (final hops in [8, -1, null, '1']) {
+        expect(
+          () => MessageEnvelope.fromJson({...json, 'hopsMade': hops}),
+          throwsFormatException,
+        );
+      }
+    });
+
+    for (final change in <Map<String, Object?>>[
+      {'hopLimit': 32},
+      {'priority': 'low'},
+      {'exercise': false},
+      {'trustLevel': 4},
+      {'expiresAt': '2027-08-05T08:00:00.000Z'},
+      {'note': 'added on the way'},
+    ]) {
+      test('rejects a message changed on the way: $change', () async {
+        final json = {..._fixture('sos').envelope, ...change};
+        final envelope = MessageEnvelope.fromJson(json);
+        expect(await hasValidSignature(envelope), isFalse);
+      });
+    }
+
+    test('rejects a valid signature from another device', () async {
+      final sos = _fixture('sos').envelope;
+      final alert = _fixture('public-alert').envelope;
+      for (final field in ['signature', 'logicalClock']) {
+        final mixed = MessageEnvelope.fromJson({...sos, field: alert[field]});
+        expect(await hasValidSignature(mixed), isFalse);
+      }
+    });
+  });
+
+  test('an unsealed message can not leave the phone', () {
+    final json = {
+      ..._fixture('sos').envelope,
+      'encryption': unsealedEncryption,
+    };
+    final envelope = MessageEnvelope.fromJson(json);
+
+    expect(envelope.canBePassedOn(now), isFalse);
+    expect(() => envelope.passedOn(now), throwsStateError);
+  });
+
+  test('a guest may send an SOS but not an official alert', () {
+    expect(SenderTrustLevel.guest.mayCreate(PayloadType.sosCreated), isTrue);
+    expect(
+      SenderTrustLevel.responder.mayCreate(PayloadType.publicAlertIssued),
+      isFalse,
+    );
+    expect(
+      SenderTrustLevel.organisation.mayCreate(PayloadType.publicAlertIssued),
+      isTrue,
+    );
+    expect(SenderTrustLevel.organisation.mayCreate('unknown.v1'), isFalse);
+  });
+
+  test('receipt states never claim more than was proven', () {
+    expect(ReceiptState.queued.canBecome(ReceiptState.relayed), isTrue);
+    expect(ReceiptState.queued.canBecome(ReceiptState.cancelled), isTrue);
+    expect(ReceiptState.queued.canBecome(ReceiptState.acknowledged), isFalse);
+    expect(ReceiptState.relayed.canBecome(ReceiptState.uploaded), isTrue);
+    expect(ReceiptState.values.where((state) => state.isTerminal), [
+      ReceiptState.expired,
+      ReceiptState.cancelled,
+      ReceiptState.rejected,
+    ]);
+  });
+
+  test('canonical text refuses what languages write differently', () {
+    expect(
+      canonicalizeJson({
+        'b': 1,
+        'a': [true, null],
+      }),
+      '{"a":[true,null],"b":1}',
+    );
+    expect(() => canonicalizeJson({'latitude': 9.032}), throwsArgumentError);
+    expect(
+      protocolTimestamp(DateTime.utc(2026, 8, 5, 8, 0, 0, 7, 123)),
+      '2026-08-05T08:00:00.007Z',
+    );
+  });
+
+  group('compact form', () {
+    test('reads the fixture that the backend reads too', () async {
+      final fixture = _fixture('sos');
+      final decoded = decodeCompact(
+        base64Url.decode(base64Url.normalize(fixture.compact!)),
+      );
+
+      expect(decoded.payload, fixture.payload);
+      expect(await hasValidSignature(decoded.envelope), isTrue);
+    });
+
+    test('keeps an encrypted SOS below 1 KB', () {
+      final fixture = _fixture('sos');
+      String random(int bytes) {
+        final generator = Random(1);
+        return base64Url
+            .encode(List.generate(bytes, (_) => generator.nextInt(256)))
+            .replaceAll('=', '');
+      }
+
+      // Encrypted data cannot be compressed, so this is the largest case.
+      final envelope = MessageEnvelope.fromJson({
+        ...fixture.envelope,
+        'encryption': {
+          'mode': 'xchacha20-poly1305',
+          'keyId': 'key_${random(24)}',
+          'nonce': random(24),
+          'recipients': [
+            {'id': 'org_${random(16)}', 'type': 'organisation'},
+          ],
+        },
+      });
+      final plainBytes = utf8.encode(canonicalizeJson(fixture.payload)).length;
+      final compact = encodeCompact(envelope, random(plainBytes + 16));
+
+      expect(compact.length, lessThan(maxCompactBytes));
+      expect(decodeCompact(compact).envelope.toJson(), envelope.toJson());
+    });
+
+    test('refuses damaged data and small messages that unpack huge', () {
+      final bomb = ZLibEncoder(level: 9).convert(List.filled(20 << 20, 0));
+      expect(() => decodeCompact(bomb), throwsFormatException);
+      expect(() => decodeCompact([1, 2, 3]), throwsFormatException);
+      expect(() => decodeCompact(const []), throwsFormatException);
+    });
+  });
+}

@@ -15,14 +15,36 @@ Day 5 introduces the local-first persistence foundation for RescueMesh.
 | Table | Purpose |
 | --- | --- |
 | `inbound_messages` | Transactional inbox for received envelopes and payloads. |
-| `outbound_messages` | Transactional outbox for queued local submissions, receipts, and relay attempts. |
+| `outbound_messages` | Transactional outbox for queued local submissions, receipts, and relay attempts. Linked to its incident. |
 | `incident_revisions` | Append-only immutable incident revisions. |
 | `audit_events` | Local audit chain for sensitive operations and delivery evidence. |
 | `peer_checkpoints` | Per-peer relay checkpoint and trust window. |
 | `sync_cursors` | Per-scope backend or mesh sync cursor. |
-| `incident_drafts` | Report being edited (`editing`) and reports the user saved (`saved`). |
+| `logical_clocks` | Last message number per device key. A number is never used twice. |
+| `incident_drafts` | Report being edited (`editing`) and reports the user saved (`saved`), linked to the incident made from them. |
 | `evidence_attachments` | Evidence linked to one draft. Deleted with the draft. |
 | `evidence_variants` | One encrypted file per original, transfer copy, or thumbnail, with its hash, sizes, and file key. |
+
+## Saving a Report or SOS
+
+`IncidentOutbox` stores these in one transaction, so either all of them exist or none:
+
+1. the first revision, with the payload and its signed envelope in `revision_json`,
+2. the message in the outbox, in state `queued`,
+3. an audit event that names ids and hashes, never what the report says,
+4. for a report, the link from its draft, which also stops it from being queued twice.
+
+The app says that something is saved only after this transaction.
+
+- An SOS may not leave the phone for 10 seconds. The end of that time is stored in `next_attempt_at`, so it also ends when the app is closed.
+- The outbox hands out messages by priority, then expiry, message number, and envelope id.
+- Messages are stored with `encryption_mode` `unsealed` until a key for the recipients exists. They cannot be passed on in that state. See `docs/protocol/message-envelope-v1.md`.
+- Queueing the same envelope again changes nothing, and `markOutboundReceipt` refuses state changes that the protocol does not allow.
+- A transport must record an attempt with `markOutboundReceipt` before the first byte leaves the phone. Cancelling relies on it.
+
+## Cancelling
+
+Until the first attempt to pass a report on, its sender can remove it completely: the message and its revisions are deleted, and the audit log keeps only that it was withdrawn. After an attempt, even a failed one, another phone may have it. Then the history stays and a signed cancellation is needed.
 
 ## Evidence Files
 
@@ -46,14 +68,20 @@ The limits are defined once, in `EvidencePolicy`.
 
 ## Safety Rules
 
-- Incident revisions are append-only. SQL triggers reject update and delete attempts.
+- Incident revisions are append-only. SQL triggers reject every update, and every delete except the cancellation described above.
 - Inbox and outbox can be written in one transaction when a received envelope needs a receipt queued immediately.
 - Outbound delivery state updates are explicit and do not imply authority acknowledgement.
-- Audit events are append-only at the repository level and should later be hash-chained with backend verification.
+- Audit events are append-only at the repository level. Each event written by `IncidentOutbox` contains the hash of the one before it. Backend verification of that chain is still to come.
 - A saved draft cannot return to `editing` or be overwritten by a late autosave.
 - Unfinished drafts and their evidence are deleted 72 hours after the last edit, the next time the app starts. Saved reports are not affected.
 - Peer checkpoints and sync cursors are scope-aware so future sync code can avoid cross-organisation leakage.
 
 ## Migration Notes
 
-Schema version is currently `2`. Version 2 added the draft and evidence tables and left the version 1 tables unchanged. Future migrations must preserve queued inbox/outbox state, immutable revisions, audit events, peer checkpoints, and sync cursors unless an explicit data migration and retention rule says otherwise.
+Schema version is currently `3`.
+
+- Version 2 added the draft and evidence tables and left the version 1 tables unchanged.
+- Version 3 added `logical_clocks`, the incident links, and `outbound_messages.logical_counter`, and allowed deleting a cancelled report. Existing rows are kept. Every step can be repeated, because the app may be closed during an upgrade.
+- Reports that version 2 only marked as saved are signed and queued at the next start, with their original time.
+
+ Future migrations must preserve queued inbox/outbox state, immutable revisions, audit events, peer checkpoints, and sync cursors unless an explicit data migration and retention rule says otherwise.

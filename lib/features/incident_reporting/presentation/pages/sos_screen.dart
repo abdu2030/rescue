@@ -1,0 +1,162 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../design_system/components/form_tiles.dart';
+import '../../../../design_system/components/info_band.dart';
+import '../../../../design_system/components/page_scaffold.dart';
+import '../../../../design_system/tokens/rescue_tone.dart';
+import '../../domain/entities/saved_incident.dart';
+import '../../domain/incident_reporting_services.dart';
+import '../controllers/sos_controller.dart';
+import '../widgets/saved_incident_summary.dart';
+
+/// Saves an SOS as soon as it opens, then shows what happened to it.
+class SosScreen extends StatefulWidget {
+  const SosScreen({super.key, required this.openServices});
+
+  /// Opens the storage shared by the whole app.
+  final Future<IncidentReportingServices> Function() openServices;
+
+  @override
+  State<SosScreen> createState() => _SosScreenState();
+}
+
+class _SosScreenState extends State<SosScreen> {
+  late final SosController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = SosController(
+      openServices: widget.openServices,
+      languageCode:
+          WidgetsBinding.instance.platformDispatcher.locale.languageCode,
+    )..addListener(() => setState(() {}));
+    unawaited(_controller.save());
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final incident = _controller.incident;
+    return Scaffold(
+      appBar: AppBar(title: const Text('SOS')),
+      body: RescuePageScaffold(
+        children: [
+          Semantics(
+            liveRegion: true,
+            child: Text(switch (_controller.stage) {
+              SosStage.saving => 'Saving your SOS',
+              SosStage.notSaved => 'SOS not saved',
+              SosStage.waiting || SosStage.ready => 'SOS saved on this phone',
+              SosStage.cancelled => 'SOS cancelled',
+            }, style: Theme.of(context).textTheme.headlineMedium),
+          ),
+          const SizedBox(height: 16),
+          ...switch (_controller.stage) {
+            SosStage.saving => const [LinearProgressIndicator()],
+            SosStage.notSaved => const [
+              InfoBand(
+                icon: Icons.warning_amber_outlined,
+                title: 'Nothing was stored',
+                body:
+                    'Call an official emergency number if you can, or try again.',
+                tone: RescueTone.critical,
+              ),
+            ],
+            SosStage.waiting ||
+            SosStage.ready => incident == null ? const [] : _saved(incident),
+            SosStage.cancelled => const [
+              Text('It was removed from this phone. No other phone has it.'),
+            ],
+          },
+        ],
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 12,
+            children: _actions(),
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _saved(SavedIncident incident) => [
+    if (_controller.cancelFailed) ...[
+      const InfoBand(
+        icon: Icons.warning_amber_outlined,
+        title: 'The SOS was not cancelled',
+        body: 'It is still saved on this phone. Try again.',
+        tone: RescueTone.critical,
+      ),
+      const SizedBox(height: 16),
+    ],
+    SavedIncidentSummary(incident: incident),
+    const ReviewRow(
+      'Urgency',
+      'Life-threatening',
+      Icons.priority_high_outlined,
+    ),
+    const ReviewRow(
+      'Place',
+      'Not included. This version cannot read the position of the phone.',
+      Icons.place_outlined,
+    ),
+    const ReviewRow('Sender', 'Unverified sender', Icons.badge_outlined),
+  ];
+
+  List<Widget> _actions() {
+    final isChanging = _controller.isChanging;
+    final cancel = OutlinedButton.icon(
+      onPressed: isChanging ? null : _controller.cancel,
+      icon: const Icon(Icons.close_outlined),
+      label: const Text('Cancel SOS'),
+    );
+    final home = FilledButton.icon(
+      onPressed: () => Navigator.pop(context),
+      icon: const Icon(Icons.check_outlined),
+      label: const Text('Return home'),
+    );
+    return switch (_controller.stage) {
+      SosStage.saving => const [],
+      SosStage.notSaved => [
+        FilledButton.icon(
+          onPressed: _controller.save,
+          icon: const Icon(Icons.refresh_outlined),
+          label: const Text('Try again'),
+        ),
+      ],
+      SosStage.waiting => [
+        Text(
+          'You have ${_controller.secondsLeft} seconds to cancel before it may leave this phone.',
+        ),
+        cancel,
+        FilledButton.icon(
+          onPressed: isChanging ? null : _controller.passOnNow,
+          icon: const Icon(Icons.fast_forward_outlined),
+          label: const Text('Do not wait'),
+        ),
+      ],
+      SosStage.ready => [cancel, home],
+      SosStage.cancelled => [
+        OutlinedButton.icon(
+          onPressed: _controller.save,
+          icon: const Icon(Icons.sos_outlined),
+          label: const Text('Save a new SOS'),
+        ),
+        home,
+      ],
+    };
+  }
+}
