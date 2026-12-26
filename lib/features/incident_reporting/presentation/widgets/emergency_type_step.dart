@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../design_system/components/action_tile.dart';
 import '../../../../design_system/components/page_scaffold.dart';
