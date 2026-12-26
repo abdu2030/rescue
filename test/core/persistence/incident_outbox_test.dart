@@ -4,8 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rescue/core/persistence/incident_outbox.dart';
 import 'package:rescue/core/persistence/local_database.dart';
 import 'package:rescue/core/persistence/repositories.dart';
+import 'package:rescue/core/protocol/incident_payload.dart';
 import 'package:rescue/core/protocol/message_envelope.dart';
-import 'package:rescue/core/protocol/receipt_state.dart';
 import 'package:rescue/core/security/device_identity.dart';
 import 'package:rescue/core/security/envelope_signing.dart';
 
@@ -165,18 +165,18 @@ void main() {
       expect(await outbox.withdraw(queued.incidentId), isFalse);
     });
 
-    for (final state in [
-      ReceiptState.relayed,
-      // A failed attempt may still have reached the other phone.
-      ReceiptState.failed,
+    for (final (name, attempt) in <(String, Future<void> Function(String))>[
+      ('an attempt began', (id) => store.recordAttempt(id)),
+      (
+        // It may still have reached the other phone.
+        'an attempt failed',
+        (id) => store.markFailed(id, reason: .connectionLost, now: now),
+      ),
     ]) {
-      test('keeps a report after it was ${state.name}', () async {
+      test('keeps a report after $name', () async {
         final queued = await queue();
         final message = (await store.dueOutbound(now)).single;
-        await store.markOutboundReceipt(
-          envelopeId: message.envelopeId,
-          receiptState: state,
-        );
+        await attempt(message.envelopeId);
 
         expect(await outbox.withdraw(queued.incidentId), isFalse);
         expect(await outbox.release(queued.incidentId), isFalse);
@@ -190,5 +190,143 @@ void main() {
         );
       });
     }
+  });
+
+  group('changes after saving', () {
+    Future<List<Map<String, Object?>>> payloads(String incidentId) async => [
+      for (final revision in await store.revisionsForIncident(incidentId))
+        (jsonDecode(revision.revisionJson) as Map<String, Object?>)['payload']!
+            as Map<String, Object?>,
+    ];
+
+    test('a correction is a signed revision next to the first one', () async {
+      final queued = await queue();
+      final before = await store.revisionsForIncident(queued.incidentId);
+
+      now = now.add(const Duration(minutes: 5));
+      await outbox.correct(
+        queued.incidentId,
+        changes: const {'peopleAffected': 5},
+      );
+
+      final [first, second] = await store.revisionsForIncident(
+        queued.incidentId,
+      );
+      expect(first.revisionJson, before.single.revisionJson);
+      expect(second.parentRevisionId, first.revisionId);
+      expect((await payloads(queued.incidentId)).last, {
+        'changes': {'peopleAffected': 5},
+        'incidentId': queued.incidentId,
+        'revisionId': second.revisionId,
+        'parentRevisionId': first.revisionId,
+        'revisionNumber': 2,
+        'reporterScope': 'guest',
+      });
+
+      final [report, correction] = await store.dueOutbound(now);
+      expect(report.payloadType, PayloadType.sosCreated);
+      expect(correction.payloadType, PayloadType.incidentCorrected);
+      expect(correction.priority, 'critical');
+      final envelope = MessageEnvelope.fromJson(
+        jsonDecode(correction.envelopeJson) as Map<String, Object?>,
+      );
+      expect(await hasValidSignature(envelope), isTrue);
+      expect(envelope.isExercise, isTrue);
+    });
+
+    test('a correction that was not passed on can still be removed', () async {
+      final queued = await queue();
+      await outbox.correct(queued.incidentId, changes: const {'x': 1});
+
+      expect(await outbox.withdraw(queued.incidentId), isTrue);
+      expect(await count('outbound_messages'), 0);
+      expect(await count('incident_revisions'), 0);
+    });
+
+    test('a cancellation stops the report and keeps the history', () async {
+      final queued = await queue();
+      await store.recordAttempt(
+        (await store.dueOutbound(now)).single.envelopeId,
+      );
+      await outbox.correct(queued.incidentId, changes: const {'x': 1});
+
+      await outbox.cancel(
+        queued.incidentId,
+        reason: CancellationReason.noLongerNeeded,
+      );
+
+      final due = (await store.dueOutbound(now)).single;
+      expect(due.payloadType, PayloadType.incidentCancelled);
+      expect(due.priority, 'critical');
+      expect(await payloads(queued.incidentId), hasLength(3));
+      expect((await payloads(queued.incidentId)).last, {
+        'reason': 'noLongerNeeded',
+        'incidentId': queued.incidentId,
+        'revisionId': startsWith('rev_'),
+        'parentRevisionId': startsWith('rev_'),
+        'revisionNumber': 3,
+        'reporterScope': 'guest',
+      });
+      expect(
+        [
+          for (final event in await store.auditEventsForIncident(
+            queued.incidentId,
+          ))
+            event.eventType,
+        ],
+        ['incident.queued', 'incident.corrected', 'incident.cancelled'],
+      );
+      await expectLater(
+        database.customStatement('DELETE FROM incident_revisions'),
+        throwsA(anything),
+      );
+    });
+
+    test('nothing follows a cancellation', () async {
+      final queued = await queue();
+      Future<void> cancel() =>
+          outbox.cancel(queued.incidentId, reason: CancellationReason.mistake);
+      await cancel();
+
+      await expectLater(cancel(), throwsStateError);
+      await expectLater(
+        outbox.correct(queued.incidentId, changes: const {'x': 1}),
+        throwsStateError,
+      );
+      expect(await outbox.withdraw(queued.incidentId), isFalse);
+      expect(await store.revisionsForIncident(queued.incidentId), hasLength(2));
+    });
+
+    test('two changes at the same moment can not share a number', () async {
+      final queued = await queue();
+      final results = await Future.wait([
+        for (var i = 0; i < 2; i++)
+          outbox
+              .correct(queued.incidentId, changes: {'x': i})
+              .then((_) => true, onError: (_) => false),
+      ]);
+
+      final revisions = await store.revisionsForIncident(queued.incidentId);
+      expect(
+        revisions.map((revision) => revision.revisionNumber),
+        List.generate(revisions.length, (i) => i + 1),
+      );
+      expect(
+        revisions,
+        hasLength(1 + results.where((isStored) => isStored).length),
+      );
+      expect(await count('outbound_messages'), revisions.length);
+    });
+
+    test('only reports of this phone can be changed', () async {
+      await expectLater(
+        outbox.correct('inc_other', changes: const {'x': 1}),
+        throwsStateError,
+      );
+      await expectLater(
+        outbox.correct('inc_other', changes: const {}),
+        throwsArgumentError,
+      );
+    });
   });
 }

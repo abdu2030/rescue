@@ -78,27 +78,46 @@ void main() {
 
   test('queueing a message again does not undo its state', () async {
     await store.enqueueOutbound(_message('env_1', 'msg_1'), now);
-    await store.markOutboundReceipt(
-      envelopeId: 'env_1',
-      receiptState: ReceiptState.relayed,
+    await store.markFailed(
+      'env_1',
+      reason: PassOnFailure.connectionLost,
+      now: now,
+      nextAttemptAt: now.add(const Duration(minutes: 1)),
     );
     await store.enqueueOutbound(_message('env_1', 'msg_1'), now);
 
     expect(await store.dueOutbound(now), isEmpty);
+    final due = await store.dueOutbound(now.add(const Duration(minutes: 1)));
+    expect(due.single.receiptState, 'failed');
+    expect(due.single.stateReason, 'connectionLost');
   });
 
-  test('refuses state changes that would claim too much', () async {
+  test('a proven state can not turn into a failure', () async {
     await store.enqueueOutbound(_message('env_1', 'msg_1'), now);
-    Future<void> mark(ReceiptState state) =>
-        store.markOutboundReceipt(envelopeId: 'env_1', receiptState: state);
+    Future<void> fail(String envelopeId) =>
+        store.markFailed(envelopeId, reason: .refusedByPhone, now: now);
+    await fail('env_1');
+    await fail('env_1');
 
-    await expectLater(mark(ReceiptState.verified), throwsStateError);
-    expect((await store.dueOutbound(now)).single.receiptState, 'queued');
+    await store.recordReceipt(
+      StoredReceipt(
+        envelopeId: 'env_receipt',
+        messageId: 'msg_1',
+        state: ReceiptState.received,
+        signerId: 'dev_centre',
+        signedAt: now,
+        receivedAt: now,
+        envelopeJson: '{}',
+        payloadJson: '{}',
+      ),
+    );
 
-    await mark(ReceiptState.failed);
-    await mark(ReceiptState.queued);
-    await mark(ReceiptState.rejected);
-    await expectLater(mark(ReceiptState.queued), throwsStateError);
+    await expectLater(fail('env_1'), throwsStateError);
+    await expectLater(fail('env_unknown'), throwsStateError);
+    expect(
+      (await store.outboundByMessageId('msg_1'))?.receiptState,
+      'received',
+    );
   });
 
   test('a waiting time does not grow when the clock is set back', () async {
