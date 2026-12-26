@@ -12,10 +12,12 @@ class EmergencyHomeScreen extends StatelessWidget {
     super.key,
     required this.onSos,
     required this.onReport,
+    required this.onMyReports,
   });
 
   final VoidCallback onSos;
   final VoidCallback onReport;
+  final VoidCallback onMyReports;
 
   @override
   Widget build(BuildContext context) {
@@ -65,6 +67,13 @@ class EmergencyHomeScreen extends StatelessWidget {
             icon: const Icon(Icons.edit_note_outlined),
             label: const Text('Report an emergency'),
           ),
+        ),
+        const SizedBox(height: 12),
+        ActionTile(
+          icon: Icons.fact_check_outlined,
+          title: 'My reports',
+          subtitle: 'See what happened to your SOS and reports',
+          onTap: onMyReports,
         ),
         const SizedBox(height: 16),
         LayoutBuilder(

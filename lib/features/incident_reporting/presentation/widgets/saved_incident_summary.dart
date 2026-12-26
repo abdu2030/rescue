@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../design_system/components/report_code.dart';
 import '../../../../design_system/components/status_strip.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
 import '../../domain/entities/saved_incident.dart';
@@ -12,22 +13,12 @@ class SavedIncidentSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final code = incident.shortCode;
-    final text = Theme.of(context).textTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Report code', style: text.titleMedium),
-        // Read out letter by letter instead of as a word.
-        Text(
-          code,
-          semanticsLabel: code.replaceAll('-', '').split('').join(' '),
-          style: text.displaySmall?.copyWith(
-            fontWeight: FontWeight.w800,
-            letterSpacing: 2,
-          ),
-        ),
-        const Text('Say this code to help others find your report.'),
+        ReportCode(incident.shortCode),
+        const SizedBox(height: 8),
+        const Text('You can follow, correct, or cancel it under My reports.'),
         const SizedBox(height: 16),
         const StatusStrip(
           icon: Icons.phonelink_lock_outlined,

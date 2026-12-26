@@ -1,0 +1,301 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:rescue/app/theme/rescue_theme.dart';
+import 'package:rescue/core/protocol/incident_payload.dart';
+import 'package:rescue/core/protocol/receipt_state.dart';
+import 'package:rescue/features/delivery_tracking/delivery_tracking.dart';
+import 'package:rescue/features/delivery_tracking/presentation/pages/correction_page.dart';
+
+import '../../../../support/tracking_fakes.dart';
+
+void main() {
+  late FakeIncidentTracking tracking;
+  late int continued;
+
+  Future<void> openList(
+    WidgetTester tester, {
+    Future<IncidentTracking> Function()? openTracking,
+  }) async {
+    continued = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: RescueTheme.light(),
+        home: Scaffold(
+          body: ReportsScreen(
+            openTracking: openTracking ?? () async => tracking,
+            onContinueReport: () => continued++,
+            clock: () => trackingNow,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> openReport(WidgetTester tester) async {
+    await openList(tester);
+    await tester.tap(find.textContaining(trackedSos().shortCode));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> tapText(WidgetTester tester, String text) async {
+    await tester.ensureVisible(find.text(text));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(text));
+    await tester.pumpAndSettle();
+  }
+
+  TrackedIncident relayedSos() => trackedSos(
+    canBeRemoved: false,
+    updates: [
+      trackedUpdate(
+        state: ReceiptState.relayed,
+        receipts: [
+          (ReceiptState.relayed, trackingNow),
+          (ReceiptState.relayed, trackingNow),
+        ],
+      ),
+    ],
+  );
+
+  testWidgets('says so when there is nothing yet', (tester) async {
+    tracking = FakeIncidentTracking([]);
+    await openList(tester);
+
+    expect(
+      find.text('SOS and reports that you save appear here.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('lists reports, follows changes, and continues a draft', (
+    tester,
+  ) async {
+    tracking = FakeIncidentTracking([
+      trackedSos(),
+    ], unfinished: UnfinishedReport(changedAt: trackingNow));
+    await openList(tester);
+
+    expect(find.text('1 report is only on this phone'), findsOneWidget);
+    expect(find.text('Saved on this phone'), findsOneWidget);
+    await tester.tap(find.text('Unfinished report'));
+    expect(continued, 1);
+
+    tracking.incidents = [relayedSos()];
+    tracking.announce();
+    await tester.pumpAndSettle();
+    expect(find.text('2 phones nearby are carrying it'), findsOneWidget);
+    expect(find.text('1 report is only on this phone'), findsNothing);
+  });
+
+  testWidgets('does not show an empty list when reading failed', (
+    tester,
+  ) async {
+    tracking = FakeIncidentTracking([trackedSos()]);
+    var isBroken = true;
+    await openList(
+      tester,
+      openTracking: () async =>
+          isBroken ? throw StateError('locked') : tracking,
+    );
+    expect(find.text('Your reports cannot be read right now'), findsOneWidget);
+    expect(
+      find.text('SOS and reports that you save appear here.'),
+      findsNothing,
+    );
+
+    isBroken = false;
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(trackedSos().shortCode), findsOneWidget);
+    expect(find.text('Your reports cannot be read right now'), findsNothing);
+  });
+
+  testWidgets('a relayed report never looks confirmed', (tester) async {
+    tracking = FakeIncidentTracking([relayedSos()]);
+    await openReport(tester);
+
+    expect(find.text('2 phones nearby are carrying it'), findsNWidgets(2));
+    expect(
+      find.text('Not confirmed by the coordination centre yet'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('does not mean that help'), findsOneWidget);
+    for (final claim in ['Sent', 'Delivered', 'Received']) {
+      expect(find.textContaining(claim), findsNothing);
+    }
+  });
+
+  testWidgets('deletes a report that only this phone has', (tester) async {
+    tracking = FakeIncidentTracking([trackedSos()]);
+    await openReport(tester);
+    await tapText(tester, 'Cancel this SOS');
+    await tapText(tester, 'Keep it');
+    expect(tracking.incidents, hasLength(1));
+
+    await tapText(tester, 'Cancel this SOS');
+    await tapText(tester, 'Delete');
+    expect(tracking.incidents, isEmpty);
+    expect(tracking.cancelled, isEmpty);
+    expect(
+      find.text('Removed from this phone. No other phone has it.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('asks again when it was passed on meanwhile', (tester) async {
+    tracking = FakeIncidentTracking([trackedSos()])..isPassedOnMeanwhile = true;
+    await openReport(tester);
+    await tapText(tester, 'Cancel this SOS');
+    await tapText(tester, 'Delete');
+
+    expect(find.text('Why do you cancel it?'), findsOneWidget);
+    expect(find.textContaining('No other phone has it'), findsNothing);
+    await tapText(tester, 'I am safe now');
+    expect(tracking.cancelled, [
+      ('inc_sos', CancellationReason.noLongerNeeded),
+    ]);
+  });
+
+  testWidgets('does not claim a cancellation that failed', (tester) async {
+    tracking = FakeIncidentTracking([relayedSos()])..failWrites = true;
+    await openReport(tester);
+    await tapText(tester, 'Cancel this SOS');
+    await tapText(tester, 'It was a mistake');
+
+    expect(find.text('It was not cancelled'), findsOneWidget);
+    expect(find.text('Cancelled by you'), findsNothing);
+  });
+
+  testWidgets('a cancelled report says how far the cancellation came', (
+    tester,
+  ) async {
+    tracking = FakeIncidentTracking([
+      trackedSos(
+        canBeRemoved: false,
+        updates: [
+          trackedUpdate(state: ReceiptState.cancelled),
+          trackedUpdate(
+            kind: IncidentUpdateKind.cancelled,
+            savedAt: trackingNow,
+            cancellationReason: CancellationReason.mistake,
+          ),
+        ],
+      ),
+    ]);
+    await openReport(tester);
+
+    expect(find.text('Cancelled by you'), findsNWidgets(2));
+    expect(
+      find.textContaining('other phones may still show the report'),
+      findsOneWidget,
+    );
+    expect(find.text('Cancel this SOS'), findsNothing);
+    expect(find.text('Correct this SOS'), findsNothing);
+  });
+
+  testWidgets('says that the coordinator does not have the correction', (
+    tester,
+  ) async {
+    tracking = FakeIncidentTracking([
+      trackedSos(
+        canBeRemoved: false,
+        updates: [
+          trackedUpdate(state: ReceiptState.acknowledged),
+          trackedUpdate(
+            kind: IncidentUpdateKind.corrected,
+            savedAt: trackingNow,
+          ),
+        ],
+      ),
+    ]);
+    await openReport(tester);
+
+    expect(
+      find.textContaining('Your correction has not come as far yet.'),
+      findsOneWidget,
+    );
+  });
+
+  group('correcting', () {
+    testWidgets('keeps the save button above the keyboard', (tester) async {
+      tracking = FakeIncidentTracking([trackedSos()]);
+      await openReport(tester);
+      await tapText(tester, 'Correct this SOS');
+      final bottom = tester.getSize(find.byType(CorrectionPage)).height - 250;
+      tester.view.viewInsets = FakeViewPadding(
+        bottom: 250 * tester.view.devicePixelRatio,
+      );
+      addTearDown(tester.view.reset);
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getRect(find.text('Save correction')).bottom,
+        lessThan(bottom),
+      );
+    });
+
+    testWidgets('saves only after something changed', (tester) async {
+      tracking = FakeIncidentTracking([trackedSos()]);
+      await openReport(tester);
+      await tapText(tester, 'Correct this SOS');
+
+      await tester.tap(find.text('Save correction'));
+      await tester.pumpAndSettle();
+      expect(tracking.corrected, isEmpty);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Place or landmark'),
+        'Roof of the school',
+      );
+      await tester.ensureVisible(find.byTooltip('One more'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('One more'));
+      await tester.pumpAndSettle();
+      expect(find.text('People affected: 1'), findsOneWidget);
+      await tester.tap(find.text('Save correction'));
+      await tester.pumpAndSettle();
+
+      final (incidentId, details) = tracking.corrected.single;
+      expect(incidentId, 'inc_sos');
+      expect(details.place, 'Roof of the school');
+      expect(details.peopleAffected, 1);
+      expect(details.hasInjuredOrTrapped, isNull);
+      expect(find.text('Save correction'), findsNothing);
+    });
+
+    testWidgets('keeps the text when saving failed', (tester) async {
+      tracking = FakeIncidentTracking([trackedSos()])..failWrites = true;
+      await openReport(tester);
+      await tapText(tester, 'Correct this SOS');
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'What happened?'),
+        'Two people on the roof',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save correction'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('The correction was not saved'), findsOneWidget);
+      expect(find.text('Two people on the roof'), findsOneWidget);
+    });
+  });
+
+  testWidgets('every page fits a small phone with very large text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+
+    tracking = FakeIncidentTracking([relayedSos()]);
+    await openReport(tester);
+    await tapText(tester, 'Cancel this SOS');
+    await tapText(tester, 'Do not cancel it');
+    await tapText(tester, 'Correct this SOS');
+    expect(find.text('Save correction'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}
