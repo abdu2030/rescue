@@ -1,11 +1,16 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { deflateSync } from "node:zlib";
 
 import {
   assertPayloadMatchesHash,
+  canonicalizeJson,
   canTransitionReceiptState,
+  decodeCompact,
+  hasValidSignature,
   isTerminalReceiptState,
   MessageEnvelope,
+  passedOn,
   payloadHashFor,
   validateMessageEnvelope,
 } from "../src/protocol/message-envelope";
@@ -14,13 +19,13 @@ interface ProtocolFixture {
   name: string;
   payload: unknown;
   envelope: MessageEnvelope;
+  compact?: string;
 }
 
 const fixtureDir = join(__dirname, "..", "..", "docs", "protocol", "fixtures");
-const fixtureFiles = [
-  "incident-report-envelope.v1.json",
-  "public-alert-envelope.v1.json",
-];
+const incidentFile = "incident-report-envelope.v1.1.json";
+const sosFile = "sos-envelope.v1.1.json";
+const alertFile = "public-alert-envelope.v1.1.json";
 
 function readFixture(fileName: string): ProtocolFixture {
   return JSON.parse(
@@ -29,48 +34,142 @@ function readFixture(fileName: string): ProtocolFixture {
 }
 
 describe("message envelope fixtures", () => {
-  it.each(fixtureFiles)("%s matches the v1 protocol contract", (fileName) => {
-    const fixture = readFixture(fileName);
+  it.each([incidentFile, sosFile, alertFile])(
+    "%s matches the v1.1 protocol contract",
+    (fileName) => {
+      const fixture = readFixture(fileName);
 
-    expect(validateMessageEnvelope(fixture.envelope)).toEqual([]);
+      expect(validateMessageEnvelope(fixture.envelope)).toEqual([]);
+      expect(hasValidSignature(fixture.envelope)).toBe(true);
+      expect(() =>
+        assertPayloadMatchesHash(fixture.payload, fixture.envelope),
+      ).not.toThrow();
+    },
+  );
+
+  it("notices a changed payload", () => {
+    const incident = readFixture(incidentFile);
+    const alert = readFixture(alertFile);
+
+    expect(payloadHashFor(incident.payload).value).not.toBe(
+      payloadHashFor(alert.payload).value,
+    );
     expect(() =>
-      assertPayloadMatchesHash(fixture.payload, fixture.envelope),
-    ).not.toThrow();
+      assertPayloadMatchesHash(alert.payload, incident.envelope),
+    ).toThrow("payload hash mismatch");
   });
 
-  it("recomputes deterministic payload hashes for test vectors", () => {
-    const incident = readFixture("incident-report-envelope.v1.json");
-    const alert = readFixture("public-alert-envelope.v1.json");
+  it("refuses numbers that languages write differently", () => {
+    expect(canonicalizeJson({ b: 1, a: [true, null] })).toBe(
+      '{"a":[true,null],"b":1}',
+    );
+    expect(() => canonicalizeJson({ latitude: 9.032 })).toThrow();
+  });
+});
 
-    expect(payloadHashFor(incident.payload).value).toBe(
-      incident.envelope.payloadHash.value,
-    );
-    expect(payloadHashFor(alert.payload).value).toBe(
-      alert.envelope.payloadHash.value,
-    );
-    expect(incident.envelope.payloadHash.value).not.toBe(
-      alert.envelope.payloadHash.value,
-    );
+describe("relaying", () => {
+  it("keeps the signature valid over four phones", () => {
+    let envelope = readFixture(sosFile).envelope;
+    for (let phone = 1; phone <= 4; phone++) {
+      envelope = passedOn(envelope);
+      expect(envelope.hopsMade).toBe(phone);
+      expect(validateMessageEnvelope(envelope)).toEqual([]);
+      expect(hasValidSignature(envelope)).toBe(true);
+    }
   });
 
+  it("rejects a raised limit and a count above the limit", () => {
+    const { envelope } = readFixture(sosFile);
+
+    expect(hasValidSignature({ ...envelope, hopLimit: 32 })).toBe(false);
+    expect(validateMessageEnvelope({ ...envelope, hopsMade: 8 })).toContain(
+      "hopsMade must not be above hopLimit.",
+    );
+    expect(() => passedOn({ ...envelope, hopsMade: 7 })).toThrow("hop limit");
+  });
+
+  it.each([
+    { priority: "low" },
+    { exercise: false },
+    { trustLevel: 4 },
+    { expiresAt: "2027-08-05T08:00:00.000Z" },
+    { note: "added on the way" },
+    { payloadHash: payloadHashFor("other") },
+  ])("rejects a message changed on the way: %j", (change) => {
+    const envelope = { ...readFixture(sosFile).envelope, ...change };
+
+    expect(hasValidSignature(envelope as MessageEnvelope)).toBe(false);
+  });
+
+  it("rejects a valid signature that names another device", () => {
+    const { envelope } = readFixture(sosFile);
+    const other = readFixture(alertFile).envelope;
+
+    expect(
+      hasValidSignature({ ...envelope, logicalClock: other.logicalClock }),
+    ).toBe(false);
+    expect(hasValidSignature({ ...envelope, signature: other.signature })).toBe(
+      false,
+    );
+  });
+});
+
+describe("envelope rules", () => {
   it("keeps receipt transitions truthful", () => {
     expect(canTransitionReceiptState("queued", "relayed")).toBe(true);
+    expect(canTransitionReceiptState("queued", "cancelled")).toBe(true);
+    expect(canTransitionReceiptState("relayed", "uploaded")).toBe(true);
     expect(canTransitionReceiptState("relayed", "acknowledged")).toBe(true);
     expect(canTransitionReceiptState("queued", "acknowledged")).toBe(false);
     expect(canTransitionReceiptState("rejected", "queued")).toBe(false);
     expect(isTerminalReceiptState("expired")).toBe(true);
+    expect(isTerminalReceiptState("cancelled")).toBe(true);
     expect(isTerminalReceiptState("rejected")).toBe(true);
+    expect(isTerminalReceiptState("failed")).toBe(false);
   });
 
-  it("rejects public plaintext mode for non-public audiences", () => {
-    const fixture = readFixture("incident-report-envelope.v1.json");
-    const envelope: MessageEnvelope = {
-      ...fixture.envelope,
-      encryption: { mode: "none" },
-    };
+  it("accepts plaintext only for public audiences and never unsealed", () => {
+    const { envelope } = readFixture(incidentFile);
 
-    expect(validateMessageEnvelope(envelope)).toContain(
-      "encryption.mode none is allowed only for public audiences.",
+    expect(
+      validateMessageEnvelope({ ...envelope, encryption: { mode: "none" } }),
+    ).toContain("encryption.mode none is allowed only for public audiences.");
+    expect(
+      validateMessageEnvelope({
+        ...envelope,
+        encryption: { mode: "unsealed" },
+      }),
+    ).toContain("unsealed messages must not leave the phone that wrote them.");
+  });
+
+  it("lets a guest send an SOS but not a public alert", () => {
+    const sos = readFixture(sosFile).envelope;
+    const alert = readFixture(alertFile).envelope;
+
+    expect(sos.trustLevel).toBe(0);
+    expect(validateMessageEnvelope({ ...alert, trustLevel: 0 })).toContain(
+      "public.alert.issued.v1 needs a higher trustLevel.",
     );
+    expect(validateMessageEnvelope({ ...sos, payloadType: "x.v1" })).toContain(
+      "payloadType is not supported.",
+    );
+  });
+});
+
+describe("compact form", () => {
+  it("carries an SOS with its signature in less than 1 KB", () => {
+    const fixture = readFixture(sosFile);
+    const bytes = Buffer.from(fixture.compact ?? "", "base64url");
+    const decoded = decodeCompact(bytes);
+
+    expect(bytes.length).toBeLessThan(1024);
+    expect(decoded.payload).toEqual(fixture.payload);
+    expect(hasValidSignature(decoded.envelope as MessageEnvelope)).toBe(true);
+  });
+
+  it("refuses a small message that unpacks into a huge one", () => {
+    const bomb = deflateSync(Buffer.alloc(50 * 1024 * 1024));
+
+    expect(() => decodeCompact(bomb)).toThrow();
   });
 });

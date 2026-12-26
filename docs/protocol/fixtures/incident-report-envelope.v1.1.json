@@ -1,0 +1,81 @@
+{
+  "name": "signed guest incident report",
+  "testKeyLabel": "rescuemesh test phone",
+  "payload": {
+    "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+    "revisionId": "rev_19a8b7c6d5e4f3021122334455667788",
+    "revisionNumber": 1,
+    "reporterScope": "guest",
+    "incidentType": "flood",
+    "capturedAt": "2026-08-05T07:58:30.000Z",
+    "urgency": "lifeThreatening",
+    "location": {
+      "source": "reporterDescription",
+      "description": "Low crossing behind the school"
+    },
+    "description": "Water is rising.\nሁለት ሰዎች ከፍ ባለ ቦታ እየጠበቁ ነው። \"Hurry\" 🚨",
+    "peopleAffected": 2,
+    "hasInjuredOrTrapped": false,
+    "hasAccessibilityNeeds": false,
+    "hasImmediateHazard": true,
+    "visibility": "authorisedResponders",
+    "evidence": [
+      {
+        "attachmentId": "att_3f9c0a1b2c3d4e5f60718293a4b5c6d7",
+        "kind": "photo",
+        "origin": "capturedInApp",
+        "files": [
+          {
+            "variant": "original",
+            "mimeType": "image/jpeg",
+            "byteLength": 2097152,
+            "contentHash": "sha256:Z4gJ7Wg3H4b0lL8nJrD5nE6YlK9tQ2pR3sT4uV5wX6Y"
+          }
+        ]
+      }
+    ]
+  },
+  "envelope": {
+    "schemaVersion": "rescuemesh.message-envelope.v1.1",
+    "envelopeId": "env_7a90c3d1e8b24f5596d0a4c7f1e2b835",
+    "messageId": "msg_c1d2e3f405162738495a6b7c8d9eaf01",
+    "createdAt": "2026-08-05T08:00:00.000Z",
+    "expiresAt": "2026-08-08T08:00:00.000Z",
+    "logicalClock": {
+      "nodeId": "dev_63a872ee399ccefe66fd91c7",
+      "counter": 42
+    },
+    "priority": "critical",
+    "trustLevel": 0,
+    "exercise": true,
+    "audience": {
+      "type": "incident",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10"
+    },
+    "hopLimit": 7,
+    "payloadType": "incident.report.created.v1",
+    "encryption": {
+      "mode": "xchacha20-poly1305",
+      "keyId": "key_org_addis_field_exercise_2026_08",
+      "nonce": "bm9uY2VfMjAyNjA4MDVfMDAx",
+      "recipients": [
+        {
+          "type": "organisation",
+          "id": "org_addis_field_exercise"
+        }
+      ]
+    },
+    "payloadHash": {
+      "algorithm": "sha-256",
+      "canonicalization": "json-c14n-v1",
+      "value": "1wCMSniMJFiBw6f5w1tHKXfO4JfdyPrRGN0iBmEW5YQ"
+    },
+    "signature": {
+      "algorithm": "ed25519",
+      "keyId": "key_dev_63a872ee399ccefe66fd91c7_ed25519_3e6526d7c36753e7",
+      "publicKey": "128ViHVjri0W4wBCRVOr4imXQLVFyuBvTEeR0IgBehY",
+      "value": "fK-OfAdcH2wGdMfvBeSpT0tm6v5LImtNbTdx0dXl1ArHG6W8K6DO73bjUkYFYT1HMSBE_tlz6QxHqO7QyrX7Bg"
+    },
+    "hopsMade": 0
+  }
+}

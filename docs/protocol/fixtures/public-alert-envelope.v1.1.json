@@ -1,0 +1,48 @@
+{
+  "name": "signed public alert",
+  "testKeyLabel": "rescuemesh test organisation",
+  "payload": {
+    "alertId": "alert_20260805_public_rain_001",
+    "category": "weather",
+    "severity": "watch",
+    "regionId": "region_addis_bole",
+    "headline": "Heavy rain watch",
+    "body": "Avoid low crossings and follow official instructions when available.",
+    "issuedBy": "org_addis_exercise_public_safety"
+  },
+  "envelope": {
+    "schemaVersion": "rescuemesh.message-envelope.v1.1",
+    "envelopeId": "env_2b8d5e60f1a74c3e8d92b7c4a5f61e03",
+    "messageId": "msg_d7c6b5a493827160f5e4d3c2b1a09f8e",
+    "createdAt": "2026-08-05T08:15:00.000Z",
+    "expiresAt": "2026-08-05T14:15:00.000Z",
+    "logicalClock": {
+      "nodeId": "dev_c968d6f8f18f43664e381976",
+      "counter": 108
+    },
+    "priority": "urgent",
+    "trustLevel": 4,
+    "exercise": true,
+    "audience": {
+      "type": "public",
+      "regionId": "region_addis_bole"
+    },
+    "hopLimit": 12,
+    "payloadType": "public.alert.issued.v1",
+    "encryption": {
+      "mode": "none"
+    },
+    "payloadHash": {
+      "algorithm": "sha-256",
+      "canonicalization": "json-c14n-v1",
+      "value": "-VLKY_bLVdtDJG9oqn7JMpFwcpw0BsFVhelmszjShQM"
+    },
+    "signature": {
+      "algorithm": "ed25519",
+      "keyId": "key_dev_c968d6f8f18f43664e381976_ed25519_d51f56896687ed67",
+      "publicKey": "uQWMsziGfhrjv_IpotPA2fU8GdLzV5dO_lX5w5hlftM",
+      "value": "MpsFz7qwvPfeMbzvj6wzv4kP-8Oo7CthtyVCCn21VU0mSRriQbD8zXKRQQTdX1m_fMSzv334x9M6Fh6Ct0kCDw"
+    },
+    "hopsMade": 0
+  }
+}
