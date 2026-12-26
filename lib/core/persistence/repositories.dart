@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../protocol/receipt_state.dart';
 import 'local_database.dart';
 
 class StoredMessageDraft {
@@ -22,6 +23,8 @@ class StoredMessageDraft {
     this.fromPeerId,
     this.nextAttemptAt,
     this.attemptCount = 0,
+    this.incidentId,
+    this.logicalCounter = 0,
   });
 
   final String envelopeId;
@@ -42,6 +45,8 @@ class StoredMessageDraft {
   final String? fromPeerId;
   final DateTime? nextAttemptAt;
   final int attemptCount;
+  final String? incidentId;
+  final int logicalCounter;
 }
 
 class StoredMessage {
@@ -65,6 +70,7 @@ class StoredMessage {
     this.peerId,
     this.nextAttemptAt,
     this.attemptCount = 0,
+    this.incidentId,
   });
 
   final String envelopeId;
@@ -86,6 +92,7 @@ class StoredMessage {
   final String? peerId;
   final DateTime? nextAttemptAt;
   final int attemptCount;
+  final String? incidentId;
 }
 
 class IncidentRevisionDraft {
@@ -240,15 +247,31 @@ abstract interface class InboxRepository {
 }
 
 abstract interface class OutboxRepository {
+  /// Adding the same envelope again changes nothing, so it cannot undo a state
+  /// that was reached in the meantime.
   Future<void> enqueueOutbound(StoredMessageDraft message, DateTime queuedAt);
 
+  /// Messages that may be passed on now, most important first.
   Future<List<StoredMessage>> dueOutbound(DateTime now, {int limit = 50});
 
+  /// Records the result of an attempt to pass the message on. Throws a
+  /// [StateError] for a change that the protocol does not allow.
   Future<void> markOutboundReceipt({
     required String envelopeId,
-    required String receiptState,
+    required ReceiptState receiptState,
     DateTime? nextAttemptAt,
   });
+
+  /// Ends the waiting time of an incident that was never passed on. Returns
+  /// false when there is none.
+  Future<bool> releaseIncident(String incidentId, DateTime now);
+
+  /// Removes an incident and its history from this phone. Returns false, and
+  /// changes nothing, once there was an attempt to pass it on.
+  Future<bool> withdrawIncident(String incidentId);
+
+  /// Never returns the same number twice for one device.
+  Future<int> nextLogicalCounter(String nodeId);
 }
 
 abstract interface class InboxOutboxRepository
@@ -271,6 +294,9 @@ abstract interface class AuditEventRepository {
   Future<void> appendAuditEvent(AuditEventDraft event);
 
   Future<List<AuditEventRecord>> auditEventsForIncident(String incidentId);
+
+  /// Hash of the newest event, which the next one refers to.
+  Future<String?> latestAuditEventHash();
 }
 
 abstract interface class PeerCheckpointRepository {
@@ -348,14 +374,23 @@ class DriftRescueMeshLocalStore
         .customSelect(
           '''
         SELECT * FROM outbound_messages
-        WHERE expires_at > ?
-          AND (next_attempt_at IS NULL OR next_attempt_at <= ?)
+        WHERE expires_at > ?1
+          -- A message from the future means that the phone's clock was set
+          -- back. Its waiting time is meaningless then.
+          AND (next_attempt_at IS NULL OR next_attempt_at <= ?1
+            OR queued_at > ?1)
           AND receipt_state IN ('queued', 'failed')
-        ORDER BY priority, queued_at
-        LIMIT ?
+        ORDER BY
+          CASE priority
+            WHEN 'critical' THEN 0
+            WHEN 'urgent' THEN 1
+            WHEN 'normal' THEN 2
+            ELSE 3
+          END,
+          expires_at, logical_counter, envelope_id
+        LIMIT ?2
       ''',
           variables: [
-            Variable.withString(_encodeDate(now)),
             Variable.withString(_encodeDate(now)),
             Variable.withInt(limit),
           ],
@@ -368,17 +403,86 @@ class DriftRescueMeshLocalStore
   @override
   Future<void> markOutboundReceipt({
     required String envelopeId,
-    required String receiptState,
+    required ReceiptState receiptState,
     DateTime? nextAttemptAt,
   }) {
-    return database.customStatement(
+    return database.transaction(() async {
+      final row = await database
+          .customSelect(
+            'SELECT receipt_state FROM outbound_messages WHERE envelope_id = ?',
+            variables: [Variable.withString(envelopeId)],
+          )
+          .getSingleOrNull();
+      if (row == null) throw StateError('$envelopeId is not in the outbox.');
+
+      final current = ReceiptState.values.byName(row.read('receipt_state'));
+      if (current != receiptState && !current.canBecome(receiptState)) {
+        throw StateError(
+          'A ${current.name} message cannot become ${receiptState.name}.',
+        );
+      }
+      await database.customStatement(
+        '''
+          UPDATE outbound_messages
+          SET receipt_state = ?, next_attempt_at = ?, attempt_count = attempt_count + 1
+          WHERE envelope_id = ?
+        ''',
+        [receiptState.name, _encodeNullableDate(nextAttemptAt), envelopeId],
+      );
+    });
+  }
+
+  @override
+  Future<bool> releaseIncident(String incidentId, DateTime now) async {
+    final changed = await database.customUpdate(
       '''
-        UPDATE outbound_messages
-        SET receipt_state = ?, next_attempt_at = ?, attempt_count = attempt_count + 1
-        WHERE envelope_id = ?
+        UPDATE outbound_messages SET next_attempt_at = ?
+        WHERE incident_id = ? AND receipt_state = 'queued' AND attempt_count = 0
       ''',
-      [receiptState, _encodeNullableDate(nextAttemptAt), envelopeId],
+      variables: [
+        Variable.withString(_encodeDate(now)),
+        Variable.withString(incidentId),
+      ],
     );
+    return changed > 0;
+  }
+
+  @override
+  Future<bool> withdrawIncident(String incidentId) {
+    final variables = [Variable.withString(incidentId)];
+    return database.transaction(() async {
+      final row = await database.customSelect('''
+        SELECT
+          count(*) AS total,
+          coalesce(sum(receipt_state = 'queued' AND attempt_count = 0), 0)
+            AS untouched
+        FROM outbound_messages WHERE incident_id = ?
+      ''', variables: variables).getSingle();
+      final total = row.read<int>('total');
+      if (total == 0 || row.read<int>('untouched') != total) return false;
+
+      for (final statement in [
+        "UPDATE outbound_messages SET receipt_state = 'cancelled' WHERE incident_id = ?",
+        'DELETE FROM incident_revisions WHERE incident_id = ?',
+        'DELETE FROM outbound_messages WHERE incident_id = ?',
+      ]) {
+        await database.customUpdate(statement, variables: variables);
+      }
+      return true;
+    });
+  }
+
+  @override
+  Future<int> nextLogicalCounter(String nodeId) async {
+    final rows = await database.customWriteReturning(
+      '''
+        INSERT INTO logical_clocks (node_id, counter) VALUES (?, 1)
+        ON CONFLICT(node_id) DO UPDATE SET counter = counter + 1
+        RETURNING counter
+      ''',
+      variables: [Variable.withString(nodeId)],
+    );
+    return rows.single.read<int>('counter');
   }
 
   @override
@@ -462,6 +566,16 @@ class DriftRescueMeshLocalStore
   }
 
   @override
+  Future<String?> latestAuditEventHash() async {
+    final row = await database
+        .customSelect(
+          'SELECT event_hash FROM audit_events ORDER BY rowid DESC LIMIT 1',
+        )
+        .getSingleOrNull();
+    return row?.read<String>('event_hash');
+  }
+
+  @override
   Future<void> upsertPeerCheckpoint(PeerCheckpointDraft checkpoint) {
     return database.customStatement(_upsertPeerCheckpointSql, [
       checkpoint.peerId,
@@ -541,12 +655,9 @@ const _insertOutboundSql = '''
     envelope_id, message_id, schema_version, payload_type, priority,
     audience_type, audience_id, hop_limit, payload_hash, signature_key_id,
     encryption_mode, receipt_state, queued_at, expires_at, next_attempt_at,
-    attempt_count, envelope_json, payload_json
-  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  ON CONFLICT(envelope_id) DO UPDATE SET
-    receipt_state = excluded.receipt_state,
-    next_attempt_at = excluded.next_attempt_at,
-    attempt_count = excluded.attempt_count
+    attempt_count, envelope_json, payload_json, incident_id, logical_counter
+  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  ON CONFLICT(envelope_id) DO NOTHING
 ''';
 
 const _insertIncidentRevisionSql = '''
@@ -610,6 +721,8 @@ List<Object?> _outboundValues(StoredMessageDraft message, DateTime queuedAt) {
     message.attemptCount,
     message.envelopeJson,
     message.payloadJson,
+    message.incidentId,
+    message.logicalCounter,
   ];
 }
 
@@ -673,6 +786,7 @@ StoredMessage _storedOutbound(QueryRow row) {
       row.readNullable<String>('next_attempt_at'),
     ),
     attemptCount: row.read<int>('attempt_count'),
+    incidentId: row.readNullable<String>('incident_id'),
   );
 }
 

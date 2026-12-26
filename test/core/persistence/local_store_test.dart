@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:rescue/core/persistence/local_database.dart';
 import 'package:rescue/core/persistence/repositories.dart';
+import 'package:rescue/core/protocol/receipt_state.dart';
 
 void main() {
   late RescueMeshDatabase database;
@@ -48,6 +49,71 @@ void main() {
 
     expect(await store.inboundByEnvelopeId('env_in_rollback'), isNull);
     expect(await store.dueOutbound(now), isEmpty);
+  });
+
+  test('hands out the most important message first', () async {
+    for (final (id, priority, counter) in [
+      ('env_low', 'low', 1),
+      ('env_normal', 'normal', 2),
+      ('env_critical_2', 'critical', 4),
+      ('env_urgent', 'urgent', 3),
+      ('env_critical_1', 'critical', 3),
+    ]) {
+      await store.enqueueOutbound(
+        _message(id, 'msg_$id', priority: priority, logicalCounter: counter),
+        now,
+      );
+    }
+
+    final due = await store.dueOutbound(now);
+
+    expect(due.map((message) => message.envelopeId), [
+      'env_critical_1',
+      'env_critical_2',
+      'env_urgent',
+      'env_normal',
+      'env_low',
+    ]);
+  });
+
+  test('queueing a message again does not undo its state', () async {
+    await store.enqueueOutbound(_message('env_1', 'msg_1'), now);
+    await store.markOutboundReceipt(
+      envelopeId: 'env_1',
+      receiptState: ReceiptState.relayed,
+    );
+    await store.enqueueOutbound(_message('env_1', 'msg_1'), now);
+
+    expect(await store.dueOutbound(now), isEmpty);
+  });
+
+  test('refuses state changes that would claim too much', () async {
+    await store.enqueueOutbound(_message('env_1', 'msg_1'), now);
+    Future<void> mark(ReceiptState state) =>
+        store.markOutboundReceipt(envelopeId: 'env_1', receiptState: state);
+
+    await expectLater(mark(ReceiptState.verified), throwsStateError);
+    expect((await store.dueOutbound(now)).single.receiptState, 'queued');
+
+    await mark(ReceiptState.failed);
+    await mark(ReceiptState.queued);
+    await mark(ReceiptState.rejected);
+    await expectLater(mark(ReceiptState.queued), throwsStateError);
+  });
+
+  test('a waiting time does not grow when the clock is set back', () async {
+    await store.enqueueOutbound(
+      _message(
+        'env_1',
+        'msg_1',
+        nextAttemptAt: now.add(const Duration(seconds: 10)),
+      ),
+      now,
+    );
+
+    expect(await store.dueOutbound(now), isEmpty);
+    final due = await store.dueOutbound(now.subtract(const Duration(days: 1)));
+    expect(due, hasLength(1));
   });
 
   test('keeps incident revisions immutable and ordered', () async {
@@ -170,14 +236,17 @@ StoredMessageDraft _message(
   String envelopeId,
   String messageId, {
   String receiptState = 'queued',
+  String priority = 'critical',
   int hopLimit = 4,
+  int logicalCounter = 0,
+  DateTime? nextAttemptAt,
 }) {
   return StoredMessageDraft(
     envelopeId: envelopeId,
     messageId: messageId,
     schemaVersion: 'rescuemesh.message-envelope.v1',
     payloadType: 'incident.report.created.v1',
-    priority: 'critical',
+    priority: priority,
     audienceType: 'organisation',
     audienceId: 'org_1',
     hopLimit: hopLimit,
@@ -189,5 +258,7 @@ StoredMessageDraft _message(
     envelopeJson: '{"envelopeId":"$envelopeId"}',
     payloadJson: '{"messageId":"$messageId"}',
     fromPeerId: 'peer_alpha',
+    logicalCounter: logicalCounter,
+    nextAttemptAt: nextAttemptAt,
   );
 }
