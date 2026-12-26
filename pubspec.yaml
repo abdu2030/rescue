@@ -36,12 +36,12 @@ dependencies:
   cupertino_icons: ^1.0.8
   drift: ^2.34.3
   sqlite3: ^3.5.1
-  sqlcipher_flutter_libs: ^0.7.0+eol
   path: ^1.9.1
   path_provider: ^2.1.6
   flutter_secure_storage: ^11.0.0
   local_auth: ^3.0.2
   crypto: ^3.0.7
+  cryptography: ^2.9.0
   flutter_localizations:
     sdk: flutter
   material_ui: ^1.14.0
@@ -57,6 +57,13 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+
+# Bundle SQLCipher instead of plain SQLite. Without this the local database
+# refuses to open, because it would store protected data unencrypted.
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlcipher
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
