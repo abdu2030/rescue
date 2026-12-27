@@ -6,6 +6,7 @@ import 'package:rescue/design_system/components/sos_key.dart';
 import 'package:rescue/features/incident_reporting/incident_reporting.dart';
 
 import 'guest_app.dart';
+import 'moving_ink.dart';
 import 'screen_walk.dart';
 
 /// Everything a guest may open. A page that is missing here needs a decision: may
@@ -112,6 +113,8 @@ Future<void> expectGoodPage(WidgetTester tester, String way) async {
     tester.platformDispatcher.textScaleFactorTestValue = textScale;
     await tester.pump();
     expect(tester.takeException(), isNull, reason: '$way, $textScale');
+
+    expect(inkLeftBehind(), isEmpty, reason: '$way, $textScale');
 
     // High enough to see the whole page at once.
     tester.view.physicalSize = Size(smallPhone.width, 4000);

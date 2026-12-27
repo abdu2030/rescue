@@ -21,7 +21,7 @@ class RescuePageScaffold extends StatelessWidget {
           return ListView(
             padding: EdgeInsets.zero,
             children: [
-              ?band,
+              if (band case final band?) MovingInk(child: band),
               Padding(
                 padding: EdgeInsets.fromLTRB(
                   horizontal,
@@ -32,9 +32,11 @@ class RescuePageScaffold extends StatelessWidget {
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 760),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: children,
+                    child: MovingInk(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: children,
+                      ),
                     ),
                   ),
                 ),
@@ -45,6 +47,20 @@ class RescuePageScaffold extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Keeps lines and grounds that are drawn with [Ink] with their words.
+///
+/// They are drawn by the next [Material] above them. If that one is outside of
+/// what scrolls, they stay behind when the page is pulled past its end.
+class MovingInk extends StatelessWidget {
+  const MovingInk({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      Material(type: MaterialType.transparency, child: child);
 }
 
 class RescueDetailPage extends StatelessWidget {

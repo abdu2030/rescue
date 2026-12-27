@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../tokens/rescue_space.dart';
+import 'page_scaffold.dart';
 
 /// Asks before something that cannot be undone. Returns null when the person
 /// chose [keepLabel] or left the question.
@@ -38,12 +39,14 @@ class _Option extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => SimpleDialogOption(
-    onPressed: onPressed,
-    child: Container(
-      constraints: const BoxConstraints(minHeight: 48),
-      alignment: AlignmentDirectional.centerStart,
-      child: Text(label, style: Theme.of(context).textTheme.titleMedium),
+  Widget build(BuildContext context) => MovingInk(
+    child: SimpleDialogOption(
+      onPressed: onPressed,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 48),
+        alignment: AlignmentDirectional.centerStart,
+        child: Text(label, style: Theme.of(context).textTheme.titleMedium),
+      ),
     ),
   );
 }

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/protocol/incident_payload.dart';
 import '../../design_system/components/action_bar.dart';
+import '../../design_system/components/page_scaffold.dart';
 import '../../design_system/components/rescue_app_bar.dart';
 import '../../design_system/components/sos_key.dart';
 import '../../design_system/components/status_line.dart';
@@ -378,39 +379,41 @@ class _RescueShellState extends State<RescueShell> {
       builder: (context) => SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  texts.roleViewAs,
-                  style: Theme.of(context).textTheme.titleLarge,
+          child: MovingInk(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    texts.roleViewAs,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
                 ),
-              ),
-              RadioGroup<UserRole>(
-                groupValue: _role,
-                onChanged: (value) {
-                  if (value == null) return;
-                  setState(() {
-                    _role = value;
-                    _index = 0;
-                  });
-                  Navigator.pop(context);
-                },
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final role in UserRole.values)
-                      RadioListTile<UserRole>(
-                        value: role,
-                        title: Text(role.label(texts)),
-                        subtitle: Text(role.note(texts)),
-                      ),
-                  ],
+                RadioGroup<UserRole>(
+                  groupValue: _role,
+                  onChanged: (value) {
+                    if (value == null) return;
+                    setState(() {
+                      _role = value;
+                      _index = 0;
+                    });
+                    Navigator.pop(context);
+                  },
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final role in UserRole.values)
+                        RadioListTile<UserRole>(
+                          value: role,
+                          title: Text(role.label(texts)),
+                          subtitle: Text(role.note(texts)),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
