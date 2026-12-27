@@ -9,6 +9,7 @@ Day 6 establishes the local security shell for RescueMesh devices.
 - The device id must not be a hardware serial, IMEI, phone number, advertising id, or OS account id.
 - Signing seed material is stored through platform secure storage only. Access is serialised, so that two parts of the app cannot create two different keys.
 - Public key, fingerprint, and key id can be shared. They are part of every signed message.
+- When the public key or its date is missing or damaged, it is made again from the seed and the phone stays the same device. When the seed itself is lost or damaged, the phone becomes a new device, because it could not sign an SOS otherwise.
 - Device key rotation creates a new identity and must be treated as a new registration until the backend trusts it.
 
 ## Signed Reports
@@ -21,7 +22,7 @@ Day 6 establishes the local security shell for RescueMesh devices.
 
 - The local database key is 256 random bits, created on first use and kept only in platform secure storage under `rescuemesh.database.key.v1`.
 - It is separate from the device signing key, so rotating the device identity does not affect stored reports.
-- A new key is never created for an existing database. If the key is lost, the old database and evidence folder are renamed with an `.unreadable-<timestamp>` suffix and a new database is started, so new emergency reports can still be saved.
+- A new key is never created for an existing database. If the key is lost or damaged, the old storage is put aside for 30 days and new storage is started, so new emergency reports can still be saved. See "Damaged Storage" in `docs/persistence/local-schema.md`.
 - If secure storage or SQLCipher is unavailable, reports stay in memory, the app says they are not saved, evidence is refused, and an SOS is shown as not saved with a way to try again. Nothing falls back to unencrypted storage.
 - Android backup and device transfer are disabled, because the key does not leave the device and a restored copy could not be opened.
 

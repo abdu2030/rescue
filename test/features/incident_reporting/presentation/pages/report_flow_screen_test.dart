@@ -144,6 +144,34 @@ void main() {
     expect(find.text('Continue'), findsOneWidget);
   });
 
+  testWidgets('saves what was entered in the details step', (tester) async {
+    await openWizard(tester, step: 2);
+    await tester.tap(find.text('Life-threatening'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('High urgency').last);
+    await tester.pumpAndSettle();
+    for (final answer in [
+      'Someone is injured or trapped',
+      'Accessibility or medical needs',
+      'Immediate hazard nearby',
+    ]) {
+      await tester.tap(find.text(answer));
+      await tester.pumpAndSettle();
+    }
+    for (var step = 2; step < 4; step++) {
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.text('Save emergency report'));
+    await tester.pumpAndSettle();
+
+    final report = drafts.completed.single;
+    expect(report.urgency, 'High urgency');
+    expect(report.hasInjuredOrTrapped, isFalse);
+    expect(report.hasAccessibilityNeeds, isTrue);
+    expect(report.hasImmediateHazard, isFalse);
+  });
+
   testWidgets('confirms only after the report is saved', (tester) async {
     await openWizard(tester, step: 4);
     drafts.failWrites = true;

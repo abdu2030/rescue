@@ -7,7 +7,7 @@ enum InternetReachability { unknown, offline, limited, online }
 
 enum MeshReachability { unavailable, searching, connected }
 
-enum SyncActivity { idle, queued, running, blocked }
+enum SyncActivity { unknown, idle, queued, running, blocked, incomplete }
 
 class FoundationStatusSnapshot {
   const FoundationStatusSnapshot({
@@ -25,7 +25,7 @@ class FoundationStatusSnapshot {
     return FoundationStatusSnapshot(
       internet: InternetReachability.unknown,
       mesh: MeshReachability.unavailable,
-      sync: SyncActivity.idle,
+      sync: SyncActivity.unknown,
       queuedOutboundCount: 0,
       lastUpdatedAt: now.toUtc(),
     );
@@ -102,6 +102,7 @@ class FoundationStatusController extends ChangeNotifier {
     },
     sync: switch (status) {
       PhoneStatus(canSave: false) => SyncActivity.blocked,
+      PhoneStatus(mayMissReports: true) => SyncActivity.incomplete,
       PhoneStatus(waitingReports: 0) => SyncActivity.idle,
       _ => SyncActivity.queued,
     },

@@ -70,6 +70,7 @@ class DetailsStep extends StatelessWidget {
         const SizedBox(height: 16),
         DropdownButtonFormField<String>(
           initialValue: urgency,
+          isExpanded: true,
           decoration: const InputDecoration(labelText: 'How urgent is it?'),
           items: const [
             DropdownMenuItem(
@@ -149,6 +150,7 @@ class DetailsStep extends StatelessWidget {
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               initialValue: visibilityPreference,
+              isExpanded: true,
               decoration: const InputDecoration(
                 labelText: 'Visibility preference',
               ),

@@ -24,6 +24,9 @@ String readinessFix(ReadinessTopic topic) => switch (topic) {
 
 String readinessExplanation(ReadinessCheck check, PhoneStatus status) {
   final isReady = check.isReady;
+  if (check.topic == ReadinessTopic.waiting && status.mayMissReports) {
+    return 'The storage of this phone was damaged, so older reports may be missing. Look at My reports.';
+  }
   if (isReady == null) return 'This phone does not say.';
   final device = status.device;
   return switch (check.topic) {

@@ -6,6 +6,10 @@ typedef TrackedReports = ({
 
   /// Newest first.
   List<TrackedIncident> incidents,
+
+  /// When the storage of this phone was found damaged. Older reports may be
+  /// missing then.
+  DateTime? damagedAt,
 });
 
 /// The SOS and reports written on this phone, and what is proven about them.

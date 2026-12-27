@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:drift/drift.dart' show TableUpdateQuery;
-import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import '../security/database_key.dart';
@@ -15,6 +14,7 @@ import 'evidence_store.dart';
 import 'incident_outbox.dart';
 import 'local_database.dart';
 import 'repositories.dart';
+import 'storage_recovery.dart';
 
 /// The encrypted storage of this phone, shared by the features that use it.
 class DeviceStorage {
@@ -22,6 +22,7 @@ class DeviceStorage {
     required this.database,
     required this.evidenceDirectory,
     required this.reserve,
+    required this.putAsideAt,
     required DeviceEnvelopeSigner signer,
     required bool isExercise,
     required DateTime Function() clock,
@@ -50,6 +51,10 @@ class DeviceStorage {
   final BatteryLog battery;
   final EmergencyReserve reserve;
 
+  /// When earlier storage could not be read and was put aside. Null when that did
+  /// not happen in the last 30 days.
+  final DateTime? putAsideAt;
+
   /// Holds the encrypted evidence files. Their keys are in the database.
   final Directory evidenceDirectory;
   late final IncidentOutbox outbox;
@@ -61,7 +66,17 @@ class DeviceStorage {
   Stream<void> get changes =>
       database.tableUpdates(const TableUpdateQuery.any());
 
-  Future<void> close() => database.close();
+  Future<void> _signing = Future.value();
+
+  /// In the background, because a new SOS must not wait for an earlier one.
+  Future<void> _queueEarlier() async {
+    _signing = outbox.queueEarlier(await outbox.unsigned());
+  }
+
+  Future<void> close() async {
+    await _signing;
+    await database.close();
+  }
 }
 
 Future<DeviceStorage> openDeviceStorage({
@@ -70,43 +85,68 @@ Future<DeviceStorage> openDeviceStorage({
   required bool isExercise,
   DateTime Function() clock = DateTime.now,
 }) async {
-  final root = Directory(p.join(supportDirectory.path, 'rescuemesh'));
-  await root.create(recursive: true);
+  final folder = StorageFolder(supportDirectory);
+  await folder.root.create(recursive: true);
+  await folder.removeOldAside(clock());
 
-  final databaseFile = File(p.join(root.path, 'rescuemesh.sqlite'));
-  final evidenceDirectory = Directory(p.join(root.path, 'evidence'));
   final keys = SecureStorageDatabaseKeyRepository(store: secureStore);
-
   DatabaseKey key;
   try {
-    key = await keys.loadOrCreate(databaseExists: databaseFile.existsSync());
+    key = await keys.loadOrCreate(
+      databaseExists: folder.databaseFile.existsSync(),
+    );
   } on DatabaseKeyMissingException {
-    // Without its key the old data cannot be read by anyone. Keep the files but
-    // move them aside, so that new emergency reports can still be saved.
-    await _setAside(databaseFile, evidenceDirectory, clock());
+    // Without its key the old data cannot be read by anyone.
+    await folder.putAside(clock());
     key = await keys.loadOrCreate(databaseExists: false);
   }
 
-  final reserve = EmergencyReserve(File(p.join(root.path, 'reserve.bin')));
-  final database = await reserve.guard(() => _openNow(key, databaseFile));
+  final reserve = EmergencyReserve(folder.reserveFile);
+  Future<RescueMeshDatabase> openNow() =>
+      reserve.guard(() => _openNow(key, folder.databaseFile));
+
+  RescueMeshDatabase database;
+  try {
+    database = await openNow();
+  } on Object catch (error) {
+    if (!isDamagedDatabase(error)) rethrow;
+    await folder.putAside(clock());
+    database = await openNow();
+  }
+
+  final signer = DeviceEnvelopeSigner(
+    SecureStorageDeviceIdentityRepository(store: secureStore, clock: clock),
+  );
+  try {
+    await folder.recoverInto(
+      database,
+      key: key,
+      nodeId: () async => (await signer.identity()).deviceId,
+      now: clock(),
+    );
+  } on Object {
+    await database.close();
+    rethrow;
+  }
   await reserve.fill();
-  return DeviceStorage._(
+  final storage = DeviceStorage._(
     database: database,
-    evidenceDirectory: evidenceDirectory,
+    evidenceDirectory: folder.evidenceDirectory,
     reserve: reserve,
-    signer: DeviceEnvelopeSigner(
-      SecureStorageDeviceIdentityRepository(store: secureStore, clock: clock),
-    ),
+    putAsideAt: await folder.putAsideAt,
+    signer: signer,
     isExercise: isExercise,
     clock: clock,
   );
+  await storage._queueEarlier();
+  return storage;
 }
 
 /// Opens the file now, so that a problem shows up here and not in a feature.
 Future<RescueMeshDatabase> _openNow(DatabaseKey key, File file) async {
   final database = RescueMeshDatabase.openEncrypted(key: key, file: file);
   try {
-    await database.customSelect('SELECT 1').get();
+    await checkDatabase(database);
     return database;
   } on Object {
     await database.close();
@@ -136,22 +176,5 @@ class SharedDeviceStorage {
       _opening = null;
       rethrow;
     }
-  }
-}
-
-Future<void> _setAside(
-  File databaseFile,
-  Directory evidenceDirectory,
-  DateTime now,
-) async {
-  final suffix = '.unreadable-${now.toUtc().millisecondsSinceEpoch}';
-  for (final extension in ['', '-wal', '-shm']) {
-    final file = File('${databaseFile.path}$extension');
-    if (await file.exists()) {
-      await file.rename('${databaseFile.path}$suffix$extension');
-    }
-  }
-  if (await evidenceDirectory.exists()) {
-    await evidenceDirectory.rename('${evidenceDirectory.path}$suffix');
   }
 }

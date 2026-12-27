@@ -174,6 +174,7 @@ void main() {
         'Can save reports',
         'Space kept for an SOS',
         'Database version',
+        'Storage damage found',
         'Unfinished reports',
         'Reports waiting',
         'Refused receipts',

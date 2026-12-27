@@ -83,6 +83,8 @@ Guest users must not:
 - Invite users, revoke devices, administer organisations, or export operational datasets.
 - Bypass rate limits, local abuse controls, or content moderation once backend submission is added.
 
+Until registration exists, everybody is a guest. The switch to other roles, the example authorisation, and invented alerts exist only in development builds. `test/app/guest_screens_test.dart` presses every button of a production build and fails when a page appears that is not on its list for guests.
+
 ## Abuse Cases and Baseline Controls
 
 | Abuse case | Risk | Baseline control |
@@ -107,6 +109,7 @@ Initial retention policy until jurisdiction-specific rules are defined:
 - Guest report drafts: keep locally only until submitted, manually deleted, or expired by the app. Default target expiry: 72 hours after last edit if not submitted.
 - Queued incident reports: keep until durable delivery outcome, user deletion where allowed, or operational retention handoff.
 - Evidence of a cancelled or refused report: delete 30 days later. Evidence of a report that waits or expired is never deleted automatically. The rules are described in `docs/persistence/local-schema.md`.
+- Storage that could not be read: keep for 30 days, encrypted as before, then delete.
 - Battery levels: keep for seven days on this phone, to measure how much the app uses.
 - Delivery events: keep as audit evidence for the related report while the report remains active.
 - Diagnostics exports: generate redacted, user-initiated exports only; do not auto-upload.

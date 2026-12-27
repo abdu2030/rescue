@@ -21,12 +21,16 @@ class RescueShell extends StatefulWidget {
     required this.foundationStatusController,
     required this.phoneStatus,
     required this.services,
+    required this.showsExamples,
     required this.onThemeChanged,
   });
 
   final FoundationStatusController foundationStatusController;
   final PhoneStatusController phoneStatus;
   final AppServices services;
+
+  /// Until registration exists, everybody outside development is a guest.
+  final bool showsExamples;
   final ValueChanged<ThemeMode> onThemeChanged;
 
   @override
@@ -76,13 +80,15 @@ class _RescueShellState extends State<RescueShell> {
           IconButton(
             tooltip: 'Secure unlock',
             icon: const Icon(Icons.lock_outline),
-            onPressed: () => _open(const SecureUnlockScreen()),
+            onPressed: () =>
+                _open(SecureUnlockScreen(showsExamples: widget.showsExamples)),
           ),
-          IconButton(
-            tooltip: 'Change role',
-            icon: const Icon(Icons.switch_account_outlined),
-            onPressed: _showRoleSheet,
-          ),
+          if (widget.showsExamples)
+            IconButton(
+              tooltip: 'Change role',
+              icon: const Icon(Icons.switch_account_outlined),
+              onPressed: _showRoleSheet,
+            ),
         ],
       ),
       body: Column(
@@ -148,6 +154,7 @@ class _RescueShellState extends State<RescueShell> {
   );
 
   Widget _home() => EmergencyHomeScreen(
+    showsExamples: widget.showsExamples,
     onSos: _openSos,
     onReport: _openReportFlow,
     onMyReports: _openMyReports,
@@ -192,8 +199,10 @@ class _RescueShellState extends State<RescueShell> {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
       builder: (context) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,

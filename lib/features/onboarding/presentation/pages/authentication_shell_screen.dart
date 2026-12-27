@@ -11,9 +11,16 @@ import '../../../../design_system/tokens/rescue_tone.dart';
 import '../controllers/authentication_shell_controller.dart';
 
 class AuthenticationShellScreen extends StatefulWidget {
-  const AuthenticationShellScreen({super.key, this.controller});
+  const AuthenticationShellScreen({
+    super.key,
+    this.controller,
+    this.showsExamples = false,
+  });
 
   final AuthenticationShellController? controller;
+
+  /// Offers an invented authorisation as a responder.
+  final bool showsExamples;
 
   @override
   State<AuthenticationShellScreen> createState() =>
@@ -139,20 +146,22 @@ class _AuthenticationShellScreenState extends State<AuthenticationShellScreen> {
             label: const Text('Prepare registration'),
           ),
         ),
-        const SizedBox(height: 8),
-        SizedBox(
-          width: double.infinity,
-          child: OutlinedButton.icon(
-            onPressed: state.isLoading
-                ? null
-                : () => _controller.acceptExerciseSnapshot(
-                    organisationId: 'org_addis_field_exercise',
-                    role: 'responder',
-                  ),
-            icon: const Icon(Icons.download_done_outlined),
-            label: const Text('Load exercise snapshot'),
+        if (widget.showsExamples) ...[
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: state.isLoading
+                  ? null
+                  : () => _controller.acceptExerciseSnapshot(
+                      organisationId: 'org_addis_field_exercise',
+                      role: 'responder',
+                    ),
+              icon: const Icon(Icons.download_done_outlined),
+              label: const Text('Load exercise snapshot'),
+            ),
           ),
-        ),
+        ],
         const SizedBox(height: 16),
         const SectionTitle('Offline authorisation'),
         _StatusRow(
@@ -226,7 +235,7 @@ String _offlineTitle(OfflineAuthorisationStatus status) => switch (status) {
 
 String _offlineSubtitle(OfflineAuthorisationSnapshot? snapshot) {
   if (snapshot == null) {
-    return 'Sign in online or load an exercise snapshot before protected sync.';
+    return 'Sign in online before protected sync.';
   }
 
   return 'Valid until ${snapshot.expiresAt.toLocal()} with grace until ${snapshot.graceEndsAt.toLocal()}.';

@@ -76,6 +76,7 @@ class DevicePhoneDiagnostics implements PhoneDiagnostics {
       evidenceFiles: counts.evidenceFiles,
       evidenceBytes: counts.evidenceBytes,
       batteryUse: await storage.battery.use(),
+      damagedAt: storage.putAsideAt,
     );
   }
 

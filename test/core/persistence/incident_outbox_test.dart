@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rescue/core/persistence/incident_outbox.dart';
 import 'package:rescue/core/persistence/local_database.dart';
 import 'package:rescue/core/persistence/repositories.dart';
+import 'package:rescue/core/persistence/unsigned_incidents.dart';
 import 'package:rescue/core/protocol/incident_payload.dart';
 import 'package:rescue/core/protocol/message_envelope.dart';
 import 'package:rescue/core/security/device_identity.dart';
@@ -14,6 +15,7 @@ import '../../support/memory_secure_store.dart';
 void main() {
   late RescueMeshDatabase database;
   late DriftRescueMeshLocalStore store;
+  late DeviceEnvelopeSigner signer;
   late IncidentOutbox outbox;
   late DateTime now;
 
@@ -21,11 +23,12 @@ void main() {
     now = DateTime.utc(2026, 8, 7, 12);
     database = RescueMeshDatabase.memory();
     store = DriftRescueMeshLocalStore(database);
+    signer = DeviceEnvelopeSigner(
+      SecureStorageDeviceIdentityRepository(store: MemorySecureStore()),
+    );
     outbox = IncidentOutbox(
       store: store,
-      signer: DeviceEnvelopeSigner(
-        SecureStorageDeviceIdentityRepository(store: MemorySecureStore()),
-      ),
+      signer: signer,
       isExercise: true,
       clock: () => now,
     );
@@ -124,12 +127,80 @@ void main() {
     }
   });
 
+  group('an SOS that is stored first', () {
+    const wait = Duration(seconds: 10);
+    Future<UnsignedIncident> storeSos() => outbox.storeUnsigned(
+      payloadType: PayloadType.sosCreated,
+      priority: MessagePriority.critical,
+      details: const {'language': 'am'},
+      holdFor: wait,
+    );
+
+    test('is signed with what became known later', () async {
+      final stored = await storeSos();
+      expect(await count('unsigned_incidents'), 1);
+
+      now = now.add(const Duration(seconds: 3));
+      await outbox.queueStored(stored, moreDetails: {'batteryPercent': 37});
+      expect(await count('unsigned_incidents'), 0);
+      // The time to cancel begins when the person can see it.
+      now = now.add(wait - const Duration(seconds: 1));
+      expect(await store.dueOutbound(now), isEmpty);
+      now = now.add(const Duration(seconds: 1));
+      final message = (await store.dueOutbound(now)).single;
+      expect(message.payloadJson, contains('"batteryPercent":37'));
+      expect(message.incidentId, stored.incidentId);
+      final envelope = MessageEnvelope.fromJson(
+        jsonDecode(message.envelopeJson) as Map<String, Object?>,
+      );
+      expect(envelope.content['createdAt'], '2026-08-07T12:00:00.000Z');
+    });
+
+    test('is queued once, even when it is tried twice', () async {
+      final stored = await storeSos();
+      await Future.wait([
+        outbox.queueEarlier([stored]),
+        outbox.queueEarlier([stored]),
+      ]);
+      expect(await count('outbound_messages'), 1);
+      expect(await count('incident_revisions'), 1);
+      expect(await count('unsigned_incidents'), 0);
+    });
+
+    test('is gone when the person was told that it failed', () async {
+      final stored = await storeSos();
+      final broken = IncidentOutbox(
+        store: store,
+        signer: DeviceEnvelopeSigner(_BrokenIdentities()),
+        isExercise: true,
+        clock: () => now,
+      );
+      await expectLater(broken.queueStored(stored), throwsStateError);
+      expect(await count('unsigned_incidents'), 0);
+    });
+
+    test('stays a practice SOS in a later version', () async {
+      final stored = await storeSos();
+      final production = IncidentOutbox(
+        store: store,
+        signer: signer,
+        isExercise: false,
+        clock: () => now,
+      );
+      await production.queueEarlier(await production.unsigned());
+      final message = (await store.messagesForIncident(
+        stored.incidentId,
+      )).single;
+      expect(message.envelopeJson, contains('"exercise":true'));
+    });
+  });
+
   group('waiting time', () {
     const wait = Duration(seconds: 10);
 
     test('holds the message back and then ends by itself', () async {
       final queued = await queue(holdFor: wait);
-      expect(queued.passOnFrom, now.add(wait));
+      expect(queued.waitsFor, wait);
       expect(await store.dueOutbound(now), isEmpty);
 
       now = now.add(wait);
@@ -329,4 +400,9 @@ void main() {
       );
     });
   });
+}
+
+class _BrokenIdentities implements DeviceIdentityRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw StateError('no key');
 }

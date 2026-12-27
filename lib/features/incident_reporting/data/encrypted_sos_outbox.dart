@@ -22,20 +22,21 @@ class EncryptedSosOutbox implements SosOutbox {
 
   @override
   Future<SavedIncident> save({required String languageCode}) async {
+    // First of all, so that closing the app from here on cannot lose it.
+    final stored = await _outbox.storeUnsigned(
+      payloadType: PayloadType.sosCreated,
+      priority: MessagePriority.critical,
+      details: sosDetails(capturedAt: _clock(), languageCode: languageCode),
+      holdFor: sosCancelWindow,
+    );
     // An SOS never waits long for the battery level. It is saved without it.
     final device = await _readDevice().timeout(
       const Duration(milliseconds: 300),
       onTimeout: () => const DeviceReading(),
     );
-    final queued = await _outbox.queue(
-      payloadType: PayloadType.sosCreated,
-      priority: MessagePriority.critical,
-      details: sosDetails(
-        capturedAt: _clock(),
-        languageCode: languageCode,
-        batteryPercent: device.batteryPercent,
-      ),
-      holdFor: sosCancelWindow,
+    final queued = await _outbox.queueStored(
+      stored,
+      moreDetails: {'batteryPercent': ?device.batteryPercent},
     );
     return savedIncident(
       queued,
@@ -61,8 +62,7 @@ SavedIncident savedIncident(
   int? batteryPercent,
 }) => SavedIncident(
   incidentId: queued.incidentId,
-  savedAt: queued.savedAt,
-  passOnFrom: queued.passOnFrom,
+  waitsFor: queued.waitsFor,
   isExercise: isExercise,
   batteryPercent: batteryPercent,
 );

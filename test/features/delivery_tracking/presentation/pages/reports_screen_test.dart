@@ -68,6 +68,14 @@ void main() {
     );
   });
 
+  testWidgets('says that reports may be missing after damage', (tester) async {
+    tracking = FakeIncidentTracking([])..damagedAt = trackingNow;
+    await openList(tester);
+
+    expect(find.text('Older reports may be missing'), findsOneWidget);
+    expect(find.textContaining('save it again'), findsOneWidget);
+  });
+
   testWidgets('lists reports, follows changes, and continues a draft', (
     tester,
   ) async {

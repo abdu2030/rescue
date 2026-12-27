@@ -90,6 +90,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
         .where((incident) => incident.stateAt(now) == ReceiptState.queued)
         .length;
     return [
+      if (reports.damagedAt case final damagedAt?)
+        InfoBand(
+          icon: Icons.warning_amber_outlined,
+          title: 'Older reports may be missing',
+          body:
+              'The storage of this phone was damaged. This was found on ${timeText(context, damagedAt, now)}. Everything that could still be read is listed here. If a report is missing and you still need help, save it again.',
+          tone: RescueTone.warning,
+        ),
       if (onlyHere > 0)
         StatusStrip(
           icon: stateIcon(ReceiptState.queued),

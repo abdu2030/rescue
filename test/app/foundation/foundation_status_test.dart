@@ -20,7 +20,7 @@ void main() {
 
     expect(controller.snapshot.internet, InternetReachability.unknown);
     expect(controller.snapshot.mesh, MeshReachability.unavailable);
-    expect(controller.snapshot.sync, SyncActivity.idle);
+    expect(controller.snapshot.sync, SyncActivity.unknown);
     expect(controller.snapshot.queuedOutboundCount, 0);
     expect(controller.hasAnyRoute, isFalse);
   });
@@ -47,6 +47,28 @@ void main() {
     expect(controller.snapshot.internet, InternetReachability.limited);
     expect(controller.snapshot.sync, SyncActivity.blocked);
     expect(controller.snapshot.isSpaceLow, isTrue);
+  });
+
+  test('controller never says "no reports" when some may be lost', () {
+    final controller = FoundationStatusController();
+    addTearDown(controller.dispose);
+
+    controller.showPhone(
+      phoneStatus(
+        stored: StoredStatus(
+          schemaVersion: 6,
+          hasReserve: true,
+          waitingReports: 0,
+          unfinishedDrafts: 0,
+          messages: const {},
+          refusedReceipts: 0,
+          evidenceFiles: 0,
+          evidenceBytes: 0,
+          damagedAt: phoneStatus().checkedAt,
+        ),
+      ),
+    );
+    expect(controller.snapshot.sync, SyncActivity.incomplete);
   });
 
   test('controller reports a route when internet or mesh is connected', () {

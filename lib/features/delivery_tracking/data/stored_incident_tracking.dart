@@ -45,6 +45,7 @@ class StoredIncidentTracking implements IncidentTracking {
             ? null
             : UnfinishedReport(changedAt: draft.updatedAt),
         incidents: incidents,
+        damagedAt: _storage.putAsideAt,
       );
     });
   }

@@ -7,7 +7,9 @@ import '../../../../design_system/tokens/rescue_tone.dart';
 import 'authentication_shell_screen.dart';
 
 class SecureUnlockScreen extends StatelessWidget {
-  const SecureUnlockScreen({super.key});
+  const SecureUnlockScreen({super.key, required this.showsExamples});
+
+  final bool showsExamples;
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +30,8 @@ class SecureUnlockScreen extends StatelessWidget {
         FilledButton.icon(
           onPressed: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
-              builder: (_) => const AuthenticationShellScreen(),
+              builder: (_) =>
+                  AuthenticationShellScreen(showsExamples: showsExamples),
             ),
           ),
           icon: const Icon(Icons.fingerprint_outlined),

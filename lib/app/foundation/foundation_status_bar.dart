@@ -152,28 +152,33 @@ class FoundationStatusBar extends StatelessWidget {
     RescueLocalizations localizations,
   ) {
     return switch (snapshot.sync) {
+      SyncActivity.unknown => localizations.syncUnknown,
       SyncActivity.idle => localizations.syncIdle,
       SyncActivity.queued => localizations.reportsWaiting(
         snapshot.queuedOutboundCount,
       ),
       SyncActivity.running => localizations.syncRunning,
       SyncActivity.blocked => localizations.syncBlocked,
+      SyncActivity.incomplete => localizations.syncIncomplete,
     };
   }
 
   IconData _syncIcon(SyncActivity activity) {
     return switch (activity) {
+      SyncActivity.unknown => Icons.help_outline,
       SyncActivity.idle => Icons.check_circle_outline,
       SyncActivity.queued => Icons.schedule_send_outlined,
       SyncActivity.running => Icons.sync_outlined,
-      SyncActivity.blocked => Icons.sync_problem_outlined,
+      SyncActivity.blocked ||
+      SyncActivity.incomplete => Icons.sync_problem_outlined,
     };
   }
 
   RescueTone _syncTone(SyncActivity activity) {
     return switch (activity) {
+      SyncActivity.unknown => RescueTone.info,
       SyncActivity.idle => RescueTone.safe,
-      SyncActivity.queued => RescueTone.warning,
+      SyncActivity.queued || SyncActivity.incomplete => RescueTone.warning,
       SyncActivity.running => RescueTone.info,
       SyncActivity.blocked => RescueTone.critical,
     };

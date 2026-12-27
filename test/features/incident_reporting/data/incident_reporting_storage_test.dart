@@ -18,6 +18,7 @@ import 'package:rescue/features/incident_reporting/domain/entities/incident_repo
 import 'package:rescue/features/incident_reporting/domain/incident_reporting_services.dart';
 import 'package:rescue_device/device_reading.dart';
 
+import '../../../support/damaged_database.dart';
 import '../../../support/evidence_fakes.dart';
 import '../../../support/memory_secure_store.dart';
 
@@ -351,6 +352,48 @@ void main() {
     expect((await open()).drafts.restoreDraft()?.type, 'Flood');
   });
 
+  test('an unfinished report and its evidence survive damage', () async {
+    final first = await open();
+    final draft = IncidentReportDraft(description: 'Smoke on the third floor');
+    first.drafts.saveDraft(draft);
+    await first.drafts.flush();
+    final added = await addDocument(first, draft.draftId);
+    await close(first);
+    final files = evidenceFiles();
+    final page = await readStore((database) async {
+      final row = await database
+          .customSelect(
+            "SELECT rootpage FROM sqlite_master WHERE name = 'audit_events'",
+          )
+          .getSingle();
+      return row.data.values.single as int;
+    });
+    damagePage(
+      File(
+        p.join(directory.path, 'support', 'rescuemesh', 'rescuemesh.sqlite'),
+      ),
+      page,
+    );
+
+    final second = await open();
+    expect(opened[second]!.putAsideAt, now);
+    expect(
+      second.drafts.restoreDraft()?.description,
+      'Smoke on the third floor',
+    );
+    final kept = await second.evidence!.repository.attachmentsFor(
+      draft.draftId,
+    );
+    expect(kept.single.attachmentId, added.attachmentId);
+    expect(evidenceFiles(), files);
+    // It can still be queued with its evidence.
+    await second.drafts.completeDraft();
+    expect(
+      (await dueMessages()).single.payloadJson,
+      contains(added.attachmentId),
+    );
+  });
+
   test('sets unreadable data aside when its key is lost', () async {
     final first = await open();
     first.drafts.saveDraft(IncidentReportDraft());
@@ -363,10 +406,10 @@ void main() {
     await second.drafts.flush();
 
     final names = Directory(
-      p.join(directory.path, 'support', 'rescuemesh'),
+      p.join(directory.path, 'support'),
     ).listSync().map((entry) => p.basename(entry.path));
-    expect(names, contains(startsWith('rescuemesh.sqlite.unreadable-')));
-    expect(names, contains('rescuemesh.sqlite'));
+    expect(names, contains(startsWith('rescuemesh-unreadable-')));
+    expect(names, contains('rescuemesh'));
   });
 
   group('when encrypted storage cannot open', () {

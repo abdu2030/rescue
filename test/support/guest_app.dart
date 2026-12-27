@@ -1,0 +1,36 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:rescue/app/app.dart';
+import 'package:rescue/app/app_services.dart';
+import 'package:rescue/app/config/app_environment.dart';
+import 'package:rescue/features/incident_reporting/domain/incident_reporting_services.dart';
+import 'package:rescue/features/incident_reporting/incident_reporting.dart';
+
+import 'evidence_fakes.dart';
+import 'fake_phone_diagnostics.dart';
+import 'tracking_fakes.dart';
+
+/// The app as everybody gets it, with one saved SOS. Away from the storage of
+/// this computer.
+RescueMeshApp guestApp() => RescueMeshApp(
+  key: UniqueKey(),
+  config: AppEnvironmentConfig(
+    environment: AppEnvironment.production,
+    apiBaseUri: Uri.parse('https://example.invalid'),
+  ),
+  services: AppServices(
+    reportingStorage: IncidentReportingStorage(
+      openEncrypted: () async => IncidentReportingServices(
+        drafts: FakeDraftStore(),
+        sos: FakeSosOutbox(),
+        evidence: EvidenceServices(
+          repository: FakeEvidenceRepository(),
+          capture: FakeCaptureSource()..photo = null,
+        ),
+      ),
+    ),
+    openTracking: () async => FakeIncidentTracking([
+      trackedSos(updates: [trackedUpdate(savedAt: DateTime.now())]),
+    ]),
+    diagnostics: FakePhoneDiagnostics(),
+  ),
+);

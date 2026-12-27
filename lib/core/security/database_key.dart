@@ -77,8 +77,12 @@ class SecureStorageDatabaseKeyRepository {
     return created;
   }
 
+  /// A damaged key opens nothing, so it counts as missing.
   Future<DatabaseKey?> _read() async {
-    final value = await _store.read(_keyName);
-    return value == null ? null : DatabaseKey(base64Url.decode(value));
+    final bytes = decodeStoredBytes(
+      await _store.read(_keyName),
+      length: DatabaseKey.lengthInBytes,
+    );
+    return bytes == null ? null : DatabaseKey(bytes);
   }
 }

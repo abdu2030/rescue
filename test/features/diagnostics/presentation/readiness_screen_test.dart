@@ -50,7 +50,7 @@ void main() {
           canRecordSound: false,
         ),
         stored: const StoredStatus(
-          schemaVersion: 5,
+          schemaVersion: 6,
           hasReserve: true,
           waitingReports: 2,
           unfinishedDrafts: 0,

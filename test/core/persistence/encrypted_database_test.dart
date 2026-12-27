@@ -8,6 +8,7 @@ import 'package:rescue/core/persistence/battery_log.dart';
 import 'package:rescue/core/persistence/evidence_store.dart';
 import 'package:rescue/core/persistence/local_database.dart';
 import 'package:rescue/core/persistence/repositories.dart';
+import 'package:rescue/core/persistence/unsigned_incidents.dart';
 import 'package:rescue/core/security/database_key.dart';
 
 void main() {
@@ -61,8 +62,15 @@ void main() {
     await wrong.close();
   });
 
+  /// Turns the open database back into the version 5 layout.
+  Future<void> removeVersion6(RescueMeshDatabase database) async {
+    await database.customStatement('DROP TABLE unsigned_incidents');
+    await database.customStatement('PRAGMA user_version = 5');
+  }
+
   /// Turns the open database back into the version 4 layout.
   Future<void> removeVersion5(RescueMeshDatabase database) async {
+    await removeVersion6(database);
     await database.customStatement('DROP TABLE battery_samples');
     await database.customStatement('PRAGMA user_version = 4');
   }
@@ -98,6 +106,19 @@ void main() {
       await database.customStatement(statement);
     }
   }
+
+  test('upgrades version 5', () async {
+    final original = open();
+    await DriftRescueMeshLocalStore(original).enqueueOutbound(_message, now);
+    await removeVersion6(original);
+    await original.close();
+
+    final upgraded = open();
+    expect(await UnsignedIncidents(upgraded).all(), isEmpty);
+    final queued = await DriftRescueMeshLocalStore(upgraded).dueOutbound(now);
+    expect(queued.single.envelopeId, 'env_1');
+    await upgraded.close();
+  });
 
   test('upgrades version 4', () async {
     final original = open();

@@ -59,7 +59,7 @@ class SosController extends ChangeNotifier {
       final incident = await outbox.save(languageCode: _languageCode);
       _outbox = outbox;
       _incident = incident;
-      _startCountdown(incident.passOnFrom.difference(incident.savedAt));
+      _startCountdown(incident.waitsFor);
     } on Object {
       _set(SosStage.notSaved);
     }

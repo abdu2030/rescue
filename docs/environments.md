@@ -11,6 +11,8 @@ RescueMesh has four supported environments: development, staging, exercise, and 
 | `exercise` | Controlled drills and demonstrations. | Exercise-labelled data. Must not be mixed with production. |
 | `production` | Real operational deployment. | Protected data, audited secrets, and truthful delivery states only. |
 
+Invented alerts, the example authorisation, and the switch to other roles appear only in `development`. Everybody else could take them for real.
+
 ## Flutter Configuration
 
 The mobile app reads compile-time values through Dart defines:
