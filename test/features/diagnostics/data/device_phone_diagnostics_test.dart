@@ -248,4 +248,10 @@ class _FakeDevice implements RescueDevice {
 
   @override
   Future<bool> shareText(String text) async => true;
+
+  @override
+  Future<bool> openDialer(String number) async => true;
+
+  @override
+  Future<bool> setSilent({required bool isSilent}) async => true;
 }
