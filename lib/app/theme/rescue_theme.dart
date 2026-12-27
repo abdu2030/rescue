@@ -55,7 +55,6 @@ abstract final class RescueTheme {
       text: colors.onSurface,
       quiet: colors.onSurfaceVariant,
     );
-    final line = BorderSide(color: colors.outline);
     const pressable = RoundedRectangleBorder(
       borderRadius: RescueCorner.pressable,
     );
@@ -181,13 +180,6 @@ abstract final class RescueTheme {
         shape: Border(
           top: BorderSide(color: colors.outline, width: RescueRule.part),
         ),
-      ),
-      chipTheme: ChipThemeData(
-        backgroundColor: colors.surface,
-        selectedColor: colors.surfaceContainerHighest,
-        labelStyle: text.bodyMedium,
-        side: line,
-        shape: pressable,
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(

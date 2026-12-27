@@ -8,7 +8,6 @@ abstract final class RescueIcons {
   static const accessibility = Icons.accessible;
   static const attachment = Icons.attach_file;
   static const audio = Icons.audio_file;
-  static const battery = Icons.battery_std;
   static const camera = Icons.photo_camera;
   static const changeRole = Icons.switch_account;
   static const close = Icons.close;
@@ -38,8 +37,6 @@ abstract final class RescueIcons {
   static const identity = Icons.badge;
   static const info = Icons.info;
   static const injured = Icons.personal_injury;
-  static const internet = Icons.wifi;
-  static const list = Icons.list_alt;
   static const lock = Icons.lock;
   static const map = Icons.map;
   static const medical = Icons.medical_services;
@@ -51,13 +48,10 @@ abstract final class RescueIcons {
   static const network = Icons.hub;
   static const next = Icons.chevron_right;
   static const night = Icons.dark_mode;
-  static const noInternet = Icons.wifi_off;
   static const noPosition = Icons.location_disabled;
-  static const notYet = Icons.more_horiz;
   static const now = Icons.update;
   static const offlineAccess = Icons.offline_bolt;
   static const otherPhones = Icons.devices_other;
-  static const ownPosition = Icons.my_location;
   static const pause = Icons.pause;
   static const people = Icons.groups;
   static const person = Icons.person;
@@ -80,15 +74,12 @@ abstract final class RescueIcons {
   static const save = Icons.save;
   static const saveFile = Icons.save_alt;
   static const savedHere = Icons.phonelink_lock;
-  static const searching = Icons.travel_explore;
   static const seen = Icons.visibility;
   static const share = Icons.share;
   static const signIn = Icons.login;
   static const skipWait = Icons.fast_forward;
   static const sos = Icons.sos;
   static const stop = Icons.stop;
-  static const storage = Icons.storage;
-  static const sync = Icons.sync;
   static const syncProblem = Icons.sync_problem;
   static const system = Icons.settings_suggest;
   static const task = Icons.assignment;
@@ -103,9 +94,7 @@ abstract final class RescueIcons {
   static const video = Icons.videocam;
   static const videoLibrary = Icons.video_library;
   static const violence = Icons.security;
-  static const waiting = Icons.schedule_send;
   static const warning = Icons.warning;
-  static const weakInternet = Icons.signal_wifi_bad;
   static const write = Icons.edit_note;
 
   /// The sign of an emergency, by its code in a report.
