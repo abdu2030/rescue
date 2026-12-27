@@ -1,0 +1,73 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:rescue/app/app_settings.dart';
+import 'package:rescue/core/security/device_identity.dart';
+
+import '../support/memory_secure_store.dart';
+
+void main() {
+  test('choices are still there after a restart', () async {
+    final store = MemorySecureStore();
+    final first = AppSettings(store);
+    await first.showAs(ThemeMode.system);
+    await first.useHand(isLeft: true);
+    expect(first.isNotKept, isFalse);
+
+    final second = AppSettings(store);
+    await second.load();
+    expect(second.display, ThemeMode.system);
+    expect(second.isLeftHanded, isTrue);
+  });
+
+  test(
+    'begins light and right without a choice, or with a strange one',
+    () async {
+      for (final values in [
+        <String, String>{},
+        {
+          'rescuemesh.settings.display': 'purple',
+          'rescuemesh.settings.hand': 'both',
+        },
+      ]) {
+        final settings = AppSettings(
+          MemorySecureStore()..values.addAll(values),
+        );
+        await settings.load();
+        expect(settings.display, ThemeMode.light);
+        expect(settings.isLeftHanded, isFalse);
+      }
+    },
+  );
+
+  test('a store that does not open changes nothing, and says so', () async {
+    final settings = AppSettings(_BrokenStore());
+    await settings.load();
+    expect(settings.display, ThemeMode.light);
+
+    await settings.showAs(ThemeMode.dark);
+    expect(settings.display, ThemeMode.dark);
+    expect(settings.isNotKept, isTrue);
+  });
+
+  test('a choice is not undone by a slow start', () async {
+    final store = MemorySecureStore()
+      ..values['rescuemesh.settings.display'] = 'light';
+    final settings = AppSettings(store);
+    final loading = settings.load();
+    final choosing = settings.showAs(ThemeMode.dark);
+    await Future.wait([loading, choosing]);
+    expect(settings.display, ThemeMode.dark);
+  });
+}
+
+class _BrokenStore implements SecureKeyValueStore {
+  @override
+  Future<void> delete(String key) => throw StateError('locked');
+
+  @override
+  Future<String?> read(String key) async => throw StateError('locked');
+
+  @override
+  Future<void> write(String key, String value) async =>
+      throw StateError('locked');
+}

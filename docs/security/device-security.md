@@ -26,6 +26,11 @@ Day 6 establishes the local security shell for RescueMesh devices.
 - If secure storage or SQLCipher is unavailable, reports stay in memory, the app says they are not saved, evidence is refused, and an SOS is shown as not saved with a way to try again. Nothing falls back to unencrypted storage.
 - Android backup and device transfer are disabled, because the key does not leave the device and a restored copy could not be opened.
 
+## Settings Of The App
+
+- The choices for the display and the side of the SOS key are kept in platform secure storage too, under `rescuemesh.settings.display` and `rescuemesh.settings.hand`. They are not secret, but they need no second kind of storage there.
+- If they cannot be read, the app starts light and with the key on the right. If a choice cannot be kept, it holds until the app closes, and the menu says so. An SOS never waits for them.
+
 ## App Lock
 
 Protected organisation data requires device unlock through platform screen lock or biometrics. Guest emergency reporting remains available when protected data is locked.

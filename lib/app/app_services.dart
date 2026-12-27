@@ -1,6 +1,7 @@
 import 'package:rescue_device/rescue_device.dart';
 
 import '../core/persistence/device_storage.dart';
+import '../core/security/device_identity.dart';
 import '../features/delivery_tracking/delivery_tracking.dart';
 import '../features/diagnostics/diagnostics.dart';
 import '../features/incident_reporting/incident_reporting.dart';
@@ -12,6 +13,7 @@ class AppServices {
     required this.reportingStorage,
     required this.openTracking,
     required this.diagnostics,
+    required this.settingsStore,
     this.device = const RescueDevice(),
   });
 
@@ -31,6 +33,7 @@ class AppServices {
         openStorage: storage.open,
         environment: config.environment.name,
       ),
+      settingsStore: FlutterSecureKeyValueStore(),
     );
   }
 
@@ -39,5 +42,8 @@ class AppServices {
   /// Throws while the encrypted storage cannot be opened.
   final Future<IncidentTracking> Function() openTracking;
   final PhoneDiagnostics diagnostics;
+
+  /// Keeps how the person wants to use the app.
+  final SecureKeyValueStore settingsStore;
   final RescueDevice device;
 }

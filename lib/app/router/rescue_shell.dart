@@ -22,6 +22,7 @@ import '../../features/offline_maps/offline_maps.dart';
 import '../../features/onboarding/onboarding.dart';
 import '../../features/settings/settings.dart';
 import '../app_services.dart';
+import '../app_settings.dart';
 import '../foundation/foundation_status.dart';
 import '../foundation/foundation_status_bar.dart';
 import '../silent_mode.dart';
@@ -35,7 +36,7 @@ class RescueShell extends StatefulWidget {
     required this.services,
     required this.silentMode,
     required this.showsExamples,
-    required this.onThemeChanged,
+    required this.settings,
   });
 
   final FoundationStatusController foundationStatusController;
@@ -45,7 +46,7 @@ class RescueShell extends StatefulWidget {
 
   /// Until registration exists, everybody outside development is a guest.
   final bool showsExamples;
-  final ValueChanged<ThemeMode> onThemeChanged;
+  final AppSettings settings;
 
   @override
   State<RescueShell> createState() => _RescueShellState();
@@ -57,6 +58,7 @@ class _RescueShellState extends State<RescueShell> {
   bool _hasOpenPage = false;
   UserRole _role = UserRole.guest;
   int _index = 0;
+  late final _examples = exampleAlerts(DateTime.now());
 
   List<_NavItem> _items(RescueLocalizations texts) => switch (_role) {
     UserRole.guest => [
@@ -145,25 +147,17 @@ class _RescueShellState extends State<RescueShell> {
             controller: widget.foundationStatusController,
             onTap: _openReadiness,
             actions: [
-              IconButton(
-                tooltip: texts.unlockTitle,
-                icon: const Icon(RescueIcons.lock),
-                onPressed: () => _open(
-                  SecureUnlockScreen(showsExamples: widget.showsExamples),
-                ),
-              ),
               if (widget.showsExamples)
                 IconButton(
                   tooltip: texts.roleChange,
                   icon: const Icon(RescueIcons.changeRole),
                   onPressed: _showRoleSheet,
                 ),
-              if (_role != UserRole.guest)
-                IconButton(
-                  tooltip: texts.navMore,
-                  icon: const Icon(RescueIcons.menu),
-                  onPressed: _openMore,
-                ),
+              IconButton(
+                tooltip: texts.navMore,
+                icon: const Icon(RescueIcons.menu),
+                onPressed: _openMenu,
+              ),
             ],
           ),
           ValueListenableBuilder(
@@ -196,21 +190,16 @@ class _RescueShellState extends State<RescueShell> {
     UserRole.responder => [
       const AssignmentInboxScreen(),
       const MapScreen(showTeams: true),
-      const AlertsScreen(),
+      _alerts(),
       MeshScreen(onReadiness: _openReadiness),
     ],
     UserRole.coordinator => [
       const CoordinatorIncidentsScreen(),
       const CoordinatorMapScreen(),
       const TeamsScreen(),
-      const AlertsScreen(),
+      _alerts(),
     ],
-    _ => [
-      _home(),
-      const MapScreen(showTeams: false),
-      _reports(),
-      const AlertsScreen(),
-    ],
+    _ => [_home(), const MapScreen(showTeams: false), _reports(), _alerts()],
   };
 
   Widget _home() => EmergencyHomeScreen(
@@ -230,6 +219,9 @@ class _RescueShellState extends State<RescueShell> {
     onAbout: () => open(EmergencyNumbersPage(list: bundledEmergencyNumbers)),
   );
 
+  /// Only roles in development have this page. All of them have a map second.
+  Widget _alerts() => AlertsScreen(alerts: _examples, onMap: () => _select(1));
+
   Widget _reports() => ReportsScreen(
     openTracking: widget.services.openTracking,
     onContinueReport: _openReportFlow,
@@ -247,17 +239,33 @@ class _RescueShellState extends State<RescueShell> {
     if (mounted) await widget.phoneStatus.refresh();
   }
 
-  void _openMore() => _open(
-    Scaffold(
-      appBar: RescueAppBar(context.texts.navMore),
-      body: MoreScreen(
-        isGuest: _role == UserRole.guest,
-        onTheme: widget.onThemeChanged,
+  void _openMenu() => _open(
+    ListenableBuilder(
+      listenable: widget.settings,
+      builder: (context, _) => MenuScreen(
+        display: widget.settings.display,
+        onDisplay: widget.settings.showAs,
+        isLeftHanded: widget.settings.isLeftHanded,
+        onLeftHanded: (isLeft) => widget.settings.useHand(isLeft: isLeft),
+        isNotKept: widget.settings.isNotKept,
+        onPrivacy: _openPrivacy,
         onReadiness: _openReadiness,
-        open: _open,
+        onAccess: () =>
+            _open(SecureUnlockScreen(showsExamples: widget.showsExamples)),
       ),
     ),
   );
+
+  void _openPrivacy() {
+    const policy = EvidencePolicy();
+    _open(
+      PrivacyPage(
+        keepsDraftsFor: policy.unfinishedDraftLifetime,
+        keepsFilesFor: policy.closedReportEvidenceLifetime,
+        onMyReports: _openMyReports,
+      ),
+    );
+  }
 
   void _openReadiness() => _open(
     ReadinessScreen(

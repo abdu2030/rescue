@@ -4,11 +4,9 @@ import 'dart:io';
 /// gets real content and texts together with its feature.
 const _examples = {
   'lib/app/config/app_environment.dart',
-  'lib/features/alerts/presentation/pages/alerts_screen.dart',
   'lib/features/assignments/presentation/pages/assignment_inbox_screen.dart',
   'lib/features/emergency_home/presentation/widgets/example_alert.dart',
   'lib/features/offline_maps/presentation/pages/map_screen.dart',
-  'lib/features/settings/presentation/pages/settings_pages.dart',
 };
 
 void main() {

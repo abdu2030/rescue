@@ -40,24 +40,6 @@ class ReviewRow extends StatelessWidget {
   }
 }
 
-class ToggleRow extends StatelessWidget {
-  const ToggleRow(this.title, this.subtitle, this.value, {super.key});
-
-  final String title;
-  final String subtitle;
-  final bool value;
-
-  @override
-  Widget build(BuildContext context) {
-    return SwitchListTile(
-      value: value,
-      onChanged: (_) {},
-      title: Text(title),
-      subtitle: Text(subtitle),
-    );
-  }
-}
-
 class CheckItem extends StatelessWidget {
   const CheckItem(this.label, this.checked, {super.key});
 

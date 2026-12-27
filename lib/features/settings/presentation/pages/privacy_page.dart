@@ -1,0 +1,76 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../design_system/components/page_scaffold.dart';
+import '../../../../design_system/components/sign_row.dart';
+import '../../../../design_system/tokens/rescue_icons.dart';
+import '../../../../design_system/tokens/rescue_space.dart';
+import '../../../../l10n/texts.dart';
+
+/// What the phone keeps about a person, and for how long. It says only what this
+/// version does, so it has no switches for what does not exist yet.
+class PrivacyPage extends StatelessWidget {
+  const PrivacyPage({
+    super.key,
+    required this.keepsDraftsFor,
+    required this.keepsFilesFor,
+    required this.onMyReports,
+  });
+
+  final Duration keepsDraftsFor;
+  final Duration keepsFilesFor;
+  final VoidCallback onMyReports;
+
+  @override
+  Widget build(BuildContext context) {
+    final texts = context.texts;
+    return RescueDetailPage(
+      title: texts.privacyTitle,
+      children: [
+        SignRows(
+          children: [
+            for (final (icon, title, details) in [
+              (
+                RescueIcons.encrypting,
+                texts.privacyEncrypted,
+                [texts.privacyEncryptedNote],
+              ),
+              (
+                RescueIcons.savedHere,
+                texts.privacyOnlyHere,
+                [texts.privacyOnlyHereNote],
+              ),
+              (RescueIcons.lock, texts.privacyLock, [texts.privacyLockNote]),
+              (
+                RescueIcons.identity,
+                texts.privacyName,
+                [texts.privacyNameNote],
+              ),
+              (
+                RescueIcons.noPosition,
+                texts.privacyPosition,
+                [texts.privacyPositionNote],
+              ),
+              (
+                RescueIcons.delete,
+                texts.privacyDeleted,
+                [
+                  texts.privacyDeletedDraft(keepsDraftsFor.inDays),
+                  texts.privacyDeletedFiles(keepsFilesFor.inDays),
+                ],
+              ),
+            ])
+              SignRow(icon: icon, title: title, details: details),
+          ],
+        ),
+        const SizedBox(height: RescueSpace.edge),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton(
+            onPressed: onMyReports,
+            child: Text(texts.fixWaiting),
+          ),
+        ),
+      ],
+    );
+  }
+}

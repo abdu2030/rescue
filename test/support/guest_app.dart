@@ -7,6 +7,7 @@ import 'package:rescue/features/incident_reporting/incident_reporting.dart';
 
 import 'evidence_fakes.dart';
 import 'fake_phone_diagnostics.dart';
+import 'memory_secure_store.dart';
 import 'tracking_fakes.dart';
 
 /// The app as everybody gets it, with one saved SOS. Away from the storage of
@@ -35,4 +36,5 @@ AppServices guestServices({bool hasSos = true}) => AppServices(
     if (hasSos) trackedSos(updates: [trackedUpdate(savedAt: DateTime.now())]),
   ]),
   diagnostics: FakePhoneDiagnostics(),
+  settingsStore: MemorySecureStore(),
 );

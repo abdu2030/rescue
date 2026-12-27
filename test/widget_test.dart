@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rescue/l10n/texts.dart';
 import 'package:rescue/app/app.dart';
 import 'package:rescue/app/app_services.dart';
 import 'package:rescue/core/protocol/incident_payload.dart';
@@ -18,6 +17,7 @@ import 'package:rescue_device/device_reading.dart';
 
 import 'support/evidence_fakes.dart';
 import 'support/fake_phone_diagnostics.dart';
+import 'support/memory_secure_store.dart';
 import 'support/rescue_fonts.dart';
 import 'support/sos_presses.dart';
 import 'support/tracking_fakes.dart';
@@ -27,9 +27,11 @@ void main() {
   late FakePhoneDiagnostics diagnostics;
   late FakeDraftStore drafts;
   late FakeIncidentTracking tracking;
+  late MemorySecureStore settings;
   setUpAll(loadRescueFonts);
   setUp(() {
     drafts = FakeDraftStore();
+    settings = MemorySecureStore();
     tracking = FakeIncidentTracking([
       trackedSos(updates: [trackedUpdate(savedAt: DateTime.now())]),
     ]);
@@ -46,6 +48,7 @@ void main() {
       ),
       openTracking: () async => tracking,
       diagnostics: diagnostics,
+      settingsStore: settings,
     ),
   );
 
@@ -352,15 +355,19 @@ void main() {
     await openApp(tester);
     await tapSign(tester, 'Injury');
     await tester.pumpAndSettle();
-    expect(find.text('Step 2 of 5'), findsOneWidget);
+    expect(find.text('Where is it?'), findsOneWidget);
     expect(drafts.draft!.type, IncidentType.medical);
 
-    await tester.tap(find.text('Cancel'));
+    await tester.tap(find.text('Finish later'));
     await tester.pumpAndSettle();
     // Another sign must not change what the person began.
     await tapSign(tester, 'Fire');
     await tester.pumpAndSettle();
-    expect(find.textContaining('the report you began earlier'), findsOneWidget);
+    expect(
+      find.textContaining('You began this report earlier'),
+      findsOneWidget,
+    );
+    expect(find.text('Injury or illness'), findsOneWidget);
     expect(drafts.draft!.type, IncidentType.medical);
   });
 
@@ -461,7 +468,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(sos.saved, hasLength(1));
     await leaveSos(tester);
-    expect(find.text('Step 2 of 5'), findsOneWidget);
+    expect(find.text('Where is it?'), findsOneWidget);
     expect(find.text('Behind the school'), findsOneWidget);
 
     await holdSos(tester, find.byType(SosKey));
@@ -481,36 +488,40 @@ void main() {
     expect(find.textContaining(trackedSos().shortCode), findsOneWidget);
   });
 
-  testWidgets('opens structured emergency report wizard', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: RescueLocalizations.localizationsDelegates,
-        home: ReportFlowScreen(
-          sosKey: SosKey(testSosWords, onTap: () {}, onSos: () {}),
-          openServices: () async =>
-              IncidentReportingServices(drafts: FakeDraftStore()),
-        ),
-      ),
-    );
+  testWidgets('the menu changes the display and the side of the SOS key', (
+    tester,
+  ) async {
+    await openApp(tester);
+    await tester.tap(find.byTooltip('Menu'));
     await tester.pumpAndSettle();
+    Future<void> choose(String label) async {
+      await tester.ensureVisible(find.text(label));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
 
-    expect(find.text('Emergency report'), findsOneWidget);
-    expect(find.text('Select the emergency'), findsOneWidget);
-
-    await tapSign(tester, 'Flood');
+    final phone = tester.view.physicalSize;
+    expect(tester.getBottomRight(find.byType(SosKey)).dx, phone.width);
+    await choose('Left');
+    expect(tester.getBottomLeft(find.byType(SosKey)).dx, 0);
+    await holdSos(tester, find.byType(SosKey));
     await tester.pumpAndSettle();
+    expect(sos.saved, hasLength(1));
+    await leaveSos(tester);
 
-    expect(find.text('Where is it?'), findsOneWidget);
-    expect(find.text('Place or landmark'), findsOneWidget);
-    expect(find.textContaining('Accuracy'), findsNothing);
+    await choose('Dark');
+    final menu = tester.element(find.text('Dark'));
+    expect(Theme.of(menu).brightness, Brightness.dark);
+    expect(settings.values.values, unorderedEquals(['left', 'dark']));
 
-    await tester.tap(find.text('Continue'));
+    // The next start of the app knows both.
+    await tester.pumpWidget(const SizedBox());
+    await openApp(tester);
+    await tester.tap(find.text('Safety'));
     await tester.pumpAndSettle();
-
-    expect(find.text('Essential details'), findsOneWidget);
-    expect(find.text('What happened?'), findsOneWidget);
-    expect(find.text('People affected: 2'), findsOneWidget);
-    expect(find.text('Accessibility or medical needs'), findsOneWidget);
-    expect(find.text('Timestamp and visibility'), findsOneWidget);
+    final key = tester.element(find.byType(SosKey));
+    expect(Theme.of(key).brightness, Brightness.dark);
+    expect(tester.getBottomLeft(find.byType(SosKey)).dx, 0);
   });
 }
