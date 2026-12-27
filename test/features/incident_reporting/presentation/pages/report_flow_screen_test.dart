@@ -31,6 +31,7 @@ void main() {
   Future<void> open(
     WidgetTester tester, {
     bool withEvidence = true,
+    String? draftId,
     IncidentType? type,
   }) async {
     // Tall enough to build every row.
@@ -47,6 +48,7 @@ void main() {
               MaterialPageRoute<void>(
                 builder: (_) => ReportFlowScreen(
                   sosKey: SosKey(testSosWords, onTap: () {}, onSos: () {}),
+                  draftId: draftId,
                   type: type,
                   clock: () => now,
                   openServices: () async => IncidentReportingServices(
@@ -161,13 +163,28 @@ void main() {
     expect(drafts.draft!.type, IncidentType.flood);
 
     now = now.add(const Duration(minutes: 12));
-    await tap(tester, 'Start page');
+    await tester.pumpWidget(const SizedBox());
+    await open(tester, draftId: drafts.draft!.draftId);
     expect(find.textContaining('You began this report'), findsOneWidget);
     expect(find.textContaining('12 min ago'), findsOneWidget);
     await tap(tester, 'Use the time now');
     expect(find.textContaining('Just now'), findsOneWidget);
     expect(drafts.draft!.reportedAt.isAtSameMomentAs(now), isTrue);
     expect(find.text('Use the time now'), findsNothing);
+  });
+
+  testWidgets('"Finish later" keeps even a single sign, going back does not', (
+    tester,
+  ) async {
+    await open(tester, type: IncidentType.fire);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Start page'), findsOneWidget);
+    expect(drafts.unfinished, isEmpty);
+
+    await tap(tester, 'Start page');
+    await tap(tester, 'Finish later');
+    expect(drafts.unfinished.single.type, IncidentType.fire);
   });
 
   testWidgets('one tap answers a question, and another takes it back', (
@@ -235,7 +252,7 @@ void main() {
   testWidgets('a report of an earlier version keeps every answer', (
     tester,
   ) async {
-    drafts.draft = IncidentReportDraft.fromJson(const {
+    final old = IncidentReportDraft.fromJson(const {
       'draftId': 'drf_old',
       'type': 'medical',
       'urgency': 'lifeThreatening',
@@ -246,7 +263,8 @@ void main() {
       'hasImmediateHazard': true,
       'reportedAt': '2026-08-07T10:00:00.000Z',
     });
-    await open(tester, type: IncidentType.fire);
+    drafts.saveDraft(old);
+    await open(tester, draftId: old.draftId);
 
     for (final answer in [
       'Injury or illness',

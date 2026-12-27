@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rescue/core/protocol/incident_payload.dart';
+import 'package:rescue/features/incident_reporting/domain/entities/incident_report_draft.dart';
 import 'package:rescue/features/incident_reporting/presentation/controllers/incident_report_controller.dart';
 
 import '../../../../support/evidence_fakes.dart';
@@ -37,16 +38,89 @@ void main() {
     expect(chosen.step, ReportStep.place);
     expect(chosen.canGoBack, isFalse);
     expect(chosen.isRestored, isFalse);
+    chosen.finishPlace();
 
-    // Another kind must not change what the person began.
     final restored = IncidentReportController(
       autosaveStore: store,
-      type: IncidentType.flood,
+      draftId: chosen.draft.draftId,
     );
     expect(restored.step, ReportStep.review);
     expect(restored.canGoBack, isFalse);
     expect(restored.isRestored, isTrue);
     expect(restored.draft.type, IncidentType.fire);
+  });
+
+  test('a new report begins beside an unfinished one', () async {
+    final store = FakeDraftStore();
+    final flood = IncidentReportController(
+      autosaveStore: store,
+      type: IncidentType.flood,
+    )..updatePlaceDescription('Low crossing');
+
+    final fire = IncidentReportController(
+      autosaveStore: store,
+      type: IncidentType.fire,
+    );
+    expect(fire.isRestored, isFalse);
+    expect(fire.step, ReportStep.place);
+    expect(fire.draft.placeDescription, isEmpty);
+    fire.finishPlace();
+    expect(store.unfinished, [flood.draft, fire.draft]);
+
+    await fire.submit();
+    expect(store.completed.single.type, IncidentType.fire);
+    expect(store.unfinished.single.placeDescription, 'Low crossing');
+  });
+
+  test('a sign that was pressed by mistake leaves nothing behind', () {
+    final store = FakeDraftStore();
+    IncidentReportController begin() => IncidentReportController(
+      autosaveStore: store,
+      type: IncidentType.flood,
+    );
+    begin();
+    IncidentReportController(autosaveStore: store)
+      ..selectType(IncidentType.fire)
+      ..back()
+      ..finishLater();
+    expect(store.unfinished, hasLength(1), reason: 'the kind was chosen');
+
+    begin().finishLater();
+    expect(store.draft!.type, IncidentType.flood);
+    begin().finishPlace();
+    expect(store.unfinished, hasLength(3));
+  });
+
+  test('a kind that is changed on the way back is kept', () {
+    final store = FakeDraftStore();
+    IncidentReportController(autosaveStore: store)
+      ..selectType(IncidentType.flood)
+      ..finishPlace()
+      ..back()
+      ..back()
+      ..selectType(IncidentType.fire);
+    expect(store.unfinished.single.type, IncidentType.fire);
+  });
+
+  test('leaving an unfinished report changes nothing', () {
+    final store = FakeDraftStore()
+      ..saveDraft(IncidentReportDraft(type: IncidentType.fire));
+    final before = store.draft;
+    IncidentReportController(
+      autosaveStore: store,
+      draftId: before!.draftId,
+    ).finishLater();
+    expect(store.draft, same(before));
+  });
+
+  test('begins a new report when the unfinished one is gone', () {
+    final controller = IncidentReportController(
+      autosaveStore: FakeDraftStore(),
+      draftId: 'drf_gone',
+    );
+    expect(controller.isRestored, isFalse);
+    expect(controller.step, ReportStep.kind);
+    expect(controller.draft.draftId, isNot('drf_gone'));
   });
 
   test('queued draft state survives controller listener rebuilds', () {
@@ -81,10 +155,11 @@ void main() {
 
     final restored = IncidentReportController(
       autosaveStore: store,
+      draftId: first.draft.draftId,
       clock: () => DateTime.utc(2026, 8, 7, 11),
     );
 
-    expect(restored.hasAutosavedDraft, isTrue);
+    expect(restored.isRestored, isTrue);
     expect(
       restored.draft.description,
       'Water is entering homes near the bridge.',
@@ -112,6 +187,7 @@ void main() {
 
     final restored = IncidentReportController(
       autosaveStore: store,
+      draftId: controller.draft.draftId,
       clock: () => DateTime.utc(2026, 8, 7, 11),
     );
 
@@ -127,7 +203,12 @@ void main() {
 
     expect(id, startsWith('drf_'));
     expect(first.draft.draftId, id);
-    expect(IncidentReportController(autosaveStore: store).draft.draftId, id);
+    final restored = IncidentReportController(
+      autosaveStore: store,
+      draftId: id,
+    );
+    expect(restored.draft.draftId, id);
+    expect(restored.draft.description, 'Smoke');
   });
 
   test('shows a failed autosave until a later one succeeds', () async {

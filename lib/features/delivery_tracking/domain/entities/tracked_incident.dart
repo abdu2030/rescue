@@ -276,7 +276,15 @@ class TrackedIncident {
 
 /// A report that the person has not submitted.
 class UnfinishedReport {
-  const UnfinishedReport({required this.changedAt});
+  const UnfinishedReport({
+    required this.draftId,
+    required this.typeCode,
+    required this.changedAt,
+  });
 
+  final String draftId;
+
+  /// Null while the person has not said what happened.
+  final String? typeCode;
   final DateTime changedAt;
 }

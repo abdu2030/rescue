@@ -54,7 +54,7 @@ void main() {
     Widget list(FakeIncidentTracking tracking) => Scaffold(
       body: ReportsScreen(
         openTracking: () async => tracking,
-        onContinueReport: () {},
+        onContinueReport: (_) {},
         clock: () => now,
       ),
     );
@@ -65,14 +65,24 @@ void main() {
         tester,
         'reports',
         () => list(
-          FakeIncidentTracking([
-            for (final (i, state) in ReceiptState.values.indexed)
-              if (state != ReceiptState.draft &&
-                  state != ReceiptState.cancelled)
-                incident('inc_$i', [
-                  update(state),
-                ], type: _types[i % _types.length]),
-          ], unfinished: UnfinishedReport(changedAt: ago(1))),
+          FakeIncidentTracking(
+            [
+              for (final (i, state) in ReceiptState.values.indexed)
+                if (state != ReceiptState.draft &&
+                    state != ReceiptState.cancelled)
+                  incident('inc_$i', [
+                    update(state),
+                  ], type: _types[i % _types.length]),
+            ],
+            unfinished: [
+              for (final (i, type) in ['fire', 'flood'].indexed)
+                UnfinishedReport(
+                  draftId: 'drf_$i',
+                  typeCode: type,
+                  changedAt: ago(i + 1),
+                ),
+            ],
+          ),
         ),
       ),
     );

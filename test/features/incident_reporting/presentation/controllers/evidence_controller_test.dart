@@ -13,7 +13,10 @@ void main() {
   late EvidenceController controller;
   late int persisted;
 
-  EvidenceController create({EvidencePolicy policy = const EvidencePolicy()}) {
+  EvidenceController create({
+    EvidencePolicy policy = const EvidencePolicy(),
+    String? interruptedDraftId,
+  }) {
     return EvidenceController(
       services: EvidenceServices(
         repository: repository,
@@ -21,6 +24,7 @@ void main() {
         policy: policy,
       ),
       draftId: 'drf_1',
+      interruptedDraftId: interruptedDraftId,
       persistDraft: () async => persisted++,
     );
   }
@@ -94,10 +98,35 @@ void main() {
 
   test('adds media recovered after the system closed the app', () async {
     capture.interrupted = const [capturedPhoto];
+    controller = create(interruptedDraftId: 'drf_1');
 
     await controller.load();
 
     expect(controller.attachments, hasLength(1));
+  });
+
+  test('a recovered photo never gets into another report', () async {
+    capture.interrupted = const [capturedPhoto];
+    controller = create(interruptedDraftId: 'drf_2');
+    await controller.load();
+    expect(controller.attachments, isEmpty);
+    expect(repository.stored.single.draftId, 'drf_2');
+
+    // That it could not be stored says nothing about the open report.
+    repository.failure = EvidenceFailureReason.deviceStorageFull;
+    await controller.load();
+    expect(controller.failure, isNull);
+
+    // Its report was deleted.
+    repository.failure = null;
+    await create().load();
+    expect(repository.stored, hasLength(1));
+  });
+
+  test('the report is the last changed one while the camera is open', () async {
+    capture.photo = null;
+    await controller.takePhoto();
+    expect(persisted, 1);
   });
 
   test('discarding a recording stores nothing', () async {

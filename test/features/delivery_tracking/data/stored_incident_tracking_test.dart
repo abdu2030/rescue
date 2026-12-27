@@ -80,15 +80,31 @@ void main() {
   test('lists what was saved and what is unfinished', () async {
     expect((await tracking.load()).incidents, isEmpty);
     await saveReport();
-    await storage.evidence.upsertDraft(
-      draftId: 'drf_2',
-      draftJson: '{}',
-      now: now,
-    );
+    for (final (i, json) in const [
+      '{}',
+      '{"type":"fire"}',
+      'damaged',
+    ].indexed) {
+      await storage.evidence.upsertDraft(
+        draftId: 'drf_1$i',
+        draftJson: json,
+        now: now.add(Duration(minutes: i)),
+      );
+    }
 
     final reports = await tracking.load();
     final report = reports.incidents.single;
-    expect(reports.unfinished?.changedAt, now);
+    expect(
+      [
+        for (final draft in reports.unfinished)
+          (draft.draftId, draft.typeCode, draft.changedAt),
+      ],
+      [
+        ('drf_12', null, now.add(const Duration(minutes: 2))),
+        ('drf_11', 'fire', now.add(const Duration(minutes: 1))),
+        ('drf_10', null, now),
+      ],
+    );
     expect(report.isSos, isFalse);
     expect(report.typeCode, 'flood');
     expect(report.isExercise, isTrue);

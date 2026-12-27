@@ -23,6 +23,7 @@ class ReportFlowScreen extends StatefulWidget {
     super.key,
     required this.openServices,
     required this.sosKey,
+    this.draftId,
     this.type,
     this.clock = DateTime.now,
   });
@@ -33,7 +34,10 @@ class ReportFlowScreen extends StatefulWidget {
   /// An SOS is possible at every step. The report stays as it is.
   final Widget sosKey;
 
-  /// Chosen before the report was opened. An unfinished report keeps its own.
+  /// The unfinished report to continue. Null begins a new one.
+  final String? draftId;
+
+  /// Chosen before the new report was opened.
   final IncidentType? type;
   final DateTime Function() clock;
 
@@ -88,8 +92,11 @@ class _ReportFlowScreenState extends State<ReportFlowScreen> {
         actions: [
           AppBarAction(
             texts.reportLeave,
-            // Past the step before, which going back would show.
-            onPressed: () => Navigator.of(context).pop(),
+            onPressed: () {
+              controller.finishLater();
+              // Past the step before, which going back would show.
+              Navigator.of(context).pop();
+            },
           ),
         ],
         body: switch (controller.step) {
@@ -148,6 +155,7 @@ class _ReportFlowScreenState extends State<ReportFlowScreen> {
 
     final controller = IncidentReportController(
       autosaveStore: services.drafts,
+      draftId: widget.draftId,
       type: widget.type,
       clock: widget.clock,
     )..addListener(_onChanged);
@@ -157,6 +165,7 @@ class _ReportFlowScreenState extends State<ReportFlowScreen> {
         : EvidenceController(
             services: evidenceServices,
             draftId: controller.draft.draftId,
+            interruptedDraftId: services.drafts.interruptedDraftId,
             persistDraft: controller.persistDraft,
           );
     evidence?.addListener(_onChanged);

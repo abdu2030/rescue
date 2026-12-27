@@ -44,8 +44,8 @@ void main() {
     await database.close();
 
     final reopened = open();
-    final draft = await DriftEvidenceStore(reopened).latestEditingDraft();
-    expect(draft?.draftJson, contains('low crossing'));
+    final drafts = await DriftEvidenceStore(reopened).editingDrafts();
+    expect(drafts.single.draftJson, contains('low crossing'));
     await reopened.close();
   });
 
@@ -200,7 +200,7 @@ void main() {
 
     final evidence = DriftEvidenceStore(upgraded);
     await evidence.upsertDraft(draftId: 'drf_1', draftJson: '{}', now: now);
-    expect((await evidence.latestEditingDraft())?.draftId, 'drf_1');
+    expect((await evidence.editingDrafts()).single.draftId, 'drf_1');
     await upgraded.close();
   });
 
@@ -242,7 +242,7 @@ void main() {
       await store.markDraftSaved('drf_1', incidentId: 'inc_1', now: now);
       await store.upsertDraft(draftId: 'drf_1', draftJson: '{"a":2}', now: now);
 
-      expect(await store.latestEditingDraft(), isNull);
+      expect(await store.editingDrafts(), isEmpty);
       final row = await database
           .customSelect('SELECT draft_json FROM incident_drafts')
           .getSingle();

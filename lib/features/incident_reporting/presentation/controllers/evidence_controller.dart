@@ -22,15 +22,21 @@ class EvidenceController extends ChangeNotifier {
   EvidenceController({
     required EvidenceServices services,
     required String draftId,
+    String? interruptedDraftId,
     required Future<void> Function() persistDraft,
   }) : _services = services,
        _draftId = draftId,
+       _interruptedDraftId = interruptedDraftId,
        _persistDraft = persistDraft;
 
   final EvidenceServices _services;
   final String _draftId;
 
-  /// Evidence refers to a stored draft, so the draft is stored first.
+  /// The report that was open when the system closed the app.
+  final String? _interruptedDraftId;
+
+  /// Evidence refers to a stored draft, so the draft is stored first. That also
+  /// makes it the one that was changed last, see [_interruptedDraftId].
   final Future<void> Function() _persistDraft;
 
   final Map<String, Future<Uint8List?>> _thumbnails = {};
@@ -51,14 +57,19 @@ class EvidenceController extends ChangeNotifier {
   bool get canAdd => _activity == EvidenceActivity.idle && !isFull;
 
   /// Loads stored evidence, then adds media captured just before the system
-  /// closed the app.
+  /// closed the app to the report it was made for.
   Future<void> load() async {
     try {
       _attachments = await _services.repository.attachmentsFor(_draftId);
       _notify();
       final recovered = await _services.capture.recoverInterruptedCaptures();
       for (final captured in recovered) {
-        await _store(captured);
+        if (_interruptedDraftId == _draftId) {
+          await _store(captured);
+        } else if (_interruptedDraftId case final other?) {
+          await _storeForOther(other, captured);
+        }
+        // Its report was deleted. The file goes at the next start.
       }
     } on EvidenceException catch (error) {
       _finish(failure: error.reason);
@@ -151,6 +162,11 @@ class EvidenceController extends ChangeNotifier {
 
   Future<void> _import(Future<CapturedEvidence?> Function() capture) async {
     try {
+      await _persistDraft();
+    } on Object {
+      // Continue: storing then fails with a reason and removes the plaintext.
+    }
+    try {
       final captured = await capture();
       if (captured == null) return _finish();
       await _store(captured);
@@ -163,12 +179,6 @@ class EvidenceController extends ChangeNotifier {
 
   Future<void> _store(CapturedEvidence captured) async {
     _begin(EvidenceActivity.securing);
-    try {
-      await _persistDraft();
-    } on Object {
-      // Continue: storing then fails with a reason and removes the plaintext.
-    }
-
     var isStored = false;
     try {
       await for (final attachment in _services.repository.store(
@@ -187,6 +197,15 @@ class EvidenceController extends ChangeNotifier {
       }
     } on Object {
       if (!isStored) rethrow;
+    }
+  }
+
+  /// A failure is not shown, because it says nothing about the open report.
+  Future<void> _storeForOther(String draftId, CapturedEvidence captured) async {
+    try {
+      await _services.repository.store(draftId, captured).drain<void>();
+    } on Object {
+      return;
     }
   }
 

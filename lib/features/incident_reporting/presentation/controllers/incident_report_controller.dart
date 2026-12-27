@@ -12,16 +12,20 @@ import '../../domain/incident_reporting_services.dart';
 enum ReportStep { kind, place, review }
 
 class IncidentReportController extends ChangeNotifier {
-  /// [type] was chosen before the report was opened. An unfinished report keeps
-  /// its own.
+  /// Continues the unfinished report with this [draftId]. Without one, a new
+  /// report begins beside the unfinished ones, with the [type] that was chosen
+  /// before.
   IncidentReportController({
     required IncidentDraftAutosaveStore autosaveStore,
+    String? draftId,
     IncidentType? type,
     DateTime Function()? clock,
   }) : _autosaveStore = autosaveStore,
        _clock = clock ?? DateTime.now {
-    final unfinished = _autosaveStore.restoreDraft();
-    isRestored = unfinished != null;
+    final unfinished = _autosaveStore.unfinished
+        .where((draft) => draft.draftId == draftId)
+        .firstOrNull;
+    isRestored = _isKept = unfinished != null;
     _draft = unfinished ?? IncidentReportDraft(reportedAt: _clock().toUtc());
     if (_draft.type != null) {
       _step = ReportStep.review;
@@ -41,6 +45,10 @@ class IncidentReportController extends ChangeNotifier {
   bool _saveFailed = false;
   bool _isSubmitting = false;
   bool _isDisposed = false;
+
+  /// False until there is more than a kind. A sign pressed by mistake must not
+  /// leave an unfinished report behind.
+  late bool _isKept;
   late IncidentReportDraft _draft;
 
   ReportStep get step => _step;
@@ -48,16 +56,17 @@ class IncidentReportController extends ChangeNotifier {
   /// False on the step that opened first. Going back leaves the report there.
   bool get canGoBack => _step.index > _firstStep.index;
   IncidentReportDraft get draft => _draft;
-  bool get hasAutosavedDraft => _autosaveStore.restoreDraft() != null;
   bool get isSubmitting => _isSubmitting;
 
   /// True when the latest details are not stored on this phone.
   bool get isUnsaved => _saveFailed || !_autosaveStore.isDurable;
 
-  void selectType(IncidentType type) => _update(
-    _draft.copyWith(type: type),
-    nextStep: _step == ReportStep.kind ? ReportStep.place : null,
-  );
+  void selectType(IncidentType type) {
+    _draft = _draft.copyWith(type: type);
+    if (_step == ReportStep.kind) _step = ReportStep.place;
+    if (_isKept) _keep();
+    notifyListeners();
+  }
 
   void updateDescription(String value) =>
       _update(_draft.copyWith(description: value));
@@ -84,7 +93,13 @@ class IncidentReportController extends ChangeNotifier {
   /// The person said where it is, or does not know it.
   void finishPlace() {
     _step = ReportStep.review;
+    if (!_isKept) _keep();
     notifyListeners();
+  }
+
+  /// The person wants to go on with it later, even if it is only a kind.
+  void finishLater() {
+    if (!_isKept && _draft.type != null) _keep();
   }
 
   void back() {
@@ -106,7 +121,7 @@ class IncidentReportController extends ChangeNotifier {
     notifyListeners();
     try {
       _autosaveStore.saveDraft(_draft);
-      final incident = await _autosaveStore.completeDraft();
+      final incident = await _autosaveStore.completeDraft(_draft.draftId);
       _saveFailed = false;
       return incident;
     } on Object {
@@ -124,12 +139,16 @@ class IncidentReportController extends ChangeNotifier {
     super.dispose();
   }
 
-  void _update(IncidentReportDraft draft, {ReportStep? nextStep}) {
+  void _update(IncidentReportDraft draft) {
     _draft = draft;
-    if (nextStep != null) _step = nextStep;
+    _keep();
+    notifyListeners();
+  }
+
+  void _keep() {
+    _isKept = true;
     _autosaveStore.saveDraft(_draft);
     unawaited(_trackAutosave());
-    notifyListeners();
   }
 
   Future<void> _trackAutosave() async {

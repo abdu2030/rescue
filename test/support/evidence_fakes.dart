@@ -23,18 +23,24 @@ const capturedVoiceNote = CapturedEvidence(
 );
 
 class FakeDraftStore implements IncidentDraftAutosaveStore {
-  IncidentReportDraft? draft;
+  final Map<String, IncidentReportDraft> _drafts = {};
   bool failWrites = false;
   final List<IncidentReportDraft> completed = [];
+
+  /// The one that was added last.
+  IncidentReportDraft? get draft => _drafts.values.lastOrNull;
+
+  @override
+  String? interruptedDraftId;
 
   @override
   bool get isDurable => true;
 
   @override
-  IncidentReportDraft? restoreDraft() => draft;
+  Iterable<IncidentReportDraft> get unfinished => _drafts.values;
 
   @override
-  void saveDraft(IncidentReportDraft value) => draft = value;
+  void saveDraft(IncidentReportDraft draft) => _drafts[draft.draftId] = draft;
 
   @override
   Future<void> flush() async {
@@ -42,10 +48,9 @@ class FakeDraftStore implements IncidentDraftAutosaveStore {
   }
 
   @override
-  Future<SavedIncident> completeDraft() async {
+  Future<SavedIncident> completeDraft(String draftId) async {
     if (failWrites) throw StateError('write failed');
-    completed.add(draft!);
-    draft = null;
+    completed.add(_drafts.remove(draftId)!);
     return _savedIncident('inc_report');
   }
 }
@@ -119,8 +124,10 @@ class FakeEvidenceRepository implements EvidenceRepository {
   Completer<void>? variantsReady;
 
   @override
-  Future<List<EvidenceAttachment>> attachmentsFor(String draftId) async =>
-      List.of(stored);
+  Future<List<EvidenceAttachment>> attachmentsFor(String draftId) async => [
+    for (final attachment in stored)
+      if (attachment.draftId == draftId) attachment,
+  ];
 
   @override
   Stream<EvidenceAttachment> store(
