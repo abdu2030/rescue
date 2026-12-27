@@ -1,15 +1,13 @@
 import 'dart:async';
 
-import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_localizations/flutter_localizations.dart'
-    show GlobalWidgetsLocalizations;
 
 import '../features/diagnostics/diagnostics.dart';
+import '../l10n/texts.dart';
 import 'app_services.dart';
 import 'config/app_environment.dart';
 import 'foundation/foundation_status.dart';
-import 'localization/rescue_localizations.dart';
 import 'router/rescue_shell.dart';
 import 'theme/rescue_theme.dart';
 
@@ -40,6 +38,7 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
   @override
   void initState() {
     super.initState();
+    LicenseRegistry.addLicense(_fontLicences);
     // Deletes expired drafts and leftover temporary evidence on every start, not
     // only when a report is opened.
     unawaited(_services.reportingStorage.open());
@@ -50,6 +49,17 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
       onResume: () => unawaited(_phoneStatus.refresh()),
     );
     _startMeasuring();
+  }
+
+  Stream<LicenseEntry> _fontLicences() async* {
+    const files = {
+      'Barlow': 'assets/fonts/Barlow-OFL.txt',
+      'Noto Sans Ethiopic': 'assets/fonts/NotoSansEthiopic-OFL.txt',
+    };
+    final assets = DefaultAssetBundle.of(context);
+    for (final MapEntry(key: font, value: file) in files.entries) {
+      yield LicenseEntryWithLineBreaks([font], await assets.loadString(file));
+    }
   }
 
   /// Measures while the app is visible and uses no battery otherwise.
@@ -84,14 +94,8 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
       themeMode: _themeMode,
       theme: RescueTheme.light(),
       darkTheme: RescueTheme.night(),
-      highContrastTheme: RescueTheme.highContrast(),
       supportedLocales: RescueLocalizations.supportedLocales,
-      localizationsDelegates: const [
-        RescueLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
+      localizationsDelegates: RescueLocalizations.localizationsDelegates,
       home: RescueShell(
         foundationStatusController: _foundationStatusController,
         phoneStatus: _phoneStatus,

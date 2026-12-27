@@ -34,6 +34,12 @@ These instructions apply to this repository.
 - Treat `docs/protocol/message-envelope-v1.md` and `docs/protocol/fixtures/` as the baseline message envelope contract for sync, mesh relay, backend submission, and receipts.
 - New payload families must define a versioned `payloadType`, deterministic hash fixture, receipt-state behavior, and tests before feature UI depends on them.
 
+## Design Contracts
+
+- Treat `docs/design/design-system.md`, `lib/design_system/tokens/`, and `lib/l10n/` as the baseline for colours, type, spacing, icons, and texts.
+- Texts that people read belong in `lib/l10n/app_en.arb`. Never add machine translations of safety texts. A native speaker approves each text of another language.
+- After a visible change, look at the new pictures in `test/pictures/screens` before storing them.
+
 ## Safety UX Rules
 
 - Preserve offline-first wording: never display "sent", "delivered", or "received" unless the corresponding durable acknowledgement exists.

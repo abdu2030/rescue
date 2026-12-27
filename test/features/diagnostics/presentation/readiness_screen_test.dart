@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rescue/l10n/texts.dart';
 import 'package:rescue/features/diagnostics/diagnostics.dart';
 import 'package:rescue_device/device_reading.dart';
 
@@ -21,6 +22,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: RescueLocalizations.localizationsDelegates,
         home: ReadinessScreen(
           controller: controller,
           onMyReports: () => openedReports++,

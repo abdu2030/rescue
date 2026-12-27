@@ -67,7 +67,7 @@ void main() {
             for (final guideline in [
               androidTapTargetGuideline,
               labeledTapTargetGuideline,
-              textContrastGuideline,
+              const MinimumTextContrastGuidelineAAA(),
             ]) {
               await expectLater(
                 tester,

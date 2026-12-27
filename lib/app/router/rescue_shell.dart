@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../design_system/components/rescue_app_bar.dart';
+import '../../design_system/tokens/rescue_icons.dart';
+import '../../l10n/texts.dart';
 import '../../features/alerts/alerts.dart';
 import '../../features/assignments/assignments.dart';
 import '../../features/delivery_tracking/delivery_tracking.dart';
@@ -41,52 +44,54 @@ class _RescueShellState extends State<RescueShell> {
   UserRole _role = UserRole.guest;
   int _index = 0;
 
-  List<_NavItem> get _items => switch (_role) {
-    UserRole.guest => const [
-      _NavItem('Home', Icons.home_outlined),
-      _NavItem('Report', Icons.emergency_outlined),
-      _NavItem('Safety', Icons.health_and_safety_outlined),
+  List<_NavItem> _items(RescueLocalizations texts) => switch (_role) {
+    UserRole.guest => [
+      _NavItem(texts.navHome, RescueIcons.home),
+      _NavItem(texts.navReport, RescueIcons.emergency),
+      _NavItem(texts.navSafety, RescueIcons.safety),
     ],
-    UserRole.responder => const [
-      _NavItem('Assignments', Icons.assignment_outlined),
-      _NavItem('Map', Icons.map_outlined),
-      _NavItem('Alerts', Icons.warning_amber_outlined),
-      _NavItem('Mesh', Icons.hub_outlined),
-      _NavItem('More', Icons.menu_outlined),
+    UserRole.responder => [
+      _NavItem(texts.navAssignments, RescueIcons.task),
+      _NavItem(texts.navMap, RescueIcons.map),
+      _NavItem(texts.navAlerts, RescueIcons.warning),
+      _NavItem(texts.navMesh, RescueIcons.network),
+      _NavItem(texts.navMore, RescueIcons.menu),
     ],
-    UserRole.coordinator => const [
-      _NavItem('Field map', Icons.map_outlined),
-      _NavItem('Incidents', Icons.list_alt_outlined),
-      _NavItem('Teams', Icons.groups_outlined),
-      _NavItem('Alerts', Icons.warning_amber_outlined),
-      _NavItem('More', Icons.menu_outlined),
+    UserRole.coordinator => [
+      _NavItem(texts.navFieldMap, RescueIcons.map),
+      _NavItem(texts.navIncidents, RescueIcons.list),
+      _NavItem(texts.navTeams, RescueIcons.people),
+      _NavItem(texts.navAlerts, RescueIcons.warning),
+      _NavItem(texts.navMore, RescueIcons.menu),
     ],
-    _ => const [
-      _NavItem('Home', Icons.home_outlined),
-      _NavItem('Map', Icons.map_outlined),
-      _NavItem('Reports', Icons.fact_check_outlined),
-      _NavItem('Alerts', Icons.warning_amber_outlined),
-      _NavItem('More', Icons.menu_outlined),
+    _ => [
+      _NavItem(texts.navHome, RescueIcons.home),
+      _NavItem(texts.navMap, RescueIcons.map),
+      _NavItem(texts.navReports, RescueIcons.reports),
+      _NavItem(texts.navAlerts, RescueIcons.warning),
+      _NavItem(texts.navMore, RescueIcons.menu),
     ],
   };
 
   @override
   Widget build(BuildContext context) {
-    final selected = _index.clamp(0, _items.length - 1);
+    final texts = context.texts;
+    final items = _items(texts);
+    final selected = _index.clamp(0, items.length - 1);
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_items[selected].label),
+      appBar: RescueAppBar(
+        items[selected].label,
         actions: [
           IconButton(
-            tooltip: 'Secure unlock',
-            icon: const Icon(Icons.lock_outline),
+            tooltip: texts.unlockTitle,
+            icon: const Icon(RescueIcons.lock),
             onPressed: () =>
                 _open(SecureUnlockScreen(showsExamples: widget.showsExamples)),
           ),
           if (widget.showsExamples)
             IconButton(
-              tooltip: 'Change role',
-              icon: const Icon(Icons.switch_account_outlined),
+              tooltip: texts.roleChange,
+              icon: const Icon(RescueIcons.changeRole),
               onPressed: _showRoleSheet,
             ),
         ],
@@ -106,7 +111,7 @@ class _RescueShellState extends State<RescueShell> {
         selectedIndex: selected,
         onDestinationSelected: (value) => setState(() => _index = value),
         destinations: [
-          for (final item in _items)
+          for (final item in items)
             NavigationDestination(
               tooltip: item.label,
               icon: Icon(item.icon),
@@ -189,13 +194,11 @@ class _RescueShellState extends State<RescueShell> {
   );
 
   void _openMyReports() => _open(
-    Scaffold(
-      appBar: AppBar(title: const Text('My reports')),
-      body: _reports(),
-    ),
+    Scaffold(appBar: RescueAppBar(context.texts.myReports), body: _reports()),
   );
 
   void _showRoleSheet() {
+    final texts = context.texts;
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -210,7 +213,7 @@ class _RescueShellState extends State<RescueShell> {
               Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  'View as',
+                  texts.roleViewAs,
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
               ),
@@ -230,8 +233,8 @@ class _RescueShellState extends State<RescueShell> {
                     for (final role in UserRole.values)
                       RadioListTile<UserRole>(
                         value: role,
-                        title: Text(role.label),
-                        subtitle: Text(role.note),
+                        title: Text(role.label(texts)),
+                        subtitle: Text(role.note(texts)),
                       ),
                   ],
                 ),

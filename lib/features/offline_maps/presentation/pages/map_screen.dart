@@ -6,6 +6,7 @@ import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/components/section_title.dart';
 import '../../../../design_system/components/status_strip.dart';
 import '../../../../design_system/components/tag.dart';
+import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
 
 class MapScreen extends StatelessWidget {
@@ -18,7 +19,7 @@ class MapScreen extends StatelessWidget {
     return RescuePageScaffold(
       children: [
         const StatusStrip(
-          icon: Icons.map_outlined,
+          icon: RescueIcons.map,
           label: 'Offline map ready',
           message: 'Addis Ababa v2026.08 loaded. Updated today at 09:40.',
           tone: RescueTone.safe,
@@ -26,7 +27,7 @@ class MapScreen extends StatelessWidget {
         const MapPreview(height: 260),
         const SizedBox(height: 16),
         const InfoBand(
-          icon: Icons.route_outlined,
+          icon: RescueIcons.route,
           title: 'Route safety',
           body:
               'Conditions may have changed. Confirm that the route remains safe.',
@@ -39,28 +40,28 @@ class MapScreen extends StatelessWidget {
           runSpacing: 8,
           children: [
             const StateTag(
-              icon: Icons.emergency_outlined,
+              icon: RescueIcons.emergency,
               label: 'Incidents',
               tone: RescueTone.critical,
             ),
             const StateTag(
-              icon: Icons.local_hospital_outlined,
+              icon: RescueIcons.hospital,
               label: 'Hospitals',
               tone: RescueTone.safe,
             ),
             const StateTag(
-              icon: Icons.shield_outlined,
+              icon: RescueIcons.safePlace,
               label: 'Safe points',
               tone: RescueTone.info,
             ),
             const StateTag(
-              icon: Icons.block_outlined,
+              icon: RescueIcons.refused,
               label: 'Blocked roads',
               tone: RescueTone.warning,
             ),
             if (showTeams)
               const StateTag(
-                icon: Icons.groups_outlined,
+                icon: RescueIcons.people,
                 label: 'Authorised teams',
                 tone: RescueTone.info,
               ),
@@ -68,7 +69,7 @@ class MapScreen extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         const InfoBand(
-          icon: Icons.local_hospital_outlined,
+          icon: RescueIcons.hospital,
           title: 'Tikur Anbessa Hospital',
           body:
               '2.4 km away. Emergency unit open. Source: organisation-issued map package.',

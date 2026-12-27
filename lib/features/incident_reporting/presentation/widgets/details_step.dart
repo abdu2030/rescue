@@ -1,8 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/protocol/incident_payload.dart';
 import '../../../../design_system/components/info_band.dart';
+import '../../../../design_system/components/labelled_field.dart';
 import '../../../../design_system/components/page_scaffold.dart';
+import '../../../../design_system/components/screen_heading.dart';
+import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
+import '../../../../l10n/texts.dart';
+import '../report_texts.dart';
 
 class DetailsStep extends StatelessWidget {
   const DetailsStep({
@@ -26,76 +32,63 @@ class DetailsStep extends StatelessWidget {
   });
 
   final String description;
-  final String urgency;
+  final IncidentUrgency urgency;
   final int people;
   final bool injured;
   final bool needs;
   final bool hazard;
   final String reportedAtLabel;
-  final String visibilityPreference;
+  final IncidentVisibility visibilityPreference;
   final ValueChanged<String> onDescription;
-  final ValueChanged<String> onUrgency;
+  final ValueChanged<IncidentUrgency> onUrgency;
   final ValueChanged<int> onPeople;
   final ValueChanged<bool> onInjured;
   final ValueChanged<bool> onNeeds;
   final ValueChanged<bool> onHazard;
   final VoidCallback onRefreshTimestamp;
-  final ValueChanged<String> onVisibilityPreference;
+  final ValueChanged<IncidentVisibility> onVisibilityPreference;
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.texts;
     return RescuePageScaffold(
       children: [
-        Text(
-          'Essential details',
-          style: Theme.of(context).textTheme.headlineMedium,
-        ),
+        ScreenHeading(texts.detailsHeading),
         const SizedBox(height: 8),
-        const Text(
-          'Capture the minimum useful report first. Extra sharing choices stay available below.',
-        ),
+        Text(texts.detailsIntro),
         const SizedBox(height: 16),
-        TextFormField(
-          initialValue: description,
-          minLines: 3,
-          maxLines: 5,
-          maxLength: 2000,
-          decoration: const InputDecoration(
-            labelText: 'What happened?',
-            hintText: 'Example: A minibus rolled over near the intersection.',
+        LabelledField(
+          label: texts.detailsDescription,
+          field: TextFormField(
+            initialValue: description,
+            minLines: 3,
+            maxLines: 5,
+            maxLength: 2000,
+            decoration: InputDecoration(hintText: texts.detailsExample),
+            textInputAction: TextInputAction.newline,
+            onChanged: onDescription,
           ),
-          textInputAction: TextInputAction.newline,
-          onChanged: onDescription,
         ),
         const SizedBox(height: 16),
-        DropdownButtonFormField<String>(
-          initialValue: urgency,
-          isExpanded: true,
-          decoration: const InputDecoration(labelText: 'How urgent is it?'),
-          items: const [
-            DropdownMenuItem(
-              value: 'Life-threatening',
-              child: Text('Life-threatening'),
-            ),
-            DropdownMenuItem(
-              value: 'High urgency',
-              child: Text('High urgency'),
-            ),
-            DropdownMenuItem(
-              value: 'Needs help soon',
-              child: Text('Needs help soon'),
-            ),
-            DropdownMenuItem(
-              value: 'Information only',
-              child: Text('Information only'),
-            ),
-          ],
-          onChanged: (value) {
-            if (value != null) onUrgency(value);
-          },
+        LabelledField(
+          label: texts.detailsUrgency,
+          field: DropdownButtonFormField<IncidentUrgency>(
+            initialValue: urgency,
+            isExpanded: true,
+            items: [
+              for (final urgency in IncidentUrgency.values)
+                DropdownMenuItem(
+                  value: urgency,
+                  child: Text(urgencyText(texts, urgency)),
+                ),
+            ],
+            onChanged: (value) {
+              if (value != null) onUrgency(value);
+            },
+          ),
         ),
         const SizedBox(height: 16),
-        Text('People affected: $people'),
+        Text(texts.peopleAffectedCount(people)),
         Slider(
           value: people.toDouble(),
           min: 1,
@@ -106,36 +99,32 @@ class DetailsStep extends StatelessWidget {
         ),
         SwitchListTile(
           value: injured,
-          title: const Text('Someone is injured or trapped'),
+          title: Text(texts.injuredOrTrapped),
           onChanged: onInjured,
         ),
         SwitchListTile(
           value: needs,
-          title: const Text('Accessibility or medical needs'),
-          subtitle: const Text(
-            'Examples: wheelchair access, medication, child, elder.',
-          ),
+          title: Text(texts.accessibilityNeeds),
+          subtitle: Text(texts.accessibilityExamples),
           onChanged: onNeeds,
         ),
         SwitchListTile(
           value: hazard,
-          title: const Text('Immediate hazard nearby'),
-          subtitle: const Text(
-            'Examples: fire, flood water, unstable structure, violence.',
-          ),
+          title: Text(texts.immediateHazard),
+          subtitle: Text(texts.hazardExamples),
           onChanged: onHazard,
         ),
         const SizedBox(height: 8),
         ExpansionTile(
           tilePadding: EdgeInsets.zero,
           childrenPadding: EdgeInsets.zero,
-          title: const Text('Timestamp and visibility'),
-          subtitle: const Text('Optional controls for review before saving'),
+          title: Text(texts.detailsMore),
+          subtitle: Text(texts.detailsMoreNote),
           children: [
             InfoBand(
-              icon: Icons.schedule_outlined,
-              title: 'Report timestamp',
-              body: 'Captured at $reportedAtLabel',
+              icon: RescueIcons.time,
+              title: texts.detailsTime,
+              body: texts.detailsTimeNote(reportedAtLabel),
               tone: RescueTone.info,
             ),
             const SizedBox(height: 12),
@@ -143,34 +132,27 @@ class DetailsStep extends StatelessWidget {
               width: double.infinity,
               child: OutlinedButton.icon(
                 onPressed: onRefreshTimestamp,
-                icon: const Icon(Icons.update_outlined),
-                label: const Text('Use current time'),
+                icon: const Icon(RescueIcons.now),
+                label: Text(texts.detailsNow),
               ),
             ),
             const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              initialValue: visibilityPreference,
-              isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Visibility preference',
+            LabelledField(
+              label: texts.visibilityLabel,
+              field: DropdownButtonFormField<IncidentVisibility>(
+                initialValue: visibilityPreference,
+                isExpanded: true,
+                items: [
+                  for (final visibility in IncidentVisibility.values)
+                    DropdownMenuItem(
+                      value: visibility,
+                      child: Text(visibilityChoice(texts, visibility)),
+                    ),
+                ],
+                onChanged: (value) {
+                  if (value != null) onVisibilityPreference(value);
+                },
               ),
-              items: const [
-                DropdownMenuItem(
-                  value: 'Share with authorised responders only',
-                  child: Text('Authorised responders only'),
-                ),
-                DropdownMenuItem(
-                  value: 'Share with nearby relay devices',
-                  child: Text('Nearby relay devices'),
-                ),
-                DropdownMenuItem(
-                  value: 'Public safety alert if approved',
-                  child: Text('Public alert if approved'),
-                ),
-              ],
-              onChanged: (value) {
-                if (value != null) onVisibilityPreference(value);
-              },
             ),
             const SizedBox(height: 8),
           ],

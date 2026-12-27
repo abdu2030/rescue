@@ -1,11 +1,8 @@
-import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_localizations/flutter_localizations.dart'
-    show GlobalWidgetsLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rescue/app/foundation/foundation_status.dart';
 import 'package:rescue/app/foundation/foundation_status_bar.dart';
-import 'package:rescue/app/localization/rescue_localizations.dart';
+import 'package:rescue/l10n/texts.dart';
 import 'package:rescue/features/diagnostics/diagnostics.dart';
 import 'package:rescue_device/device_reading.dart';
 
@@ -102,12 +99,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         supportedLocales: RescueLocalizations.supportedLocales,
-        localizationsDelegates: const [
-          RescueLocalizations.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
+        localizationsDelegates: RescueLocalizations.localizationsDelegates,
         home: Scaffold(
           body: Column(
             children: [

@@ -2,8 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../design_system/components/info_band.dart';
 import '../../../../design_system/components/page_scaffold.dart';
-import '../../../../design_system/tokens/rescue_colors.dart';
+import '../../../../design_system/components/screen_heading.dart';
+import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
+import '../../../../l10n/texts.dart';
 import 'authentication_shell_screen.dart';
 
 class SecureUnlockScreen extends StatelessWidget {
@@ -13,19 +15,15 @@ class SecureUnlockScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.texts;
     return RescueDetailPage(
-      title: 'Secure unlock',
+      title: texts.unlockTitle,
       children: [
-        const Icon(Icons.lock_outline, size: 56, color: RescueColors.navy),
+        const Icon(RescueIcons.lock, size: 56),
         const SizedBox(height: 16),
-        Text(
-          'Unlock RescueMesh',
-          style: Theme.of(context).textTheme.headlineMedium,
-        ),
+        ScreenHeading(texts.unlockHeading),
         const SizedBox(height: 8),
-        const Text(
-          'Use your device screen lock or biometric unlock to reopen protected information.',
-        ),
+        Text(texts.unlockIntro),
         const SizedBox(height: 20),
         FilledButton.icon(
           onPressed: () => Navigator.of(context).push(
@@ -34,14 +32,14 @@ class SecureUnlockScreen extends StatelessWidget {
                   AuthenticationShellScreen(showsExamples: showsExamples),
             ),
           ),
-          icon: const Icon(Icons.fingerprint_outlined),
-          label: const Text('Use device unlock'),
+          icon: const Icon(RescueIcons.unlock),
+          label: Text(texts.unlockUse),
         ),
         const SizedBox(height: 12),
         OutlinedButton.icon(
           onPressed: () => Navigator.pop(context),
-          icon: const Icon(Icons.emergency_outlined),
-          label: const Text('Open guest emergency mode'),
+          icon: const Icon(RescueIcons.emergency),
+          label: Text(texts.unlockGuest),
         ),
       ],
     );
@@ -53,21 +51,20 @@ class SafetyScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const RescuePageScaffold(
+    final texts = context.texts;
+    return RescuePageScaffold(
       children: [
         InfoBand(
-          icon: Icons.health_and_safety_outlined,
-          title: 'Controlled exercise guidance',
-          body:
-              'Move away from immediate danger if you can do so safely. Call official emergency services when available.',
+          icon: RescueIcons.safety,
+          title: texts.safetyExercise,
+          body: texts.safetyExerciseNote,
           tone: RescueTone.info,
         ),
-        SizedBox(height: 12),
+        const SizedBox(height: 12),
         InfoBand(
-          icon: Icons.water_damage_outlined,
-          title: 'Flood water',
-          body:
-              'Avoid walking or driving through moving water. Move to higher ground and wait for verified instructions.',
+          icon: RescueIcons.flood,
+          title: texts.safetyFlood,
+          body: texts.safetyFloodNote,
           tone: RescueTone.warning,
         ),
       ],

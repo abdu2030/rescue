@@ -4,10 +4,14 @@ import '../../../../core/security/app_lock.dart';
 import '../../../../core/security/device_identity.dart';
 import '../../../../core/security/offline_authorisation.dart';
 import '../../../../design_system/components/info_band.dart';
+import '../../../../design_system/components/labelled_field.dart';
 import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/components/section_title.dart';
 import '../../../../design_system/components/tag.dart';
+import '../../../../design_system/tokens/rescue_icons.dart';
+import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
+import '../../../../l10n/texts.dart';
 import '../controllers/authentication_shell_controller.dart';
 
 class AuthenticationShellScreen extends StatefulWidget {
@@ -57,43 +61,42 @@ class _AuthenticationShellScreenState extends State<AuthenticationShellScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.texts;
     final state = _controller.state;
     final identity = state.deviceIdentity;
 
     return RescueDetailPage(
-      title: 'Authentication',
+      title: texts.accountTitle,
       children: [
-        const InfoBand(
-          icon: Icons.verified_user_outlined,
-          title: 'Device registration shell',
-          body:
-              'Registration can be prepared offline, but organisation approval must be checked online before protected sync data is trusted.',
+        InfoBand(
+          icon: RescueIcons.trusted,
+          title: texts.accountShell,
+          body: texts.accountShellNote,
           tone: RescueTone.info,
         ),
         const SizedBox(height: 16),
-        const SectionTitle('Device identity'),
+        SectionTitle(texts.accountDevice),
         _StatusRow(
-          icon: Icons.phone_android_outlined,
-          title: identity?.deviceId ?? 'Preparing device identity',
+          icon: RescueIcons.phone,
+          title: identity?.deviceId ?? texts.accountDevicePreparing,
           subtitle: identity == null
-              ? 'Generating a local device key in secure storage.'
-              : 'Key ${identity.keyId}',
-          trailing: StateTag(
-            icon: Icons.circle_outlined,
-            label: _shortStatus(identity == null ? 'pending' : 'ready'),
+              ? texts.accountDevicePreparingNote
+              : texts.accountKey(identity.keyId),
+          state: StateTag(
+            icon: identity == null ? RescueIcons.time : RescueIcons.done,
+            label: identity == null ? texts.accountPending : texts.accountReady,
             tone: identity == null ? RescueTone.warning : RescueTone.safe,
           ),
         ),
         const SizedBox(height: 16),
-        const SectionTitle('Local app lock'),
+        SectionTitle(texts.accountLock),
         _StatusRow(
-          icon: Icons.lock_outline,
-          title: _lockTitle(state.appLockState),
-          subtitle:
-              'Protected reports and organisation data require device unlock.',
-          trailing: StateTag(
-            icon: Icons.lock_outline,
-            label: _shortStatus(state.appLockState.name),
+          icon: RescueIcons.lock,
+          title: _lockTitle(texts, state.appLockState),
+          subtitle: texts.accountLockNote,
+          state: StateTag(
+            icon: RescueIcons.lock,
+            label: _lockLabel(texts, state.appLockState),
             tone: state.appLockState == AppLockState.unlocked
                 ? RescueTone.safe
                 : RescueTone.warning,
@@ -108,29 +111,31 @@ class _AuthenticationShellScreenState extends State<AuthenticationShellScreen> {
               onPressed: state.isLoading
                   ? null
                   : _controller.unlockProtectedData,
-              icon: const Icon(Icons.fingerprint_outlined),
-              label: const Text('Unlock'),
+              icon: const Icon(RescueIcons.unlock),
+              label: Text(texts.accountUnlock),
             ),
             OutlinedButton.icon(
               onPressed: state.isLoading ? null : _controller.lockNow,
-              icon: const Icon(Icons.lock_outline),
-              label: const Text('Lock'),
+              icon: const Icon(RescueIcons.lock),
+              label: Text(texts.accountLockNow),
             ),
             OutlinedButton.icon(
               onPressed: state.isLoading ? null : _controller.continueAsGuest,
-              icon: const Icon(Icons.emergency_outlined),
-              label: const Text('Guest mode'),
+              icon: const Icon(RescueIcons.emergency),
+              label: Text(texts.accountGuest),
             ),
           ],
         ),
         const SizedBox(height: 16),
-        const SectionTitle('Organisation registration'),
-        TextField(
-          controller: _invitationController,
-          textCapitalization: TextCapitalization.characters,
-          decoration: const InputDecoration(
-            labelText: 'Invitation code',
-            prefixIcon: Icon(Icons.badge_outlined),
+        SectionTitle(texts.accountRegistration),
+        LabelledField(
+          label: texts.accountCode,
+          field: TextField(
+            controller: _invitationController,
+            textCapitalization: TextCapitalization.characters,
+            decoration: InputDecoration(
+              prefixIcon: const Icon(RescueIcons.identity),
+            ),
           ),
         ),
         const SizedBox(height: 8),
@@ -142,8 +147,8 @@ class _AuthenticationShellScreenState extends State<AuthenticationShellScreen> {
                 : () => _controller.createPendingRegistration(
                     _invitationController.text,
                   ),
-            icon: const Icon(Icons.cloud_sync_outlined),
-            label: const Text('Prepare registration'),
+            icon: const Icon(RescueIcons.register),
+            label: Text(texts.accountPrepare),
           ),
         ),
         if (widget.showsExamples) ...[
@@ -157,31 +162,31 @@ class _AuthenticationShellScreenState extends State<AuthenticationShellScreen> {
                       organisationId: 'org_addis_field_exercise',
                       role: 'responder',
                     ),
-              icon: const Icon(Icons.download_done_outlined),
-              label: const Text('Load exercise snapshot'),
+              icon: const Icon(RescueIcons.downloaded),
+              label: Text(texts.accountExercise),
             ),
           ),
         ],
         const SizedBox(height: 16),
-        const SectionTitle('Offline authorisation'),
+        SectionTitle(texts.accountOffline),
         _StatusRow(
-          icon: Icons.offline_bolt_outlined,
-          title: _offlineTitle(_controller.offlineStatus),
-          subtitle: _offlineSubtitle(state.authorisationSnapshot),
-          trailing: StateTag(
-            icon: Icons.offline_bolt_outlined,
-            label: _shortStatus(_controller.offlineStatus.name),
+          icon: RescueIcons.offlineAccess,
+          title: _offlineTitle(texts, _controller.offlineStatus),
+          subtitle: _offlineSubtitle(context, state.authorisationSnapshot),
+          state: StateTag(
+            icon: RescueIcons.offlineAccess,
+            label: _offlineLabel(texts, _controller.offlineStatus),
             tone: _controller.offlineStatus == OfflineAuthorisationStatus.active
                 ? RescueTone.safe
                 : RescueTone.warning,
           ),
         ),
-        if (state.lastMessage != null) ...[
+        if (state.lastMessage case final message?) ...[
           const SizedBox(height: 16),
           InfoBand(
-            icon: Icons.info_outline,
-            title: 'Status',
-            body: state.lastMessage!,
+            icon: RescueIcons.info,
+            title: texts.accountStatus,
+            body: _messageText(texts, message),
             tone: RescueTone.info,
           ),
         ],
@@ -199,13 +204,13 @@ class _StatusRow extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
-    required this.trailing,
+    required this.state,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
-  final Widget trailing;
+  final Widget state;
 
   @override
   Widget build(BuildContext context) {
@@ -213,35 +218,77 @@ class _StatusRow extends StatelessWidget {
       contentPadding: EdgeInsets.zero,
       leading: Icon(icon),
       title: Text(title),
-      subtitle: Text(subtitle),
-      trailing: trailing,
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: RescueSpace.s,
+        children: [Text(subtitle), state],
+      ),
     );
   }
 }
 
-String _lockTitle(AppLockState state) => switch (state) {
-  AppLockState.locked => 'Locked',
-  AppLockState.unlocked => 'Unlocked',
-  AppLockState.guestOnly => 'Guest emergency mode',
+String _lockTitle(RescueLocalizations texts, AppLockState state) =>
+    switch (state) {
+      AppLockState.locked => texts.accountLocked,
+      AppLockState.unlocked => texts.accountUnlocked,
+      AppLockState.guestOnly => texts.accountGuestOnly,
+    };
+
+String _lockLabel(RescueLocalizations texts, AppLockState state) =>
+    switch (state) {
+      AppLockState.locked => texts.accountLocked,
+      AppLockState.unlocked => texts.accountUnlocked,
+      AppLockState.guestOnly => texts.accountGuestOnlyShort,
+    };
+
+String _offlineTitle(
+  RescueLocalizations texts,
+  OfflineAuthorisationStatus status,
+) => switch (status) {
+  OfflineAuthorisationStatus.none => texts.offlineNone,
+  OfflineAuthorisationStatus.active => texts.offlineActive,
+  OfflineAuthorisationStatus.grace => texts.offlineGrace,
+  OfflineAuthorisationStatus.expired => texts.offlineExpired,
+  OfflineAuthorisationStatus.revoked => texts.offlineRevoked,
 };
 
-String _offlineTitle(OfflineAuthorisationStatus status) => switch (status) {
-  OfflineAuthorisationStatus.none => 'No offline authorisation snapshot',
-  OfflineAuthorisationStatus.active => 'Authorised for offline use',
-  OfflineAuthorisationStatus.grace => 'Grace period active',
-  OfflineAuthorisationStatus.expired => 'Authorisation expired',
-  OfflineAuthorisationStatus.revoked => 'Authorisation revoked',
+String _offlineLabel(
+  RescueLocalizations texts,
+  OfflineAuthorisationStatus status,
+) => switch (status) {
+  OfflineAuthorisationStatus.none => texts.offlineNoneShort,
+  OfflineAuthorisationStatus.active => texts.offlineActiveShort,
+  OfflineAuthorisationStatus.grace => texts.offlineGraceShort,
+  OfflineAuthorisationStatus.expired => texts.offlineExpiredShort,
+  OfflineAuthorisationStatus.revoked => texts.offlineRevokedShort,
 };
 
-String _offlineSubtitle(OfflineAuthorisationSnapshot? snapshot) {
-  if (snapshot == null) {
-    return 'Sign in online before protected sync.';
-  }
+String _offlineSubtitle(
+  BuildContext context,
+  OfflineAuthorisationSnapshot? snapshot,
+) {
+  final texts = context.texts;
+  if (snapshot == null) return texts.offlineSignIn;
 
-  return 'Valid until ${snapshot.expiresAt.toLocal()} with grace until ${snapshot.graceEndsAt.toLocal()}.';
+  final formats = MaterialLocalizations.of(context);
+  String text(DateTime time) => context.texts.timeOnDay(
+    formats.formatMediumDate(time.toLocal()),
+    formats.formatTimeOfDay(TimeOfDay.fromDateTime(time.toLocal())),
+  );
+  return texts.offlineValid(
+    text(snapshot.expiresAt),
+    text(snapshot.graceEndsAt),
+  );
 }
 
-String _shortStatus(String value) {
-  if (value.length <= 12) return value;
-  return value.substring(0, 12);
-}
+String _messageText(RescueLocalizations texts, AuthenticationMessage message) =>
+    switch (message) {
+      AuthenticationMessage.identityReady => texts.messageIdentity,
+      AuthenticationMessage.unlocked => texts.messageUnlocked,
+      AuthenticationMessage.unlockFailed => texts.messageUnlockFailed,
+      AuthenticationMessage.guestOnly => texts.messageGuest,
+      AuthenticationMessage.codeTooShort => texts.messageCode,
+      AuthenticationMessage.registrationSaved => texts.messageRegistration,
+      AuthenticationMessage.snapshotSaved => texts.messageSnapshot,
+      AuthenticationMessage.locked => texts.messageLocked,
+    };

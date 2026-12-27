@@ -6,6 +6,18 @@ import '../../../../core/security/offline_authorisation.dart';
 
 enum DeviceRegistrationState { unregistered, pendingOnlineCheck, registered }
 
+/// What the last action did.
+enum AuthenticationMessage {
+  identityReady,
+  unlocked,
+  unlockFailed,
+  guestOnly,
+  codeTooShort,
+  registrationSaved,
+  snapshotSaved,
+  locked,
+}
+
 class AuthenticationShellState {
   const AuthenticationShellState({
     this.deviceIdentity,
@@ -20,7 +32,7 @@ class AuthenticationShellState {
   final DeviceRegistrationState registrationState;
   final OfflineAuthorisationSnapshot? authorisationSnapshot;
   final AppLockState appLockState;
-  final String? lastMessage;
+  final AuthenticationMessage? lastMessage;
   final bool isLoading;
 
   AuthenticationShellState copyWith({
@@ -28,7 +40,7 @@ class AuthenticationShellState {
     DeviceRegistrationState? registrationState,
     OfflineAuthorisationSnapshot? authorisationSnapshot,
     AppLockState? appLockState,
-    String? lastMessage,
+    AuthenticationMessage? lastMessage,
     bool? isLoading,
   }) {
     return AuthenticationShellState(
@@ -78,7 +90,7 @@ class AuthenticationShellController extends ChangeNotifier {
         deviceIdentity: identity,
         appLockState: _appLockController.state,
         isLoading: false,
-        lastMessage: 'Device identity ready for registration.',
+        lastMessage: AuthenticationMessage.identityReady,
       ),
     );
   }
@@ -89,8 +101,8 @@ class AuthenticationShellController extends ChangeNotifier {
       _state.copyWith(
         appLockState: _appLockController.state,
         lastMessage: unlocked
-            ? 'Protected organisation data unlocked.'
-            : 'Unlock was cancelled or failed.',
+            ? AuthenticationMessage.unlocked
+            : AuthenticationMessage.unlockFailed,
       ),
     );
   }
@@ -100,7 +112,7 @@ class AuthenticationShellController extends ChangeNotifier {
     _setState(
       _state.copyWith(
         appLockState: _appLockController.state,
-        lastMessage: 'Guest mode allows emergency reporting only.',
+        lastMessage: AuthenticationMessage.guestOnly,
       ),
     );
   }
@@ -113,7 +125,7 @@ class AuthenticationShellController extends ChangeNotifier {
       _setState(
         _state.copyWith(
           deviceIdentity: identity,
-          lastMessage: 'Invitation code is too short.',
+          lastMessage: AuthenticationMessage.codeTooShort,
         ),
       );
       return;
@@ -123,8 +135,7 @@ class AuthenticationShellController extends ChangeNotifier {
       _state.copyWith(
         deviceIdentity: identity,
         registrationState: DeviceRegistrationState.pendingOnlineCheck,
-        lastMessage:
-            'Registration request saved. It still needs an online organisation check.',
+        lastMessage: AuthenticationMessage.registrationSaved,
       ),
     );
   }
@@ -158,8 +169,7 @@ class AuthenticationShellController extends ChangeNotifier {
         deviceIdentity: identity,
         registrationState: DeviceRegistrationState.registered,
         authorisationSnapshot: snapshot,
-        lastMessage:
-            'Offline authorisation snapshot saved with a 24 hour grace period.',
+        lastMessage: AuthenticationMessage.snapshotSaved,
       ),
     );
   }
@@ -169,7 +179,7 @@ class AuthenticationShellController extends ChangeNotifier {
     _setState(
       _state.copyWith(
         appLockState: _appLockController.state,
-        lastMessage: 'Protected organisation data locked.',
+        lastMessage: AuthenticationMessage.locked,
       ),
     );
   }

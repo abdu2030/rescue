@@ -1,7 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../design_system/components/rescue_app_bar.dart';
 import '../../../../design_system/components/info_band.dart';
+import '../../../../design_system/tokens/rescue_icons.dart';
+import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
+import '../../../../l10n/texts.dart';
 import '../../domain/incident_reporting_services.dart';
 import '../controllers/evidence_controller.dart';
 import '../controllers/incident_report_controller.dart';
@@ -48,10 +52,11 @@ class _ReportFlowScreenState extends State<ReportFlowScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.texts;
     final controller = _controller;
     if (controller == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Emergency report')),
+        appBar: RescueAppBar(texts.reportTitle),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
@@ -88,12 +93,12 @@ class _ReportFlowScreenState extends State<ReportFlowScreen> {
     final canSubmit = !isSecuring && !controller.isSubmitting;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Emergency report'),
+      appBar: RescueAppBar(
+        texts.reportTitle,
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(texts.reportLeave),
           ),
         ],
       ),
@@ -104,7 +109,9 @@ class _ReportFlowScreenState extends State<ReportFlowScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Step ${controller.step + 1} of ${controller.totalSteps}'),
+                Text(
+                  texts.reportStep(controller.step + 1, controller.totalSteps),
+                ),
                 const SizedBox(height: 8),
                 LinearProgressIndicator(
                   value: (controller.step + 1) / controller.totalSteps,
@@ -112,58 +119,77 @@ class _ReportFlowScreenState extends State<ReportFlowScreen> {
               ],
             ),
           ),
-          if (controller.isUnsaved)
-            Semantics(
-              liveRegion: true,
-              child: const Padding(
-                padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: InfoBand(
-                  icon: Icons.warning_amber_outlined,
-                  title: 'Not saved on this phone',
-                  body:
-                      'The report could not be stored securely. Keep the app open, and call official emergency numbers if you can.',
-                  tone: RescueTone.critical,
-                ),
-              ),
+          Expanded(
+            // With large text, the warning is too high for a small phone.
+            child: NestedScrollView(
+              headerSliverBuilder: (_, _) => [
+                if (controller.isUnsaved)
+                  SliverToBoxAdapter(
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                        child: InfoBand(
+                          icon: RescueIcons.warning,
+                          title: texts.reportUnsaved,
+                          body: texts.reportUnsavedNote,
+                          tone: RescueTone.critical,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+              body: pages[controller.step],
             ),
-          Expanded(child: pages[controller.step]),
+          ),
           SafeArea(
             top: false,
             child: Padding(
               padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  if (controller.step > 0)
-                    Expanded(
-                      child: OutlinedButton(
+              child: _buttons(
+                back: controller.step == 0
+                    ? null
+                    : OutlinedButton(
                         onPressed: () => _changeStep(controller.back),
-                        child: const Text('Back'),
+                        child: Text(texts.reportBack),
                       ),
-                    ),
-                  if (controller.step > 0) const SizedBox(width: 12),
-                  Expanded(
-                    flex: 2,
-                    child: FilledButton(
-                      onPressed: !controller.isReviewStep
-                          ? () => _changeStep(controller.next)
-                          : canSubmit
-                          ? _saveReport
-                          : null,
-                      child: Text(
-                        !controller.isReviewStep
-                            ? 'Continue'
-                            : isSecuring
-                            ? 'Encrypting evidence'
-                            : 'Save emergency report',
-                      ),
-                    ),
+                next: FilledButton(
+                  onPressed: !controller.isReviewStep
+                      ? () => _changeStep(controller.next)
+                      : canSubmit
+                      ? _saveReport
+                      : null,
+                  child: Text(
+                    !controller.isReviewStep
+                        ? texts.reportNext
+                        : isSecuring
+                        ? texts.reportEncrypting
+                        : texts.reportSave,
                   ),
-                ],
+                ),
               ),
             ),
           ),
         ],
       ),
+    );
+  }
+
+  /// Next to each other, or with large text below each other.
+  Widget _buttons({required Widget? back, required Widget next}) {
+    if (MediaQuery.textScalerOf(context).scale(10) > 13) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: RescueSpace.m,
+        children: [next, ?back],
+      );
+    }
+    return Row(
+      spacing: RescueSpace.m,
+      children: [
+        if (back != null) Expanded(child: back),
+        Expanded(flex: 2, child: next),
+      ],
     );
   }
 

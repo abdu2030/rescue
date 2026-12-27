@@ -84,7 +84,10 @@ List<String> _labels() => _buttons().map(_labelOf).toList();
 
 String _title() {
   final titles = find
-      .descendant(of: find.byType(AppBar), matching: find.byType(Text))
+      .descendant(
+        of: find.byWidgetPredicate((widget) => widget is AppBar),
+        matching: find.byType(Text),
+      )
       .evaluate();
   return titles.isEmpty ? '' : (titles.first.widget as Text).data ?? '';
 }

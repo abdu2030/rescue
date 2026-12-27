@@ -1,6 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../design_system/components/rescue_app_bar.dart';
+import '../../../../design_system/components/labelled_field.dart';
 import '../../../../design_system/components/page_scaffold.dart';
+import '../../../../design_system/tokens/rescue_icons.dart';
+import '../../../../design_system/tokens/rescue_space.dart';
+import '../../../../l10n/texts.dart';
 import '../../domain/entities/tracked_incident.dart';
 import '../widgets/failure_dialog.dart';
 
@@ -32,9 +37,12 @@ class _CorrectionPageState extends State<CorrectionPage> {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.texts;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.incident.isSos ? 'Correct SOS' : 'Correct report'),
+      appBar: RescueAppBar(
+        widget.incident.isSos
+            ? texts.correctionSosTitle
+            : texts.correctionTitle,
       ),
       // The button is part of the body, so that the keyboard cannot cover it.
       body: SafeArea(
@@ -47,8 +55,8 @@ class _CorrectionPageState extends State<CorrectionPage> {
                 width: double.infinity,
                 child: FilledButton.icon(
                   onPressed: _hasChanges && !_isSaving ? _save : null,
-                  icon: const Icon(Icons.save_outlined),
-                  label: const Text('Save correction'),
+                  icon: const Icon(RescueIcons.save),
+                  label: Text(texts.correctionSave),
                 ),
               ),
             ),
@@ -59,57 +67,62 @@ class _CorrectionPageState extends State<CorrectionPage> {
   }
 
   Widget _form(BuildContext context) {
+    final texts = context.texts;
     final people = _details.peopleAffected;
     return RescuePageScaffold(
       children: [
-        const Text(
-          'Change only what is wrong or missing. What you saved before stays in the history.',
+        Text(texts.correctionIntro),
+        const SizedBox(height: 16),
+        LabelledField(
+          label: texts.placeLabel,
+          field: TextFormField(
+            initialValue: _details.place,
+            minLines: 2,
+            maxLines: 4,
+            maxLength: 300,
+            onChanged: (value) => _set(_details.copyWith(place: value)),
+          ),
         ),
         const SizedBox(height: 16),
-        TextFormField(
-          initialValue: _details.place,
-          minLines: 2,
-          maxLines: 4,
-          maxLength: 300,
-          decoration: const InputDecoration(labelText: 'Place or landmark'),
-          onChanged: (value) => _set(_details.copyWith(place: value)),
-        ),
-        const SizedBox(height: 16),
-        TextFormField(
-          initialValue: _details.description,
-          minLines: 3,
-          maxLines: 5,
-          maxLength: 2000,
-          decoration: const InputDecoration(labelText: 'What happened?'),
-          onChanged: (value) => _set(_details.copyWith(description: value)),
+        LabelledField(
+          label: texts.detailsDescription,
+          field: TextFormField(
+            initialValue: _details.description,
+            minLines: 3,
+            maxLines: 5,
+            maxLength: 2000,
+            onChanged: (value) => _set(_details.copyWith(description: value)),
+          ),
         ),
         const SizedBox(height: 16),
         Row(
+          spacing: RescueSpace.m,
           children: [
             Expanded(
               child: Text(
-                'People affected: ${people ?? 'not given'}',
+                people == null
+                    ? texts.peopleAffectedUnknown
+                    : texts.peopleAffectedCount(people),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
             ),
             IconButton.outlined(
               constraints: const BoxConstraints.tightFor(width: 56, height: 56),
-              tooltip: 'One fewer',
+              tooltip: texts.correctionFewer,
               onPressed: people == null || people <= 1
                   ? null
                   : () => _set(_details.copyWith(peopleAffected: people - 1)),
-              icon: const Icon(Icons.remove_outlined),
+              icon: const Icon(RescueIcons.fewer),
             ),
-            const SizedBox(width: 12),
             IconButton.outlined(
               constraints: const BoxConstraints.tightFor(width: 56, height: 56),
-              tooltip: 'One more',
+              tooltip: texts.correctionMore,
               onPressed: people == _maxPeople
                   ? null
                   : () => _set(
                       _details.copyWith(peopleAffected: (people ?? 0) + 1),
                     ),
-              icon: const Icon(Icons.add_outlined),
+              icon: const Icon(RescueIcons.more),
             ),
           ],
         ),
@@ -117,21 +130,21 @@ class _CorrectionPageState extends State<CorrectionPage> {
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           value: _details.hasInjuredOrTrapped ?? false,
-          title: const Text('Someone is injured or trapped'),
+          title: Text(texts.injuredOrTrapped),
           onChanged: (value) =>
               _set(_details.copyWith(hasInjuredOrTrapped: value)),
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           value: _details.hasAccessibilityNeeds ?? false,
-          title: const Text('Accessibility or medical needs'),
+          title: Text(texts.accessibilityNeeds),
           onChanged: (value) =>
               _set(_details.copyWith(hasAccessibilityNeeds: value)),
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           value: _details.hasImmediateHazard ?? false,
-          title: const Text('Immediate hazard nearby'),
+          title: Text(texts.immediateHazard),
           onChanged: (value) =>
               _set(_details.copyWith(hasImmediateHazard: value)),
         ),
@@ -142,6 +155,7 @@ class _CorrectionPageState extends State<CorrectionPage> {
   void _set(IncidentDetails details) => setState(() => _details = details);
 
   Future<void> _save() async {
+    final texts = context.texts;
     setState(() => _isSaving = true);
     try {
       await widget.onSave(_details);
@@ -151,8 +165,8 @@ class _CorrectionPageState extends State<CorrectionPage> {
       setState(() => _isSaving = false);
       await showFailure(
         context,
-        title: 'The correction was not saved',
-        message: 'The report did not change. Try again.',
+        title: texts.correctionNotSaved,
+        message: texts.correctionNotSavedNote,
       );
     }
   }

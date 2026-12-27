@@ -7,7 +7,10 @@ import '../../../../design_system/components/info_band.dart';
 import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/components/report_tile.dart';
 import '../../../../design_system/components/status_strip.dart';
+import '../../../../design_system/tokens/rescue_icons.dart';
+import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
+import '../../../../l10n/texts.dart';
 import '../../domain/entities/tracked_incident.dart';
 import '../../domain/incident_tracking.dart';
 import '../controllers/reports_controller.dart';
@@ -50,6 +53,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.texts;
     return ListenableBuilder(
       listenable: _controller,
       builder: (context, _) {
@@ -60,7 +64,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
             if (reports != null)
               ..._reports(reports)
             else if (!_controller.hasFailed)
-              const LinearProgressIndicator(semanticsLabel: 'Loading reports'),
+              LinearProgressIndicator(semanticsLabel: texts.reportsLoading),
           ],
         );
       },
@@ -68,66 +72,68 @@ class _ReportsScreenState extends State<ReportsScreen> {
   }
 
   List<Widget> _failure() => [
-    const InfoBand(
-      icon: Icons.warning_amber_outlined,
-      title: 'Your reports cannot be read right now',
-      body: 'What you saved is still on this phone.',
-      tone: RescueTone.critical,
+    InfoBand(
+      icon: RescueIcons.warning,
+      title: context.texts.reportsUnreadable,
+      body: context.texts.reportsUnreadableNote,
+      tone: RescueTone.warning,
     ),
     const SizedBox(height: 12),
     OutlinedButton.icon(
       onPressed: _controller.load,
-      icon: const Icon(Icons.refresh_outlined),
-      label: const Text('Try again'),
+      icon: const Icon(RescueIcons.retry),
+      label: Text(context.texts.tryAgain),
     ),
     const SizedBox(height: 16),
   ];
 
   List<Widget> _reports(TrackedReports reports) {
+    final texts = context.texts;
     final now = widget.clock();
     final incidents = reports.incidents;
     final onlyHere = incidents
         .where((incident) => incident.stateAt(now) == ReceiptState.queued)
         .length;
     return [
-      if (reports.damagedAt case final damagedAt?)
+      if (reports.damagedAt case final damagedAt?) ...[
         InfoBand(
-          icon: Icons.warning_amber_outlined,
-          title: 'Older reports may be missing',
-          body:
-              'The storage of this phone was damaged. This was found on ${timeText(context, damagedAt, now)}. Everything that could still be read is listed here. If a report is missing and you still need help, save it again.',
+          icon: RescueIcons.warning,
+          title: texts.reportsMissing,
+          body: texts.reportsMissingNote(timeText(context, damagedAt, now)),
           tone: RescueTone.warning,
         ),
+        const SizedBox(height: RescueSpace.edge),
+      ],
       if (onlyHere > 0)
         StatusStrip(
           icon: stateIcon(ReceiptState.queued),
-          label: onlyHere == 1
-              ? '1 report is only on this phone'
-              : '$onlyHere reports are only on this phone',
-          message:
-              'This version cannot pass reports on yet, so call an official emergency number if you can.',
+          label: texts.reportsOnlyHere(onlyHere),
+          message: texts.reportsOnlyHereNote,
           tone: RescueTone.warning,
         ),
       if (reports.unfinished case final unfinished?)
         ReportTile(
-          title: 'Unfinished report',
-          status: stateText(ReceiptState.draft),
-          time: 'Changed: ${timeText(context, unfinished.changedAt, now)}',
+          title: texts.reportsUnfinished,
+          status: stateText(texts, ReceiptState.draft),
+          time: texts.reportsChangedAt(
+            timeText(context, unfinished.changedAt, now),
+          ),
           icon: stateIcon(ReceiptState.draft),
           tone: stateTone(ReceiptState.draft),
           onTap: widget.onContinueReport,
         ),
       for (final incident in incidents)
         ReportTile(
-          title: '${incidentTitle(incident)}  ${incident.shortCode}',
-          status: currentStateText(incident, now),
-          time: 'Saved: ${timeText(context, incident.savedAt, now)}',
+          title: incidentTitle(texts, incident),
+          code: incident.shortCode,
+          status: currentStateText(texts, incident, now),
+          time: texts.reportsSavedAt(timeText(context, incident.savedAt, now)),
           icon: incidentIcon(incident),
           tone: stateTone(incident.stateAt(now)),
           onTap: () => _open(incident),
         ),
       if (incidents.isEmpty && reports.unfinished == null)
-        const Text('SOS and reports that you save appear here.'),
+        Text(texts.reportsNone),
     ];
   }
 

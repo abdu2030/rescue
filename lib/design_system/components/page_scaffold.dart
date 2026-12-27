@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../tokens/rescue_space.dart';
+import 'rescue_app_bar.dart';
+
 class RescuePageScaffold extends StatelessWidget {
   const RescuePageScaffold({super.key, required this.children});
 
@@ -10,9 +13,16 @@ class RescuePageScaffold extends StatelessWidget {
     return SafeArea(
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final horizontal = constraints.maxWidth >= 600 ? 32.0 : 16.0;
+          final horizontal = constraints.maxWidth >= 600
+              ? RescueSpace.edge * 2
+              : RescueSpace.edge;
           return ListView(
-            padding: EdgeInsets.fromLTRB(horizontal, 16, horizontal, 24),
+            padding: EdgeInsets.fromLTRB(
+              horizontal,
+              RescueSpace.edge,
+              horizontal,
+              RescueSpace.l,
+            ),
             children: [
               Center(
                 child: ConstrainedBox(
@@ -44,7 +54,7 @@ class RescueDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: RescueAppBar(title),
       body: RescuePageScaffold(children: children),
     );
   }

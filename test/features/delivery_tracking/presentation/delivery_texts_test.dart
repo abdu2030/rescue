@@ -4,6 +4,8 @@ import 'package:rescue/core/protocol/receipt_state.dart';
 import 'package:rescue/features/delivery_tracking/domain/entities/tracked_incident.dart';
 import 'package:rescue/features/delivery_tracking/presentation/delivery_texts.dart';
 
+import '../../../support/english_texts.dart';
+
 void main() {
   /// Words that say that somebody else has the report.
   final promises = RegExp(
@@ -19,7 +21,7 @@ void main() {
     };
     for (final state in ReceiptState.values) {
       expect(
-        promises.hasMatch(stateText(state, phoneCount: 2)),
+        promises.hasMatch(stateText(englishTexts, state, phoneCount: 2)),
         proven.contains(state),
         reason: state.name,
       );
@@ -27,10 +29,12 @@ void main() {
   });
 
   test('every state has its own words and explains itself', () {
-    final texts = {for (final state in ReceiptState.values) stateText(state)};
+    final texts = {
+      for (final state in ReceiptState.values) stateText(englishTexts, state),
+    };
     expect(texts, hasLength(ReceiptState.values.length));
     for (final state in ReceiptState.values) {
-      expect(stateNote(state), endsWith('.'), reason: state.name);
+      expect(stateNote(englishTexts, state), endsWith('.'), reason: state.name);
       // Colour is never the only sign.
       expect(stateIcon(state), isNotNull);
     }
@@ -38,32 +42,40 @@ void main() {
 
   test('help is never promised', () {
     for (final state in [ReceiptState.acknowledged, ReceiptState.verified]) {
-      expect(stateNote(state), contains('not a promise'));
+      expect(stateNote(englishTexts, state), contains('not a promise'));
     }
-    expect(stateNote(ReceiptState.relayed), contains('does not mean'));
-    expect(stateNote(ReceiptState.queued), contains('Only this phone has it'));
+    expect(
+      stateNote(englishTexts, ReceiptState.relayed),
+      contains('does not mean'),
+    );
+    expect(
+      stateNote(englishTexts, ReceiptState.queued),
+      contains('Only this phone has it'),
+    );
   });
 
   test('counts the phones that carry a report', () {
     expect(
-      stateText(ReceiptState.relayed, phoneCount: 1),
+      stateText(englishTexts, ReceiptState.relayed, phoneCount: 1),
       '1 phone nearby is carrying it',
     );
     expect(
-      stateText(ReceiptState.relayed, phoneCount: 3),
+      stateText(englishTexts, ReceiptState.relayed, phoneCount: 3),
       '3 phones nearby are carrying it',
     );
   });
 
   test('names every reason, failure and changed field', () {
     expect({
-      for (final reason in RefusalReason.values) refusalText(reason),
+      for (final reason in RefusalReason.values)
+        refusalText(englishTexts, reason),
     }, hasLength(RefusalReason.values.length));
     expect({
-      for (final failure in PassOnFailure.values) failureText(failure),
+      for (final failure in PassOnFailure.values)
+        failureText(englishTexts, failure),
     }, hasLength(PassOnFailure.values.length));
     expect({
-      for (final field in IncidentField.values) fieldText(field),
+      for (final field in IncidentField.values) fieldText(englishTexts, field),
     }, hasLength(IncidentField.values.length));
   });
 }

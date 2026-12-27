@@ -3,11 +3,17 @@ import 'package:rescue/features/incident_reporting/domain/entities/evidence_atta
 import 'package:rescue/features/incident_reporting/domain/entities/evidence_policy.dart';
 import 'package:rescue/features/incident_reporting/presentation/evidence_text.dart';
 
+import '../../../support/english_texts.dart';
+
 void main() {
   test('every problem says that nothing was added or what to do', () {
     final texts = {
       for (final reason in EvidenceFailureReason.values)
-        reason: evidenceFailureMessage(reason, const EvidencePolicy()),
+        reason: evidenceFailureMessage(
+          englishTexts,
+          reason,
+          const EvidencePolicy(),
+        ),
     };
     expect(
       texts.values.toSet(),
@@ -28,7 +34,8 @@ void main() {
 
   test('every kind of evidence has its own name', () {
     expect({
-      for (final kind in EvidenceKind.values) evidenceKindLabel(kind),
+      for (final kind in EvidenceKind.values)
+        englishTexts.evidenceKind(kind.name),
     }, hasLength(EvidenceKind.values.length));
   });
 

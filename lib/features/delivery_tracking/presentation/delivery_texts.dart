@@ -3,51 +3,53 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/protocol/delivery_receipt.dart';
 import '../../../core/protocol/incident_payload.dart';
 import '../../../core/protocol/receipt_state.dart';
+import '../../../design_system/tokens/rescue_icons.dart';
 import '../../../design_system/tokens/rescue_tone.dart';
+import '../../../l10n/texts.dart';
 import '../domain/entities/tracked_incident.dart';
 
 /// The one text for each state. No screen may word a state in its own way.
-String stateText(ReceiptState state, {int phoneCount = 0}) => switch (state) {
-  ReceiptState.draft => 'Draft',
-  ReceiptState.queued => 'Saved on this phone',
-  ReceiptState.relayed =>
-    phoneCount == 1
-        ? '1 phone nearby is carrying it'
-        : '$phoneCount phones nearby are carrying it',
-  ReceiptState.uploaded => 'Uploaded by a phone with internet',
-  ReceiptState.received => 'Received by the coordination centre',
-  ReceiptState.acknowledged => 'Seen by a coordinator',
-  ReceiptState.verified => 'Checked and confirmed',
-  ReceiptState.failed => 'Could not be passed on. Trying again.',
-  ReceiptState.expired => 'Too old to pass on',
-  ReceiptState.cancelled => 'Cancelled by you',
-  ReceiptState.rejected => 'Refused',
+String stateText(
+  RescueLocalizations texts,
+  ReceiptState state, {
+  int phoneCount = 0,
+}) => switch (state) {
+  ReceiptState.draft => texts.stateDraft,
+  ReceiptState.queued => texts.stateQueued,
+  ReceiptState.relayed => texts.stateRelayed(phoneCount),
+  ReceiptState.uploaded => texts.stateUploaded,
+  ReceiptState.received => texts.stateReceived,
+  ReceiptState.acknowledged => texts.stateAcknowledged,
+  ReceiptState.verified => texts.stateVerified,
+  ReceiptState.failed => texts.stateFailed,
+  ReceiptState.expired => texts.stateExpired,
+  ReceiptState.cancelled => texts.stateCancelled,
+  ReceiptState.rejected => texts.stateRejected,
 };
 
 /// What the state does and does not mean for the person.
-String stateNote(ReceiptState state) => switch (state) {
-  ReceiptState.draft => 'It is not leaving this phone.',
-  ReceiptState.queued =>
-    'Only this phone has it. This version cannot pass reports on yet, so call an official emergency number if you can.',
-  ReceiptState.relayed =>
-    'They try to pass it on. This does not mean that help knows about it.',
-  ReceiptState.uploaded => 'The coordination centre has not confirmed it yet.',
-  ReceiptState.received => 'No coordinator has confirmed it yet.',
-  ReceiptState.acknowledged ||
-  ReceiptState.verified => 'This is not a promise that help is on the way.',
-  ReceiptState.failed => 'It is still saved on this phone.',
-  ReceiptState.expired =>
-    'Phones no longer pass it on. Save a new report if you still need help.',
-  ReceiptState.cancelled => 'You withdrew it.',
-  ReceiptState.rejected => 'It will not be handled.',
-};
+String stateNote(RescueLocalizations texts, ReceiptState state) =>
+    switch (state) {
+      ReceiptState.draft => texts.stateDraftNote,
+      ReceiptState.queued => texts.stateQueuedNote,
+      ReceiptState.relayed => texts.stateRelayedNote,
+      ReceiptState.uploaded => texts.stateUploadedNote,
+      ReceiptState.received => texts.stateReceivedNote,
+      ReceiptState.acknowledged ||
+      ReceiptState.verified => texts.stateNoPromise,
+      ReceiptState.failed => texts.stateFailedNote,
+      ReceiptState.expired => texts.stateExpiredNote,
+      ReceiptState.cancelled => texts.stateCancelledNote,
+      ReceiptState.rejected => texts.stateRejectedNote,
+    };
 
 /// What has not happened yet.
-String missingText(ReceiptState next) => switch (next) {
-  ReceiptState.relayed => 'Not passed on yet',
-  ReceiptState.received => 'Not confirmed by the coordination centre yet',
-  _ => 'Not seen by a coordinator yet',
-};
+String missingText(RescueLocalizations texts, ReceiptState next) =>
+    switch (next) {
+      ReceiptState.relayed => texts.missingRelay,
+      ReceiptState.received => texts.missingReceipt,
+      _ => texts.missingAcknowledgement,
+    };
 
 RescueTone stateTone(ReceiptState state) => switch (state) {
   ReceiptState.received ||
@@ -55,8 +57,8 @@ RescueTone stateTone(ReceiptState state) => switch (state) {
   ReceiptState.verified => RescueTone.safe,
   ReceiptState.queued ||
   ReceiptState.failed ||
-  ReceiptState.expired => RescueTone.warning,
-  ReceiptState.rejected => RescueTone.critical,
+  ReceiptState.expired ||
+  ReceiptState.rejected => RescueTone.warning,
   ReceiptState.draft ||
   ReceiptState.relayed ||
   ReceiptState.uploaded ||
@@ -64,77 +66,70 @@ RescueTone stateTone(ReceiptState state) => switch (state) {
 };
 
 IconData stateIcon(ReceiptState state) => switch (state) {
-  ReceiptState.draft => Icons.edit_note_outlined,
-  ReceiptState.queued => Icons.phonelink_lock_outlined,
-  ReceiptState.relayed => Icons.devices_other_outlined,
-  ReceiptState.uploaded => Icons.cloud_upload_outlined,
-  ReceiptState.received => Icons.domain_outlined,
-  ReceiptState.acknowledged => Icons.visibility_outlined,
-  ReceiptState.verified => Icons.verified_outlined,
-  ReceiptState.failed => Icons.sync_problem_outlined,
-  ReceiptState.expired => Icons.timer_off_outlined,
-  ReceiptState.cancelled => Icons.close_outlined,
-  ReceiptState.rejected => Icons.block_outlined,
+  ReceiptState.draft => RescueIcons.write,
+  ReceiptState.queued => RescueIcons.savedHere,
+  ReceiptState.relayed => RescueIcons.otherPhones,
+  ReceiptState.uploaded => RescueIcons.uploaded,
+  ReceiptState.received => RescueIcons.coordinationCentre,
+  ReceiptState.acknowledged => RescueIcons.seen,
+  ReceiptState.verified => RescueIcons.verified,
+  ReceiptState.failed => RescueIcons.syncProblem,
+  ReceiptState.expired => RescueIcons.expired,
+  ReceiptState.cancelled => RescueIcons.close,
+  ReceiptState.rejected => RescueIcons.refused,
 };
 
-String refusalText(RefusalReason reason) => switch (reason) {
-  RefusalReason.duplicate => 'It was already reported.',
-  RefusalReason.notEnoughInformation => 'There was not enough information.',
-  RefusalReason.outsideArea => 'The place is outside the area they cover.',
-  RefusalReason.other => 'No reason was given.',
-};
-
-String failureText(PassOnFailure failure) => switch (failure) {
-  PassOnFailure.connectionLost =>
-    'The connection to the other phone was lost. That phone may still have it.',
-  PassOnFailure.refusedByPhone => 'The other phone did not take it.',
-};
-
-String cancellationText(CancellationReason reason, {required bool isSos}) =>
+String refusalText(RescueLocalizations texts, RefusalReason reason) =>
     switch (reason) {
-      CancellationReason.mistake => 'It was a mistake',
-      CancellationReason.noLongerNeeded =>
-        isSos ? 'I am safe now' : 'Help is no longer needed',
-      CancellationReason.duplicate => 'I reported it twice',
+      RefusalReason.duplicate => texts.refusalDuplicate,
+      RefusalReason.notEnoughInformation => texts.refusalInformation,
+      RefusalReason.outsideArea => texts.refusalArea,
+      RefusalReason.other => texts.refusalOther,
     };
 
-String fieldText(IncidentField field) => switch (field) {
-  IncidentField.place => 'place',
-  IncidentField.description => 'what happened',
-  IncidentField.peopleAffected => 'people affected',
-  IncidentField.injuredOrTrapped => 'injured or trapped',
-  IncidentField.accessibilityNeeds => 'accessibility or medical needs',
-  IncidentField.immediateHazard => 'hazard nearby',
+String failureText(RescueLocalizations texts, PassOnFailure failure) =>
+    switch (failure) {
+      PassOnFailure.connectionLost => texts.failureConnection,
+      PassOnFailure.refusedByPhone => texts.failureRefused,
+    };
+
+String cancellationText(
+  RescueLocalizations texts,
+  CancellationReason reason, {
+  required bool isSos,
+}) => switch (reason) {
+  CancellationReason.mistake => texts.cancelMistake,
+  CancellationReason.noLongerNeeded =>
+    isSos ? texts.cancelSafe : texts.cancelNotNeeded,
+  CancellationReason.duplicate => texts.cancelDuplicate,
 };
 
-String incidentTitle(TrackedIncident incident) => incident.isSos
-    ? 'SOS'
-    : switch (incident.typeCode) {
-        'medical' => 'Medical emergency',
-        'fire' => 'Fire',
-        'flood' => 'Flood',
-        'buildingCollapse' => 'Building collapse',
-        'violence' => 'Violence or security threat',
-        'missingOrTrapped' => 'Missing or trapped person',
-        'road' => 'Road incident',
-        _ => 'Other emergency',
-      };
+String fieldText(RescueLocalizations texts, IncidentField field) =>
+    switch (field) {
+      IncidentField.place => texts.fieldPlace,
+      IncidentField.description => texts.fieldDescription,
+      IncidentField.peopleAffected => texts.fieldPeople,
+      IncidentField.injuredOrTrapped => texts.fieldInjured,
+      IncidentField.accessibilityNeeds => texts.fieldAccessibility,
+      IncidentField.immediateHazard => texts.fieldHazard,
+    };
+
+String incidentTitle(RescueLocalizations texts, TrackedIncident incident) =>
+    incident.isSos
+    ? texts.sosTitle
+    : texts.incidentType(incident.typeCode ?? 'other');
 
 IconData incidentIcon(TrackedIncident incident) => incident.isSos
-    ? Icons.sos_outlined
-    : switch (incident.typeCode) {
-        'medical' => Icons.medical_services_outlined,
-        'fire' => Icons.local_fire_department_outlined,
-        'flood' => Icons.water_damage_outlined,
-        'buildingCollapse' => Icons.domain_disabled_outlined,
-        'violence' => Icons.shield_outlined,
-        'missingOrTrapped' => Icons.person_search_outlined,
-        'road' => Icons.car_crash_outlined,
-        _ => Icons.emergency_outlined,
-      };
+    ? RescueIcons.sos
+    : RescueIcons.forIncident(incident.typeCode);
 
 /// The state in the words of the list and the report page.
-String currentStateText(TrackedIncident incident, DateTime now) => stateText(
+String currentStateText(
+  RescueLocalizations texts,
+  TrackedIncident incident,
+  DateTime now,
+) => stateText(
+  texts,
   incident.stateAt(now),
   phoneCount: incident.updates.first.carrierCount,
 );
@@ -148,6 +143,6 @@ String timeText(BuildContext context, DateTime time, DateTime now) {
     alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
   );
   return DateUtils.isSameDay(local, now.toLocal())
-      ? 'Today, $clock'
-      : '${formats.formatMediumDate(local)}, $clock';
+      ? context.texts.timeToday(clock)
+      : context.texts.timeOnDay(formats.formatMediumDate(local), clock);
 }

@@ -6,7 +6,9 @@ import 'package:rescue_device/device_reading.dart';
 import '../../../../design_system/components/info_band.dart';
 import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/components/status_strip.dart';
+import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
+import '../../../../l10n/texts.dart';
 import '../../domain/entities/phone_status.dart';
 import '../controllers/phone_status_controller.dart';
 import '../readiness_texts.dart';
@@ -37,15 +39,18 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.texts;
     return ListenableBuilder(
       listenable: widget.controller,
       builder: (context, _) {
         final status = widget.controller.status;
         return RescueDetailPage(
-          title: 'Is this phone ready?',
+          title: texts.readinessTitle,
           children: status == null
-              ? const [
-                  LinearProgressIndicator(semanticsLabel: 'Checking the phone'),
+              ? [
+                  LinearProgressIndicator(
+                    semanticsLabel: texts.readinessChecking,
+                  ),
                 ]
               : _answers(status),
         );
@@ -57,17 +62,16 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
     _summary(status),
     for (final check in status.checks)
       ReadinessTile(
-        question: readinessQuestion(check.topic),
-        explanation: readinessExplanation(check, status),
+        question: readinessQuestion(context.texts, check.topic),
+        explanation: readinessExplanation(context.texts, check, status),
         isReady: check.isReady,
-        fixLabel: readinessFix(check.topic),
+        fixLabel: readinessFix(context.texts, check.topic),
         onFix: () => _fix(check.topic),
       ),
-    const InfoBand(
-      icon: Icons.hub_outlined,
-      title: 'Nearby phones',
-      body:
-          'Passing reports from phone to phone is not in this version yet. Reports stay on this phone.',
+    InfoBand(
+      icon: RescueIcons.network,
+      title: context.texts.nearbyPhones,
+      body: context.texts.nearbyNote,
       tone: RescueTone.info,
     ),
     const SizedBox(height: 16),
@@ -80,46 +84,48 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
           ),
         ),
       ),
-      icon: const Icon(Icons.description_outlined),
-      label: const Text('Create a diagnostic report'),
+      icon: const Icon(RescueIcons.document),
+      label: Text(context.texts.diagnosticCreate),
     ),
   ];
 
   Widget _summary(PhoneStatus status) {
+    final texts = context.texts;
     final open = status.checks.where((check) => check.isReady == false).length;
     if (!status.canSave) {
-      return const StatusStrip(
-        icon: Icons.error_outline,
-        label: 'This phone cannot save an SOS right now',
-        message: 'Call an official emergency number if you need help.',
+      return StatusStrip(
+        icon: RescueIcons.problem,
+        label: texts.phoneCannotSave,
+        message: texts.phoneCannotSaveNote,
         tone: RescueTone.critical,
       );
     }
     if (status.checks.any((check) => check.isReady == null) && open == 0) {
-      return const StatusStrip(
-        icon: Icons.help_outline,
-        label: 'Not everything could be checked',
-        message: 'You can save an SOS or a report.',
+      return StatusStrip(
+        icon: RescueIcons.unknown,
+        label: texts.phoneNotChecked,
+        message: texts.phoneCanSave,
         tone: RescueTone.info,
       );
     }
     if (open == 0) {
-      return const StatusStrip(
-        icon: Icons.check_circle_outline,
-        label: 'This phone is ready',
-        message: 'You can save an SOS or a report.',
+      return StatusStrip(
+        icon: RescueIcons.done,
+        label: texts.phoneReady,
+        message: texts.phoneCanSave,
         tone: RescueTone.safe,
       );
     }
     return StatusStrip(
-      icon: Icons.info_outline,
-      label: open == 1 ? '1 thing to look at' : '$open things to look at',
-      message: 'You can still save an SOS or a report.',
+      icon: RescueIcons.info,
+      label: texts.phoneThings(open),
+      message: texts.phoneCanStillSave,
       tone: RescueTone.warning,
     );
   }
 
   Future<void> _fix(ReadinessTopic topic) async {
+    final texts = context.texts;
     final page = switch (topic) {
       ReadinessTopic.saving => null,
       ReadinessTopic.waiting => null,
@@ -133,10 +139,8 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
 
     final isOpen = await widget.controller.diagnostics.openSettings(page);
     if (isOpen || !mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('This page did not open. Look for it in the settings.'),
-      ),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(texts.fixFailed)));
   }
 }

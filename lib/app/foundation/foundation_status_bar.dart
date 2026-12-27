@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../design_system/components/tag.dart';
+import '../../design_system/tokens/rescue_icons.dart';
+import '../../design_system/tokens/rescue_space.dart';
 import '../../design_system/tokens/rescue_tone.dart';
-import '../localization/rescue_localizations.dart';
+import '../../l10n/texts.dart';
 import 'foundation_status.dart';
 
 class FoundationStatusBar extends StatelessWidget {
@@ -21,16 +23,19 @@ class FoundationStatusBar extends StatelessWidget {
       listenable: controller,
       builder: (context, _) {
         final snapshot = controller.snapshot;
-        final localizations = RescueLocalizations.of(context);
+        final texts = context.texts;
         return Semantics(
           container: true,
           liveRegion: true,
           button: true,
-          onTapHint: localizations.readinessHint,
-          label: localizations.foundationStatusLabel,
+          onTapHint: texts.statusHint,
+          label: texts.statusLabel,
           child: Material(
             shape: Border(
-              bottom: BorderSide(color: Theme.of(context).dividerColor),
+              bottom: BorderSide(
+                color: Theme.of(context).colorScheme.outline,
+                width: RescueRule.part,
+              ),
             ),
             color: Theme.of(context).colorScheme.surface,
             child: InkWell(
@@ -44,8 +49,8 @@ class FoundationStatusBar extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    Expanded(child: _tags(snapshot, localizations)),
-                    const Icon(Icons.chevron_right_outlined),
+                    Expanded(child: _tags(snapshot, texts)),
+                    const Icon(RescueIcons.next),
                   ],
                 ),
               ),
@@ -56,34 +61,31 @@ class FoundationStatusBar extends StatelessWidget {
     );
   }
 
-  Widget _tags(
-    FoundationStatusSnapshot snapshot,
-    RescueLocalizations localizations,
-  ) {
+  Widget _tags(FoundationStatusSnapshot snapshot, RescueLocalizations texts) {
     return Wrap(
       spacing: 8,
       runSpacing: 8,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         _StatusTag(
-          label: _internetLabel(snapshot.internet, localizations),
+          label: _internetLabel(snapshot.internet, texts),
           icon: _internetIcon(snapshot.internet),
           tone: _internetTone(snapshot.internet),
         ),
         _StatusTag(
-          label: _meshLabel(snapshot.mesh, localizations),
+          label: _meshLabel(snapshot.mesh, texts),
           icon: _meshIcon(snapshot.mesh),
           tone: _meshTone(snapshot.mesh),
         ),
         _StatusTag(
-          label: _syncLabel(snapshot, localizations),
+          label: _syncLabel(snapshot, texts),
           icon: _syncIcon(snapshot.sync),
           tone: _syncTone(snapshot.sync),
         ),
         if (snapshot.isSpaceLow)
           _StatusTag(
-            label: localizations.spaceLow,
-            icon: Icons.storage_outlined,
+            label: texts.spaceLow,
+            icon: RescueIcons.storage,
             tone: RescueTone.warning,
           ),
       ],
@@ -92,22 +94,22 @@ class FoundationStatusBar extends StatelessWidget {
 
   String _internetLabel(
     InternetReachability reachability,
-    RescueLocalizations localizations,
+    RescueLocalizations texts,
   ) {
     return switch (reachability) {
-      InternetReachability.unknown => localizations.internetUnknown,
-      InternetReachability.offline => localizations.internetOffline,
-      InternetReachability.limited => localizations.internetLimited,
-      InternetReachability.online => localizations.internetOnline,
+      InternetReachability.unknown => texts.internetUnknown,
+      InternetReachability.offline => texts.internetOffline,
+      InternetReachability.limited => texts.internetLimited,
+      InternetReachability.online => texts.internetOnline,
     };
   }
 
   IconData _internetIcon(InternetReachability reachability) {
     return switch (reachability) {
-      InternetReachability.unknown => Icons.help_outline,
-      InternetReachability.offline => Icons.wifi_off_outlined,
-      InternetReachability.limited => Icons.signal_wifi_bad_outlined,
-      InternetReachability.online => Icons.wifi_outlined,
+      InternetReachability.unknown => RescueIcons.unknown,
+      InternetReachability.offline => RescueIcons.noInternet,
+      InternetReachability.limited => RescueIcons.weakInternet,
+      InternetReachability.online => RescueIcons.internet,
     };
   }
 
@@ -120,22 +122,19 @@ class FoundationStatusBar extends StatelessWidget {
     };
   }
 
-  String _meshLabel(
-    MeshReachability reachability,
-    RescueLocalizations localizations,
-  ) {
+  String _meshLabel(MeshReachability reachability, RescueLocalizations texts) {
     return switch (reachability) {
-      MeshReachability.unavailable => localizations.meshUnavailable,
-      MeshReachability.searching => localizations.meshSearching,
-      MeshReachability.connected => localizations.meshConnected,
+      MeshReachability.unavailable => texts.meshUnavailable,
+      MeshReachability.searching => texts.meshSearching,
+      MeshReachability.connected => texts.meshConnected,
     };
   }
 
   IconData _meshIcon(MeshReachability reachability) {
     return switch (reachability) {
-      MeshReachability.unavailable => Icons.hub_outlined,
-      MeshReachability.searching => Icons.travel_explore_outlined,
-      MeshReachability.connected => Icons.hub_outlined,
+      MeshReachability.unavailable => RescueIcons.network,
+      MeshReachability.searching => RescueIcons.searching,
+      MeshReachability.connected => RescueIcons.network,
     };
   }
 
@@ -149,28 +148,26 @@ class FoundationStatusBar extends StatelessWidget {
 
   String _syncLabel(
     FoundationStatusSnapshot snapshot,
-    RescueLocalizations localizations,
+    RescueLocalizations texts,
   ) {
     return switch (snapshot.sync) {
-      SyncActivity.unknown => localizations.syncUnknown,
-      SyncActivity.idle => localizations.syncIdle,
-      SyncActivity.queued => localizations.reportsWaiting(
-        snapshot.queuedOutboundCount,
-      ),
-      SyncActivity.running => localizations.syncRunning,
-      SyncActivity.blocked => localizations.syncBlocked,
-      SyncActivity.incomplete => localizations.syncIncomplete,
+      SyncActivity.unknown => texts.syncUnknown,
+      SyncActivity.idle => texts.syncIdle,
+      SyncActivity.queued => texts.syncQueued(snapshot.queuedOutboundCount),
+      SyncActivity.running => texts.syncRunning,
+      SyncActivity.blocked => texts.syncBlocked,
+      SyncActivity.incomplete => texts.syncIncomplete,
     };
   }
 
   IconData _syncIcon(SyncActivity activity) {
     return switch (activity) {
-      SyncActivity.unknown => Icons.help_outline,
-      SyncActivity.idle => Icons.check_circle_outline,
-      SyncActivity.queued => Icons.schedule_send_outlined,
-      SyncActivity.running => Icons.sync_outlined,
+      SyncActivity.unknown => RescueIcons.unknown,
+      SyncActivity.idle => RescueIcons.done,
+      SyncActivity.queued => RescueIcons.waiting,
+      SyncActivity.running => RescueIcons.sync,
       SyncActivity.blocked ||
-      SyncActivity.incomplete => Icons.sync_problem_outlined,
+      SyncActivity.incomplete => RescueIcons.syncProblem,
     };
   }
 

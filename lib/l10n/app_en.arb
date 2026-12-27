@@ -1,0 +1,2112 @@
+{
+  "@@locale": "en",
+  "yes": "Yes",
+  "@yes": {
+    "description": "Used on several screens"
+  },
+  "no": "No",
+  "@no": {
+    "description": "Used on several screens"
+  },
+  "ok": "OK",
+  "@ok": {
+    "description": "Used on several screens"
+  },
+  "tryAgain": "Try again",
+  "@tryAgain": {
+    "description": "Used on several screens"
+  },
+  "returnHome": "Return home",
+  "@returnHome": {
+    "description": "Used on several screens"
+  },
+  "percent": "{percent} %",
+  "@percent": {
+    "description": "Used on several screens",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "timeToday": "Today, {time}",
+  "@timeToday": {
+    "description": "Used on several screens",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "timeOnDay": "{date}, {time}",
+  "@timeOnDay": {
+    "description": "Used on several screens",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "practiceTitle": "Practice version",
+  "@practiceTitle": {
+    "description": "Used on several screens"
+  },
+  "practiceNote": "This is marked as an exercise, not as a real emergency.",
+  "@practiceNote": {
+    "description": "Used on several screens"
+  },
+  "reportCode": "Report code",
+  "@reportCode": {
+    "description": "Used on several screens"
+  },
+  "reportCodeHint": "Say this code to help others find your report.",
+  "@reportCodeHint": {
+    "description": "Used on several screens"
+  },
+  "myReports": "My reports",
+  "@myReports": {
+    "description": "Used on several screens"
+  },
+  "readinessTitle": "Is this phone ready?",
+  "@readinessTitle": {
+    "description": "Used on several screens"
+  },
+  "readinessSubtitle": "Check space, battery, internet, and permissions",
+  "@readinessSubtitle": {
+    "description": "Used on several screens"
+  },
+  "navHome": "Home",
+  "@navHome": {
+    "description": "Name of a page at the bottom of the screen"
+  },
+  "navReport": "Report",
+  "@navReport": {
+    "description": "Name of a page at the bottom of the screen"
+  },
+  "navSafety": "Safety",
+  "@navSafety": {
+    "description": "Name of a page at the bottom of the screen"
+  },
+  "navAssignments": "Assignments",
+  "@navAssignments": {
+    "description": "Name of a page at the bottom of the screen"
+  },
+  "navMap": "Map",
+  "@navMap": {
+    "description": "Name of a page at the bottom of the screen"
+  },
+  "navAlerts": "Alerts",
+  "@navAlerts": {
+    "description": "Name of a page at the bottom of the screen"
+  },
+  "navMesh": "Mesh",
+  "@navMesh": {
+    "description": "Name of a page at the bottom of the screen"
+  },
+  "navMore": "More",
+  "@navMore": {
+    "description": "Name of a page at the bottom of the screen"
+  },
+  "navFieldMap": "Field map",
+  "@navFieldMap": {
+    "description": "Name of a page at the bottom of the screen"
+  },
+  "navIncidents": "Incidents",
+  "@navIncidents": {
+    "description": "Name of a page at the bottom of the screen"
+  },
+  "navTeams": "Teams",
+  "@navTeams": {
+    "description": "Name of a page at the bottom of the screen"
+  },
+  "navReports": "Reports",
+  "@navReports": {
+    "description": "Name of a page at the bottom of the screen"
+  },
+  "roleChange": "Change role",
+  "@roleChange": {
+    "description": "Choice of a role, only in development"
+  },
+  "roleViewAs": "View as",
+  "@roleViewAs": {
+    "description": "Choice of a role, only in development"
+  },
+  "roleGuest": "Guest reporter",
+  "@roleGuest": {
+    "description": "Choice of a role, only in development"
+  },
+  "roleGuestNote": "Emergency reporting and safety instructions only.",
+  "@roleGuestNote": {
+    "description": "Choice of a role, only in development"
+  },
+  "roleCitizen": "Citizen",
+  "@roleCitizen": {
+    "description": "Choice of a role, only in development"
+  },
+  "roleCitizenNote": "Report emergencies and follow public alerts.",
+  "@roleCitizenNote": {
+    "description": "Choice of a role, only in development"
+  },
+  "roleVolunteer": "Volunteer",
+  "@roleVolunteer": {
+    "description": "Choice of a role, only in development"
+  },
+  "roleVolunteerNote": "Citizen tools with volunteer assistance context.",
+  "@roleVolunteerNote": {
+    "description": "Choice of a role, only in development"
+  },
+  "roleResponder": "Responder",
+  "@roleResponder": {
+    "description": "Choice of a role, only in development"
+  },
+  "roleResponderNote": "Assignments, field updates, mesh status, and alerts.",
+  "@roleResponderNote": {
+    "description": "Choice of a role, only in development"
+  },
+  "roleCoordinator": "Field coordinator",
+  "@roleCoordinator": {
+    "description": "Choice of a role, only in development"
+  },
+  "roleCoordinatorNote": "Field map, incidents, teams, alerts, and coordination.",
+  "@roleCoordinatorNote": {
+    "description": "Choice of a role, only in development"
+  },
+  "statusLabel": "Network and sync status",
+  "@statusLabel": {
+    "description": "State of the phone at the top of the screen, very short",
+    "x-safety": true
+  },
+  "statusHint": "check if this phone is ready",
+  "@statusHint": {
+    "description": "State of the phone at the top of the screen, very short",
+    "x-safety": true
+  },
+  "internetUnknown": "Internet not checked",
+  "@internetUnknown": {
+    "description": "State of the phone at the top of the screen, very short",
+    "x-safety": true
+  },
+  "internetOffline": "Internet offline",
+  "@internetOffline": {
+    "description": "State of the phone at the top of the screen, very short",
+    "x-safety": true
+  },
+  "internetLimited": "Internet limited",
+  "@internetLimited": {
+    "description": "State of the phone at the top of the screen, very short",
+    "x-safety": true
+  },
+  "internetOnline": "Internet online",
+  "@internetOnline": {
+    "description": "State of the phone at the top of the screen, very short",
+    "x-safety": true
+  },
+  "meshSearching": "Mesh searching",
+  "@meshSearching": {
+    "description": "State of the phone at the top of the screen, very short",
+    "x-safety": true
+  },
+  "meshConnected": "Mesh connected",
+  "@meshConnected": {
+    "description": "State of the phone at the top of the screen, very short",
+    "x-safety": true
+  },
+  "meshUnavailable": "Mesh unavailable",
+  "@meshUnavailable": {
+    "description": "State of the phone at the top of the screen, very short",
+    "x-safety": true
+  },
+  "syncUnknown": "Reports not checked",
+  "@syncUnknown": {
+    "description": "State of the phone at the top of the screen, very short",
+    "x-safety": true
+  },
+  "syncIdle": "No reports waiting",
+  "@syncIdle": {
+    "description": "State of the phone at the top of the screen, very short",
+    "x-safety": true
+  },
+  "syncQueued": "{count, plural, =1{1 report waiting} other{{count} reports waiting}}",
+  "@syncQueued": {
+    "description": "State of the phone at the top of the screen, very short",
+    "x-safety": true,
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "syncRunning": "Sync running",
+  "@syncRunning": {
+    "description": "State of the phone at the top of the screen, very short",
+    "x-safety": true
+  },
+  "syncBlocked": "Reports cannot be saved",
+  "@syncBlocked": {
+    "description": "State of the phone at the top of the screen, very short",
+    "x-safety": true
+  },
+  "syncIncomplete": "Reports may be missing",
+  "@syncIncomplete": {
+    "description": "State of the phone at the top of the screen, very short",
+    "x-safety": true
+  },
+  "spaceLow": "Phone almost full",
+  "@spaceLow": {
+    "description": "State of the phone at the top of the screen, very short",
+    "x-safety": true
+  },
+  "homeOfflineTitle": "Works without internet",
+  "@homeOfflineTitle": {
+    "description": "First screen",
+    "x-safety": true
+  },
+  "homeOfflineNote": "An SOS or a report is saved on this phone first.",
+  "@homeOfflineNote": {
+    "description": "First screen",
+    "x-safety": true
+  },
+  "homeHeading": "Emergency help",
+  "@homeHeading": {
+    "description": "First screen",
+    "x-safety": true
+  },
+  "homeIntro": "Use SOS when you cannot safely fill in details. Call official emergency numbers when phone service is available.",
+  "@homeIntro": {
+    "description": "First screen",
+    "x-safety": true
+  },
+  "homeSos": "Save SOS now",
+  "@homeSos": {
+    "description": "First screen",
+    "x-safety": true
+  },
+  "homeReport": "Report an emergency",
+  "@homeReport": {
+    "description": "First screen",
+    "x-safety": true
+  },
+  "homeMyReportsNote": "See what happened to your SOS and reports",
+  "@homeMyReportsNote": {
+    "description": "First screen",
+    "x-safety": true
+  },
+  "homePicture": "People using offline mesh phones during an emergency exercise",
+  "@homePicture": {
+    "description": "First screen",
+    "x-safety": true
+  },
+  "homeSafety": "Safety instructions",
+  "@homeSafety": {
+    "description": "First screen",
+    "x-safety": true
+  },
+  "homeSafetyNote": "Flood, fire, and medical basics available offline",
+  "@homeSafetyNote": {
+    "description": "First screen",
+    "x-safety": true
+  },
+  "homePrivacy": "Guest privacy",
+  "@homePrivacy": {
+    "description": "First screen",
+    "x-safety": true
+  },
+  "homePrivacyNote": "Only emergency report details are prepared from this screen",
+  "@homePrivacyNote": {
+    "description": "First screen",
+    "x-safety": true
+  },
+  "homeNoReplacement": "RescueMesh does not replace official emergency telephone services. A saved SOS is not an authority acknowledgement.",
+  "@homeNoReplacement": {
+    "description": "First screen",
+    "x-safety": true
+  },
+  "sosTitle": "SOS",
+  "@sosTitle": {
+    "description": "SOS",
+    "x-safety": true
+  },
+  "sosSaving": "Saving your SOS",
+  "@sosSaving": {
+    "description": "SOS",
+    "x-safety": true
+  },
+  "sosNotSaved": "SOS not saved",
+  "@sosNotSaved": {
+    "description": "SOS",
+    "x-safety": true
+  },
+  "sosSaved": "SOS saved on this phone",
+  "@sosSaved": {
+    "description": "SOS",
+    "x-safety": true
+  },
+  "sosCancelled": "SOS cancelled",
+  "@sosCancelled": {
+    "description": "SOS",
+    "x-safety": true
+  },
+  "sosNothingStored": "Nothing was stored",
+  "@sosNothingStored": {
+    "description": "SOS",
+    "x-safety": true
+  },
+  "sosNothingStoredNote": "Call an official emergency number if you can, or try again.",
+  "@sosNothingStoredNote": {
+    "description": "SOS",
+    "x-safety": true
+  },
+  "sosCancellationFollows": "Another phone may already have it. A signed cancellation is saved on this phone and will follow it.",
+  "@sosCancellationFollows": {
+    "description": "SOS",
+    "x-safety": true
+  },
+  "sosRemoved": "It was removed from this phone. No other phone has it.",
+  "@sosRemoved": {
+    "description": "SOS",
+    "x-safety": true
+  },
+  "sosCancelFailed": "The SOS was not cancelled",
+  "@sosCancelFailed": {
+    "description": "SOS",
+    "x-safety": true
+  },
+  "sosCancelFailedNote": "It is still saved on this phone. Try again.",
+  "@sosCancelFailedNote": {
+    "description": "SOS",
+    "x-safety": true
+  },
+  "sosNoPlace": "Not included. This version cannot read the position of the phone.",
+  "@sosNoPlace": {
+    "description": "SOS",
+    "x-safety": true
+  },
+  "sosBattery": "Battery",
+  "@sosBattery": {
+    "description": "SOS",
+    "x-safety": true
+  },
+  "sosSender": "Sender",
+  "@sosSender": {
+    "description": "SOS",
+    "x-safety": true
+  },
+  "sosUnverified": "Unverified sender",
+  "@sosUnverified": {
+    "description": "SOS",
+    "x-safety": true
+  },
+  "sosCancel": "Cancel SOS",
+  "@sosCancel": {
+    "description": "SOS",
+    "x-safety": true
+  },
+  "sosSecondsLeft": "{count, plural, =1{You have 1 second to cancel before it may leave this phone.} other{You have {count} seconds to cancel before it may leave this phone.}}",
+  "@sosSecondsLeft": {
+    "description": "SOS",
+    "x-safety": true,
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sosDoNotWait": "Do not wait",
+  "@sosDoNotWait": {
+    "description": "SOS",
+    "x-safety": true
+  },
+  "sosSaveNew": "Save a new SOS",
+  "@sosSaveNew": {
+    "description": "SOS",
+    "x-safety": true
+  },
+  "savedTitle": "Report saved",
+  "@savedTitle": {
+    "description": "After an SOS or report was saved",
+    "x-safety": true
+  },
+  "savedHeading": "Saved securely on this phone.",
+  "@savedHeading": {
+    "description": "After an SOS or report was saved",
+    "x-safety": true
+  },
+  "savedFollow": "You can follow, correct, or cancel it under My reports.",
+  "@savedFollow": {
+    "description": "After an SOS or report was saved",
+    "x-safety": true
+  },
+  "reportTitle": "Emergency report",
+  "@reportTitle": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "reportLeave": "Cancel",
+  "@reportLeave": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "reportStep": "Step {step} of {total}",
+  "@reportStep": {
+    "description": "Steps of a new report",
+    "x-safety": true,
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "reportUnsaved": "Not saved on this phone",
+  "@reportUnsaved": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "reportUnsavedNote": "The report could not be stored securely. Keep the app open, and call official emergency numbers if you can.",
+  "@reportUnsavedNote": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "reportBack": "Back",
+  "@reportBack": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "reportNext": "Continue",
+  "@reportNext": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "reportEncrypting": "Encrypting evidence",
+  "@reportEncrypting": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "reportSave": "Save emergency report",
+  "@reportSave": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "typeSavedFirst": "Saved on this phone first",
+  "@typeSavedFirst": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "typeSavedFirstNote": "You can fill in a report without internet.",
+  "@typeSavedFirstNote": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "typeHeading": "Select the emergency",
+  "@typeHeading": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "typeIntro": "Choose the closest match. You can add details on the next screen.",
+  "@typeIntro": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "typeTap": "Tap to continue",
+  "@typeTap": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "incidentType": "{type, select, medical{Medical emergency} fire{Fire} flood{Flood} buildingCollapse{Building collapse} violence{Violence or security threat} missingOrTrapped{Missing or trapped person} road{Road incident} other{Other emergency}}",
+  "@incidentType": {
+    "description": "Steps of a new report",
+    "x-safety": true,
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "placeHeading": "Where is it?",
+  "@placeHeading": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "placeNoPosition": "The phone does not add its position",
+  "@placeNoPosition": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "placeNoPositionNote": "This version cannot read it yet. Describe the place so that people can find it.",
+  "@placeNoPositionNote": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "placeLabel": "Place or landmark",
+  "@placeLabel": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "placeExample": "Example: Low crossing behind the school",
+  "@placeExample": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "placeHelp": "Leave it empty if you do not know.",
+  "@placeHelp": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "detailsHeading": "Essential details",
+  "@detailsHeading": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "detailsIntro": "Capture the minimum useful report first. Extra sharing choices stay available below.",
+  "@detailsIntro": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "detailsDescription": "What happened?",
+  "@detailsDescription": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "detailsExample": "Example: A minibus rolled over near the intersection.",
+  "@detailsExample": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "detailsUrgency": "How urgent is it?",
+  "@detailsUrgency": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "urgencyLifeThreatening": "Life-threatening",
+  "@urgencyLifeThreatening": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "urgencyHigh": "High urgency",
+  "@urgencyHigh": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "urgencySoon": "Needs help soon",
+  "@urgencySoon": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "urgencyInformation": "Information only",
+  "@urgencyInformation": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "peopleAffectedCount": "People affected: {count}",
+  "@peopleAffectedCount": {
+    "description": "Steps of a new report",
+    "x-safety": true,
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "peopleAffectedUnknown": "People affected: not given",
+  "@peopleAffectedUnknown": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "injuredOrTrapped": "Someone is injured or trapped",
+  "@injuredOrTrapped": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "accessibilityNeeds": "Accessibility or medical needs",
+  "@accessibilityNeeds": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "accessibilityExamples": "Examples: wheelchair access, medication, child, elder.",
+  "@accessibilityExamples": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "immediateHazard": "Immediate hazard nearby",
+  "@immediateHazard": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "hazardExamples": "Examples: fire, flood water, unstable structure, violence.",
+  "@hazardExamples": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "detailsMore": "Timestamp and visibility",
+  "@detailsMore": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "detailsMoreNote": "Optional controls for review before saving",
+  "@detailsMoreNote": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "detailsTime": "Report timestamp",
+  "@detailsTime": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "detailsTimeNote": "Captured at {time}",
+  "@detailsTimeNote": {
+    "description": "Steps of a new report",
+    "x-safety": true,
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "detailsNow": "Use current time",
+  "@detailsNow": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "visibilityLabel": "Visibility preference",
+  "@visibilityLabel": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "visibilityResponders": "Authorised responders only",
+  "@visibilityResponders": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "visibilityRelay": "Nearby relay devices",
+  "@visibilityRelay": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "visibilityPublic": "Public alert if approved",
+  "@visibilityPublic": {
+    "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "reviewHeading": "Review and submit",
+  "@reviewHeading": {
+    "description": "Last step of a new report",
+    "x-safety": true
+  },
+  "reviewPrivacy": "Privacy notice",
+  "@reviewPrivacy": {
+    "description": "Last step of a new report",
+    "x-safety": true
+  },
+  "reviewPrivacyNote": "Your report is saved securely on this phone and shared only through authorised RescueMesh delivery paths.",
+  "@reviewPrivacyNote": {
+    "description": "Last step of a new report",
+    "x-safety": true
+  },
+  "reviewType": "Incident type",
+  "@reviewType": {
+    "description": "Last step of a new report",
+    "x-safety": true
+  },
+  "reviewDescription": "Description",
+  "@reviewDescription": {
+    "description": "Last step of a new report",
+    "x-safety": true
+  },
+  "reviewNoDescription": "No description added",
+  "@reviewNoDescription": {
+    "description": "Last step of a new report",
+    "x-safety": true
+  },
+  "reviewUrgency": "Urgency",
+  "@reviewUrgency": {
+    "description": "Last step of a new report",
+    "x-safety": true
+  },
+  "reviewTime": "Timestamp",
+  "@reviewTime": {
+    "description": "Last step of a new report",
+    "x-safety": true
+  },
+  "place": "Place",
+  "@place": {
+    "description": "Last step of a new report",
+    "x-safety": true
+  },
+  "placeUnknown": "Not known",
+  "@placeUnknown": {
+    "description": "Last step of a new report",
+    "x-safety": true
+  },
+  "peopleAffected": "People affected",
+  "@peopleAffected": {
+    "description": "Last step of a new report",
+    "x-safety": true
+  },
+  "reviewPeople": "{count}, injured or trapped: {injured, select, true{yes} other{no}}",
+  "@reviewPeople": {
+    "description": "Last step of a new report",
+    "x-safety": true,
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "injured": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewAccessibility": "Accessibility needs",
+  "@reviewAccessibility": {
+    "description": "Last step of a new report",
+    "x-safety": true
+  },
+  "reviewHazard": "Immediate hazard",
+  "@reviewHazard": {
+    "description": "Last step of a new report",
+    "x-safety": true
+  },
+  "reviewIdentity": "Identity sharing",
+  "@reviewIdentity": {
+    "description": "Last step of a new report",
+    "x-safety": true
+  },
+  "reviewIdentityNote": "Share minimal identity until authorised help responds",
+  "@reviewIdentityNote": {
+    "description": "Last step of a new report",
+    "x-safety": true
+  },
+  "reviewAttachments": "Attachments",
+  "@reviewAttachments": {
+    "description": "Last step of a new report",
+    "x-safety": true
+  },
+  "reviewNoAttachments": "None",
+  "@reviewNoAttachments": {
+    "description": "Last step of a new report",
+    "x-safety": true
+  },
+  "reviewVisibilityResponders": "Share with authorised responders only",
+  "@reviewVisibilityResponders": {
+    "description": "Last step of a new report",
+    "x-safety": true
+  },
+  "reviewVisibilityRelay": "Share with nearby relay devices",
+  "@reviewVisibilityRelay": {
+    "description": "Last step of a new report",
+    "x-safety": true
+  },
+  "reviewVisibilityPublic": "Public safety alert if approved",
+  "@reviewVisibilityPublic": {
+    "description": "Last step of a new report",
+    "x-safety": true
+  },
+  "evidenceHeading": "Optional evidence",
+  "@evidenceHeading": {
+    "description": "Photos, videos, recordings and documents for a report"
+  },
+  "evidenceUnavailable": "Evidence is unavailable",
+  "@evidenceUnavailable": {
+    "description": "Photos, videos, recordings and documents for a report"
+  },
+  "evidenceUnavailableNote": "This phone cannot store files securely right now. Continue with the report details.",
+  "@evidenceUnavailableNote": {
+    "description": "Photos, videos, recordings and documents for a report"
+  },
+  "evidenceLater": "Emergency details go first",
+  "@evidenceLater": {
+    "description": "Photos, videos, recordings and documents for a report"
+  },
+  "evidenceLaterNote": "You can continue without evidence. Files are encrypted on this phone, and wait until after the report details.",
+  "@evidenceLaterNote": {
+    "description": "Photos, videos, recordings and documents for a report"
+  },
+  "evidenceAdded": "Added to this report ({count} of {max})",
+  "@evidenceAdded": {
+    "description": "Photos, videos, recordings and documents for a report",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "evidenceAdd": "Add evidence",
+  "@evidenceAdd": {
+    "description": "Photos, videos, recordings and documents for a report"
+  },
+  "evidenceTakePhoto": "Take a photo",
+  "@evidenceTakePhoto": {
+    "description": "Photos, videos, recordings and documents for a report"
+  },
+  "evidenceTakePhotoNote": "Uses the camera",
+  "@evidenceTakePhotoNote": {
+    "description": "Photos, videos, recordings and documents for a report"
+  },
+  "evidenceRecordVideo": "Record a short video",
+  "@evidenceRecordVideo": {
+    "description": "Photos, videos, recordings and documents for a report"
+  },
+  "evidenceSeconds": "Up to {seconds} seconds",
+  "@evidenceSeconds": {
+    "description": "Photos, videos, recordings and documents for a report",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "evidenceRecordVoice": "Record a voice note",
+  "@evidenceRecordVoice": {
+    "description": "Photos, videos, recordings and documents for a report"
+  },
+  "evidenceMinutes": "Up to {minutes} minutes",
+  "@evidenceMinutes": {
+    "description": "Photos, videos, recordings and documents for a report",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "evidenceChoosePhoto": "Choose a photo",
+  "@evidenceChoosePhoto": {
+    "description": "Photos, videos, recordings and documents for a report"
+  },
+  "evidenceUpTo": "Up to {size}",
+  "@evidenceUpTo": {
+    "description": "Photos, videos, recordings and documents for a report",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "evidenceChooseVideo": "Choose a video",
+  "@evidenceChooseVideo": {
+    "description": "Photos, videos, recordings and documents for a report"
+  },
+  "evidenceVideoUpTo": "Up to {size}, or compressed to fit",
+  "@evidenceVideoUpTo": {
+    "description": "Photos, videos, recordings and documents for a report",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "evidenceChooseAudio": "Choose an audio file",
+  "@evidenceChooseAudio": {
+    "description": "Photos, videos, recordings and documents for a report"
+  },
+  "evidenceChooseDocument": "Choose a document",
+  "@evidenceChooseDocument": {
+    "description": "Photos, videos, recordings and documents for a report"
+  },
+  "evidenceDocumentUpTo": "PDF, text, Word, or spreadsheet up to {size}",
+  "@evidenceDocumentUpTo": {
+    "description": "Photos, videos, recordings and documents for a report",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "evidenceEncrypting": "Encrypting the file",
+  "@evidenceEncrypting": {
+    "description": "Photos, videos, recordings and documents for a report"
+  },
+  "evidenceEncryptingNote": "It is not saved yet. Keep the app open.",
+  "@evidenceEncryptingNote": {
+    "description": "Photos, videos, recordings and documents for a report"
+  },
+  "evidenceNotAdded": "Evidence was not added",
+  "@evidenceNotAdded": {
+    "description": "Photos, videos, recordings and documents for a report"
+  },
+  "evidenceFull": "This report is full",
+  "@evidenceFull": {
+    "description": "Photos, videos, recordings and documents for a report"
+  },
+  "evidenceTooMany": "A report can have up to {max} files. Remove one to add another.",
+  "@evidenceTooMany": {
+    "description": "Photos, videos, recordings and documents for a report",
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "evidenceRecording": "Recording voice note",
+  "@evidenceRecording": {
+    "description": "Photos, videos, recordings and documents for a report"
+  },
+  "evidenceRecorded": "{time} of {limit}",
+  "@evidenceRecorded": {
+    "description": "Photos, videos, recordings and documents for a report",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "evidenceStop": "Stop and add",
+  "@evidenceStop": {
+    "description": "Photos, videos, recordings and documents for a report"
+  },
+  "evidenceDiscard": "Discard recording",
+  "@evidenceDiscard": {
+    "description": "Photos, videos, recordings and documents for a report"
+  },
+  "evidenceKind": "{kind, select, photo{Photo} video{Video} voiceNote{Voice note} audio{Audio file} other{Document}}",
+  "@evidenceKind": {
+    "description": "Photos, videos, recordings and documents for a report",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "evidenceSummary": "{kind}, {size}",
+  "@evidenceSummary": {
+    "description": "Photos, videos, recordings and documents for a report",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "evidenceStored": "{summary}. Encrypted on this phone.",
+  "@evidenceStored": {
+    "description": "Photos, videos, recordings and documents for a report",
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      }
+    }
+  },
+  "evidenceStoredSmaller": "{summary}. Compressed copy encrypted on this phone. The original was too large to keep.",
+  "@evidenceStoredSmaller": {
+    "description": "Photos, videos, recordings and documents for a report",
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      }
+    }
+  },
+  "evidenceRemove": "{kind, select, photo{Remove photo} video{Remove video} voiceNote{Remove voice note} audio{Remove audio file} other{Remove document}}",
+  "@evidenceRemove": {
+    "description": "Photos, videos, recordings and documents for a report",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "evidenceRemoveQuestion": "{kind, select, photo{Remove this photo?} video{Remove this video?} voiceNote{Remove this voice note?} audio{Remove this audio file?} other{Remove this document?}}",
+  "@evidenceRemoveQuestion": {
+    "description": "Photos, videos, recordings and documents for a report",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "evidenceRemoveNote": "It will be permanently deleted from RescueMesh on this phone.",
+  "@evidenceRemoveNote": {
+    "description": "Photos, videos, recordings and documents for a report"
+  },
+  "evidenceKeep": "Keep",
+  "@evidenceKeep": {
+    "description": "Photos, videos, recordings and documents for a report"
+  },
+  "evidenceRemoveConfirm": "Remove",
+  "@evidenceRemoveConfirm": {
+    "description": "Photos, videos, recordings and documents for a report"
+  },
+  "evidenceNoPermission": "RescueMesh does not have permission to use this. Allow it in the phone settings, or continue without it.",
+  "@evidenceNoPermission": {
+    "description": "Photos, videos, recordings and documents for a report"
+  },
+  "evidenceCaptureFailed": "Nothing was added. Try again, or continue without it.",
+  "@evidenceCaptureFailed": {
+    "description": "Photos, videos, recordings and documents for a report"
+  },
+  "evidenceUnsupported": "This type of file cannot be added. Choose a different file.",
+  "@evidenceUnsupported": {
+    "description": "Photos, videos, recordings and documents for a report"
+  },
+  "evidenceEmpty": "The file is empty, so it was not added. Try again.",
+  "@evidenceEmpty": {
+    "description": "Photos, videos, recordings and documents for a report"
+  },
+  "evidenceTooLarge": "The file is too large, so it was not added. Choose a smaller one.",
+  "@evidenceTooLarge": {
+    "description": "Photos, videos, recordings and documents for a report"
+  },
+  "evidenceReportFull": "This report has reached its {size} limit. Remove a file to add another.",
+  "@evidenceReportFull": {
+    "description": "Photos, videos, recordings and documents for a report",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "evidenceAppFull": "RescueMesh has reached its storage limit on this phone. Remove evidence you no longer need.",
+  "@evidenceAppFull": {
+    "description": "Photos, videos, recordings and documents for a report"
+  },
+  "evidencePhoneLow": "This phone is almost full, so the file was not added. The space that is left is kept for an SOS and for reports without files. Free up space, or continue without it.",
+  "@evidencePhoneLow": {
+    "description": "Photos, videos, recordings and documents for a report"
+  },
+  "evidencePhoneFull": "This phone is out of storage, so the file was not added. Free up space, or continue without it.",
+  "@evidencePhoneFull": {
+    "description": "Photos, videos, recordings and documents for a report"
+  },
+  "evidenceStorageFailed": "The file could not be stored securely, so it was not added. Your report details are not affected.",
+  "@evidenceStorageFailed": {
+    "description": "Photos, videos, recordings and documents for a report"
+  },
+  "stateDraft": "Draft",
+  "@stateDraft": {
+    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
+    "x-safety": true
+  },
+  "stateDraftNote": "It is not leaving this phone.",
+  "@stateDraftNote": {
+    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
+    "x-safety": true
+  },
+  "stateQueued": "Saved on this phone",
+  "@stateQueued": {
+    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
+    "x-safety": true
+  },
+  "stateQueuedNote": "Only this phone has it. This version cannot pass reports on yet, so call an official emergency number if you can.",
+  "@stateQueuedNote": {
+    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
+    "x-safety": true
+  },
+  "stateRelayed": "{count, plural, =1{1 phone nearby is carrying it} other{{count} phones nearby are carrying it}}",
+  "@stateRelayed": {
+    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
+    "x-safety": true,
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stateRelayedNote": "They try to pass it on. This does not mean that help knows about it.",
+  "@stateRelayedNote": {
+    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
+    "x-safety": true
+  },
+  "stateUploaded": "Uploaded by a phone with internet",
+  "@stateUploaded": {
+    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
+    "x-safety": true
+  },
+  "stateUploadedNote": "The coordination centre has not confirmed it yet.",
+  "@stateUploadedNote": {
+    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
+    "x-safety": true
+  },
+  "stateReceived": "Received by the coordination centre",
+  "@stateReceived": {
+    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
+    "x-safety": true
+  },
+  "stateReceivedNote": "No coordinator has confirmed it yet.",
+  "@stateReceivedNote": {
+    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
+    "x-safety": true
+  },
+  "stateAcknowledged": "Seen by a coordinator",
+  "@stateAcknowledged": {
+    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
+    "x-safety": true
+  },
+  "stateVerified": "Checked and confirmed",
+  "@stateVerified": {
+    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
+    "x-safety": true
+  },
+  "stateNoPromise": "This is not a promise that help is on the way.",
+  "@stateNoPromise": {
+    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
+    "x-safety": true
+  },
+  "stateFailed": "Could not be passed on. Trying again.",
+  "@stateFailed": {
+    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
+    "x-safety": true
+  },
+  "stateFailedNote": "It is still saved on this phone.",
+  "@stateFailedNote": {
+    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
+    "x-safety": true
+  },
+  "stateExpired": "Too old to pass on",
+  "@stateExpired": {
+    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
+    "x-safety": true
+  },
+  "stateExpiredNote": "Phones no longer pass it on. Save a new report if you still need help.",
+  "@stateExpiredNote": {
+    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
+    "x-safety": true
+  },
+  "stateCancelled": "Cancelled by you",
+  "@stateCancelled": {
+    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
+    "x-safety": true
+  },
+  "stateCancelledNote": "You withdrew it.",
+  "@stateCancelledNote": {
+    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
+    "x-safety": true
+  },
+  "stateRejected": "Refused",
+  "@stateRejected": {
+    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
+    "x-safety": true
+  },
+  "stateRejectedNote": "It will not be handled.",
+  "@stateRejectedNote": {
+    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
+    "x-safety": true
+  },
+  "missingRelay": "Not passed on yet",
+  "@missingRelay": {
+    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
+    "x-safety": true
+  },
+  "missingReceipt": "Not confirmed by the coordination centre yet",
+  "@missingReceipt": {
+    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
+    "x-safety": true
+  },
+  "missingAcknowledgement": "Not seen by a coordinator yet",
+  "@missingAcknowledgement": {
+    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
+    "x-safety": true
+  },
+  "refusalDuplicate": "It was already reported.",
+  "@refusalDuplicate": {
+    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
+    "x-safety": true
+  },
+  "refusalInformation": "There was not enough information.",
+  "@refusalInformation": {
+    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
+    "x-safety": true
+  },
+  "refusalArea": "The place is outside the area they cover.",
+  "@refusalArea": {
+    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
+    "x-safety": true
+  },
+  "refusalOther": "No reason was given.",
+  "@refusalOther": {
+    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
+    "x-safety": true
+  },
+  "failureConnection": "The connection to the other phone was lost. That phone may still have it.",
+  "@failureConnection": {
+    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
+    "x-safety": true
+  },
+  "failureRefused": "The other phone did not take it.",
+  "@failureRefused": {
+    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
+    "x-safety": true
+  },
+  "cancelMistake": "It was a mistake",
+  "@cancelMistake": {
+    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
+    "x-safety": true
+  },
+  "cancelSafe": "I am safe now",
+  "@cancelSafe": {
+    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
+    "x-safety": true
+  },
+  "cancelNotNeeded": "Help is no longer needed",
+  "@cancelNotNeeded": {
+    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
+    "x-safety": true
+  },
+  "cancelDuplicate": "I reported it twice",
+  "@cancelDuplicate": {
+    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
+    "x-safety": true
+  },
+  "reportsLoading": "Loading reports",
+  "@reportsLoading": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "reportsUnreadable": "Your reports cannot be read right now",
+  "@reportsUnreadable": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "reportsUnreadableNote": "What you saved is still on this phone.",
+  "@reportsUnreadableNote": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "reportsMissing": "Older reports may be missing",
+  "@reportsMissing": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "reportsMissingNote": "The storage of this phone was damaged. Everything that could still be read is listed here. If a report is missing and you still need help, save it again. Found: {time}.",
+  "@reportsMissingNote": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true,
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "reportsOnlyHere": "{count, plural, =1{1 report is only on this phone} other{{count} reports are only on this phone}}",
+  "@reportsOnlyHere": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true,
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reportsOnlyHereNote": "This version cannot pass reports on yet, so call an official emergency number if you can.",
+  "@reportsOnlyHereNote": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "reportsUnfinished": "Unfinished report",
+  "@reportsUnfinished": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "reportsChangedAt": "Changed: {time}",
+  "@reportsChangedAt": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true,
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "reportsSavedAt": "Saved: {time}",
+  "@reportsSavedAt": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true,
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "reportsNone": "SOS and reports that you save appear here.",
+  "@reportsNone": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "reportPageTitle": "Report",
+  "@reportPageTitle": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "reportGone": "This report is not on this phone any more.",
+  "@reportGone": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "reportHistory": "What happened to it",
+  "@reportHistory": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "reportContent": "What it says",
+  "@reportContent": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "reportDescription": "What happened",
+  "@reportDescription": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "reportNotDescribed": "Not described",
+  "@reportNotDescribed": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "reportCorrectionBehind": "Your correction has not come as far yet.",
+  "@reportCorrectionBehind": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "reportCancellationWaits": "A signed cancellation is saved on this phone. It has not been passed on yet, so other phones may still show the report.",
+  "@reportCancellationWaits": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "reportCorrect": "Correct this report",
+  "@reportCorrect": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "reportCorrectSos": "Correct this SOS",
+  "@reportCorrectSos": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "reportCancel": "Cancel this report",
+  "@reportCancel": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "reportCancelSos": "Cancel this SOS",
+  "@reportCancelSos": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "reportNotCancelled": "It was not cancelled",
+  "@reportNotCancelled": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "reportNotCancelledNote": "Nothing changed. Try again.",
+  "@reportNotCancelledNote": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "reportRemoved": "Removed from this phone. No other phone has it.",
+  "@reportRemoved": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "reportDeleteQuestion": "Delete this report?",
+  "@reportDeleteQuestion": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "reportDeleteSosQuestion": "Delete this SOS?",
+  "@reportDeleteSosQuestion": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "reportDeleteNote": "Only this phone has it. The report and its photos and recordings cannot be restored.",
+  "@reportDeleteNote": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "reportDeleteSosNote": "Only this phone has it. It cannot be restored.",
+  "@reportDeleteSosNote": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "reportKeep": "Keep it",
+  "@reportKeep": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "reportDelete": "Delete",
+  "@reportDelete": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "reportCancelReason": "Why do you cancel it?",
+  "@reportCancelReason": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "reportCancelReasonNote": "Another phone may already have it. A signed cancellation follows it. This cannot be undone.",
+  "@reportCancelReasonNote": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "reportDoNotCancel": "Do not cancel it",
+  "@reportDoNotCancel": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "timelineBegan": "You began to write it",
+  "@timelineBegan": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "timelineCorrected": "You corrected it",
+  "@timelineCorrected": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "timelineReason": "{reason}.",
+  "@timelineReason": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true,
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "timelineChanged": "Changed: {fields}.",
+  "@timelineChanged": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true,
+    "placeholders": {
+      "fields": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldPlace": "place",
+  "@fieldPlace": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "fieldDescription": "what happened",
+  "@fieldDescription": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "fieldPeople": "people affected",
+  "@fieldPeople": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "fieldInjured": "injured or trapped",
+  "@fieldInjured": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "fieldAccessibility": "accessibility or medical needs",
+  "@fieldAccessibility": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "fieldHazard": "hazard nearby",
+  "@fieldHazard": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "cancellationQueued": "The cancellation has not been passed on yet.",
+  "@cancellationQueued": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "cancellationNotNeeded": "The cancellation was not needed any more.",
+  "@cancellationNotNeeded": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "cancellationState": "The cancellation: {state}",
+  "@cancellationState": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true,
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "correctionQueued": "The correction has not been passed on yet.",
+  "@correctionQueued": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "correctionNotNeeded": "The correction was not needed any more.",
+  "@correctionNotNeeded": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "correctionState": "The correction: {state}",
+  "@correctionState": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true,
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "correctionTitle": "Correct report",
+  "@correctionTitle": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "correctionSosTitle": "Correct SOS",
+  "@correctionSosTitle": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "correctionIntro": "Change only what is wrong or missing. What you saved before stays in the history.",
+  "@correctionIntro": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "correctionFewer": "One fewer",
+  "@correctionFewer": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "correctionMore": "One more",
+  "@correctionMore": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "correctionSave": "Save correction",
+  "@correctionSave": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "correctionNotSaved": "The correction was not saved",
+  "@correctionNotSaved": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "correctionNotSavedNote": "The report did not change. Try again.",
+  "@correctionNotSavedNote": {
+    "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "readinessChecking": "Checking the phone",
+  "@readinessChecking": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true
+  },
+  "readinessUnknown": "Not known",
+  "@readinessUnknown": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true
+  },
+  "readinessSaving": "Can this phone save an SOS?",
+  "@readinessSaving": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true
+  },
+  "readinessSpace": "Is there enough space?",
+  "@readinessSpace": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true
+  },
+  "readinessBattery": "Is there enough battery?",
+  "@readinessBattery": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true
+  },
+  "readinessWaiting": "Is every report passed on?",
+  "@readinessWaiting": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true
+  },
+  "readinessInternet": "Is there internet?",
+  "@readinessInternet": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true
+  },
+  "readinessMicrophone": "Can you record a voice note?",
+  "@readinessMicrophone": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true
+  },
+  "fixSpace": "Free up space",
+  "@fixSpace": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true
+  },
+  "fixBattery": "Open battery saver",
+  "@fixBattery": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true
+  },
+  "fixWaiting": "Open my reports",
+  "@fixWaiting": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true
+  },
+  "fixInternet": "Open internet settings",
+  "@fixInternet": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true
+  },
+  "fixMicrophone": "Open app permissions",
+  "@fixMicrophone": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true
+  },
+  "fixFailed": "This page did not open. Look for it in the settings.",
+  "@fixFailed": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true
+  },
+  "readinessNoAnswer": "This phone does not say.",
+  "@readinessNoAnswer": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true
+  },
+  "readinessDamaged": "The storage of this phone was damaged, so older reports may be missing. Look at My reports.",
+  "@readinessDamaged": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true
+  },
+  "savingYes": "It is stored encrypted on this phone.",
+  "@savingYes": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true
+  },
+  "savingNo": "The protected storage does not open. Call an official emergency number if you need help.",
+  "@savingNo": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true
+  },
+  "waitingYes": "No report is waiting on this phone.",
+  "@waitingYes": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true
+  },
+  "waitingNo": "{count, plural, =1{1 report is only on this phone. This version cannot pass reports on yet.} other{{count} reports are only on this phone. This version cannot pass reports on yet.}}",
+  "@waitingNo": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true,
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "internetYes": "The phone can reach the internet.",
+  "@internetYes": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true
+  },
+  "internetNoAccess": "The phone is on a network that does not reach the internet.",
+  "@internetNoAccess": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true
+  },
+  "internetNo": "The phone has no network. You can still save an SOS or a report.",
+  "@internetNo": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true
+  },
+  "microphoneYes": "RescueMesh may use the microphone.",
+  "@microphoneYes": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true
+  },
+  "microphoneNo": "RescueMesh may not use the microphone. Only voice notes need it.",
+  "@microphoneNo": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true
+  },
+  "spaceFree": "{size} free.",
+  "@spaceFree": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true,
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "spaceRefused": "Photos and videos may be refused.",
+  "@spaceRefused": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true
+  },
+  "spaceReserve": "Some space is kept for an SOS.",
+  "@spaceReserve": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true
+  },
+  "spaceFiles": "{count, plural, =1{RescueMesh keeps 1 file with {size}.} other{RescueMesh keeps {count} files with {size}.}}",
+  "@spaceFiles": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true,
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "batteryCharging": "Charging.",
+  "@batteryCharging": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true
+  },
+  "batteryChargingAt": "{percent} %, charging.",
+  "@batteryChargingAt": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true,
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "batteryYes": "{percent} %.",
+  "@batteryYes": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true,
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "batteryNo": "{percent} %. Battery saver makes it last longer.",
+  "@batteryNo": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true,
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "phoneCannotSave": "This phone cannot save an SOS right now",
+  "@phoneCannotSave": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true
+  },
+  "phoneCannotSaveNote": "Call an official emergency number if you need help.",
+  "@phoneCannotSaveNote": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true
+  },
+  "phoneNotChecked": "Not everything could be checked",
+  "@phoneNotChecked": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true
+  },
+  "phoneReady": "This phone is ready",
+  "@phoneReady": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true
+  },
+  "phoneCanSave": "You can save an SOS or a report.",
+  "@phoneCanSave": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true
+  },
+  "phoneThings": "{count, plural, =1{1 thing to look at} other{{count} things to look at}}",
+  "@phoneThings": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true,
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "phoneCanStillSave": "You can still save an SOS or a report.",
+  "@phoneCanStillSave": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true
+  },
+  "nearbyPhones": "Nearby phones",
+  "@nearbyPhones": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true
+  },
+  "nearbyNone": "No nearby phones",
+  "@nearbyNone": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true
+  },
+  "nearbyNote": "Passing reports from phone to phone is not in this version yet. Reports stay on this phone.",
+  "@nearbyNote": {
+    "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true
+  },
+  "diagnosticCreate": "Create a diagnostic report",
+  "@diagnosticCreate": {
+    "description": "Technical report about the phone. The report itself stays in English"
+  },
+  "diagnosticTitle": "Diagnostic report",
+  "@diagnosticTitle": {
+    "description": "Technical report about the phone. The report itself stays in English"
+  },
+  "diagnosticNotSent": "Nothing is sent by itself",
+  "@diagnosticNotSent": {
+    "description": "Technical report about the phone. The report itself stays in English"
+  },
+  "diagnosticNotSentNote": "This is the whole report. It has no names, places, keys, or texts from your reports.",
+  "@diagnosticNotSentNote": {
+    "description": "Technical report about the phone. The report itself stays in English"
+  },
+  "diagnosticShare": "Share",
+  "@diagnosticShare": {
+    "description": "Technical report about the phone. The report itself stays in English"
+  },
+  "diagnosticNoApp": "There is no app to share with.",
+  "@diagnosticNoApp": {
+    "description": "Technical report about the phone. The report itself stays in English"
+  },
+  "diagnosticSave": "Save as file",
+  "@diagnosticSave": {
+    "description": "Technical report about the phone. The report itself stays in English"
+  },
+  "diagnosticSaved": "The report is saved as a file.",
+  "@diagnosticSaved": {
+    "description": "Technical report about the phone. The report itself stays in English"
+  },
+  "diagnosticFailed": "That did not work. Nothing was saved.",
+  "@diagnosticFailed": {
+    "description": "Technical report about the phone. The report itself stays in English"
+  },
+  "safetyExercise": "Controlled exercise guidance",
+  "@safetyExercise": {
+    "description": "Safety instructions",
+    "x-safety": true
+  },
+  "safetyExerciseNote": "Move away from immediate danger if you can do so safely. Call official emergency services when available.",
+  "@safetyExerciseNote": {
+    "description": "Safety instructions",
+    "x-safety": true
+  },
+  "safetyFlood": "Flood water",
+  "@safetyFlood": {
+    "description": "Safety instructions",
+    "x-safety": true
+  },
+  "safetyFloodNote": "Avoid walking or driving through moving water. Move to higher ground and wait for verified instructions.",
+  "@safetyFloodNote": {
+    "description": "Safety instructions",
+    "x-safety": true
+  },
+  "unlockTitle": "Secure unlock",
+  "@unlockTitle": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "unlockHeading": "Unlock RescueMesh",
+  "@unlockHeading": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "unlockIntro": "Use your device screen lock or biometric unlock to reopen protected information.",
+  "@unlockIntro": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "unlockUse": "Use device unlock",
+  "@unlockUse": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "unlockGuest": "Open guest emergency mode",
+  "@unlockGuest": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "accountTitle": "Authentication",
+  "@accountTitle": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "accountShell": "Device registration shell",
+  "@accountShell": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "accountShellNote": "Registration can be prepared offline, but organisation approval must be checked online before protected sync data is trusted.",
+  "@accountShellNote": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "accountDevice": "Device identity",
+  "@accountDevice": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "accountDevicePreparing": "Preparing device identity",
+  "@accountDevicePreparing": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "accountDevicePreparingNote": "Generating a local device key in secure storage.",
+  "@accountDevicePreparingNote": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "accountKey": "Key {id}",
+  "@accountKey": {
+    "description": "Unlock, and preparation of an account",
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "accountPending": "Pending",
+  "@accountPending": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "accountReady": "Ready",
+  "@accountReady": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "accountLock": "Local app lock",
+  "@accountLock": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "accountLockNote": "Protected reports and organisation data require device unlock.",
+  "@accountLockNote": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "accountLocked": "Locked",
+  "@accountLocked": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "accountUnlocked": "Unlocked",
+  "@accountUnlocked": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "accountGuestOnly": "Guest emergency mode",
+  "@accountGuestOnly": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "accountGuestOnlyShort": "Guest only",
+  "@accountGuestOnlyShort": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "accountUnlock": "Unlock",
+  "@accountUnlock": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "accountLockNow": "Lock",
+  "@accountLockNow": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "accountGuest": "Guest mode",
+  "@accountGuest": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "accountRegistration": "Organisation registration",
+  "@accountRegistration": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "accountCode": "Invitation code",
+  "@accountCode": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "accountPrepare": "Prepare registration",
+  "@accountPrepare": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "accountExercise": "Load exercise snapshot",
+  "@accountExercise": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "accountOffline": "Offline authorisation",
+  "@accountOffline": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "offlineNone": "No offline authorisation snapshot",
+  "@offlineNone": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "offlineActive": "Authorised for offline use",
+  "@offlineActive": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "offlineGrace": "Grace period active",
+  "@offlineGrace": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "offlineExpired": "Authorisation expired",
+  "@offlineExpired": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "offlineRevoked": "Authorisation revoked",
+  "@offlineRevoked": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "offlineNoneShort": "None",
+  "@offlineNoneShort": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "offlineActiveShort": "Active",
+  "@offlineActiveShort": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "offlineGraceShort": "Grace",
+  "@offlineGraceShort": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "offlineExpiredShort": "Expired",
+  "@offlineExpiredShort": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "offlineRevokedShort": "Revoked",
+  "@offlineRevokedShort": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "offlineSignIn": "Sign in online before protected sync.",
+  "@offlineSignIn": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "offlineValid": "Valid until {end} with grace until {graceEnd}.",
+  "@offlineValid": {
+    "description": "Unlock, and preparation of an account",
+    "placeholders": {
+      "end": {
+        "type": "String"
+      },
+      "graceEnd": {
+        "type": "String"
+      }
+    }
+  },
+  "accountStatus": "Status",
+  "@accountStatus": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "messageIdentity": "Device identity ready for registration.",
+  "@messageIdentity": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "messageUnlocked": "Protected organisation data unlocked.",
+  "@messageUnlocked": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "messageUnlockFailed": "Unlock was cancelled or failed.",
+  "@messageUnlockFailed": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "messageGuest": "Guest mode allows emergency reporting only.",
+  "@messageGuest": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "messageCode": "Invitation code is too short.",
+  "@messageCode": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "messageRegistration": "Registration request saved. It still needs an online organisation check.",
+  "@messageRegistration": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "messageSnapshot": "Offline authorisation snapshot saved with a 24 hour grace period.",
+  "@messageSnapshot": {
+    "description": "Unlock, and preparation of an account"
+  },
+  "messageLocked": "Protected organisation data locked.",
+  "@messageLocked": {
+    "description": "Unlock, and preparation of an account"
+  }
+}

@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:rescue/core/protocol/incident_payload.dart';
 import 'package:rescue/core/persistence/device_storage.dart';
 import 'package:rescue/core/persistence/evidence_store.dart';
 import 'package:rescue/core/persistence/local_database.dart';
@@ -175,8 +176,8 @@ void main() {
   test('queues exactly what the person reported, with its evidence', () async {
     final services = await open();
     final draft = IncidentReportDraft(
-      type: 'Flood',
-      urgency: 'High urgency',
+      type: IncidentType.flood,
+      urgency: IncidentUrgency.high,
       description: 'ውሃ እየጨመረ ነው',
       placeDescription: ' Behind the school ',
       reportedAt: DateTime.utc(2026, 8, 7, 11, 30),
@@ -341,7 +342,13 @@ void main() {
   test('moves an earlier plaintext draft into encrypted storage', () async {
     final legacy = File(p.join(directory.path, 'draft.v1.json'))
       ..writeAsStringSync(
-        jsonEncode({'type': 'Flood', 'description': 'Old', 'hasPhoto': true}),
+        jsonEncode({
+          'type': 'Flood',
+          'urgency': 'Needs help soon',
+          'visibilityPreference': 'Share with nearby relay devices',
+          'description': 'Old',
+          'hasPhoto': true,
+        }),
       );
 
     final first = await open(legacyDraftFile: legacy);
@@ -349,7 +356,10 @@ void main() {
     expect(legacy.existsSync(), isFalse);
     await close(first);
 
-    expect((await open()).drafts.restoreDraft()?.type, 'Flood');
+    final draft = (await open()).drafts.restoreDraft();
+    expect(draft?.type, IncidentType.flood);
+    expect(draft?.urgency, IncidentUrgency.soon);
+    expect(draft?.visibilityPreference, IncidentVisibility.relayDevices);
   });
 
   test('an unfinished report and its evidence survive damage', () async {

@@ -2,10 +2,14 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../design_system/components/rescue_app_bar.dart';
 import '../../../../design_system/components/form_tiles.dart';
 import '../../../../design_system/components/info_band.dart';
 import '../../../../design_system/components/page_scaffold.dart';
+import '../../../../design_system/components/screen_heading.dart';
+import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
+import '../../../../l10n/texts.dart';
 import '../../domain/entities/saved_incident.dart';
 import '../../domain/incident_reporting_services.dart';
 import '../controllers/sos_controller.dart';
@@ -44,29 +48,29 @@ class _SosScreenState extends State<SosScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.texts;
     final incident = _controller.incident;
     return Scaffold(
-      appBar: AppBar(title: const Text('SOS')),
+      appBar: RescueAppBar(texts.sosTitle),
       body: RescuePageScaffold(
         children: [
           Semantics(
             liveRegion: true,
-            child: Text(switch (_controller.stage) {
-              SosStage.saving => 'Saving your SOS',
-              SosStage.notSaved => 'SOS not saved',
-              SosStage.waiting || SosStage.ready => 'SOS saved on this phone',
-              SosStage.cancelled => 'SOS cancelled',
-            }, style: Theme.of(context).textTheme.headlineMedium),
+            child: ScreenHeading(switch (_controller.stage) {
+              SosStage.saving => texts.sosSaving,
+              SosStage.notSaved => texts.sosNotSaved,
+              SosStage.waiting || SosStage.ready => texts.sosSaved,
+              SosStage.cancelled => texts.sosCancelled,
+            }),
           ),
           const SizedBox(height: 16),
           ...switch (_controller.stage) {
             SosStage.saving => const [LinearProgressIndicator()],
-            SosStage.notSaved => const [
+            SosStage.notSaved => [
               InfoBand(
-                icon: Icons.warning_amber_outlined,
-                title: 'Nothing was stored',
-                body:
-                    'Call an official emergency number if you can, or try again.',
+                icon: RescueIcons.warning,
+                title: texts.sosNothingStored,
+                body: texts.sosNothingStoredNote,
                 tone: RescueTone.critical,
               ),
             ],
@@ -74,9 +78,8 @@ class _SosScreenState extends State<SosScreen> {
             SosStage.ready => incident == null ? const [] : _saved(incident),
             SosStage.cancelled => [
               Text(switch (_controller.cancellation) {
-                SosCancellation.signed =>
-                  'Another phone may already have it. A signed cancellation is saved on this phone and will follow it.',
-                _ => 'It was removed from this phone. No other phone has it.',
+                SosCancellation.signed => texts.sosCancellationFollows,
+                _ => texts.sosRemoved,
               }),
             ],
           },
@@ -98,68 +101,71 @@ class _SosScreenState extends State<SosScreen> {
 
   List<Widget> _saved(SavedIncident incident) => [
     if (_controller.cancelFailed) ...[
-      const InfoBand(
-        icon: Icons.warning_amber_outlined,
-        title: 'The SOS was not cancelled',
-        body: 'It is still saved on this phone. Try again.',
+      InfoBand(
+        icon: RescueIcons.warning,
+        title: context.texts.sosCancelFailed,
+        body: context.texts.sosCancelFailedNote,
         tone: RescueTone.critical,
       ),
       const SizedBox(height: 16),
     ],
     SavedIncidentSummary(incident: incident),
-    const ReviewRow(
-      'Urgency',
-      'Life-threatening',
-      Icons.priority_high_outlined,
+    ReviewRow(
+      context.texts.reviewUrgency,
+      context.texts.urgencyLifeThreatening,
+      RescueIcons.urgent,
     ),
-    const ReviewRow(
-      'Place',
-      'Not included. This version cannot read the position of the phone.',
-      Icons.place_outlined,
-    ),
+    ReviewRow(context.texts.place, context.texts.sosNoPlace, RescueIcons.place),
     if (incident.batteryPercent case final percent?)
-      ReviewRow('Battery', '$percent %', Icons.battery_std_outlined),
-    const ReviewRow('Sender', 'Unverified sender', Icons.badge_outlined),
+      ReviewRow(
+        context.texts.sosBattery,
+        context.texts.percent(percent),
+        RescueIcons.battery,
+      ),
+    ReviewRow(
+      context.texts.sosSender,
+      context.texts.sosUnverified,
+      RescueIcons.identity,
+    ),
   ];
 
   List<Widget> _actions() {
+    final texts = context.texts;
     final isChanging = _controller.isChanging;
     final cancel = OutlinedButton.icon(
       onPressed: isChanging ? null : _controller.cancel,
-      icon: const Icon(Icons.close_outlined),
-      label: const Text('Cancel SOS'),
+      icon: const Icon(RescueIcons.close),
+      label: Text(texts.sosCancel),
     );
     final home = FilledButton.icon(
       onPressed: () => Navigator.pop(context),
-      icon: const Icon(Icons.check_outlined),
-      label: const Text('Return home'),
+      icon: const Icon(RescueIcons.confirm),
+      label: Text(texts.returnHome),
     );
     return switch (_controller.stage) {
       SosStage.saving => const [],
       SosStage.notSaved => [
         FilledButton.icon(
           onPressed: _controller.save,
-          icon: const Icon(Icons.refresh_outlined),
-          label: const Text('Try again'),
+          icon: const Icon(RescueIcons.retry),
+          label: Text(texts.tryAgain),
         ),
       ],
       SosStage.waiting => [
-        Text(
-          'You have ${_controller.secondsLeft} seconds to cancel before it may leave this phone.',
-        ),
+        Text(texts.sosSecondsLeft(_controller.secondsLeft)),
         cancel,
         FilledButton.icon(
           onPressed: isChanging ? null : _controller.passOnNow,
-          icon: const Icon(Icons.fast_forward_outlined),
-          label: const Text('Do not wait'),
+          icon: const Icon(RescueIcons.skipWait),
+          label: Text(texts.sosDoNotWait),
         ),
       ],
       SosStage.ready => [cancel, home],
       SosStage.cancelled => [
         OutlinedButton.icon(
           onPressed: _controller.save,
-          icon: const Icon(Icons.sos_outlined),
-          label: const Text('Save a new SOS'),
+          icon: const Icon(RescueIcons.sos),
+          label: Text(texts.sosSaveNew),
         ),
         home,
       ],

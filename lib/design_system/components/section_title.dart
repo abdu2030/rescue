@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../tokens/rescue_space.dart';
+
 class SectionTitle extends StatelessWidget {
   const SectionTitle(this.title, {super.key});
 
@@ -8,8 +10,11 @@ class SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+      padding: const EdgeInsets.only(bottom: RescueSpace.s),
+      child: Semantics(
+        header: true,
+        child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+      ),
     );
   }
 }

@@ -4,11 +4,13 @@ import '../../../../design_system/components/filter_bar.dart';
 import '../../../../design_system/components/form_tiles.dart';
 import '../../../../design_system/components/info_band.dart';
 import '../../../../design_system/components/map_preview.dart';
+import '../../../../design_system/components/labelled_field.dart';
 import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/components/report_tile.dart';
 import '../../../../design_system/components/section_title.dart';
 import '../../../../design_system/components/status_strip.dart';
 import '../../../../design_system/components/tag.dart';
+import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
 
 class AssignmentInboxScreen extends StatelessWidget {
@@ -19,7 +21,7 @@ class AssignmentInboxScreen extends StatelessWidget {
     return RescuePageScaffold(
       children: [
         const StatusStrip(
-          icon: Icons.sync_outlined,
+          icon: RescueIcons.sync,
           label: 'Synchronising',
           message:
               'New assignments are checked when internet or mesh paths are available.',
@@ -49,7 +51,7 @@ class AssignmentInboxScreen extends StatelessWidget {
           onPressed: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const AssignmentDetailScreen()),
           ),
-          icon: const Icon(Icons.assignment_turned_in_outlined),
+          icon: const Icon(RescueIcons.acceptTask),
           label: const Text('Open sample assignment'),
         ),
       ],
@@ -66,7 +68,7 @@ class AssignmentDetailScreen extends StatelessWidget {
       title: 'Assignment detail',
       children: [
         const InfoBand(
-          icon: Icons.medical_services_outlined,
+          icon: RescueIcons.medical,
           title: 'Medical emergency - possible trauma',
           body:
               'Verified: location and first report. Unverified: number of injured people.',
@@ -74,10 +76,10 @@ class AssignmentDetailScreen extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         const SectionTitle('Field actions'),
-        Wrap(
+        const Wrap(
           spacing: 8,
           runSpacing: 8,
-          children: const [
+          children: [
             ActionChip(label: Text('Accept')),
             ActionChip(label: Text('Decline with reason')),
             ActionChip(label: Text('Start route')),
@@ -99,7 +101,7 @@ class AssignmentDetailScreen extends StatelessWidget {
           onPressed: () => Navigator.of(
             context,
           ).push(MaterialPageRoute(builder: (_) => const HandoverScreen())),
-          icon: const Icon(Icons.swap_horiz_outlined),
+          icon: const Icon(RescueIcons.handOver),
           label: const Text('Begin handover'),
         ),
       ],
@@ -116,26 +118,28 @@ class HandoverScreen extends StatelessWidget {
       title: 'Team handover',
       children: [
         const InfoBand(
-          icon: Icons.swap_horiz_outlined,
+          icon: RescueIcons.handOver,
           title: 'Team Alpha to Team Bravo',
           body:
               'Current status: on scene. Unfinished action: casualty count confirmation.',
           tone: RescueTone.info,
         ),
         const SizedBox(height: 16),
-        const TextField(
-          minLines: 4,
-          maxLines: 6,
-          decoration: InputDecoration(
-            labelText: 'Signed handover note',
-            hintText:
-                'Summarise safety risks, resources transferred, and next action.',
+        LabelledField(
+          label: 'Signed handover note',
+          field: TextField(
+            minLines: 4,
+            maxLines: 6,
+            decoration: InputDecoration(
+              hintText:
+                  'Summarise safety risks, resources transferred, and next action.',
+            ),
           ),
         ),
         const SizedBox(height: 16),
         FilledButton.icon(
           onPressed: () {},
-          icon: const Icon(Icons.verified_outlined),
+          icon: const Icon(RescueIcons.verified),
           label: const Text('Request receiving-team acknowledgement'),
         ),
       ],
@@ -151,7 +155,7 @@ class CoordinatorMapScreen extends StatelessWidget {
     return const RescuePageScaffold(
       children: [
         StatusStrip(
-          icon: Icons.map_outlined,
+          icon: RescueIcons.map,
           label: 'Field map',
           message: '12 incidents visible in authorised area. 4 teams active.',
           tone: RescueTone.info,
@@ -159,7 +163,7 @@ class CoordinatorMapScreen extends StatelessWidget {
         MapPreview(height: 280),
         SizedBox(height: 16),
         InfoBand(
-          icon: Icons.warning_amber_outlined,
+          icon: RescueIcons.warning,
           title: 'Priority cluster',
           body:
               'Three flood reports within 700 metres. Merge review recommended before assignment.',
@@ -181,14 +185,14 @@ class CoordinatorIncidentsScreen extends StatelessWidget {
           title: 'Flood reports near Bole bridge',
           status: 'Merge review required',
           time: '3 reports since 13:48',
-          icon: Icons.merge_type_outlined,
+          icon: RescueIcons.merge,
           tone: RescueTone.warning,
         ),
         ReportTile(
           title: 'Medical emergency near Kazanchis',
           status: 'Responder assigned',
           time: 'Updated at 14:35',
-          icon: Icons.medical_services_outlined,
+          icon: RescueIcons.medical,
           tone: RescueTone.safe,
         ),
       ],
@@ -204,7 +208,7 @@ class TeamsScreen extends StatelessWidget {
     return const RescuePageScaffold(
       children: [
         InfoBand(
-          icon: Icons.groups_outlined,
+          icon: RescueIcons.people,
           title: 'Team Alpha',
           body:
               '2 responders. En route to medical emergency. Last update 2 minutes ago.',
@@ -212,7 +216,7 @@ class TeamsScreen extends StatelessWidget {
         ),
         SizedBox(height: 12),
         InfoBand(
-          icon: Icons.groups_outlined,
+          icon: RescueIcons.people,
           title: 'Team Delta',
           body:
               'Available near Bole. Low battery mode active; media transfers paused.',
@@ -246,15 +250,13 @@ class AssignmentSummaryCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
         border: Border.all(color: Theme.of(context).colorScheme.outline),
-        borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           StateTag(
-            icon: Icons.priority_high_outlined,
+            icon: RescueIcons.urgent,
             label: severity,
             tone: severity == 'Critical'
                 ? RescueTone.critical
@@ -268,22 +270,22 @@ class AssignmentSummaryCard extends StatelessWidget {
             runSpacing: 8,
             children: [
               StateTag(
-                icon: Icons.near_me_outlined,
+                icon: RescueIcons.distance,
                 label: distance,
                 tone: RescueTone.info,
               ),
               StateTag(
-                icon: Icons.my_location_outlined,
+                icon: RescueIcons.ownPosition,
                 label: accuracy,
                 tone: RescueTone.safe,
               ),
               StateTag(
-                icon: Icons.schedule_outlined,
+                icon: RescueIcons.time,
                 label: deadline,
                 tone: RescueTone.warning,
               ),
               StateTag(
-                icon: Icons.warning_amber_outlined,
+                icon: RescueIcons.warning,
                 label: hazards,
                 tone: RescueTone.critical,
               ),

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../tokens/rescue_colors.dart';
+import '../tokens/rescue_icons.dart';
 
 class SettingTile extends StatelessWidget {
   const SettingTile(
@@ -20,10 +20,10 @@ class SettingTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       minVerticalPadding: 12,
-      leading: Icon(icon, color: RescueColors.navy),
+      leading: Icon(icon),
       title: Text(title),
       subtitle: Text(subtitle),
-      trailing: const Icon(Icons.chevron_right_outlined),
+      trailing: const Icon(RescueIcons.next),
       onTap: onTap,
     );
   }

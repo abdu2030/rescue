@@ -1,80 +1,74 @@
 import 'package:rescue_device/device_reading.dart';
 
 import '../../../core/formatting/byte_size.dart';
+import '../../../l10n/texts.dart';
 import '../domain/entities/phone_status.dart';
 
-String readinessQuestion(ReadinessTopic topic) => switch (topic) {
-  ReadinessTopic.saving => 'Can this phone save an SOS?',
-  ReadinessTopic.space => 'Is there enough space?',
-  ReadinessTopic.battery => 'Is there enough battery?',
-  ReadinessTopic.waiting => 'Is every report passed on?',
-  ReadinessTopic.internet => 'Is there internet?',
-  ReadinessTopic.microphone => 'Can you record a voice note?',
-};
+String readinessQuestion(RescueLocalizations texts, ReadinessTopic topic) =>
+    switch (topic) {
+      ReadinessTopic.saving => texts.readinessSaving,
+      ReadinessTopic.space => texts.readinessSpace,
+      ReadinessTopic.battery => texts.readinessBattery,
+      ReadinessTopic.waiting => texts.readinessWaiting,
+      ReadinessTopic.internet => texts.readinessInternet,
+      ReadinessTopic.microphone => texts.readinessMicrophone,
+    };
 
 /// The button that leads to the solution of a "no".
-String readinessFix(ReadinessTopic topic) => switch (topic) {
-  ReadinessTopic.saving => 'Try again',
-  ReadinessTopic.space => 'Free up space',
-  ReadinessTopic.battery => 'Open battery saver',
-  ReadinessTopic.waiting => 'Open my reports',
-  ReadinessTopic.internet => 'Open internet settings',
-  ReadinessTopic.microphone => 'Open app permissions',
-};
+String readinessFix(RescueLocalizations texts, ReadinessTopic topic) =>
+    switch (topic) {
+      ReadinessTopic.saving => texts.tryAgain,
+      ReadinessTopic.space => texts.fixSpace,
+      ReadinessTopic.battery => texts.fixBattery,
+      ReadinessTopic.waiting => texts.fixWaiting,
+      ReadinessTopic.internet => texts.fixInternet,
+      ReadinessTopic.microphone => texts.fixMicrophone,
+    };
 
-String readinessExplanation(ReadinessCheck check, PhoneStatus status) {
+String readinessExplanation(
+  RescueLocalizations texts,
+  ReadinessCheck check,
+  PhoneStatus status,
+) {
   final isReady = check.isReady;
   if (check.topic == ReadinessTopic.waiting && status.mayMissReports) {
-    return 'The storage of this phone was damaged, so older reports may be missing. Look at My reports.';
+    return texts.readinessDamaged;
   }
-  if (isReady == null) return 'This phone does not say.';
+  if (isReady == null) return texts.readinessNoAnswer;
   final device = status.device;
   return switch (check.topic) {
-    ReadinessTopic.saving =>
-      isReady
-          ? 'It is stored encrypted on this phone.'
-          : 'The protected storage does not open. Call an official emergency number if you need help.',
-    ReadinessTopic.space => _space(status, isReady),
-    ReadinessTopic.battery => _battery(device, isReady),
+    ReadinessTopic.saving => isReady ? texts.savingYes : texts.savingNo,
+    ReadinessTopic.space => _space(texts, status, isReady),
+    ReadinessTopic.battery => _battery(texts, device, isReady),
     ReadinessTopic.waiting =>
-      isReady
-          ? 'No report is waiting on this phone.'
-          : '${_reports(status.waitingReports)} only on this phone. This version cannot pass reports on yet.',
+      isReady ? texts.waitingYes : texts.waitingNo(status.waitingReports),
     ReadinessTopic.internet => switch (device.internet) {
-      InternetAccess.working => 'The phone can reach the internet.',
-      InternetAccess.unconfirmed =>
-        'The phone is on a network that does not reach the internet.',
-      _ => 'The phone has no network. You can still save an SOS or a report.',
+      InternetAccess.working => texts.internetYes,
+      InternetAccess.unconfirmed => texts.internetNoAccess,
+      _ => texts.internetNo,
     },
     ReadinessTopic.microphone =>
-      isReady
-          ? 'RescueMesh may use the microphone.'
-          : 'RescueMesh may not use the microphone. Only voice notes need it.',
+      isReady ? texts.microphoneYes : texts.microphoneNo,
   };
 }
 
-String _space(PhoneStatus status, bool isReady) {
-  final free = '${formatByteSize(status.device.freeBytes!)} free.';
+String _space(RescueLocalizations texts, PhoneStatus status, bool isReady) {
   final stored = status.stored;
   return [
-    free,
-    if (!isReady) 'Photos and videos may be refused.',
-    if (!isReady && (stored?.hasReserve ?? false))
-      'Some space is kept for an SOS.',
+    texts.spaceFree(formatByteSize(status.device.freeBytes!)),
+    if (!isReady) texts.spaceRefused,
+    if (!isReady && (stored?.hasReserve ?? false)) texts.spaceReserve,
     if (stored != null && stored.evidenceFiles > 0)
-      'RescueMesh keeps ${_files(stored.evidenceFiles)} with ${formatByteSize(stored.evidenceBytes)}.',
+      texts.spaceFiles(
+        stored.evidenceFiles,
+        formatByteSize(stored.evidenceBytes),
+      ),
   ].join(' ');
 }
 
-String _battery(DeviceReading device, bool isReady) {
+String _battery(RescueLocalizations texts, DeviceReading device, bool isReady) {
   final percent = device.batteryPercent;
-  final level = percent == null ? '' : '$percent %';
-  if (device.isCharging ?? false) {
-    return level.isEmpty ? 'Charging.' : '$level, charging.';
-  }
-  return isReady ? '$level.' : '$level. Battery saver makes it last longer.';
+  if (percent == null) return texts.batteryCharging;
+  if (device.isCharging ?? false) return texts.batteryChargingAt(percent);
+  return isReady ? texts.batteryYes(percent) : texts.batteryNo(percent);
 }
-
-String _reports(int count) => count == 1 ? '1 report is' : '$count reports are';
-
-String _files(int count) => count == 1 ? '1 file' : '$count files';

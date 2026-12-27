@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../tokens/rescue_colors.dart';
+import '../tokens/rescue_icons.dart';
+import '../tokens/rescue_space.dart';
 
 class ActionTile extends StatelessWidget {
   const ActionTile({
@@ -18,33 +19,32 @@ class ActionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 64),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: RescueCorner.pressable,
         child: Ink(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(RescueSpace.m),
           decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
-            border: Border.all(color: Theme.of(context).colorScheme.outline),
-            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: theme.colorScheme.outline),
+            borderRadius: RescueCorner.pressable,
           ),
           child: Row(
+            spacing: RescueSpace.m,
             children: [
-              Icon(icon, color: RescueColors.navy, size: 28),
-              const SizedBox(width: 14),
+              Icon(icon, size: 28),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: Theme.of(context).textTheme.titleMedium),
-                    const SizedBox(height: 2),
+                    Text(title, style: theme.textTheme.titleMedium),
                     Text(subtitle),
                   ],
                 ),
               ),
-              if (onTap != null) const Icon(Icons.chevron_right_outlined),
+              if (onTap != null) const Icon(RescueIcons.next),
             ],
           ),
         ),

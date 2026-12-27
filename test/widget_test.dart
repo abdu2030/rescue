@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rescue/l10n/texts.dart';
 import 'package:rescue/app/app.dart';
 import 'package:rescue/app/app_services.dart';
 import 'package:rescue/features/incident_reporting/domain/incident_reporting_services.dart';
@@ -142,6 +143,7 @@ void main() {
   testWidgets('opens structured emergency report wizard', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: RescueLocalizations.localizationsDelegates,
         home: ReportFlowScreen(
           openServices: () async =>
               IncidentReportingServices(drafts: FakeDraftStore()),
