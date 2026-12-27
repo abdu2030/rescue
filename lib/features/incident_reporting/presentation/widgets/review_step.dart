@@ -1,103 +1,110 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../design_system/components/form_tiles.dart';
-import '../../../../design_system/components/info_band.dart';
 import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/components/screen_heading.dart';
+import '../../../../design_system/components/section_title.dart';
+import '../../../../design_system/components/sign_row.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
-import '../../../../design_system/tokens/rescue_tone.dart';
+import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../l10n/texts.dart';
+import '../../../../l10n/time_text.dart';
 import '../../domain/entities/evidence_attachment.dart';
 import '../../domain/entities/incident_report_draft.dart';
 import '../evidence_text.dart';
-import '../report_texts.dart';
+import '../report_questions.dart';
 
+/// What the report says, and what it does not say yet. Nothing here stops the
+/// person from saving it.
 class ReviewStep extends StatelessWidget {
-  const ReviewStep({super.key, required this.draft, required this.attachments});
+  const ReviewStep({
+    super.key,
+    required this.draft,
+    required this.attachments,
+    required this.isUnfinished,
+    required this.now,
+    required this.onQuestion,
+    required this.onVisibility,
+    required this.onTimeNow,
+  });
+
+  /// After this time, the person may mean another moment than now.
+  static const _recent = Duration(minutes: 5);
 
   final IncidentReportDraft draft;
   final List<EvidenceAttachment> attachments;
 
+  /// The person began this report earlier.
+  final bool isUnfinished;
+  final DateTime now;
+  final ValueChanged<ReportQuestion> onQuestion;
+  final VoidCallback onVisibility;
+  final VoidCallback onTimeNow;
+
   @override
   Widget build(BuildContext context) {
     final texts = context.texts;
+    final said = <Widget>[];
+    final open = <Widget>[];
+    for (final question in ReportQuestion.values) {
+      final answer = reportAnswerText(
+        texts,
+        question,
+        draft,
+        fileCount: attachments.length,
+      );
+      (answer == null ? open : said).add(
+        SignRow(
+          icon: reportQuestionIcon(question, draft),
+          title: answer ?? reportQuestionText(texts, question),
+          details: [
+            if (question == ReportQuestion.files)
+              for (final attachment in attachments)
+                evidenceSummary(texts, attachment),
+          ],
+          onTap: () => onQuestion(question),
+        ),
+      );
+    }
     return RescuePageScaffold(
       children: [
         ScreenHeading(texts.reviewHeading),
-        const SizedBox(height: 8),
-        InfoBand(
-          icon: RescueIcons.privacy,
-          title: texts.reviewPrivacy,
-          body: texts.reviewPrivacyNote,
-          tone: RescueTone.info,
-        ),
-        const SizedBox(height: 16),
-        ReviewRow(
-          texts.reviewType,
-          texts.incidentType(draft.type.name),
-          RescueIcons.emergency,
-        ),
-        ReviewRow(
-          texts.reviewDescription,
-          draft.description.isEmpty
-              ? texts.reviewNoDescription
-              : draft.description,
-          RescueIcons.text,
-        ),
-        ReviewRow(
-          texts.reviewUrgency,
-          urgencyText(texts, draft.urgency),
-          RescueIcons.urgent,
-        ),
-        ReviewRow(
-          texts.reviewTime,
-          draft.formattedReportedAt,
-          RescueIcons.time,
-        ),
-        ReviewRow(
-          texts.place,
-          draft.placeDescription.isEmpty
-              ? texts.placeUnknown
-              : draft.placeDescription,
-          RescueIcons.place,
-        ),
-        ReviewRow(
-          texts.peopleAffected,
-          texts.reviewPeople(
-            draft.peopleAffected,
-            '${draft.hasInjuredOrTrapped}',
-          ),
-          RescueIcons.people,
-        ),
-        ReviewRow(
-          texts.reviewAccessibility,
-          draft.hasAccessibilityNeeds ? texts.yes : texts.no,
-          RescueIcons.accessibility,
-        ),
-        ReviewRow(
-          texts.reviewHazard,
-          draft.hasImmediateHazard ? texts.yes : texts.no,
-          RescueIcons.warning,
-        ),
-        ReviewRow(
-          texts.visibilityLabel,
-          visibilityText(texts, draft.visibilityPreference),
-          RescueIcons.seen,
-        ),
-        ReviewRow(
-          texts.reviewIdentity,
-          texts.reviewIdentityNote,
-          RescueIcons.identity,
-        ),
-        ReviewRow(
-          texts.reviewAttachments,
-          attachments.isEmpty
-              ? texts.reviewNoAttachments
-              : [
-                  for (final attachment in attachments)
-                    evidenceSummary(texts, attachment),
-                ].join('\n'),
-          RescueIcons.attachment,
+        const SizedBox(height: RescueSpace.xs),
+        Text(isUnfinished ? texts.reviewUnfinished : texts.reviewIntro),
+        const SizedBox(height: RescueSpace.edge),
+        SectionTitle(texts.reviewSaid),
+        SignRows(children: said),
+        const SizedBox(height: RescueSpace.l),
+        if (open.isNotEmpty) ...[
+          SectionTitle(texts.reviewOpen),
+          SignRows(children: open),
+          const SizedBox(height: RescueSpace.l),
+        ],
+        SectionTitle(texts.reviewAlso),
+        SignRows(
+          children: [
+            SignRow(
+              icon: RescueIcons.time,
+              title: timeText(context, draft.reportedAt, now),
+              note: texts.reviewTime,
+              action: now.difference(draft.reportedAt) < _recent
+                  ? null
+                  : OutlinedButton(
+                      onPressed: onTimeNow,
+                      child: Text(texts.detailsNow),
+                    ),
+            ),
+            SignRow(
+              icon: RescueIcons.seen,
+              title: texts.visibility(draft.visibilityPreference.name),
+              note: texts.questionVisibility,
+              onTap: onVisibility,
+            ),
+            SignRow(
+              icon: RescueIcons.identity,
+              title: texts.reviewIdentity,
+              details: [texts.reviewIdentityNote],
+            ),
+          ],
         ),
       ],
     );

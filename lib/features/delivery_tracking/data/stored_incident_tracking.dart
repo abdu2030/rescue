@@ -65,6 +65,7 @@ class StoredIncidentTracking implements IncidentTracking {
             IncidentField.place => describedLocation(corrected.place),
             IncidentField.description => corrected.description.trim(),
             IncidentField.type => corrected.typeCode,
+            IncidentField.urgency => corrected.urgency?.name,
             IncidentField.mobility => corrected.mobility?.name,
             IncidentField.peopleAffected => corrected.peopleAffected,
             IncidentField.injuredOrTrapped => corrected.hasInjuredOrTrapped,
@@ -102,6 +103,7 @@ class StoredIncidentTracking implements IncidentTracking {
 
 const _fieldNames = {
   IncidentField.type: 'incidentType',
+  IncidentField.urgency: 'urgency',
   IncidentField.mobility: 'mobility',
   IncidentField.place: 'location',
   IncidentField.description: 'description',
@@ -200,6 +202,7 @@ IncidentUpdate _update(
 IncidentDetails _apply(IncidentDetails details, Map<String, Object?> changes) =>
     details.copyWith(
       typeCode: changes['incidentType'] as String?,
+      urgency: IncidentUrgency.values.asNameMap()[changes['urgency']],
       mobility: PersonMobility.values.asNameMap()[changes['mobility']],
       place: switch (changes['location']) {
         {'source': 'reporterDescription', 'description': final String place} =>

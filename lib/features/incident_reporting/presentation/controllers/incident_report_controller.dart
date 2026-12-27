@@ -7,15 +7,28 @@ import '../../domain/entities/incident_report_draft.dart';
 import '../../domain/entities/saved_incident.dart';
 import '../../domain/incident_reporting_services.dart';
 
+/// The way to a report. Everything else is added from the last step, and none of
+/// it is needed.
+enum ReportStep { kind, place, review }
+
 class IncidentReportController extends ChangeNotifier {
+  /// [type] was chosen before the report was opened. An unfinished report keeps
+  /// its own.
   IncidentReportController({
     required IncidentDraftAutosaveStore autosaveStore,
+    IncidentType? type,
     DateTime Function()? clock,
   }) : _autosaveStore = autosaveStore,
        _clock = clock ?? DateTime.now {
     final unfinished = _autosaveStore.restoreDraft();
     isRestored = unfinished != null;
     _draft = unfinished ?? IncidentReportDraft(reportedAt: _clock().toUtc());
+    if (_draft.type != null) {
+      _step = ReportStep.review;
+    } else if (type != null) {
+      selectType(type);
+    }
+    _firstStep = _step;
   }
 
   /// True when the person began this report earlier.
@@ -23,25 +36,28 @@ class IncidentReportController extends ChangeNotifier {
 
   final IncidentDraftAutosaveStore _autosaveStore;
   final DateTime Function() _clock;
-  int _step = 0;
+  late final ReportStep _firstStep;
+  ReportStep _step = ReportStep.kind;
   bool _saveFailed = false;
   bool _isSubmitting = false;
   bool _isDisposed = false;
   late IncidentReportDraft _draft;
 
-  int get step => _step;
-  int get totalSteps => 5;
+  ReportStep get step => _step;
+
+  /// False on the step that opened first. Going back leaves the report there.
+  bool get canGoBack => _step.index > _firstStep.index;
   IncidentReportDraft get draft => _draft;
-  bool get isReviewStep => _step == totalSteps - 1;
   bool get hasAutosavedDraft => _autosaveStore.restoreDraft() != null;
   bool get isSubmitting => _isSubmitting;
 
   /// True when the latest details are not stored on this phone.
   bool get isUnsaved => _saveFailed || !_autosaveStore.isDurable;
 
-  void selectType(IncidentType type) {
-    _update(_draft.copyWith(type: type), nextStep: 1);
-  }
+  void selectType(IncidentType type) => _update(
+    _draft.copyWith(type: type),
+    nextStep: _step == ReportStep.kind ? ReportStep.place : null,
+  );
 
   void updateDescription(String value) =>
       _update(_draft.copyWith(description: value));
@@ -51,29 +67,30 @@ class IncidentReportController extends ChangeNotifier {
       _update(_draft.copyWith(reportedAt: _clock().toUtc()));
   void updateVisibilityPreference(IncidentVisibility value) =>
       _update(_draft.copyWith(visibilityPreference: value));
-  void updateUrgency(IncidentUrgency value) =>
-      _update(_draft.copyWith(urgency: value));
-  void updatePeopleAffected(int value) =>
-      _update(_draft.copyWith(peopleAffected: value));
-  void updateInjured(bool value) =>
-      _update(_draft.copyWith(hasInjuredOrTrapped: value));
-  void updateAccessibilityNeeds(bool value) =>
-      _update(_draft.copyWith(hasAccessibilityNeeds: value));
-  void updateHazard(bool value) =>
-      _update(_draft.copyWith(hasImmediateHazard: value));
 
-  void next() {
-    if (_step < totalSteps - 1) {
-      _step++;
-      notifyListeners();
-    }
+  // Null takes an answer back.
+  void updateUrgency(IncidentUrgency? value) =>
+      _update(_draft.copyWith(urgency: () => value));
+  void updatePeopleAffected(int? value, {bool orMore = false}) => _update(
+    _draft.copyWith(peopleAffected: () => value, isPeopleMinimum: orMore),
+  );
+  void updateInjured(bool? value) =>
+      _update(_draft.copyWith(hasInjuredOrTrapped: () => value));
+  void updateAccessibilityNeeds(bool? value) =>
+      _update(_draft.copyWith(hasAccessibilityNeeds: () => value));
+  void updateHazard(bool? value) =>
+      _update(_draft.copyWith(hasImmediateHazard: () => value));
+
+  /// The person said where it is, or does not know it.
+  void finishPlace() {
+    _step = ReportStep.review;
+    notifyListeners();
   }
 
   void back() {
-    if (_step > 0) {
-      _step--;
-      notifyListeners();
-    }
+    if (!canGoBack) return;
+    _step = ReportStep.values[_step.index - 1];
+    notifyListeners();
   }
 
   /// Stores the current draft now. Throws when it could not be stored.
@@ -107,7 +124,7 @@ class IncidentReportController extends ChangeNotifier {
     super.dispose();
   }
 
-  void _update(IncidentReportDraft draft, {int? nextStep}) {
+  void _update(IncidentReportDraft draft, {ReportStep? nextStep}) {
     _draft = draft;
     if (nextStep != null) _step = nextStep;
     _autosaveStore.saveDraft(_draft);

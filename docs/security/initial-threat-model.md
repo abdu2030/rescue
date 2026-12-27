@@ -75,6 +75,7 @@ Guest users may:
 - See, correct, and cancel the SOS and reports that were written on this phone.
 - Add incident type, approximate location, description, and optional evidence.
 - View basic safety instructions and public alert information already bundled or public.
+- Choose how the app looks, the side of the SOS key, and read what this phone keeps about them.
 - Continue later by signing in or joining an organisation when connectivity and identity are available.
 
 Guest users must not:
@@ -85,7 +86,7 @@ Guest users must not:
 - Invite users, revoke devices, administer organisations, or export operational datasets.
 - Bypass rate limits, local abuse controls, or content moderation once backend submission is added.
 
-Until registration exists, everybody is a guest. The switch to other roles, the example authorisation, and invented alerts exist only in development builds. `test/app/guest_screens_test.dart` presses every button of a production build and fails when a page appears that is not on its list for guests.
+Until registration exists, everybody is a guest. The switch to other roles, the example authorisation, and invented alerts exist only in development builds. `test/app/guest_screens_test.dart` and `test/app/guest_report_test.dart` press every button of a production build and fail when a page appears that is not on the list for guests.
 
 ## Abuse Cases and Baseline Controls
 
@@ -123,13 +124,15 @@ Deletion must be truthful: deleting local data must not claim deletion from back
 
 ## Reports and SOS
 
-- Reports and SOS contain only what the person entered or the phone measured. An SOS carries the battery level, because it tells helpers how long the phone can still be reached. The app has no access to the phone's position yet, so an SOS says that the place is unknown.
+- Reports and SOS contain only what the person entered or the phone measured. A report needs a kind and nothing else. A question without an answer stays open and is shown as "Not said yet", never as "no". An SOS carries the battery level, because it tells helpers how long the phone can still be reached. The app has no access to the phone's position yet, so an SOS says that the place is unknown.
 - After an SOS is saved, the app asks what happened, whether the person can move, how many people need help, and whether the danger is still there. Every answer is optional and says something about the health or danger of a person, so it is sensitive personal data like the SOS itself.
 - "I am safe now" ends an SOS with a signed message and keeps its history. It asks first, because somebody else may hold the phone.
 - Silent mode is for people who hide. It makes this app dark and quiet, and it cannot silence calls or other apps. Help shows the band of an active SOS and the switch, so somebody who takes the phone can see both.
 - Until the first attempt to pass it on, a report can be removed from the phone without a trace of its content. After that it can be corrected or cancelled, and both add a signed message. Phones that already have the report keep its history.
 - Cancelling asks first, because it cannot be undone.
 - "My reports" shows the reports of this phone without another unlock, also to guests. Anyone who holds the unlocked phone can read, correct, and cancel them. The app lock described in `docs/security/device-security.md` does not cover this screen yet.
+- "What this phone keeps" says in plain words what is stored, for how long, and what the app cannot do. It names only what this version does. A new feature that keeps something changes this page in the same change.
+- An alert looks official, in yellow with the stripes of a danger sign, only when it is from an authority and this phone has checked its signature. The word "official" in a message is not enough. `test/features/alerts/alerts_test.dart` fakes one and must fail to get that look. An alert that ended or was replaced stands below the active ones and shows no advice, because old advice can be wrong.
 - Until registration exists, the app refuses every receipt that speaks for the coordination centre, including real ones.
 
 ## Evidence Handling

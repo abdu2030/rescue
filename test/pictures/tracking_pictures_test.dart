@@ -39,6 +39,7 @@ void main() {
       isExercise: true,
       details: IncidentDetails(
         typeCode: type,
+        urgency: type == null ? null : IncidentUrgency.high,
         place: 'Low crossing behind the school',
         description: 'The water rises fast.',
         peopleAffected: 3,
@@ -68,7 +69,9 @@ void main() {
             for (final (i, state) in ReceiptState.values.indexed)
               if (state != ReceiptState.draft &&
                   state != ReceiptState.cancelled)
-                incident('inc_$i', [update(state)], type: _types[i % 8]),
+                incident('inc_$i', [
+                  update(state),
+                ], type: _types[i % _types.length]),
           ], unfinished: UnfinishedReport(changedAt: ago(1))),
         ),
       ),
@@ -131,7 +134,7 @@ void main() {
         () => list(one([update(ReceiptState.queued)])),
         act: () async {
           await open(tester);
-          await _tap(tester, find.byType(OutlinedButton));
+          await _tap(tester, find.byType(OutlinedButton).last);
         },
       ),
     );
@@ -144,7 +147,7 @@ void main() {
         () => list(one([update(ReceiptState.relayed)])),
         act: () async {
           await open(tester);
-          await _tap(tester, find.byType(OutlinedButton));
+          await _tap(tester, find.byType(OutlinedButton).last);
         },
       ),
     );
@@ -157,7 +160,38 @@ void main() {
         () => list(one([update(ReceiptState.queued)])),
         act: () async {
           await open(tester);
-          await _tap(tester, find.byType(FilledButton));
+          await _tap(tester, find.byType(OutlinedButton).at(1));
+        },
+      ),
+    );
+
+    testWidgets(
+      'new SOS',
+      (tester) => takePictures(
+        tester,
+        'report_page_sos',
+        () => list(
+          FakeIncidentTracking([
+            trackedSos(updates: [update(ReceiptState.queued)]),
+          ]),
+        ),
+        act: () => open(tester),
+      ),
+    );
+
+    testWidgets(
+      'more information for an SOS',
+      (tester) => takePictures(
+        tester,
+        'report_addition',
+        () => list(
+          FakeIncidentTracking([
+            trackedSos(updates: [update(ReceiptState.queued)]),
+          ]),
+        ),
+        act: () async {
+          await open(tester);
+          await _tap(tester, find.byType(OutlinedButton).first);
         },
       ),
     );
@@ -229,5 +263,6 @@ const _types = [
   'violence',
   'missingOrTrapped',
   'road',
+  'powerOrGas',
   'other',
 ];

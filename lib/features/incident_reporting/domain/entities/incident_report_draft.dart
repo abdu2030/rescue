@@ -1,19 +1,22 @@
 import '../../../../core/identifiers/opaque_id.dart';
 import '../../../../core/protocol/incident_payload.dart';
 
+/// A report that is still being written. Null means that the person has not said
+/// it. Nothing is filled in for them, because every answer gets signed.
 class IncidentReportDraft {
   IncidentReportDraft({
     String? draftId,
-    this.type = IncidentType.medical,
+    this.type,
     this.description = '',
-    this.urgency = IncidentUrgency.lifeThreatening,
+    this.urgency,
     this.placeDescription = '',
     this.visibilityPreference = IncidentVisibility.authorisedResponders,
     DateTime? reportedAt,
-    this.peopleAffected = 2,
-    this.hasInjuredOrTrapped = true,
-    this.hasAccessibilityNeeds = false,
-    this.hasImmediateHazard = true,
+    this.peopleAffected,
+    this.isPeopleMinimum = false,
+    this.hasInjuredOrTrapped,
+    this.hasAccessibilityNeeds,
+    this.hasImmediateHazard,
   }) : draftId = draftId ?? newOpaqueId('drf'),
        reportedAt = reportedAt ?? DateTime.now().toUtc();
 
@@ -21,103 +24,100 @@ class IncidentReportDraft {
     final draftId = json['draftId'];
     return IncidentReportDraft(
       draftId: draftId is String && draftId.isNotEmpty ? draftId : null,
-      type: _choice(json['type'], IncidentType.values, IncidentType.other),
+      type: _choice(json['type'], IncidentType.values),
       description: _stringValue(json['description'], ''),
-      urgency: _choice(
-        json['urgency'],
-        IncidentUrgency.values,
-        IncidentUrgency.lifeThreatening,
-      ),
+      urgency: _choice(json['urgency'], IncidentUrgency.values),
       placeDescription: _stringValue(json['placeDescription'], ''),
-      visibilityPreference: _choice(
-        json['visibilityPreference'],
-        IncidentVisibility.values,
-        IncidentVisibility.authorisedResponders,
-      ),
+      visibilityPreference:
+          _choice(json['visibilityPreference'], IncidentVisibility.values) ??
+          IncidentVisibility.authorisedResponders,
       reportedAt: _dateTimeValue(json['reportedAt']),
-      peopleAffected: _intValue(json['peopleAffected'], 2),
-      hasInjuredOrTrapped: _boolValue(json['hasInjuredOrTrapped'], true),
-      hasAccessibilityNeeds: _boolValue(json['hasAccessibilityNeeds'], false),
-      hasImmediateHazard: _boolValue(json['hasImmediateHazard'], true),
+      peopleAffected: switch (json['peopleAffected']) {
+        final num count => count.round(),
+        _ => null,
+      },
+      isPeopleMinimum: _boolValue(json['isPeopleMinimum']) ?? false,
+      hasInjuredOrTrapped: _boolValue(json['hasInjuredOrTrapped']),
+      hasAccessibilityNeeds: _boolValue(json['hasAccessibilityNeeds']),
+      hasImmediateHazard: _boolValue(json['hasImmediateHazard']),
     );
   }
 
   /// Links evidence to this draft. Opaque and never shown to the user.
   final String draftId;
-  final IncidentType type;
+  final IncidentType? type;
   final String description;
-  final IncidentUrgency urgency;
+  final IncidentUrgency? urgency;
 
   /// Where it happened in the reporter's own words. Empty when not known.
   final String placeDescription;
   final IncidentVisibility visibilityPreference;
   final DateTime reportedAt;
-  final int peopleAffected;
-  final bool hasInjuredOrTrapped;
-  final bool hasAccessibilityNeeds;
-  final bool hasImmediateHazard;
+  final int? peopleAffected;
 
-  String get formattedReportedAt {
-    final local = reportedAt.toLocal();
-    final year = local.year.toString().padLeft(4, '0');
-    final month = local.month.toString().padLeft(2, '0');
-    final day = local.day.toString().padLeft(2, '0');
-    final hour = local.hour.toString().padLeft(2, '0');
-    final minute = local.minute.toString().padLeft(2, '0');
-    return '$year-$month-$day $hour:$minute';
-  }
+  /// True when there can be more people than [peopleAffected].
+  final bool isPeopleMinimum;
+  final bool? hasInjuredOrTrapped;
+  final bool? hasAccessibilityNeeds;
+  final bool? hasImmediateHazard;
 
   Map<String, Object?> toJson() {
     return {
       'draftId': draftId,
-      'type': type.name,
+      'type': type?.name,
       'description': description,
-      'urgency': urgency.name,
+      'urgency': urgency?.name,
       'placeDescription': placeDescription,
       'visibilityPreference': visibilityPreference.name,
       'reportedAt': reportedAt.toUtc().toIso8601String(),
       'peopleAffected': peopleAffected,
+      'isPeopleMinimum': isPeopleMinimum,
       'hasInjuredOrTrapped': hasInjuredOrTrapped,
       'hasAccessibilityNeeds': hasAccessibilityNeeds,
       'hasImmediateHazard': hasImmediateHazard,
     };
   }
 
+  /// What can be taken back is a function, so that it can be null.
   IncidentReportDraft copyWith({
     IncidentType? type,
     String? description,
-    IncidentUrgency? urgency,
+    IncidentUrgency? Function()? urgency,
     String? placeDescription,
     IncidentVisibility? visibilityPreference,
     DateTime? reportedAt,
-    int? peopleAffected,
-    bool? hasInjuredOrTrapped,
-    bool? hasAccessibilityNeeds,
-    bool? hasImmediateHazard,
+    int? Function()? peopleAffected,
+    bool? isPeopleMinimum,
+    bool? Function()? hasInjuredOrTrapped,
+    bool? Function()? hasAccessibilityNeeds,
+    bool? Function()? hasImmediateHazard,
   }) {
     return IncidentReportDraft(
       draftId: draftId,
       type: type ?? this.type,
       description: description ?? this.description,
-      urgency: urgency ?? this.urgency,
+      urgency: urgency == null ? this.urgency : urgency(),
       placeDescription: placeDescription ?? this.placeDescription,
       visibilityPreference: visibilityPreference ?? this.visibilityPreference,
       reportedAt: reportedAt ?? this.reportedAt,
-      peopleAffected: peopleAffected ?? this.peopleAffected,
-      hasInjuredOrTrapped: hasInjuredOrTrapped ?? this.hasInjuredOrTrapped,
-      hasAccessibilityNeeds:
-          hasAccessibilityNeeds ?? this.hasAccessibilityNeeds,
-      hasImmediateHazard: hasImmediateHazard ?? this.hasImmediateHazard,
+      peopleAffected: peopleAffected == null
+          ? this.peopleAffected
+          : peopleAffected(),
+      isPeopleMinimum: isPeopleMinimum ?? this.isPeopleMinimum,
+      hasInjuredOrTrapped: hasInjuredOrTrapped == null
+          ? this.hasInjuredOrTrapped
+          : hasInjuredOrTrapped(),
+      hasAccessibilityNeeds: hasAccessibilityNeeds == null
+          ? this.hasAccessibilityNeeds
+          : hasAccessibilityNeeds(),
+      hasImmediateHazard: hasImmediateHazard == null
+          ? this.hasImmediateHazard
+          : hasImmediateHazard(),
     );
   }
 
-  static T _choice<T extends Enum>(Object? value, List<T> choices, T fallback) {
-    final name = _earlierNames[value] ?? value;
-    return choices.firstWhere(
-      (choice) => choice.name == name,
-      orElse: () => fallback,
-    );
-  }
+  static T? _choice<T extends Enum>(Object? value, List<T> choices) =>
+      choices.asNameMap()[_earlierNames[value] ?? value];
 
   /// Drafts of earlier versions contain these texts instead of names.
   static const _earlierNames = {
@@ -128,6 +128,7 @@ class IncidentReportDraft {
     'Violence or security threat': 'violence',
     'Missing or trapped person': 'missingOrTrapped',
     'Road incident': 'road',
+    'Other emergency': 'other',
     'Life-threatening': 'lifeThreatening',
     'High urgency': 'high',
     'Needs help soon': 'soon',
@@ -141,15 +142,7 @@ class IncidentReportDraft {
     return value is String && value.isNotEmpty ? value : fallback;
   }
 
-  static int _intValue(Object? value, int fallback) {
-    if (value is int) return value;
-    if (value is num) return value.round();
-    return fallback;
-  }
-
-  static bool _boolValue(Object? value, bool fallback) {
-    return value is bool ? value : fallback;
-  }
+  static bool? _boolValue(Object? value) => value is bool ? value : null;
 
   static DateTime? _dateTimeValue(Object? value) {
     if (value is! String) return null;

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/protocol/receipt_state.dart';
+import '../../../../design_system/components/age_builder.dart';
 import '../../../../design_system/components/info_band.dart';
 import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/components/sign_row.dart';
@@ -10,6 +11,7 @@ import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
 import '../../../../l10n/texts.dart';
+import '../../../../l10n/time_text.dart';
 import '../../domain/entities/tracked_incident.dart';
 import '../../domain/incident_tracking.dart';
 import '../controllers/reports_controller.dart';
@@ -55,18 +57,20 @@ class _ReportsScreenState extends State<ReportsScreen> {
     final texts = context.texts;
     return ListenableBuilder(
       listenable: _controller,
-      builder: (context, _) {
-        final reports = _controller.reports;
-        return RescuePageScaffold(
-          children: [
-            if (_controller.hasFailed) ..._failure(),
-            if (reports != null)
-              ..._reports(reports)
-            else if (!_controller.hasFailed)
-              LinearProgressIndicator(semanticsLabel: texts.reportsLoading),
-          ],
-        );
-      },
+      builder: (context, _) => AgeBuilder(
+        builder: (context) {
+          final reports = _controller.reports;
+          return RescuePageScaffold(
+            children: [
+              if (_controller.hasFailed) ..._failure(),
+              if (reports != null)
+                ..._reports(reports)
+              else if (!_controller.hasFailed)
+                LinearProgressIndicator(semanticsLabel: texts.reportsLoading),
+            ],
+          );
+        },
+      ),
     );
   }
 

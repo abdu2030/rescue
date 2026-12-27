@@ -29,13 +29,34 @@ class RescueLocalizationsEn extends RescueLocalizations {
   }
 
   @override
-  String timeToday(String time) {
-    return 'Today, $time';
+  String timeOnDay(String date, String time) {
+    return '$date, $time';
   }
 
   @override
-  String timeOnDay(String date, String time) {
-    return '$date, $time';
+  String timeJustNow(String time) {
+    return 'Just now ($time)';
+  }
+
+  @override
+  String timeMinutesAgo(int count, String time) {
+    return '$count min ago ($time)';
+  }
+
+  @override
+  String timeHoursAgo(int count, String time) {
+    return '$count h ago ($time)';
+  }
+
+  @override
+  String timeDaysAgo(int count, String time) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days ago',
+      one: '1 day ago',
+    );
+    return '$_temp0 ($time)';
   }
 
   @override
@@ -74,7 +95,7 @@ class RescueLocalizationsEn extends RescueLocalizations {
   String get navNetwork => 'Network';
 
   @override
-  String get navMore => 'More';
+  String get navMore => 'Menu';
 
   @override
   String get navTeams => 'Teams';
@@ -372,6 +393,22 @@ class RescueLocalizationsEn extends RescueLocalizations {
   String get questionDanger => 'Is the danger still there?';
 
   @override
+  String get questionInjured => 'Is somebody hurt or trapped?';
+
+  @override
+  String get questionNeeds => 'Does somebody need extra help?';
+
+  @override
+  String get answerUnknown => 'I do not know';
+
+  @override
+  String get answerOptional =>
+      'This is optional. Your answer is added to the report.';
+
+  @override
+  String get answerRequired => 'Tap an answer to go back to your report.';
+
+  @override
   String mobility(String answer) {
     String _temp0 = intl.Intl.selectLogic(answer, {
       'canMove': 'Yes',
@@ -435,15 +472,10 @@ class RescueLocalizationsEn extends RescueLocalizations {
       'You can follow, correct, or cancel it under My reports.';
 
   @override
-  String get reportTitle => 'Emergency report';
+  String get reportTitle => 'New report';
 
   @override
-  String get reportLeave => 'Cancel';
-
-  @override
-  String reportStep(int step, int total) {
-    return 'Step $step of $total';
-  }
+  String get reportLeave => 'Finish later';
 
   @override
   String get reportUnsaved => 'Not saved on this phone';
@@ -453,10 +485,10 @@ class RescueLocalizationsEn extends RescueLocalizations {
       'The report could not be stored securely. Keep the app open, and call official emergency numbers if you can.';
 
   @override
-  String get reportBack => 'Back';
+  String get reportNext => 'Continue';
 
   @override
-  String get reportNext => 'Continue';
+  String get reportDone => 'Done';
 
   @override
   String get reportEncrypting => 'Encrypting evidence';
@@ -465,40 +497,36 @@ class RescueLocalizationsEn extends RescueLocalizations {
   String get reportSave => 'Save report';
 
   @override
-  String get typeHeading => 'Select the emergency';
+  String get typeHeading => 'What is happening?';
 
   @override
-  String get typeIntro =>
-      'Choose the closest match. You can add details on the next screen.';
-
-  @override
-  String get typeUnfinished =>
-      'This is the report you began earlier. Choose what happened.';
+  String get typeNext => 'Next: where it is.';
 
   @override
   String incidentType(String type) {
     String _temp0 = intl.Intl.selectLogic(type, {
-      'medical': 'Medical emergency',
+      'medical': 'Injury or illness',
       'fire': 'Fire',
       'flood': 'Flood',
-      'buildingCollapse': 'Building collapse',
-      'violence': 'Violence or security threat',
+      'buildingCollapse': 'Collapse or landslide',
+      'violence': 'Violence or threat',
       'missingOrTrapped': 'Missing or trapped person',
-      'road': 'Road incident',
+      'road': 'Road crash',
+      'powerOrGas': 'Power or gas',
       'other': 'Other emergency',
     });
     return '$_temp0';
   }
 
   @override
+  String get typeOther => 'Something else';
+
+  @override
   String get placeHeading => 'Where is it?';
 
   @override
-  String get placeNoPosition => 'The phone does not add its position';
-
-  @override
   String get placeNoPositionNote =>
-      'This version cannot read it yet. Describe the place so that people can find it.';
+      'This version cannot read the position of your phone. Describe the place so that people can find it.';
 
   @override
   String get placeLabel => 'Place or landmark';
@@ -507,17 +535,13 @@ class RescueLocalizationsEn extends RescueLocalizations {
   String get placeExample => 'Example: Low crossing behind the school';
 
   @override
-  String get placeHelp => 'Leave it empty if you do not know.';
+  String get placeDoNotKnow => 'I do not know where';
 
   @override
-  String get detailsHeading => 'Essential details';
+  String get detailsDescription => 'In your own words';
 
   @override
-  String get detailsIntro =>
-      'Capture the minimum useful report first. Extra sharing choices stay available below.';
-
-  @override
-  String get detailsDescription => 'What happened?';
+  String get questionSee => 'What do you see?';
 
   @override
   String get detailsExample =>
@@ -527,16 +551,15 @@ class RescueLocalizationsEn extends RescueLocalizations {
   String get detailsUrgency => 'How urgent is it?';
 
   @override
-  String get urgencyLifeThreatening => 'Life-threatening';
-
-  @override
-  String get urgencyHigh => 'High urgency';
-
-  @override
-  String get urgencySoon => 'Needs help soon';
-
-  @override
-  String get urgencyInformation => 'Information only';
+  String urgency(String urgency) {
+    String _temp0 = intl.Intl.selectLogic(urgency, {
+      'lifeThreatening': 'Life-threatening',
+      'high': 'High urgency',
+      'soon': 'Needs help soon',
+      'other': 'Information only',
+    });
+    return '$_temp0';
+  }
 
   @override
   String peopleAffectedCount(int count) {
@@ -547,125 +570,109 @@ class RescueLocalizationsEn extends RescueLocalizations {
   String get peopleAffectedUnknown => 'People affected: not given';
 
   @override
-  String get injuredOrTrapped => 'Someone is injured or trapped';
-
-  @override
-  String get accessibilityNeeds => 'Accessibility or medical needs';
-
-  @override
   String get accessibilityExamples =>
-      'Examples: wheelchair access, medication, child, elder.';
-
-  @override
-  String get immediateHazard => 'Immediate hazard nearby';
+      'For example with walking, hearing, seeing, or medicine.';
 
   @override
   String get hazardExamples =>
-      'Examples: fire, flood water, unstable structure, violence.';
+      'For example fire, deep water, loose walls, or violence.';
 
   @override
-  String get detailsMore => 'Timestamp and visibility';
+  String get detailsNow => 'Use the time now';
 
   @override
-  String get detailsMoreNote => 'Optional controls for review before saving';
+  String get reviewHeading => 'Ready to save';
 
   @override
-  String get detailsTime => 'Report timestamp';
+  String get reviewIntro =>
+      'Save it now, or add more. You can also add it later.';
 
   @override
-  String detailsTimeNote(String time) {
-    return 'Captured at $time';
+  String get reviewUnfinished =>
+      'You began this report earlier. Check it, then save it.';
+
+  @override
+  String get reviewSaid => 'Your report says';
+
+  @override
+  String get reviewOpen => 'You can add';
+
+  @override
+  String get reviewAlso => 'It also has';
+
+  @override
+  String peopleNeedHelp(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people need help',
+      one: '1 person needs help',
+    );
+    return '$_temp0';
   }
 
   @override
-  String get detailsNow => 'Use current time';
+  String peopleNeedHelpOrMore(int count) {
+    return '$count or more people need help';
+  }
 
   @override
-  String get visibilityLabel => 'Visibility preference';
+  String get injuredYes => 'Somebody is hurt or trapped';
 
   @override
-  String get visibilityResponders => 'Authorised responders only';
+  String get injuredNo => 'Nobody is hurt or trapped';
 
   @override
-  String get visibilityRelay => 'Nearby relay devices';
+  String get needsYes => 'Somebody needs extra help';
 
   @override
-  String get visibilityPublic => 'Public alert if approved';
+  String get needsNo => 'Nobody needs extra help';
 
   @override
-  String get reviewHeading => 'Review and submit';
+  String get dangerYes => 'The danger is still there';
 
   @override
-  String get reviewPrivacy => 'Privacy notice';
+  String get dangerNo => 'The danger is over';
 
   @override
-  String get reviewPrivacyNote =>
-      'Your report is saved securely on this phone and shared only through authorised RescueMesh delivery paths.';
+  String reviewFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos, recordings, or files',
+      one: '1 photo, recording, or file',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get reviewType => 'Incident type';
+  String get questionFiles => 'Do you have photos or recordings?';
 
   @override
-  String get reviewDescription => 'Description';
+  String get questionVisibility => 'Who may read it?';
 
   @override
-  String get reviewNoDescription => 'No description added';
-
-  @override
-  String get reviewUrgency => 'Urgency';
-
-  @override
-  String get reviewTime => 'Timestamp';
-
-  @override
-  String get place => 'Place';
-
-  @override
-  String get placeUnknown => 'Not known';
-
-  @override
-  String get peopleAffected => 'People affected';
-
-  @override
-  String reviewPeople(int count, String injured) {
-    String _temp0 = intl.Intl.selectLogic(injured, {
-      'true': 'yes',
-      'other': 'no',
+  String visibility(String visibility) {
+    String _temp0 = intl.Intl.selectLogic(visibility, {
+      'relayDevices': 'Also people whose phones carry it',
+      'publicIfApproved': 'Everybody, after a coordinator agrees',
+      'other': 'Only the people who help',
     });
-    return '$count, injured or trapped: $_temp0';
+    return '$_temp0';
   }
 
   @override
-  String get reviewAccessibility => 'Accessibility needs';
+  String get reviewTime => 'Time of the report';
 
   @override
-  String get reviewHazard => 'Immediate hazard';
-
-  @override
-  String get reviewIdentity => 'Identity sharing';
+  String get reviewIdentity => 'Your name is not in it';
 
   @override
   String get reviewIdentityNote =>
-      'Share minimal identity until authorised help responds';
+      'It has a code of this phone, and what you write.';
 
   @override
-  String get reviewAttachments => 'Attachments';
-
-  @override
-  String get reviewNoAttachments => 'None';
-
-  @override
-  String get reviewVisibilityResponders =>
-      'Share with authorised responders only';
-
-  @override
-  String get reviewVisibilityRelay => 'Share with nearby relay devices';
-
-  @override
-  String get reviewVisibilityPublic => 'Public safety alert if approved';
-
-  @override
-  String get evidenceHeading => 'Optional evidence';
+  String get evidenceHeading => 'Photos and recordings';
 
   @override
   String get evidenceUnavailable => 'Evidence is unavailable';
@@ -1078,13 +1085,88 @@ class RescueLocalizationsEn extends RescueLocalizations {
   String get reportsNone => 'SOS and reports that you save appear here.';
 
   @override
+  String get alertsNone => 'There is no alert on this phone.';
+
+  @override
+  String get alertsNoneNote => 'This version cannot receive alerts yet.';
+
+  @override
+  String get alertsPast => 'Not active any more';
+
+  @override
+  String get alertTitle => 'Alert';
+
+  @override
+  String get alertExample => 'Example, not a real alert';
+
+  @override
+  String alertSource(String source) {
+    String _temp0 = intl.Intl.selectLogic(source, {
+      'authority': 'Official.',
+      'organisation': 'From an organisation.',
+      'other': 'Passed on by a person.',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get alertSigned => 'Signature checked.';
+
+  @override
+  String get alertUnsigned => 'Signature not checked.';
+
+  @override
+  String get alertClaimed => 'Says it is official.';
+
+  @override
+  String alertWhere(String area, String time) {
+    return '$area, until $time';
+  }
+
+  @override
+  String get alertDoNow => 'Do this now';
+
+  @override
+  String get alertFrom => 'From';
+
+  @override
+  String get alertHappening => 'Happening';
+
+  @override
+  String get alertIssued => 'Issued';
+
+  @override
+  String get alertRead => 'I have read this';
+
+  @override
+  String get alertMap => 'Show safe places on the map';
+
+  @override
+  String alertReplaced(String time) {
+    return 'Replaced by a newer alert: $time';
+  }
+
+  @override
+  String alertEnded(String time) {
+    return 'Ended: $time';
+  }
+
+  @override
   String get reportPageTitle => 'Report';
+
+  @override
+  String reportCode(String code) {
+    return 'Code $code';
+  }
 
   @override
   String get reportGone => 'This report is not on this phone any more.';
 
   @override
-  String get reportWhere => 'Where it is';
+  String get reportWhere => 'Where your report is';
+
+  @override
+  String get reportWhereSos => 'Where your SOS is';
 
   @override
   String get factCode => 'say this code';
@@ -1093,22 +1175,16 @@ class RescueLocalizationsEn extends RescueLocalizations {
   String get factBattery => 'battery';
 
   @override
-  String get factPeople => 'people affected';
-
-  @override
   String get reportHistory => 'What happened to it';
 
   @override
   String get reportContent => 'What it says';
 
   @override
-  String get reportDescription => 'What happened';
+  String get reportUnsaid => 'Not said yet';
 
   @override
   String get reportKind => 'Kind of emergency';
-
-  @override
-  String get reportNotDescribed => 'Not described';
 
   @override
   String get reportCorrectionBehind =>
@@ -1119,10 +1195,10 @@ class RescueLocalizationsEn extends RescueLocalizations {
       'A signed cancellation is saved on this phone. It has not been passed on yet, so other phones may still show the report.';
 
   @override
-  String get reportCorrect => 'Correct this report';
+  String get reportCorrect => 'Correct it';
 
   @override
-  String get reportCorrectSos => 'Correct this SOS';
+  String get reportAdd => 'Add information';
 
   @override
   String get reportCancel => 'Cancel this report';
@@ -1200,6 +1276,9 @@ class RescueLocalizationsEn extends RescueLocalizations {
   String get fieldType => 'kind of emergency';
 
   @override
+  String get fieldUrgency => 'urgency';
+
+  @override
   String get fieldMobility => 'if you can move';
 
   @override
@@ -1249,7 +1328,11 @@ class RescueLocalizationsEn extends RescueLocalizations {
 
   @override
   String get correctionIntro =>
-      'Change only what is wrong or missing. What you saved before stays in the history.';
+      'Change only what is wrong. What you saved before stays in the history.';
+
+  @override
+  String get additionIntro =>
+      'Answer what you know now. You can leave out the rest.';
 
   @override
   String get correctionFewer => 'One fewer';
@@ -1259,6 +1342,12 @@ class RescueLocalizationsEn extends RescueLocalizations {
 
   @override
   String get correctionSave => 'Save correction';
+
+  @override
+  String get additionSave => 'Add to my report';
+
+  @override
+  String get additionSaveSos => 'Add to my SOS';
 
   @override
   String get correctionNotSaved => 'The correction was not saved';
@@ -1478,6 +1567,117 @@ class RescueLocalizationsEn extends RescueLocalizations {
   @override
   String get safetyFloodNote =>
       'Avoid walking or driving through moving water. Move to higher ground and wait for verified instructions.';
+
+  @override
+  String get menuLanguage => 'Language';
+
+  @override
+  String get menuLanguageName => 'English';
+
+  @override
+  String get menuLanguageNote =>
+      'Amharic and Afaan Oromo follow after native speakers have approved every text.';
+
+  @override
+  String get menuDisplay => 'Display';
+
+  @override
+  String get menuDisplayLight => 'Light';
+
+  @override
+  String get menuDisplayDark => 'Dark';
+
+  @override
+  String get menuDisplayPhone => 'Like the phone';
+
+  @override
+  String get menuHand => 'Hand for the SOS key';
+
+  @override
+  String get menuHandLeft => 'Left';
+
+  @override
+  String get menuHandRight => 'Right';
+
+  @override
+  String get menuNotKept => 'Your choice was not kept';
+
+  @override
+  String get menuNotKeptNote => 'It is lost when the app closes.';
+
+  @override
+  String get menuAccess => 'Access for organisations';
+
+  @override
+  String get menuAccessNote =>
+      'For people with an invitation. An SOS or a report needs none.';
+
+  @override
+  String get privacyTitle => 'What this phone keeps';
+
+  @override
+  String get privacySubtitle =>
+      'Who can read your reports, and when they are deleted';
+
+  @override
+  String get privacyEncrypted => 'Stored encrypted';
+
+  @override
+  String get privacyEncryptedNote =>
+      'SOS, reports, photos, and recordings can only be read with this app on this phone.';
+
+  @override
+  String get privacyOnlyHere => 'Only on this phone';
+
+  @override
+  String get privacyOnlyHereNote =>
+      'This version cannot pass reports on yet. A diagnostic report leaves only when you share it.';
+
+  @override
+  String get privacyLock => 'Use a screen lock';
+
+  @override
+  String get privacyLockNote =>
+      'Whoever unlocks this phone can read, correct, and cancel your reports.';
+
+  @override
+  String get privacyName => 'No name, no phone number';
+
+  @override
+  String get privacyNameNote =>
+      'A report has a code of this phone, and what you write. An SOS also has the battery level.';
+
+  @override
+  String get privacyPosition => 'No position';
+
+  @override
+  String get privacyPositionNote =>
+      'This version knows only the place that you describe.';
+
+  @override
+  String get privacyDeleted => 'Deleted by itself';
+
+  @override
+  String privacyDeletedDraft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'An unfinished report after $count days.',
+      one: 'An unfinished report after 1 day.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String privacyDeletedFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Photos and recordings of a cancelled report after $count days.',
+      one: 'Photos and recordings of a cancelled report after 1 day.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get unlockTitle => 'Secure unlock';

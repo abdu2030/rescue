@@ -32,6 +32,7 @@ abstract final class RescueIcons {
   static const fire = Icons.local_fire_department;
   static const flood = Icons.flood;
   static const full = Icons.inventory_2;
+  static const hand = Icons.back_hand;
   static const handOver = Icons.swap_horiz;
   static const hazard = Icons.dangerous;
   static const home = Icons.home;
@@ -39,6 +40,7 @@ abstract final class RescueIcons {
   static const identity = Icons.badge;
   static const info = Icons.info;
   static const injured = Icons.personal_injury;
+  static const language = Icons.language;
   static const lock = Icons.lock;
   static const map = Icons.map;
   static const medical = Icons.medical_services;
@@ -61,6 +63,7 @@ abstract final class RescueIcons {
   static const photo = Icons.photo;
   static const photoLibrary = Icons.photo_library;
   static const place = Icons.place;
+  static const powerOrGas = Icons.bolt;
   static const practice = Icons.school;
   static const privacy = Icons.privacy_tip;
   static const problem = Icons.error;
@@ -108,6 +111,7 @@ abstract final class RescueIcons {
     'violence' => violence,
     'missingOrTrapped' => missingPerson,
     'road' => roadCrash,
+    'powerOrGas' => powerOrGas,
     _ => emergency,
   };
 }

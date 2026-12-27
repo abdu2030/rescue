@@ -14,6 +14,11 @@ Map<String, Object?> sosDetails({
   'location': describedLocation(''),
 };
 
+/// How fast phones pass a report on. One that does not say how urgent it is must
+/// not wait behind others, and must not overtake a danger to life.
+MessagePriority reportPriority(IncidentReportDraft draft) =>
+    draft.urgency?.priority ?? MessagePriority.urgent;
+
 /// What an answer changes in an SOS. Nothing is derived from it, so that a
 /// coordinator can tell an answer from a guess.
 Map<String, Object?> answerChanges(SosAnswer answer) => switch (answer) {
@@ -28,21 +33,24 @@ Map<String, Object?> answerChanges(SosAnswer answer) => switch (answer) {
 };
 
 /// Everything the person entered. Choices are codes, so that receivers can show
-/// the report in their own language.
+/// the report in their own language. What the person did not say is left out, so
+/// that nobody takes a guess for an answer.
 Map<String, Object?> reportDetails(
   IncidentReportDraft draft,
   List<EvidenceAttachmentRecord> evidence,
 ) {
   return {
     'capturedAt': protocolTimestamp(draft.reportedAt),
-    'incidentType': draft.type.name,
-    'urgency': draft.urgency.name,
+    'incidentType': ?draft.type?.name,
+    'urgency': ?draft.urgency?.name,
     'location': describedLocation(draft.placeDescription),
-    'description': draft.description.trim(),
-    'peopleAffected': draft.peopleAffected,
-    'hasInjuredOrTrapped': draft.hasInjuredOrTrapped,
-    'hasAccessibilityNeeds': draft.hasAccessibilityNeeds,
-    'hasImmediateHazard': draft.hasImmediateHazard,
+    if (draft.description.trim().isNotEmpty)
+      'description': draft.description.trim(),
+    'peopleAffected': ?draft.peopleAffected,
+    if (draft.isPeopleMinimum) 'peopleAffectedIsMinimum': true,
+    'hasInjuredOrTrapped': ?draft.hasInjuredOrTrapped,
+    'hasAccessibilityNeeds': ?draft.hasAccessibilityNeeds,
+    'hasImmediateHazard': ?draft.hasImmediateHazard,
     'visibility': draft.visibilityPreference.name,
     'evidence': [
       for (final attachment in evidence)

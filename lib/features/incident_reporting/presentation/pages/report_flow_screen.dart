@@ -1,29 +1,30 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/protocol/incident_payload.dart';
-import '../../../../design_system/components/action_bar.dart';
+import '../../../../design_system/components/age_builder.dart';
 import '../../../../design_system/components/rescue_app_bar.dart';
-import '../../../../design_system/components/info_band.dart';
-import '../../../../design_system/tokens/rescue_icons.dart';
-import '../../../../design_system/tokens/rescue_space.dart';
-import '../../../../design_system/tokens/rescue_tone.dart';
+import '../../../../design_system/components/touch_pause.dart';
 import '../../../../l10n/texts.dart';
 import '../../domain/incident_reporting_services.dart';
 import '../controllers/evidence_controller.dart';
 import '../controllers/incident_report_controller.dart';
-import '../widgets/details_step.dart';
-import '../widgets/emergency_type_step.dart';
-import '../widgets/evidence_step.dart';
-import '../widgets/location_step.dart';
+import '../report_questions.dart';
+import '../widgets/kind_step.dart';
+import '../widgets/report_frame.dart';
 import '../widgets/review_step.dart';
+import '../widgets/text_steps.dart';
 import 'offline_confirmation_screen.dart';
+import 'report_question_page.dart';
 
+/// A new report: what happens, where it is, and save. Everything else is a
+/// question of its own that can be left open.
 class ReportFlowScreen extends StatefulWidget {
   const ReportFlowScreen({
     super.key,
     required this.openServices,
     required this.sosKey,
     this.type,
+    this.clock = DateTime.now,
   });
 
   /// Opens the storage and capture services shared by the whole app.
@@ -34,6 +35,7 @@ class ReportFlowScreen extends StatefulWidget {
 
   /// Chosen before the report was opened. An unfinished report keeps its own.
   final IncidentType? type;
+  final DateTime Function() clock;
 
   @override
   State<ReportFlowScreen> createState() => _ReportFlowScreenState();
@@ -75,146 +77,80 @@ class _ReportFlowScreenState extends State<ReportFlowScreen> {
     }
 
     final draft = controller.draft;
-    final pages = [
-      EmergencyTypeStep(
-        isUnfinished: controller.isRestored,
-        onSelected: controller.selectType,
-      ),
-      LocationStep(
-        placeDescription: draft.placeDescription,
-        onPlaceDescription: controller.updatePlaceDescription,
-      ),
-      DetailsStep(
-        description: draft.description,
-        urgency: draft.urgency,
-        people: draft.peopleAffected,
-        injured: draft.hasInjuredOrTrapped,
-        needs: draft.hasAccessibilityNeeds,
-        hazard: draft.hasImmediateHazard,
-        reportedAtLabel: draft.formattedReportedAt,
-        visibilityPreference: draft.visibilityPreference,
-        onDescription: controller.updateDescription,
-        onUrgency: controller.updateUrgency,
-        onPeople: controller.updatePeopleAffected,
-        onInjured: controller.updateInjured,
-        onNeeds: controller.updateAccessibilityNeeds,
-        onHazard: controller.updateHazard,
-        onRefreshTimestamp: controller.refreshTimestamp,
-        onVisibilityPreference: controller.updateVisibilityPreference,
-      ),
-      EvidenceStep(controller: _evidence),
-      ReviewStep(draft: draft, attachments: _evidence?.attachments ?? const []),
-    ];
-    final isSecuring = _evidence?.activity == EvidenceActivity.securing;
-    final canSubmit = !isSecuring && !controller.isSubmitting;
-
-    return Scaffold(
-      appBar: RescueAppBar(
-        texts.reportTitle,
+    return PopScope(
+      canPop: !controller.canGoBack,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) controller.back();
+      },
+      child: ReportFrame(
+        controller: controller,
+        sosKey: widget.sosKey,
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(texts.reportLeave),
+          AppBarAction(
+            texts.reportLeave,
+            // Past the step before, which going back would show.
+            onPressed: () => Navigator.of(context).pop(),
           ),
         ],
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  texts.reportStep(controller.step + 1, controller.totalSteps),
-                ),
-                const SizedBox(height: 8),
-                LinearProgressIndicator(
-                  value: (controller.step + 1) / controller.totalSteps,
-                ),
-              ],
+        body: switch (controller.step) {
+          ReportStep.kind => KindStep(
+            type: draft.type,
+            onSelected: controller.selectType,
+          ),
+          ReportStep.place => PlaceStep(
+            place: draft.placeDescription,
+            onPlace: controller.updatePlaceDescription,
+          ),
+          ReportStep.review => AgeBuilder(
+            builder: (_) => ReviewStep(
+              draft: draft,
+              attachments: _evidence?.attachments ?? const [],
+              isUnfinished: controller.isRestored,
+              now: widget.clock(),
+              onQuestion: _ask,
+              onVisibility: _askWhoMayRead,
+              onTimeNow: controller.refreshTimestamp,
             ),
           ),
-          Expanded(
-            // With large text, the warning is too high for a small phone.
-            child: NestedScrollView(
-              headerSliverBuilder: (_, _) => [
-                if (controller.isUnsaved)
-                  SliverToBoxAdapter(
-                    child: Semantics(
-                      liveRegion: true,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                        child: InfoBand(
-                          icon: RescueIcons.warning,
-                          title: texts.reportUnsaved,
-                          body: texts.reportUnsavedNote,
-                          tone: RescueTone.critical,
-                        ),
-                      ),
-                    ),
+        },
+        bottom: switch (controller.step) {
+          ReportStep.kind => Text(texts.typeNext),
+          ReportStep.place => _button(
+            draft.placeDescription.trim().isEmpty
+                ? texts.placeDoNotKnow
+                : texts.reportNext,
+            controller.finishPlace,
+          ),
+          ReportStep.review =>
+            _evidence?.activity == EvidenceActivity.securing
+                ? _button(texts.reportEncrypting, null)
+                : _button(
+                    texts.reportSave,
+                    controller.isSubmitting ? null : _saveReport,
                   ),
-              ],
-              body: pages[controller.step],
-            ),
-          ),
-          ActionBar(
-            sosKey: widget.sosKey,
-            child: _buttons(
-              back: controller.step == 0
-                  ? null
-                  : OutlinedButton(
-                      onPressed: () => _changeStep(controller.back),
-                      child: Text(texts.reportBack),
-                    ),
-              next: FilledButton(
-                onPressed: !controller.isReviewStep
-                    ? () => _changeStep(controller.next)
-                    : canSubmit
-                    ? _saveReport
-                    : null,
-                child: Text(
-                  !controller.isReviewStep
-                      ? texts.reportNext
-                      : isSecuring
-                      ? texts.reportEncrypting
-                      : texts.reportSave,
-                ),
-              ),
-            ),
-          ),
-        ],
+        },
       ),
     );
   }
 
-  /// Next to each other, or with large text below each other.
-  Widget _buttons({required Widget? back, required Widget next}) {
-    if (MediaQuery.textScalerOf(context).scale(10) > 13) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: RescueSpace.m,
-        children: [next, ?back],
-      );
-    }
-    return Row(
-      spacing: RescueSpace.m,
-      children: [
-        if (back != null) Expanded(flex: 2, child: back),
-        Expanded(flex: 3, child: next),
-      ],
-    );
-  }
+  /// The second of two quick taps on "I do not know where" must not save.
+  Widget _button(String label, VoidCallback? onPressed) => TouchPause(
+    key: ValueKey(_controller!.step),
+    child: SizedBox(
+      width: double.infinity,
+      child: FilledButton(onPressed: onPressed, child: Text(label)),
+    ),
+  );
 
   Future<void> _openDraft() async {
     final services = await widget.openServices();
     if (!mounted) return;
 
-    final controller = IncidentReportController(autosaveStore: services.drafts);
-    if (widget.type case final type? when !controller.isRestored) {
-      controller.selectType(type);
-    }
-    controller.addListener(_onChanged);
+    final controller = IncidentReportController(
+      autosaveStore: services.drafts,
+      type: widget.type,
+      clock: widget.clock,
+    )..addListener(_onChanged);
     final evidenceServices = services.evidence;
     final evidence = evidenceServices == null
         ? null
@@ -233,11 +169,25 @@ class _ReportFlowScreenState extends State<ReportFlowScreen> {
 
   void _onChanged() => setState(() {});
 
-  /// A recording must not continue unseen on another step.
-  void _changeStep(VoidCallback change) {
-    _evidence?.finishVoiceNote();
-    change();
+  Future<void> _ask(ReportQuestion question) async {
+    await _open(
+      ReportQuestionPage(
+        question: question,
+        controller: _controller!,
+        evidence: _evidence,
+        sosKey: widget.sosKey,
+      ),
+    );
+    // A recording must not continue unseen.
+    await _evidence?.finishVoiceNote();
   }
+
+  void _askWhoMayRead() => _open(
+    ReportVisibilityPage(controller: _controller!, sosKey: widget.sosKey),
+  );
+
+  Future<void> _open(Widget page) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
 
   Future<void> _saveReport() async {
     final incident = await _controller!.submit();

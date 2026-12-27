@@ -237,20 +237,23 @@ Both carry `parentRevisionId` and the next `revisionNumber`, and take `priority`
 | `payloadType` | Lowest level | Content |
 | --- | --- | --- |
 | `incident.sos.created.v1` | 0 | `capturedAt`, `language`, `location`, and `batteryPercent` when known |
-| `incident.report.created.v1` | 0 | `capturedAt`, `incidentType`, `urgency`, `location`, `description`, `peopleAffected`, three yes-or-no answers, `visibility`, and `evidence` |
+| `incident.report.created.v1` | 0 | `capturedAt`, `location`, `visibility`, `evidence`, and what the person said: `incidentType`, `urgency`, `description`, `peopleAffected`, and three yes-or-no answers |
 | `incident.corrected.v1` | 0 | `changes` and `parentRevisionId` |
 | `incident.cancelled.v1` | 0 | `reason` and `parentRevisionId` |
 | `message.receipt.v1` | 0, see [Receipts](#receipts) | `messageId`, `state`, and `reason` for a refusal |
 | `public.alert.issued.v1` | 4 | Alert text, category, severity, and region |
 
-`changes` can hold every field of a report, and two more that only an SOS uses:
+`changes` can hold every field of a report, and these two:
 
 | Field | Values | Meaning |
 | --- | --- | --- |
-| `mobility` | `canMove`, `canMoveHurt`, `cannotMoveHurt`, `trapped` | The answer to "Can you move?" |
-| `peopleAffectedIsMinimum` | `true`, `false` | `true` when there can be more people than `peopleAffected` says. Left out means `false` |
+| `mobility` | `canMove`, `canMoveHurt`, `cannotMoveHurt`, `trapped` | The answer to "Can you move?". Only an SOS has it |
+| `peopleAffectedIsMinimum` | `true`, `false` | `true` when there can be more people than `peopleAffected` says. Left out means `false`. A report can carry it from the start |
 
-- A skipped question is left out. A receiver must show it as unknown and not as "no".
+`incidentType` is one of `medical`, `fire`, `flood`, `buildingCollapse`, `violence`, `missingPerson`, `road`, `powerOrGas`, or `other`.
+
+- A skipped question is left out, in an SOS and in a report. A receiver must show it as unknown and not as "no". The app never fills in a likely answer, because the person would sign it.
+- `urgency` decides the `priority` of a report. A report without it is `urgent`: it must not wait because nobody said how urgent it is. An answer that is added later does not change the priority.
 - The app derives nothing from an answer. "I am trapped" does not set `hasInjuredOrTrapped`, so a coordinator can see what the person said.
 - A value that the receiver does not know changes nothing it shows. The message itself is kept.
 

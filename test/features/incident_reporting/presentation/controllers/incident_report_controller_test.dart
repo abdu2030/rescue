@@ -5,16 +5,48 @@ import 'package:rescue/features/incident_reporting/presentation/controllers/inci
 import '../../../../support/evidence_fakes.dart';
 
 void main() {
-  test('selecting an incident type advances to location step', () {
+  test('leads from the kind over the place to the review, and back', () {
     final controller = IncidentReportController(
       autosaveStore: FakeDraftStore(),
-      clock: () => DateTime.utc(2026, 8, 7, 10),
     );
+    expect(controller.canGoBack, isFalse);
 
     controller.selectType(IncidentType.flood);
-
-    expect(controller.step, 1);
+    expect(controller.step, ReportStep.place);
     expect(controller.draft.type, IncidentType.flood);
+    controller.finishPlace();
+    expect(controller.step, ReportStep.review);
+
+    // Changing the kind from the review does not ask for the place again.
+    controller.selectType(IncidentType.fire);
+    expect(controller.step, ReportStep.review);
+
+    controller
+      ..back()
+      ..back();
+    expect(controller.step, ReportStep.kind);
+    expect(controller.canGoBack, isFalse);
+  });
+
+  test('begins where the person is needed', () {
+    final store = FakeDraftStore();
+    final chosen = IncidentReportController(
+      autosaveStore: store,
+      type: IncidentType.fire,
+    );
+    expect(chosen.step, ReportStep.place);
+    expect(chosen.canGoBack, isFalse);
+    expect(chosen.isRestored, isFalse);
+
+    // Another kind must not change what the person began.
+    final restored = IncidentReportController(
+      autosaveStore: store,
+      type: IncidentType.flood,
+    );
+    expect(restored.step, ReportStep.review);
+    expect(restored.canGoBack, isFalse);
+    expect(restored.isRestored, isTrue);
+    expect(restored.draft.type, IncidentType.fire);
   });
 
   test('queued draft state survives controller listener rebuilds', () {

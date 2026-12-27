@@ -1,15 +1,22 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rescue/design_system/components/screen_heading.dart';
 import 'package:rescue/features/incident_reporting/incident_reporting.dart';
 
 /// Presses everything that can be pressed, on every screen that can be reached.
 ///
-/// [start] shows the app from the beginning. [onScreen] is called once for each
+/// A page with a heading can look different after each answer. Each of its
+/// buttons is pressed once, and not again for every mix of answers.
+///
+/// [start] shows the app from the beginning. The walk begins behind the buttons
+/// [from]. It looks at a page that [isOutside], and presses nothing there. [onScreen] is called once for each
 /// screen, with its title and the buttons that lead to it.
 Future<void> walkScreens(
   WidgetTester tester, {
   required Widget Function() start,
+  List<String> from = const [],
+  bool Function(String title)? isOutside,
   required Future<void> Function(String title, String way) onScreen,
 }) async {
   Future<void> press(int index) async {
@@ -31,28 +38,41 @@ Future<void> walkScreens(
   final seen = <String>{};
   // Buttons that leave the screen as it is, such as switches.
   final pointless = <String>{};
+  final pressed = <String>{};
   final open = <({List<int> steps, String way})>[];
 
   Future<void> look(List<int> steps, String way) async {
-    // The same buttons in another number are not another screen.
-    if (!seen.add('${_title()}: ${_labels().toSet()}')) return;
+    // The same buttons in another number are not another screen, and neither is
+    // the SOS key in the other corner.
+    final labels = _labels().toSet().toList()..sort();
+    if (!seen.add('${_title()}: $labels')) return;
     await onScreen(_title(), way);
+    if (isOutside?.call(_title()) ?? false) return;
     open.add((steps: steps, way: way));
   }
 
   await show(const []);
-  await look(const [], 'Start');
+  final begin = <int>[];
+  for (final label in from) {
+    begin.add(_labels().indexOf(label));
+    await press(begin.last);
+  }
+  await look(begin, ['Start', ...from].join(' > '));
   // The shortest way to a screen comes first.
   while (open.isNotEmpty) {
     final (:steps, :way) = open.removeAt(0);
     await show(steps);
     final title = _title();
     final labels = _labels();
+    final heading = _heading();
     bool isBack() => _title() == title && listEquals(_labels(), labels);
 
     for (final (index, label) in labels.indexed) {
       if (labels.indexOf(label) != index) continue;
       if (pointless.contains('$title: $label')) continue;
+      if (heading != null && !pressed.add('$title, $heading: $label')) {
+        continue;
+      }
       if (!isBack()) await show(steps);
       await press(index);
       if (isBack()) {
@@ -112,6 +132,14 @@ String _title() {
   if (bars.isEmpty) return '';
   final bar = bars.single.widget as NavigationBar;
   return (bar.destinations[bar.selectedIndex] as NavigationDestination).label;
+}
+
+/// The question or answer of the page, if it has one.
+String? _heading() {
+  final headings = find.byType(ScreenHeading).evaluate().where(_isOnTop);
+  return headings.isEmpty
+      ? null
+      : (headings.first.widget as ScreenHeading).text;
 }
 
 /// Without numbers, which change with the time.

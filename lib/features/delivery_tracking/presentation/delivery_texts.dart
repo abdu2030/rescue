@@ -124,6 +124,7 @@ String cancellationText(
 String fieldText(RescueLocalizations texts, IncidentField field) =>
     switch (field) {
       IncidentField.type => texts.fieldType,
+      IncidentField.urgency => texts.fieldUrgency,
       IncidentField.mobility => texts.fieldMobility,
       IncidentField.place => texts.fieldPlace,
       IncidentField.description => texts.fieldDescription,
@@ -153,15 +154,52 @@ String currentStateText(
   phoneCount: incident.updates.first.carrierCount,
 );
 
-/// Local date and time in the format that the phone uses.
-String timeText(BuildContext context, DateTime time, DateTime now) {
-  final formats = MaterialLocalizations.of(context);
-  final local = time.toLocal();
-  final clock = formats.formatTimeOfDay(
-    TimeOfDay.fromDateTime(local),
-    alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
-  );
-  return DateUtils.isSameDay(local, now.toLocal())
-      ? context.texts.timeToday(clock)
-      : context.texts.timeOnDay(formats.formatMediumDate(local), clock);
+/// The question that a field of a report answers.
+String fieldQuestion(RescueLocalizations texts, IncidentField field) =>
+    switch (field) {
+      IncidentField.type => texts.reportKind,
+      IncidentField.urgency => texts.detailsUrgency,
+      IncidentField.mobility => texts.questionMove,
+      IncidentField.place => texts.placeLabel,
+      IncidentField.description => texts.questionSee,
+      IncidentField.peopleAffected => texts.questionPeople,
+      IncidentField.injuredOrTrapped => texts.questionInjured,
+      IncidentField.accessibilityNeeds => texts.questionNeeds,
+      IncidentField.immediateHazard => texts.questionDanger,
+    };
+
+/// What the person said. Only for a field that is not unsaid.
+String fieldAnswer(
+  RescueLocalizations texts,
+  IncidentDetails details,
+  IncidentField field,
+) {
+  String yesOrNo(bool value) => value ? texts.yes : texts.no;
+  return switch (field) {
+    IncidentField.type => texts.incidentType(details.typeCode!),
+    IncidentField.urgency => texts.urgency(details.urgency!.name),
+    IncidentField.mobility => texts.mobility(details.mobility!.name),
+    IncidentField.place => details.place,
+    IncidentField.description => details.description,
+    IncidentField.peopleAffected =>
+      details.isPeopleMinimum
+          ? texts.peopleOrMore(details.peopleAffected!)
+          : '${details.peopleAffected}',
+    IncidentField.injuredOrTrapped => yesOrNo(details.hasInjuredOrTrapped!),
+    IncidentField.accessibilityNeeds => yesOrNo(details.hasAccessibilityNeeds!),
+    IncidentField.immediateHazard => yesOrNo(details.hasImmediateHazard!),
+  };
 }
+
+IconData fieldIcon(IncidentDetails details, IncidentField field) =>
+    switch (field) {
+      IncidentField.type => RescueIcons.forIncident(details.typeCode),
+      IncidentField.urgency => RescueIcons.urgent,
+      IncidentField.mobility => RescueIcons.canMove,
+      IncidentField.place => RescueIcons.place,
+      IncidentField.description => RescueIcons.text,
+      IncidentField.peopleAffected => RescueIcons.people,
+      IncidentField.injuredOrTrapped => RescueIcons.injured,
+      IncidentField.accessibilityNeeds => RescueIcons.accessibility,
+      IncidentField.immediateHazard => RescueIcons.hazard,
+    };

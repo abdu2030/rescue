@@ -12,6 +12,7 @@ enum IncidentType {
   violence,
   missingOrTrapped,
   road,
+  powerOrGas,
   other,
 }
 

@@ -1,1 +1,2 @@
-export 'presentation/pages/settings_pages.dart';
+export 'presentation/pages/menu_screen.dart';
+export 'presentation/pages/privacy_page.dart';

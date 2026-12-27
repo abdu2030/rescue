@@ -23,6 +23,9 @@ RescueMesh targets Android first because mesh and offline field use need broad l
 
 - App launches into the Help tab. On a phone of 360 x 640 dp, everything on it is visible without scrolling.
 - Report flow can be opened without internet.
+- From Help, a sign, "I do not know where", and "Save report" save a report. Nothing was typed.
+- A draft of an earlier version opens at the review and still has every answer.
+- Choose "Left" and "Dark" in the menu and force stop the app. After a start, both are as chosen, and holding the key in the left corner saves an SOS.
 - Offline report wording never claims delivery without an acknowledgement.
 - Bottom navigation remains reachable on compact screens.
 - Text remains readable with large accessibility text settings.

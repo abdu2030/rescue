@@ -9,6 +9,7 @@ import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../l10n/texts.dart';
 import '../../domain/entities/tracked_incident.dart';
+import '../delivery_texts.dart';
 import '../widgets/failure_dialog.dart';
 
 /// Changes what a saved SOS or report says, as a new signed revision.
@@ -16,10 +17,14 @@ class CorrectionPage extends StatefulWidget {
   const CorrectionPage({
     super.key,
     required this.incident,
+    required this.isAddition,
     required this.onSave,
   });
 
   final TrackedIncident incident;
+
+  /// True to say something new, false to change what was said.
+  final bool isAddition;
 
   /// Throws if the correction could not be stored.
   final Future<void> Function(IncidentDetails corrected) onSave;
@@ -42,7 +47,9 @@ class _CorrectionPageState extends State<CorrectionPage> {
     final texts = context.texts;
     return Scaffold(
       appBar: RescueAppBar(
-        widget.incident.isSos
+        widget.isAddition
+            ? texts.reportAdd
+            : widget.incident.isSos
             ? texts.correctionSosTitle
             : texts.correctionTitle,
       ),
@@ -58,7 +65,7 @@ class _CorrectionPageState extends State<CorrectionPage> {
                 child: FilledButton.icon(
                   onPressed: _hasChanges && !_isSaving ? _save : null,
                   icon: const Icon(RescueIcons.save),
-                  label: Text(texts.correctionSave),
+                  label: Text(_saveText(texts)),
                 ),
               ),
             ),
@@ -68,36 +75,66 @@ class _CorrectionPageState extends State<CorrectionPage> {
     );
   }
 
+  /// The description can always grow.
+  List<IncidentField> get _fields => widget.isAddition
+      ? [
+          ...widget.incident.unsaidFields,
+          if (widget.incident.details.description.isNotEmpty)
+            IncidentField.description,
+        ]
+      : widget.incident.saidFields;
+
+  String _saveText(RescueLocalizations texts) => !widget.isAddition
+      ? texts.correctionSave
+      : widget.incident.isSos
+      ? texts.additionSaveSos
+      : texts.additionSave;
+
   Widget _form(BuildContext context) {
     final texts = context.texts;
-    final people = _details.peopleAffected;
     return RescuePageScaffold(
       children: [
-        Text(texts.correctionIntro),
-        const SizedBox(height: 16),
-        if (widget.incident.isSos) ...[
-          _choices(
-            title: texts.questionWhat,
-            value: _details.typeCode,
-            choices: {
-              for (final type in IncidentType.values)
-                type.name: texts.incidentType(type.name),
-            },
-            onChanged: (type) => _set(_details.copyWith(typeCode: type)),
-          ),
-          _choices(
-            title: texts.questionMove,
-            value: _details.mobility,
-            choices: {
-              for (final mobility in PersonMobility.values)
-                mobility: texts.mobility(mobility.name),
-            },
-            onChanged: (mobility) =>
-                _set(_details.copyWith(mobility: mobility)),
-          ),
+        Text(widget.isAddition ? texts.additionIntro : texts.correctionIntro),
+        const SizedBox(height: RescueSpace.edge),
+        for (final field in _fields) ...[
+          _field(texts, field),
+          const SizedBox(height: RescueSpace.edge),
         ],
-        LabelledField(
-          label: texts.placeLabel,
+      ],
+    );
+  }
+
+  Widget _field(RescueLocalizations texts, IncidentField field) =>
+      switch (field) {
+        IncidentField.type => _choices(
+          field,
+          value: _details.typeCode,
+          choices: {
+            for (final type in IncidentType.values)
+              type.name: texts.incidentType(type.name),
+          },
+          onChanged: (type) => _set(_details.copyWith(typeCode: type)),
+        ),
+        IncidentField.urgency => _choices(
+          field,
+          value: _details.urgency,
+          choices: {
+            for (final urgency in IncidentUrgency.values)
+              urgency: texts.urgency(urgency.name),
+          },
+          onChanged: (urgency) => _set(_details.copyWith(urgency: urgency)),
+        ),
+        IncidentField.mobility => _choices(
+          field,
+          value: _details.mobility,
+          choices: {
+            for (final mobility in PersonMobility.values)
+              mobility: texts.mobility(mobility.name),
+          },
+          onChanged: (mobility) => _set(_details.copyWith(mobility: mobility)),
+        ),
+        IncidentField.place => LabelledField(
+          label: fieldQuestion(texts, field),
           field: TextFormField(
             initialValue: _details.place,
             minLines: 2,
@@ -106,9 +143,8 @@ class _CorrectionPageState extends State<CorrectionPage> {
             onChanged: (value) => _set(_details.copyWith(place: value)),
           ),
         ),
-        const SizedBox(height: 16),
-        LabelledField(
-          label: texts.detailsDescription,
+        IncidentField.description => LabelledField(
+          label: fieldQuestion(texts, field),
           field: TextFormField(
             initialValue: _details.description,
             minLines: 3,
@@ -117,94 +153,93 @@ class _CorrectionPageState extends State<CorrectionPage> {
             onChanged: (value) => _set(_details.copyWith(description: value)),
           ),
         ),
-        const SizedBox(height: 16),
-        Row(
-          spacing: RescueSpace.m,
-          children: [
-            Expanded(
-              child: Text(
-                people == null
-                    ? texts.peopleAffectedUnknown
-                    : texts.peopleAffectedCount(people),
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-            ),
-            IconButton.outlined(
-              constraints: const BoxConstraints.tightFor(width: 56, height: 56),
-              tooltip: texts.correctionFewer,
-              onPressed: people == null || people <= 1
-                  ? null
-                  : () => _set(
-                      _details.copyWith(
-                        peopleAffected: people - 1,
-                        isPeopleMinimum: false,
-                      ),
-                    ),
-              icon: const Icon(RescueIcons.fewer),
-            ),
-            IconButton.outlined(
-              constraints: const BoxConstraints.tightFor(width: 56, height: 56),
-              tooltip: texts.correctionMore,
-              onPressed: people == _maxPeople
-                  ? null
-                  : () => _set(
-                      _details.copyWith(
-                        peopleAffected: (people ?? 0) + 1,
-                        isPeopleMinimum: false,
-                      ),
-                    ),
-              icon: const Icon(RescueIcons.more),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          value: _details.hasInjuredOrTrapped ?? false,
-          title: Text(texts.injuredOrTrapped),
+        IncidentField.peopleAffected => _people(texts),
+        IncidentField.injuredOrTrapped => _yesOrNo(
+          field,
+          value: _details.hasInjuredOrTrapped,
           onChanged: (value) =>
               _set(_details.copyWith(hasInjuredOrTrapped: value)),
         ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          value: _details.hasAccessibilityNeeds ?? false,
-          title: Text(texts.accessibilityNeeds),
+        IncidentField.accessibilityNeeds => _yesOrNo(
+          field,
+          value: _details.hasAccessibilityNeeds,
           onChanged: (value) =>
               _set(_details.copyWith(hasAccessibilityNeeds: value)),
         ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          value: _details.hasImmediateHazard ?? false,
-          title: Text(texts.immediateHazard),
+        IncidentField.immediateHazard => _yesOrNo(
+          field,
+          value: _details.hasImmediateHazard,
           onChanged: (value) =>
               _set(_details.copyWith(hasImmediateHazard: value)),
+        ),
+      };
+
+  Widget _people(RescueLocalizations texts) {
+    final people = _details.peopleAffected;
+    void change(int count) =>
+        _set(_details.copyWith(peopleAffected: count, isPeopleMinimum: false));
+    return Row(
+      spacing: RescueSpace.m,
+      children: [
+        Expanded(
+          child: Text(
+            people == null
+                ? texts.peopleAffectedUnknown
+                : texts.peopleAffectedCount(people),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+        ),
+        IconButton.outlined(
+          constraints: const BoxConstraints.tightFor(width: 56, height: 56),
+          tooltip: texts.correctionFewer,
+          onPressed: people == null || people <= 1
+              ? null
+              : () => change(people - 1),
+          icon: const Icon(RescueIcons.fewer),
+        ),
+        IconButton.outlined(
+          constraints: const BoxConstraints.tightFor(width: 56, height: 56),
+          tooltip: texts.correctionMore,
+          onPressed: people == _maxPeople
+              ? null
+              : () => change((people ?? 0) + 1),
+          icon: const Icon(RescueIcons.more),
         ),
       ],
     );
   }
 
-  Widget _choices<T>({
-    required String title,
+  Widget _yesOrNo(
+    IncidentField field, {
+    required bool? value,
+    required ValueChanged<bool?> onChanged,
+  }) => _choices(
+    field,
+    value: value,
+    choices: {true: context.texts.yes, false: context.texts.no},
+    onChanged: onChanged,
+  );
+
+  /// Nothing is chosen before the person has answered.
+  Widget _choices<T>(
+    IncidentField field, {
     required T? value,
     required Map<T, String> choices,
     required ValueChanged<T?> onChanged,
-  }) => Padding(
-    padding: const EdgeInsets.only(bottom: RescueSpace.edge),
-    child: RadioGroup<T>(
-      groupValue: value,
-      onChanged: onChanged,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SectionTitle(title),
-          for (final MapEntry(key: choice, value: label) in choices.entries)
-            RadioListTile<T>(
-              contentPadding: EdgeInsets.zero,
-              value: choice,
-              title: Text(label),
-            ),
-        ],
-      ),
+  }) => RadioGroup<T>(
+    groupValue: value,
+    onChanged: onChanged,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionTitle(fieldQuestion(context.texts, field)),
+        for (final MapEntry(key: choice, value: label) in choices.entries)
+          RadioListTile<T>(
+            contentPadding: EdgeInsets.zero,
+            value: choice,
+            title: Text(label),
+          ),
+      ],
     ),
   );
 

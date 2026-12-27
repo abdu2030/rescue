@@ -30,21 +30,61 @@
       }
     }
   },
-  "timeToday": "Today, {time}",
-  "@timeToday": {
-    "description": "Used on several screens",
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
   "timeOnDay": "{date}, {time}",
   "@timeOnDay": {
     "description": "Used on several screens",
     "placeholders": {
       "date": {
         "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "timeJustNow": "Just now ({time})",
+  "@timeJustNow": {
+    "description": "Less than a minute ago. {time} is the clock, such as 14:18.",
+    "x-safety": true,
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "timeMinutesAgo": "{count} min ago ({time})",
+  "@timeMinutesAgo": {
+    "description": "How long ago first, then the clock, such as \"12 min ago (14:18)\".",
+    "x-safety": true,
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "timeHoursAgo": "{count} h ago ({time})",
+  "@timeHoursAgo": {
+    "description": "How long ago first, then the clock or the day and the clock.",
+    "x-safety": true,
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "timeDaysAgo": "{count, plural, =1{1 day ago} other{{count} days ago}} ({time})",
+  "@timeDaysAgo": {
+    "description": "How long ago first, then the day and the clock.",
+    "x-safety": true,
+    "placeholders": {
+      "count": {
+        "type": "int"
       },
       "time": {
         "type": "String"
@@ -95,7 +135,7 @@
   "@navNetwork": {
     "description": "Name of a page in the bar at the bottom"
   },
-  "navMore": "More",
+  "navMore": "Menu",
   "@navMore": {
     "description": "Name of a page at the bottom of the screen"
   },
@@ -543,6 +583,31 @@
     "description": "Fourth question after an SOS",
     "x-safety": true
   },
+  "questionInjured": "Is somebody hurt or trapped?",
+  "@questionInjured": {
+    "description": "Question with the answers yes, no, and I do not know.",
+    "x-safety": true
+  },
+  "questionNeeds": "Does somebody need extra help?",
+  "@questionNeeds": {
+    "description": "Question about people who cannot walk, hear, or see well, or who need medicine.",
+    "x-safety": true
+  },
+  "answerUnknown": "I do not know",
+  "@answerUnknown": {
+    "description": "Answer to a question in a new report. The report then says nothing about it.",
+    "x-safety": true
+  },
+  "answerOptional": "This is optional. Your answer is added to the report.",
+  "@answerOptional": {
+    "description": "At the bottom of a question in a new report.",
+    "x-safety": true
+  },
+  "answerRequired": "Tap an answer to go back to your report.",
+  "@answerRequired": {
+    "description": "At the bottom of a question that always has an answer.",
+    "x-safety": true
+  },
   "mobility": "{answer, select, canMove{Yes} canMoveHurt{Yes, but I am hurt} cannotMoveHurt{No, I am hurt} trapped{No, I am trapped} other{Not known}}",
   "@mobility": {
     "description": "Answers to \"Can you move?\"",
@@ -641,28 +706,15 @@
     "description": "After an SOS or report was saved",
     "x-safety": true
   },
-  "reportTitle": "Emergency report",
+  "reportTitle": "New report",
   "@reportTitle": {
     "description": "Steps of a new report",
     "x-safety": true
   },
-  "reportLeave": "Cancel",
+  "reportLeave": "Finish later",
   "@reportLeave": {
     "description": "Steps of a new report",
     "x-safety": true
-  },
-  "reportStep": "Step {step} of {total}",
-  "@reportStep": {
-    "description": "Steps of a new report",
-    "x-safety": true,
-    "placeholders": {
-      "step": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
   },
   "reportUnsaved": "Not saved on this phone",
   "@reportUnsaved": {
@@ -674,14 +726,14 @@
     "description": "Steps of a new report",
     "x-safety": true
   },
-  "reportBack": "Back",
-  "@reportBack": {
-    "description": "Steps of a new report",
-    "x-safety": true
-  },
   "reportNext": "Continue",
   "@reportNext": {
     "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "reportDone": "Done",
+  "@reportDone": {
+    "description": "Button that goes back to the report after a text or photos were added.",
     "x-safety": true
   },
   "reportEncrypting": "Encrypting evidence",
@@ -694,22 +746,17 @@
     "description": "Steps of a new report",
     "x-safety": true
   },
-  "typeHeading": "Select the emergency",
+  "typeHeading": "What is happening?",
   "@typeHeading": {
     "description": "Steps of a new report",
     "x-safety": true
   },
-  "typeIntro": "Choose the closest match. You can add details on the next screen.",
-  "@typeIntro": {
-    "description": "Steps of a new report",
+  "typeNext": "Next: where it is.",
+  "@typeNext": {
+    "description": "At the bottom of the first question. Says what comes after it.",
     "x-safety": true
   },
-  "typeUnfinished": "This is the report you began earlier. Choose what happened.",
-  "@typeUnfinished": {
-    "description": "First step of a report that was not finished",
-    "x-safety": true
-  },
-  "incidentType": "{type, select, medical{Medical emergency} fire{Fire} flood{Flood} buildingCollapse{Building collapse} violence{Violence or security threat} missingOrTrapped{Missing or trapped person} road{Road incident} other{Other emergency}}",
+  "incidentType": "{type, select, medical{Injury or illness} fire{Fire} flood{Flood} buildingCollapse{Collapse or landslide} violence{Violence or threat} missingOrTrapped{Missing or trapped person} road{Road crash} powerOrGas{Power or gas} other{Other emergency}}",
   "@incidentType": {
     "description": "Steps of a new report",
     "x-safety": true,
@@ -719,17 +766,17 @@
       }
     }
   },
+  "typeOther": "Something else",
+  "@typeOther": {
+    "description": "The last answer to \"What is happening?\".",
+    "x-safety": true
+  },
   "placeHeading": "Where is it?",
   "@placeHeading": {
     "description": "Steps of a new report",
     "x-safety": true
   },
-  "placeNoPosition": "The phone does not add its position",
-  "@placeNoPosition": {
-    "description": "Steps of a new report",
-    "x-safety": true
-  },
-  "placeNoPositionNote": "This version cannot read it yet. Describe the place so that people can find it.",
+  "placeNoPositionNote": "This version cannot read the position of your phone. Describe the place so that people can find it.",
   "@placeNoPositionNote": {
     "description": "Steps of a new report",
     "x-safety": true
@@ -744,24 +791,19 @@
     "description": "Steps of a new report",
     "x-safety": true
   },
-  "placeHelp": "Leave it empty if you do not know.",
-  "@placeHelp": {
-    "description": "Steps of a new report",
+  "placeDoNotKnow": "I do not know where",
+  "@placeDoNotKnow": {
+    "description": "Button that goes on without a place.",
     "x-safety": true
   },
-  "detailsHeading": "Essential details",
-  "@detailsHeading": {
-    "description": "Steps of a new report",
-    "x-safety": true
-  },
-  "detailsIntro": "Capture the minimum useful report first. Extra sharing choices stay available below.",
-  "@detailsIntro": {
-    "description": "Steps of a new report",
-    "x-safety": true
-  },
-  "detailsDescription": "What happened?",
+  "detailsDescription": "In your own words",
   "@detailsDescription": {
     "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "questionSee": "What do you see?",
+  "@questionSee": {
+    "description": "Question above the field for the description in a new report.",
     "x-safety": true
   },
   "detailsExample": "Example: A minibus rolled over near the intersection.",
@@ -774,25 +816,15 @@
     "description": "Steps of a new report",
     "x-safety": true
   },
-  "urgencyLifeThreatening": "Life-threatening",
-  "@urgencyLifeThreatening": {
-    "description": "Steps of a new report",
-    "x-safety": true
-  },
-  "urgencyHigh": "High urgency",
-  "@urgencyHigh": {
-    "description": "Steps of a new report",
-    "x-safety": true
-  },
-  "urgencySoon": "Needs help soon",
-  "@urgencySoon": {
-    "description": "Steps of a new report",
-    "x-safety": true
-  },
-  "urgencyInformation": "Information only",
-  "@urgencyInformation": {
-    "description": "Steps of a new report",
-    "x-safety": true
+  "urgency": "{urgency, select, lifeThreatening{Life-threatening} high{High urgency} soon{Needs help soon} other{Information only}}",
+  "@urgency": {
+    "description": "Answers to \"How urgent is it?\".",
+    "x-safety": true,
+    "placeholders": {
+      "urgency": {
+        "type": "String"
+      }
+    }
   },
   "peopleAffectedCount": "People affected: {count}",
   "@peopleAffectedCount": {
@@ -809,195 +841,147 @@
     "description": "Steps of a new report",
     "x-safety": true
   },
-  "injuredOrTrapped": "Someone is injured or trapped",
-  "@injuredOrTrapped": {
-    "description": "Steps of a new report",
-    "x-safety": true
-  },
-  "accessibilityNeeds": "Accessibility or medical needs",
-  "@accessibilityNeeds": {
-    "description": "Steps of a new report",
-    "x-safety": true
-  },
-  "accessibilityExamples": "Examples: wheelchair access, medication, child, elder.",
+  "accessibilityExamples": "For example with walking, hearing, seeing, or medicine.",
   "@accessibilityExamples": {
     "description": "Steps of a new report",
     "x-safety": true
   },
-  "immediateHazard": "Immediate hazard nearby",
-  "@immediateHazard": {
-    "description": "Steps of a new report",
-    "x-safety": true
-  },
-  "hazardExamples": "Examples: fire, flood water, unstable structure, violence.",
+  "hazardExamples": "For example fire, deep water, loose walls, or violence.",
   "@hazardExamples": {
     "description": "Steps of a new report",
     "x-safety": true
   },
-  "detailsMore": "Timestamp and visibility",
-  "@detailsMore": {
-    "description": "Steps of a new report",
-    "x-safety": true
-  },
-  "detailsMoreNote": "Optional controls for review before saving",
-  "@detailsMoreNote": {
-    "description": "Steps of a new report",
-    "x-safety": true
-  },
-  "detailsTime": "Report timestamp",
-  "@detailsTime": {
-    "description": "Steps of a new report",
-    "x-safety": true
-  },
-  "detailsTimeNote": "Captured at {time}",
-  "@detailsTimeNote": {
-    "description": "Steps of a new report",
-    "x-safety": true,
-    "placeholders": {
-      "time": {
-        "type": "String"
-      }
-    }
-  },
-  "detailsNow": "Use current time",
+  "detailsNow": "Use the time now",
   "@detailsNow": {
     "description": "Steps of a new report",
     "x-safety": true
   },
-  "visibilityLabel": "Visibility preference",
-  "@visibilityLabel": {
-    "description": "Steps of a new report",
-    "x-safety": true
-  },
-  "visibilityResponders": "Authorised responders only",
-  "@visibilityResponders": {
-    "description": "Steps of a new report",
-    "x-safety": true
-  },
-  "visibilityRelay": "Nearby relay devices",
-  "@visibilityRelay": {
-    "description": "Steps of a new report",
-    "x-safety": true
-  },
-  "visibilityPublic": "Public alert if approved",
-  "@visibilityPublic": {
-    "description": "Steps of a new report",
-    "x-safety": true
-  },
-  "reviewHeading": "Review and submit",
+  "reviewHeading": "Ready to save",
   "@reviewHeading": {
     "description": "Last step of a new report",
     "x-safety": true
   },
-  "reviewPrivacy": "Privacy notice",
-  "@reviewPrivacy": {
-    "description": "Last step of a new report",
+  "reviewIntro": "Save it now, or add more. You can also add it later.",
+  "@reviewIntro": {
+    "description": "Below \"Ready to save\".",
     "x-safety": true
   },
-  "reviewPrivacyNote": "Your report is saved securely on this phone and shared only through authorised RescueMesh delivery paths.",
-  "@reviewPrivacyNote": {
-    "description": "Last step of a new report",
+  "reviewUnfinished": "You began this report earlier. Check it, then save it.",
+  "@reviewUnfinished": {
+    "description": "Below \"Ready to save\", when the person comes back to a report.",
     "x-safety": true
   },
-  "reviewType": "Incident type",
-  "@reviewType": {
-    "description": "Last step of a new report",
+  "reviewSaid": "Your report says",
+  "@reviewSaid": {
+    "description": "Title above what the person has answered.",
     "x-safety": true
   },
-  "reviewDescription": "Description",
-  "@reviewDescription": {
-    "description": "Last step of a new report",
+  "reviewOpen": "You can add",
+  "@reviewOpen": {
+    "description": "Title above the questions that are still open. None of them must be answered.",
     "x-safety": true
   },
-  "reviewNoDescription": "No description added",
-  "@reviewNoDescription": {
-    "description": "Last step of a new report",
+  "reviewAlso": "It also has",
+  "@reviewAlso": {
+    "description": "Title above the time, who may read the report, and what it says about the person.",
     "x-safety": true
   },
-  "reviewUrgency": "Urgency",
-  "@reviewUrgency": {
-    "description": "Last step of a new report",
-    "x-safety": true
-  },
-  "reviewTime": "Timestamp",
-  "@reviewTime": {
-    "description": "Last step of a new report",
-    "x-safety": true
-  },
-  "place": "Place",
-  "@place": {
-    "description": "Last step of a new report",
-    "x-safety": true
-  },
-  "placeUnknown": "Not known",
-  "@placeUnknown": {
-    "description": "Last step of a new report",
-    "x-safety": true
-  },
-  "peopleAffected": "People affected",
-  "@peopleAffected": {
-    "description": "Last step of a new report",
-    "x-safety": true
-  },
-  "reviewPeople": "{count}, injured or trapped: {injured, select, true{yes} other{no}}",
-  "@reviewPeople": {
-    "description": "Last step of a new report",
+  "peopleNeedHelp": "{count, plural, =1{1 person needs help} other{{count} people need help}}",
+  "@peopleNeedHelp": {
+    "description": "What the report says.",
     "x-safety": true,
     "placeholders": {
       "count": {
         "type": "int"
-      },
-      "injured": {
+      }
+    }
+  },
+  "peopleNeedHelpOrMore": "{count} or more people need help",
+  "@peopleNeedHelpOrMore": {
+    "description": "What the report says when there can be more people.",
+    "x-safety": true,
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "injuredYes": "Somebody is hurt or trapped",
+  "@injuredYes": {
+    "description": "What the report says.",
+    "x-safety": true
+  },
+  "injuredNo": "Nobody is hurt or trapped",
+  "@injuredNo": {
+    "description": "What the report says.",
+    "x-safety": true
+  },
+  "needsYes": "Somebody needs extra help",
+  "@needsYes": {
+    "description": "What the report says.",
+    "x-safety": true
+  },
+  "needsNo": "Nobody needs extra help",
+  "@needsNo": {
+    "description": "What the report says.",
+    "x-safety": true
+  },
+  "dangerYes": "The danger is still there",
+  "@dangerYes": {
+    "description": "What the report says.",
+    "x-safety": true
+  },
+  "dangerNo": "The danger is over",
+  "@dangerNo": {
+    "description": "What the report says.",
+    "x-safety": true
+  },
+  "reviewFiles": "{count, plural, =1{1 photo, recording, or file} other{{count} photos, recordings, or files}}",
+  "@reviewFiles": {
+    "description": "What was added to the report.",
+    "x-safety": true,
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "questionFiles": "Do you have photos or recordings?",
+  "@questionFiles": {
+    "description": "Opens the page where they are added.",
+    "x-safety": true
+  },
+  "questionVisibility": "Who may read it?",
+  "@questionVisibility": {
+    "description": "Question about who may read the report.",
+    "x-safety": true
+  },
+  "visibility": "{visibility, select, relayDevices{Also people whose phones carry it} publicIfApproved{Everybody, after a coordinator agrees} other{Only the people who help}}",
+  "@visibility": {
+    "description": "Answers to \"Who may read it?\".",
+    "x-safety": true,
+    "placeholders": {
+      "visibility": {
         "type": "String"
       }
     }
   },
-  "reviewAccessibility": "Accessibility needs",
-  "@reviewAccessibility": {
+  "reviewTime": "Time of the report",
+  "@reviewTime": {
     "description": "Last step of a new report",
     "x-safety": true
   },
-  "reviewHazard": "Immediate hazard",
-  "@reviewHazard": {
-    "description": "Last step of a new report",
-    "x-safety": true
-  },
-  "reviewIdentity": "Identity sharing",
+  "reviewIdentity": "Your name is not in it",
   "@reviewIdentity": {
     "description": "Last step of a new report",
     "x-safety": true
   },
-  "reviewIdentityNote": "Share minimal identity until authorised help responds",
+  "reviewIdentityNote": "It has a code of this phone, and what you write.",
   "@reviewIdentityNote": {
     "description": "Last step of a new report",
     "x-safety": true
   },
-  "reviewAttachments": "Attachments",
-  "@reviewAttachments": {
-    "description": "Last step of a new report",
-    "x-safety": true
-  },
-  "reviewNoAttachments": "None",
-  "@reviewNoAttachments": {
-    "description": "Last step of a new report",
-    "x-safety": true
-  },
-  "reviewVisibilityResponders": "Share with authorised responders only",
-  "@reviewVisibilityResponders": {
-    "description": "Last step of a new report",
-    "x-safety": true
-  },
-  "reviewVisibilityRelay": "Share with nearby relay devices",
-  "@reviewVisibilityRelay": {
-    "description": "Last step of a new report",
-    "x-safety": true
-  },
-  "reviewVisibilityPublic": "Public safety alert if approved",
-  "@reviewVisibilityPublic": {
-    "description": "Last step of a new report",
-    "x-safety": true
-  },
-  "evidenceHeading": "Optional evidence",
+  "evidenceHeading": "Photos and recordings",
   "@evidenceHeading": {
     "description": "Photos, videos, recordings and documents for a report"
   },
@@ -1583,19 +1567,147 @@
     "description": "My reports, and the page of one report",
     "x-safety": true
   },
+  "alertsNone": "There is no alert on this phone.",
+  "@alertsNone": {
+    "description": "Shown instead of an empty list.",
+    "x-safety": true
+  },
+  "alertsNoneNote": "This version cannot receive alerts yet.",
+  "@alertsNoneNote": {
+    "description": "Below \"There is no alert on this phone.\"",
+    "x-safety": true
+  },
+  "alertsPast": "Not active any more",
+  "@alertsPast": {
+    "description": "Title above alerts that ended or were replaced.",
+    "x-safety": true
+  },
+  "alertTitle": "Alert",
+  "@alertTitle": {
+    "description": "Title of the page of one alert.",
+    "x-safety": true
+  },
+  "alertExample": "Example, not a real alert",
+  "@alertExample": {
+    "description": "Above an invented alert.",
+    "x-safety": true
+  },
+  "alertSource": "{source, select, authority{Official.} organisation{From an organisation.} other{Passed on by a person.}}",
+  "@alertSource": {
+    "description": "Who an alert is from. It is followed by a sentence about the signature.",
+    "x-safety": true,
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "alertSigned": "Signature checked.",
+  "@alertSigned": {
+    "description": "The phone has checked that nobody changed the alert.",
+    "x-safety": true
+  },
+  "alertUnsigned": "Signature not checked.",
+  "@alertUnsigned": {
+    "description": "Nobody knows if the alert is real.",
+    "x-safety": true
+  },
+  "alertClaimed": "Says it is official.",
+  "@alertClaimed": {
+    "description": "Before \"Signature not checked.\" An alert that names an authority, but this phone could not prove it. It must not sound official.",
+    "x-safety": true
+  },
+  "alertWhere": "{area}, until {time}",
+  "@alertWhere": {
+    "description": "Where an alert is valid and when it ends, such as \"Bole, until 18:00\".",
+    "x-safety": true,
+    "placeholders": {
+      "area": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "alertDoNow": "Do this now",
+  "@alertDoNow": {
+    "description": "Title above two to five short instructions.",
+    "x-safety": true
+  },
+  "alertFrom": "From",
+  "@alertFrom": {
+    "description": "Label. The name of the sender follows.",
+    "x-safety": true
+  },
+  "alertHappening": "Happening",
+  "@alertHappening": {
+    "description": "Label. A few words follow about how sure it is, such as \"Now, seen by teams\".",
+    "x-safety": true
+  },
+  "alertIssued": "Issued",
+  "@alertIssued": {
+    "description": "Label. The time follows.",
+    "x-safety": true
+  },
+  "alertRead": "I have read this",
+  "@alertRead": {
+    "description": "Button that closes the alert.",
+    "x-safety": true
+  },
+  "alertMap": "Show safe places on the map",
+  "@alertMap": {
+    "description": "Button.",
+    "x-safety": true
+  },
+  "alertReplaced": "Replaced by a newer alert: {time}",
+  "@alertReplaced": {
+    "description": "The alert is not active any more.",
+    "x-safety": true,
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "alertEnded": "Ended: {time}",
+  "@alertEnded": {
+    "description": "The alert is not active any more.",
+    "x-safety": true,
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "reportPageTitle": "Report",
   "@reportPageTitle": {
     "description": "My reports, and the page of one report",
     "x-safety": true
+  },
+  "reportCode": "Code {code}",
+  "@reportCode": {
+    "description": "Title of the page of one report. People read the code out on the phone.",
+    "x-safety": true,
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
   },
   "reportGone": "This report is not on this phone any more.",
   "@reportGone": {
     "description": "My reports, and the page of one report",
     "x-safety": true
   },
-  "reportWhere": "Where it is",
+  "reportWhere": "Where your report is",
   "@reportWhere": {
     "description": "Title above the way of an SOS or report",
+    "x-safety": true
+  },
+  "reportWhereSos": "Where your SOS is",
+  "@reportWhereSos": {
+    "description": "Title above the way of an SOS.",
     "x-safety": true
   },
   "factCode": "say this code",
@@ -1608,11 +1720,6 @@
     "description": "Below the battery level, such as 41 %",
     "x-safety": true
   },
-  "factPeople": "people affected",
-  "@factPeople": {
-    "description": "Below a number",
-    "x-safety": true
-  },
   "reportHistory": "What happened to it",
   "@reportHistory": {
     "description": "My reports, and the page of one report",
@@ -1623,19 +1730,14 @@
     "description": "My reports, and the page of one report",
     "x-safety": true
   },
-  "reportDescription": "What happened",
-  "@reportDescription": {
-    "description": "My reports, and the page of one report",
+  "reportUnsaid": "Not said yet",
+  "@reportUnsaid": {
+    "description": "Label above the things that the report does not say, such as urgency.",
     "x-safety": true
   },
   "reportKind": "Kind of emergency",
   "@reportKind": {
     "description": "Report page",
-    "x-safety": true
-  },
-  "reportNotDescribed": "Not described",
-  "@reportNotDescribed": {
-    "description": "My reports, and the page of one report",
     "x-safety": true
   },
   "reportCorrectionBehind": "Your correction has not come as far yet.",
@@ -1648,14 +1750,14 @@
     "description": "My reports, and the page of one report",
     "x-safety": true
   },
-  "reportCorrect": "Correct this report",
+  "reportCorrect": "Correct it",
   "@reportCorrect": {
     "description": "My reports, and the page of one report",
     "x-safety": true
   },
-  "reportCorrectSos": "Correct this SOS",
-  "@reportCorrectSos": {
-    "description": "My reports, and the page of one report",
+  "reportAdd": "Add information",
+  "@reportAdd": {
+    "description": "Button and page title. The person adds something that the report did not say before.",
     "x-safety": true
   },
   "reportCancel": "Cancel this report",
@@ -1783,6 +1885,11 @@
     "description": "Part of a list of changes",
     "x-safety": true
   },
+  "fieldUrgency": "urgency",
+  "@fieldUrgency": {
+    "description": "In a list, such as \"Added: urgency, place\".",
+    "x-safety": true
+  },
   "fieldMobility": "if you can move",
   "@fieldMobility": {
     "description": "Part of a list of changes",
@@ -1863,9 +1970,14 @@
     "description": "My reports, and the page of one report",
     "x-safety": true
   },
-  "correctionIntro": "Change only what is wrong or missing. What you saved before stays in the history.",
+  "correctionIntro": "Change only what is wrong. What you saved before stays in the history.",
   "@correctionIntro": {
     "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "additionIntro": "Answer what you know now. You can leave out the rest.",
+  "@additionIntro": {
+    "description": "Top of the page where a person adds information.",
     "x-safety": true
   },
   "correctionFewer": "One fewer",
@@ -1881,6 +1993,16 @@
   "correctionSave": "Save correction",
   "@correctionSave": {
     "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "additionSave": "Add to my report",
+  "@additionSave": {
+    "description": "Button.",
+    "x-safety": true
+  },
+  "additionSaveSos": "Add to my SOS",
+  "@additionSaveSos": {
+    "description": "Button.",
     "x-safety": true
   },
   "correctionNotSaved": "The correction was not saved",
@@ -2201,6 +2323,132 @@
   "@safetyFloodNote": {
     "description": "Safety instructions",
     "x-safety": true
+  },
+  "menuLanguage": "Language",
+  "@menuLanguage": {
+    "description": "Title in the menu."
+  },
+  "menuLanguageName": "English",
+  "@menuLanguageName": {
+    "description": "The name of this language, in this language."
+  },
+  "menuLanguageNote": "Amharic and Afaan Oromo follow after native speakers have approved every text.",
+  "@menuLanguageNote": {
+    "description": "Says why there are no other languages yet."
+  },
+  "menuDisplay": "Display",
+  "@menuDisplay": {
+    "description": "Title in the menu, above light, dark, and like the phone."
+  },
+  "menuDisplayLight": "Light",
+  "@menuDisplayLight": {
+    "description": "Bright screen."
+  },
+  "menuDisplayDark": "Dark",
+  "@menuDisplayDark": {
+    "description": "Dark screen."
+  },
+  "menuDisplayPhone": "Like the phone",
+  "@menuDisplayPhone": {
+    "description": "The screen follows the setting of the phone."
+  },
+  "menuHand": "Hand for the SOS key",
+  "@menuHand": {
+    "description": "Title in the menu. The key moves to the corner of that hand."
+  },
+  "menuHandLeft": "Left",
+  "@menuHandLeft": {
+    "description": "The left hand."
+  },
+  "menuHandRight": "Right",
+  "@menuHandRight": {
+    "description": "The right hand."
+  },
+  "menuNotKept": "Your choice was not kept",
+  "@menuNotKept": {
+    "description": "Shown after a setting could not be stored."
+  },
+  "menuNotKeptNote": "It is lost when the app closes.",
+  "@menuNotKeptNote": {
+    "description": "Below \"Your choice was not kept\"."
+  },
+  "menuAccess": "Access for organisations",
+  "@menuAccess": {
+    "description": "Title in the menu. Opens the pages for people who have an invitation."
+  },
+  "menuAccessNote": "For people with an invitation. An SOS or a report needs none.",
+  "@menuAccessNote": {
+    "description": "Below \"Access for organisations\"."
+  },
+  "privacyTitle": "What this phone keeps",
+  "@privacyTitle": {
+    "description": "Title of the page about personal data."
+  },
+  "privacySubtitle": "Who can read your reports, and when they are deleted",
+  "@privacySubtitle": {
+    "description": "Below \"What this phone keeps\" in the menu."
+  },
+  "privacyEncrypted": "Stored encrypted",
+  "@privacyEncrypted": {
+    "description": "Title about how reports are stored."
+  },
+  "privacyEncryptedNote": "SOS, reports, photos, and recordings can only be read with this app on this phone.",
+  "@privacyEncryptedNote": {
+    "description": "Explains \"Stored encrypted\"."
+  },
+  "privacyOnlyHere": "Only on this phone",
+  "@privacyOnlyHere": {
+    "description": "Title about who has the reports."
+  },
+  "privacyOnlyHereNote": "This version cannot pass reports on yet. A diagnostic report leaves only when you share it.",
+  "@privacyOnlyHereNote": {
+    "description": "Explains \"Only on this phone\"."
+  },
+  "privacyLock": "Use a screen lock",
+  "@privacyLock": {
+    "description": "Advice to lock the phone."
+  },
+  "privacyLockNote": "Whoever unlocks this phone can read, correct, and cancel your reports.",
+  "@privacyLockNote": {
+    "description": "Explains why a screen lock is needed."
+  },
+  "privacyName": "No name, no phone number",
+  "@privacyName": {
+    "description": "Title about what a report says about its author."
+  },
+  "privacyNameNote": "A report has a code of this phone, and what you write. An SOS also has the battery level.",
+  "@privacyNameNote": {
+    "description": "Explains \"No name, no phone number\"."
+  },
+  "privacyPosition": "No position",
+  "@privacyPosition": {
+    "description": "Title. The app does not know where the phone is."
+  },
+  "privacyPositionNote": "This version knows only the place that you describe.",
+  "@privacyPositionNote": {
+    "description": "Explains \"No position\"."
+  },
+  "privacyDeleted": "Deleted by itself",
+  "@privacyDeleted": {
+    "description": "Title above how long things are kept."
+  },
+  "privacyDeletedDraft": "{count, plural, =1{An unfinished report after 1 day.} other{An unfinished report after {count} days.}}",
+  "@privacyDeletedDraft": {
+    "description": "How long an unfinished report is kept.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "privacyDeletedFiles": "{count, plural, =1{Photos and recordings of a cancelled report after 1 day.} other{Photos and recordings of a cancelled report after {count} days.}}",
+  "@privacyDeletedFiles": {
+    "description": "How long the files of a cancelled report are kept.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "unlockTitle": "Secure unlock",
   "@unlockTitle": {

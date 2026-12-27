@@ -2,12 +2,14 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rescue/app/app_settings.dart';
 import 'package:rescue/app/foundation/foundation_status.dart';
 import 'package:rescue/app/router/rescue_shell.dart';
 import 'package:rescue/app/silent_mode.dart';
 import 'package:rescue/core/security/app_lock.dart';
 import 'package:rescue/core/security/device_identity.dart';
 import 'package:rescue/design_system/components/choices.dart';
+import 'package:rescue/design_system/components/key_side.dart';
 import 'package:rescue/design_system/components/sos_key.dart';
 import 'package:rescue/features/diagnostics/diagnostics.dart';
 import 'package:rescue/features/emergency_numbers/emergency_numbers.dart';
@@ -20,6 +22,7 @@ import 'package:rescue_device/rescue_device.dart';
 import '../support/evidence_fakes.dart';
 import '../support/fake_phone_diagnostics.dart';
 import '../support/guest_app.dart';
+import '../support/memory_secure_store.dart';
 import '../support/screen_picture.dart';
 
 /// Every screen that somebody outside development can see is in one of the files
@@ -41,7 +44,7 @@ void main() {
       services: guestServices(hasSos: hasSos),
       silentMode: SilentMode(const RescueDevice()),
       showsExamples: false,
-      onThemeChanged: (_) {},
+      settings: AppSettings(MemorySecureStore()),
     );
   }
 
@@ -97,6 +100,16 @@ void main() {
         tester,
         'safety',
         shell,
+        act: () => tester.tap(find.byType(NavigationDestination).last),
+      ),
+    );
+
+    testWidgets(
+      'safety with the key for the left hand',
+      (tester) => takePictures(
+        tester,
+        'safety_left_hand',
+        () => KeySide(isLeft: true, child: shell()),
         act: () => tester.tap(find.byType(NavigationDestination).last),
       ),
     );

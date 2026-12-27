@@ -130,14 +130,32 @@ abstract class RescueLocalizations {
   /// Used on several screens
   ///
   /// In en, this message translates to:
-  /// **'Today, {time}'**
-  String timeToday(String time);
-
-  /// Used on several screens
-  ///
-  /// In en, this message translates to:
   /// **'{date}, {time}'**
   String timeOnDay(String date, String time);
+
+  /// Less than a minute ago. {time} is the clock, such as 14:18.
+  ///
+  /// In en, this message translates to:
+  /// **'Just now ({time})'**
+  String timeJustNow(String time);
+
+  /// How long ago first, then the clock, such as "12 min ago (14:18)".
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min ago ({time})'**
+  String timeMinutesAgo(int count, String time);
+
+  /// How long ago first, then the clock or the day and the clock.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} h ago ({time})'**
+  String timeHoursAgo(int count, String time);
+
+  /// How long ago first, then the day and the clock.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day ago} other{{count} days ago}} ({time})'**
+  String timeDaysAgo(int count, String time);
 
   /// Used on several screens
   ///
@@ -208,7 +226,7 @@ abstract class RescueLocalizations {
   /// Name of a page at the bottom of the screen
   ///
   /// In en, this message translates to:
-  /// **'More'**
+  /// **'Menu'**
   String get navMore;
 
   /// Name of a page at the bottom of the screen
@@ -703,6 +721,36 @@ abstract class RescueLocalizations {
   /// **'Is the danger still there?'**
   String get questionDanger;
 
+  /// Question with the answers yes, no, and I do not know.
+  ///
+  /// In en, this message translates to:
+  /// **'Is somebody hurt or trapped?'**
+  String get questionInjured;
+
+  /// Question about people who cannot walk, hear, or see well, or who need medicine.
+  ///
+  /// In en, this message translates to:
+  /// **'Does somebody need extra help?'**
+  String get questionNeeds;
+
+  /// Answer to a question in a new report. The report then says nothing about it.
+  ///
+  /// In en, this message translates to:
+  /// **'I do not know'**
+  String get answerUnknown;
+
+  /// At the bottom of a question in a new report.
+  ///
+  /// In en, this message translates to:
+  /// **'This is optional. Your answer is added to the report.'**
+  String get answerOptional;
+
+  /// At the bottom of a question that always has an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap an answer to go back to your report.'**
+  String get answerRequired;
+
   /// Answers to "Can you move?"
   ///
   /// In en, this message translates to:
@@ -802,20 +850,14 @@ abstract class RescueLocalizations {
   /// Steps of a new report
   ///
   /// In en, this message translates to:
-  /// **'Emergency report'**
+  /// **'New report'**
   String get reportTitle;
 
   /// Steps of a new report
   ///
   /// In en, this message translates to:
-  /// **'Cancel'**
+  /// **'Finish later'**
   String get reportLeave;
-
-  /// Steps of a new report
-  ///
-  /// In en, this message translates to:
-  /// **'Step {step} of {total}'**
-  String reportStep(int step, int total);
 
   /// Steps of a new report
   ///
@@ -832,14 +874,14 @@ abstract class RescueLocalizations {
   /// Steps of a new report
   ///
   /// In en, this message translates to:
-  /// **'Back'**
-  String get reportBack;
-
-  /// Steps of a new report
-  ///
-  /// In en, this message translates to:
   /// **'Continue'**
   String get reportNext;
+
+  /// Button that goes back to the report after a text or photos were added.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get reportDone;
 
   /// Steps of a new report
   ///
@@ -856,26 +898,26 @@ abstract class RescueLocalizations {
   /// Steps of a new report
   ///
   /// In en, this message translates to:
-  /// **'Select the emergency'**
+  /// **'What is happening?'**
   String get typeHeading;
 
-  /// Steps of a new report
+  /// At the bottom of the first question. Says what comes after it.
   ///
   /// In en, this message translates to:
-  /// **'Choose the closest match. You can add details on the next screen.'**
-  String get typeIntro;
-
-  /// First step of a report that was not finished
-  ///
-  /// In en, this message translates to:
-  /// **'This is the report you began earlier. Choose what happened.'**
-  String get typeUnfinished;
+  /// **'Next: where it is.'**
+  String get typeNext;
 
   /// Steps of a new report
   ///
   /// In en, this message translates to:
-  /// **'{type, select, medical{Medical emergency} fire{Fire} flood{Flood} buildingCollapse{Building collapse} violence{Violence or security threat} missingOrTrapped{Missing or trapped person} road{Road incident} other{Other emergency}}'**
+  /// **'{type, select, medical{Injury or illness} fire{Fire} flood{Flood} buildingCollapse{Collapse or landslide} violence{Violence or threat} missingOrTrapped{Missing or trapped person} road{Road crash} powerOrGas{Power or gas} other{Other emergency}}'**
   String incidentType(String type);
+
+  /// The last answer to "What is happening?".
+  ///
+  /// In en, this message translates to:
+  /// **'Something else'**
+  String get typeOther;
 
   /// Steps of a new report
   ///
@@ -886,13 +928,7 @@ abstract class RescueLocalizations {
   /// Steps of a new report
   ///
   /// In en, this message translates to:
-  /// **'The phone does not add its position'**
-  String get placeNoPosition;
-
-  /// Steps of a new report
-  ///
-  /// In en, this message translates to:
-  /// **'This version cannot read it yet. Describe the place so that people can find it.'**
+  /// **'This version cannot read the position of your phone. Describe the place so that people can find it.'**
   String get placeNoPositionNote;
 
   /// Steps of a new report
@@ -907,29 +943,23 @@ abstract class RescueLocalizations {
   /// **'Example: Low crossing behind the school'**
   String get placeExample;
 
-  /// Steps of a new report
+  /// Button that goes on without a place.
   ///
   /// In en, this message translates to:
-  /// **'Leave it empty if you do not know.'**
-  String get placeHelp;
+  /// **'I do not know where'**
+  String get placeDoNotKnow;
 
   /// Steps of a new report
   ///
   /// In en, this message translates to:
-  /// **'Essential details'**
-  String get detailsHeading;
-
-  /// Steps of a new report
-  ///
-  /// In en, this message translates to:
-  /// **'Capture the minimum useful report first. Extra sharing choices stay available below.'**
-  String get detailsIntro;
-
-  /// Steps of a new report
-  ///
-  /// In en, this message translates to:
-  /// **'What happened?'**
+  /// **'In your own words'**
   String get detailsDescription;
+
+  /// Question above the field for the description in a new report.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you see?'**
+  String get questionSee;
 
   /// Steps of a new report
   ///
@@ -943,29 +973,11 @@ abstract class RescueLocalizations {
   /// **'How urgent is it?'**
   String get detailsUrgency;
 
-  /// Steps of a new report
+  /// Answers to "How urgent is it?".
   ///
   /// In en, this message translates to:
-  /// **'Life-threatening'**
-  String get urgencyLifeThreatening;
-
-  /// Steps of a new report
-  ///
-  /// In en, this message translates to:
-  /// **'High urgency'**
-  String get urgencyHigh;
-
-  /// Steps of a new report
-  ///
-  /// In en, this message translates to:
-  /// **'Needs help soon'**
-  String get urgencySoon;
-
-  /// Steps of a new report
-  ///
-  /// In en, this message translates to:
-  /// **'Information only'**
-  String get urgencyInformation;
+  /// **'{urgency, select, lifeThreatening{Life-threatening} high{High urgency} soon{Needs help soon} other{Information only}}'**
+  String urgency(String urgency);
 
   /// Steps of a new report
   ///
@@ -982,217 +994,151 @@ abstract class RescueLocalizations {
   /// Steps of a new report
   ///
   /// In en, this message translates to:
-  /// **'Someone is injured or trapped'**
-  String get injuredOrTrapped;
-
-  /// Steps of a new report
-  ///
-  /// In en, this message translates to:
-  /// **'Accessibility or medical needs'**
-  String get accessibilityNeeds;
-
-  /// Steps of a new report
-  ///
-  /// In en, this message translates to:
-  /// **'Examples: wheelchair access, medication, child, elder.'**
+  /// **'For example with walking, hearing, seeing, or medicine.'**
   String get accessibilityExamples;
 
   /// Steps of a new report
   ///
   /// In en, this message translates to:
-  /// **'Immediate hazard nearby'**
-  String get immediateHazard;
-
-  /// Steps of a new report
-  ///
-  /// In en, this message translates to:
-  /// **'Examples: fire, flood water, unstable structure, violence.'**
+  /// **'For example fire, deep water, loose walls, or violence.'**
   String get hazardExamples;
 
   /// Steps of a new report
   ///
   /// In en, this message translates to:
-  /// **'Timestamp and visibility'**
-  String get detailsMore;
-
-  /// Steps of a new report
-  ///
-  /// In en, this message translates to:
-  /// **'Optional controls for review before saving'**
-  String get detailsMoreNote;
-
-  /// Steps of a new report
-  ///
-  /// In en, this message translates to:
-  /// **'Report timestamp'**
-  String get detailsTime;
-
-  /// Steps of a new report
-  ///
-  /// In en, this message translates to:
-  /// **'Captured at {time}'**
-  String detailsTimeNote(String time);
-
-  /// Steps of a new report
-  ///
-  /// In en, this message translates to:
-  /// **'Use current time'**
+  /// **'Use the time now'**
   String get detailsNow;
 
-  /// Steps of a new report
-  ///
-  /// In en, this message translates to:
-  /// **'Visibility preference'**
-  String get visibilityLabel;
-
-  /// Steps of a new report
-  ///
-  /// In en, this message translates to:
-  /// **'Authorised responders only'**
-  String get visibilityResponders;
-
-  /// Steps of a new report
-  ///
-  /// In en, this message translates to:
-  /// **'Nearby relay devices'**
-  String get visibilityRelay;
-
-  /// Steps of a new report
-  ///
-  /// In en, this message translates to:
-  /// **'Public alert if approved'**
-  String get visibilityPublic;
-
   /// Last step of a new report
   ///
   /// In en, this message translates to:
-  /// **'Review and submit'**
+  /// **'Ready to save'**
   String get reviewHeading;
 
-  /// Last step of a new report
+  /// Below "Ready to save".
   ///
   /// In en, this message translates to:
-  /// **'Privacy notice'**
-  String get reviewPrivacy;
+  /// **'Save it now, or add more. You can also add it later.'**
+  String get reviewIntro;
+
+  /// Below "Ready to save", when the person comes back to a report.
+  ///
+  /// In en, this message translates to:
+  /// **'You began this report earlier. Check it, then save it.'**
+  String get reviewUnfinished;
+
+  /// Title above what the person has answered.
+  ///
+  /// In en, this message translates to:
+  /// **'Your report says'**
+  String get reviewSaid;
+
+  /// Title above the questions that are still open. None of them must be answered.
+  ///
+  /// In en, this message translates to:
+  /// **'You can add'**
+  String get reviewOpen;
+
+  /// Title above the time, who may read the report, and what it says about the person.
+  ///
+  /// In en, this message translates to:
+  /// **'It also has'**
+  String get reviewAlso;
+
+  /// What the report says.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person needs help} other{{count} people need help}}'**
+  String peopleNeedHelp(int count);
+
+  /// What the report says when there can be more people.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} or more people need help'**
+  String peopleNeedHelpOrMore(int count);
+
+  /// What the report says.
+  ///
+  /// In en, this message translates to:
+  /// **'Somebody is hurt or trapped'**
+  String get injuredYes;
+
+  /// What the report says.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody is hurt or trapped'**
+  String get injuredNo;
+
+  /// What the report says.
+  ///
+  /// In en, this message translates to:
+  /// **'Somebody needs extra help'**
+  String get needsYes;
+
+  /// What the report says.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody needs extra help'**
+  String get needsNo;
+
+  /// What the report says.
+  ///
+  /// In en, this message translates to:
+  /// **'The danger is still there'**
+  String get dangerYes;
+
+  /// What the report says.
+  ///
+  /// In en, this message translates to:
+  /// **'The danger is over'**
+  String get dangerNo;
+
+  /// What was added to the report.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 photo, recording, or file} other{{count} photos, recordings, or files}}'**
+  String reviewFiles(int count);
+
+  /// Opens the page where they are added.
+  ///
+  /// In en, this message translates to:
+  /// **'Do you have photos or recordings?'**
+  String get questionFiles;
+
+  /// Question about who may read the report.
+  ///
+  /// In en, this message translates to:
+  /// **'Who may read it?'**
+  String get questionVisibility;
+
+  /// Answers to "Who may read it?".
+  ///
+  /// In en, this message translates to:
+  /// **'{visibility, select, relayDevices{Also people whose phones carry it} publicIfApproved{Everybody, after a coordinator agrees} other{Only the people who help}}'**
+  String visibility(String visibility);
 
   /// Last step of a new report
   ///
   /// In en, this message translates to:
-  /// **'Your report is saved securely on this phone and shared only through authorised RescueMesh delivery paths.'**
-  String get reviewPrivacyNote;
-
-  /// Last step of a new report
-  ///
-  /// In en, this message translates to:
-  /// **'Incident type'**
-  String get reviewType;
-
-  /// Last step of a new report
-  ///
-  /// In en, this message translates to:
-  /// **'Description'**
-  String get reviewDescription;
-
-  /// Last step of a new report
-  ///
-  /// In en, this message translates to:
-  /// **'No description added'**
-  String get reviewNoDescription;
-
-  /// Last step of a new report
-  ///
-  /// In en, this message translates to:
-  /// **'Urgency'**
-  String get reviewUrgency;
-
-  /// Last step of a new report
-  ///
-  /// In en, this message translates to:
-  /// **'Timestamp'**
+  /// **'Time of the report'**
   String get reviewTime;
 
   /// Last step of a new report
   ///
   /// In en, this message translates to:
-  /// **'Place'**
-  String get place;
-
-  /// Last step of a new report
-  ///
-  /// In en, this message translates to:
-  /// **'Not known'**
-  String get placeUnknown;
-
-  /// Last step of a new report
-  ///
-  /// In en, this message translates to:
-  /// **'People affected'**
-  String get peopleAffected;
-
-  /// Last step of a new report
-  ///
-  /// In en, this message translates to:
-  /// **'{count}, injured or trapped: {injured, select, true{yes} other{no}}'**
-  String reviewPeople(int count, String injured);
-
-  /// Last step of a new report
-  ///
-  /// In en, this message translates to:
-  /// **'Accessibility needs'**
-  String get reviewAccessibility;
-
-  /// Last step of a new report
-  ///
-  /// In en, this message translates to:
-  /// **'Immediate hazard'**
-  String get reviewHazard;
-
-  /// Last step of a new report
-  ///
-  /// In en, this message translates to:
-  /// **'Identity sharing'**
+  /// **'Your name is not in it'**
   String get reviewIdentity;
 
   /// Last step of a new report
   ///
   /// In en, this message translates to:
-  /// **'Share minimal identity until authorised help responds'**
+  /// **'It has a code of this phone, and what you write.'**
   String get reviewIdentityNote;
-
-  /// Last step of a new report
-  ///
-  /// In en, this message translates to:
-  /// **'Attachments'**
-  String get reviewAttachments;
-
-  /// Last step of a new report
-  ///
-  /// In en, this message translates to:
-  /// **'None'**
-  String get reviewNoAttachments;
-
-  /// Last step of a new report
-  ///
-  /// In en, this message translates to:
-  /// **'Share with authorised responders only'**
-  String get reviewVisibilityResponders;
-
-  /// Last step of a new report
-  ///
-  /// In en, this message translates to:
-  /// **'Share with nearby relay devices'**
-  String get reviewVisibilityRelay;
-
-  /// Last step of a new report
-  ///
-  /// In en, this message translates to:
-  /// **'Public safety alert if approved'**
-  String get reviewVisibilityPublic;
 
   /// Photos, videos, recordings and documents for a report
   ///
   /// In en, this message translates to:
-  /// **'Optional evidence'**
+  /// **'Photos and recordings'**
   String get evidenceHeading;
 
   /// Photos, videos, recordings and documents for a report
@@ -1813,11 +1759,125 @@ abstract class RescueLocalizations {
   /// **'SOS and reports that you save appear here.'**
   String get reportsNone;
 
+  /// Shown instead of an empty list.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no alert on this phone.'**
+  String get alertsNone;
+
+  /// Below "There is no alert on this phone."
+  ///
+  /// In en, this message translates to:
+  /// **'This version cannot receive alerts yet.'**
+  String get alertsNoneNote;
+
+  /// Title above alerts that ended or were replaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Not active any more'**
+  String get alertsPast;
+
+  /// Title of the page of one alert.
+  ///
+  /// In en, this message translates to:
+  /// **'Alert'**
+  String get alertTitle;
+
+  /// Above an invented alert.
+  ///
+  /// In en, this message translates to:
+  /// **'Example, not a real alert'**
+  String get alertExample;
+
+  /// Who an alert is from. It is followed by a sentence about the signature.
+  ///
+  /// In en, this message translates to:
+  /// **'{source, select, authority{Official.} organisation{From an organisation.} other{Passed on by a person.}}'**
+  String alertSource(String source);
+
+  /// The phone has checked that nobody changed the alert.
+  ///
+  /// In en, this message translates to:
+  /// **'Signature checked.'**
+  String get alertSigned;
+
+  /// Nobody knows if the alert is real.
+  ///
+  /// In en, this message translates to:
+  /// **'Signature not checked.'**
+  String get alertUnsigned;
+
+  /// Before "Signature not checked." An alert that names an authority, but this phone could not prove it. It must not sound official.
+  ///
+  /// In en, this message translates to:
+  /// **'Says it is official.'**
+  String get alertClaimed;
+
+  /// Where an alert is valid and when it ends, such as "Bole, until 18:00".
+  ///
+  /// In en, this message translates to:
+  /// **'{area}, until {time}'**
+  String alertWhere(String area, String time);
+
+  /// Title above two to five short instructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Do this now'**
+  String get alertDoNow;
+
+  /// Label. The name of the sender follows.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get alertFrom;
+
+  /// Label. A few words follow about how sure it is, such as "Now, seen by teams".
+  ///
+  /// In en, this message translates to:
+  /// **'Happening'**
+  String get alertHappening;
+
+  /// Label. The time follows.
+  ///
+  /// In en, this message translates to:
+  /// **'Issued'**
+  String get alertIssued;
+
+  /// Button that closes the alert.
+  ///
+  /// In en, this message translates to:
+  /// **'I have read this'**
+  String get alertRead;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Show safe places on the map'**
+  String get alertMap;
+
+  /// The alert is not active any more.
+  ///
+  /// In en, this message translates to:
+  /// **'Replaced by a newer alert: {time}'**
+  String alertReplaced(String time);
+
+  /// The alert is not active any more.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended: {time}'**
+  String alertEnded(String time);
+
   /// My reports, and the page of one report
   ///
   /// In en, this message translates to:
   /// **'Report'**
   String get reportPageTitle;
+
+  /// Title of the page of one report. People read the code out on the phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Code {code}'**
+  String reportCode(String code);
 
   /// My reports, and the page of one report
   ///
@@ -1828,8 +1888,14 @@ abstract class RescueLocalizations {
   /// Title above the way of an SOS or report
   ///
   /// In en, this message translates to:
-  /// **'Where it is'**
+  /// **'Where your report is'**
   String get reportWhere;
+
+  /// Title above the way of an SOS.
+  ///
+  /// In en, this message translates to:
+  /// **'Where your SOS is'**
+  String get reportWhereSos;
 
   /// Below a short code. People say it to each other to find the report
   ///
@@ -1843,12 +1909,6 @@ abstract class RescueLocalizations {
   /// **'battery'**
   String get factBattery;
 
-  /// Below a number
-  ///
-  /// In en, this message translates to:
-  /// **'people affected'**
-  String get factPeople;
-
   /// My reports, and the page of one report
   ///
   /// In en, this message translates to:
@@ -1861,23 +1921,17 @@ abstract class RescueLocalizations {
   /// **'What it says'**
   String get reportContent;
 
-  /// My reports, and the page of one report
+  /// Label above the things that the report does not say, such as urgency.
   ///
   /// In en, this message translates to:
-  /// **'What happened'**
-  String get reportDescription;
+  /// **'Not said yet'**
+  String get reportUnsaid;
 
   /// Report page
   ///
   /// In en, this message translates to:
   /// **'Kind of emergency'**
   String get reportKind;
-
-  /// My reports, and the page of one report
-  ///
-  /// In en, this message translates to:
-  /// **'Not described'**
-  String get reportNotDescribed;
 
   /// My reports, and the page of one report
   ///
@@ -1894,14 +1948,14 @@ abstract class RescueLocalizations {
   /// My reports, and the page of one report
   ///
   /// In en, this message translates to:
-  /// **'Correct this report'**
+  /// **'Correct it'**
   String get reportCorrect;
 
-  /// My reports, and the page of one report
+  /// Button and page title. The person adds something that the report did not say before.
   ///
   /// In en, this message translates to:
-  /// **'Correct this SOS'**
-  String get reportCorrectSos;
+  /// **'Add information'**
+  String get reportAdd;
 
   /// My reports, and the page of one report
   ///
@@ -2035,6 +2089,12 @@ abstract class RescueLocalizations {
   /// **'kind of emergency'**
   String get fieldType;
 
+  /// In a list, such as "Added: urgency, place".
+  ///
+  /// In en, this message translates to:
+  /// **'urgency'**
+  String get fieldUrgency;
+
   /// Part of a list of changes
   ///
   /// In en, this message translates to:
@@ -2122,8 +2182,14 @@ abstract class RescueLocalizations {
   /// My reports, and the page of one report
   ///
   /// In en, this message translates to:
-  /// **'Change only what is wrong or missing. What you saved before stays in the history.'**
+  /// **'Change only what is wrong. What you saved before stays in the history.'**
   String get correctionIntro;
+
+  /// Top of the page where a person adds information.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer what you know now. You can leave out the rest.'**
+  String get additionIntro;
 
   /// My reports, and the page of one report
   ///
@@ -2142,6 +2208,18 @@ abstract class RescueLocalizations {
   /// In en, this message translates to:
   /// **'Save correction'**
   String get correctionSave;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to my report'**
+  String get additionSave;
+
+  /// Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to my SOS'**
+  String get additionSaveSos;
 
   /// My reports, and the page of one report
   ///
@@ -2490,6 +2568,180 @@ abstract class RescueLocalizations {
   /// In en, this message translates to:
   /// **'Avoid walking or driving through moving water. Move to higher ground and wait for verified instructions.'**
   String get safetyFloodNote;
+
+  /// Title in the menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get menuLanguage;
+
+  /// The name of this language, in this language.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get menuLanguageName;
+
+  /// Says why there are no other languages yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Amharic and Afaan Oromo follow after native speakers have approved every text.'**
+  String get menuLanguageNote;
+
+  /// Title in the menu, above light, dark, and like the phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Display'**
+  String get menuDisplay;
+
+  /// Bright screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get menuDisplayLight;
+
+  /// Dark screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get menuDisplayDark;
+
+  /// The screen follows the setting of the phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Like the phone'**
+  String get menuDisplayPhone;
+
+  /// Title in the menu. The key moves to the corner of that hand.
+  ///
+  /// In en, this message translates to:
+  /// **'Hand for the SOS key'**
+  String get menuHand;
+
+  /// The left hand.
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get menuHandLeft;
+
+  /// The right hand.
+  ///
+  /// In en, this message translates to:
+  /// **'Right'**
+  String get menuHandRight;
+
+  /// Shown after a setting could not be stored.
+  ///
+  /// In en, this message translates to:
+  /// **'Your choice was not kept'**
+  String get menuNotKept;
+
+  /// Below "Your choice was not kept".
+  ///
+  /// In en, this message translates to:
+  /// **'It is lost when the app closes.'**
+  String get menuNotKeptNote;
+
+  /// Title in the menu. Opens the pages for people who have an invitation.
+  ///
+  /// In en, this message translates to:
+  /// **'Access for organisations'**
+  String get menuAccess;
+
+  /// Below "Access for organisations".
+  ///
+  /// In en, this message translates to:
+  /// **'For people with an invitation. An SOS or a report needs none.'**
+  String get menuAccessNote;
+
+  /// Title of the page about personal data.
+  ///
+  /// In en, this message translates to:
+  /// **'What this phone keeps'**
+  String get privacyTitle;
+
+  /// Below "What this phone keeps" in the menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can read your reports, and when they are deleted'**
+  String get privacySubtitle;
+
+  /// Title about how reports are stored.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored encrypted'**
+  String get privacyEncrypted;
+
+  /// Explains "Stored encrypted".
+  ///
+  /// In en, this message translates to:
+  /// **'SOS, reports, photos, and recordings can only be read with this app on this phone.'**
+  String get privacyEncryptedNote;
+
+  /// Title about who has the reports.
+  ///
+  /// In en, this message translates to:
+  /// **'Only on this phone'**
+  String get privacyOnlyHere;
+
+  /// Explains "Only on this phone".
+  ///
+  /// In en, this message translates to:
+  /// **'This version cannot pass reports on yet. A diagnostic report leaves only when you share it.'**
+  String get privacyOnlyHereNote;
+
+  /// Advice to lock the phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a screen lock'**
+  String get privacyLock;
+
+  /// Explains why a screen lock is needed.
+  ///
+  /// In en, this message translates to:
+  /// **'Whoever unlocks this phone can read, correct, and cancel your reports.'**
+  String get privacyLockNote;
+
+  /// Title about what a report says about its author.
+  ///
+  /// In en, this message translates to:
+  /// **'No name, no phone number'**
+  String get privacyName;
+
+  /// Explains "No name, no phone number".
+  ///
+  /// In en, this message translates to:
+  /// **'A report has a code of this phone, and what you write. An SOS also has the battery level.'**
+  String get privacyNameNote;
+
+  /// Title. The app does not know where the phone is.
+  ///
+  /// In en, this message translates to:
+  /// **'No position'**
+  String get privacyPosition;
+
+  /// Explains "No position".
+  ///
+  /// In en, this message translates to:
+  /// **'This version knows only the place that you describe.'**
+  String get privacyPositionNote;
+
+  /// Title above how long things are kept.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted by itself'**
+  String get privacyDeleted;
+
+  /// How long an unfinished report is kept.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{An unfinished report after 1 day.} other{An unfinished report after {count} days.}}'**
+  String privacyDeletedDraft(int count);
+
+  /// How long the files of a cancelled report are kept.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Photos and recordings of a cancelled report after 1 day.} other{Photos and recordings of a cancelled report after {count} days.}}'**
+  String privacyDeletedFiles(int count);
 
   /// Unlock, and preparation of an account
   ///

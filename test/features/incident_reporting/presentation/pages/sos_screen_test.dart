@@ -202,7 +202,7 @@ void main() {
   testWidgets('four questions add four answers', (tester) async {
     await openScreen(tester);
     expect(find.textContaining('Question 1 of 4.'), findsOneWidget);
-    await answer(tester, 'Building collapse');
+    await answer(tester, 'Collapse or landslide');
     expect(find.textContaining('Question 2 of 4.'), findsOneWidget);
     await answer(tester, 'No, I am trapped');
     await answer(tester, '6 or more');

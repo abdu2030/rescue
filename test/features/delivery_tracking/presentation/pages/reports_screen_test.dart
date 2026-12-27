@@ -207,7 +207,8 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Cancel this SOS'), findsNothing);
-    expect(find.text('Correct this SOS'), findsNothing);
+    expect(find.text('Add information'), findsNothing);
+    expect(find.text('Correct it'), findsNothing);
   });
 
   testWidgets('says that the coordinator does not have the correction', (
@@ -233,11 +234,69 @@ void main() {
     );
   });
 
-  group('correcting', () {
+  group('adding and correcting', () {
+    testWidgets('asks only for what fits', (tester) async {
+      tracking = FakeIncidentTracking([
+        trackedSos(
+          details: const IncidentDetails(
+            place: 'Low crossing',
+            hasImmediateHazard: true,
+          ),
+        ),
+      ]);
+      await openReport(tester);
+      expect(find.text('Is the danger still there?'), findsOneWidget);
+      expect(
+        find.text(
+          'kind of emergency, if you can move, what happened, people affected, '
+          'injured or trapped, accessibility or medical needs',
+        ),
+        findsOneWidget,
+      );
+
+      await tapText(tester, 'Add information');
+      expect(find.text('Can you move?'), findsOneWidget);
+      expect(find.text('Place or landmark'), findsNothing);
+      expect(find.text('Is the danger still there?'), findsNothing);
+      // Only a report has it.
+      expect(find.text('How urgent is it?'), findsNothing);
+      // An answer that nobody gave is not shown as a no.
+      for (final group in tester.widgetList<RadioGroup<bool>>(
+        find.byType(RadioGroup<bool>),
+      )) {
+        expect(group.groupValue, isNull);
+      }
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      await tapText(tester, 'Correct it');
+      expect(find.text('Can you move?'), findsNothing);
+      expect(find.text('Place or landmark'), findsOneWidget);
+      expect(
+        tester
+            .widget<RadioGroup<bool>>(find.byType(RadioGroup<bool>))
+            .groupValue,
+        isTrue,
+      );
+      await tapText(tester, 'No');
+      await tapText(tester, 'Save correction');
+      expect(tracking.corrected.single.$2.hasImmediateHazard, isFalse);
+      expect(tracking.corrected.single.$2.place, 'Low crossing');
+    });
+
+    testWidgets('an SOS that says nothing has nothing to correct', (
+      tester,
+    ) async {
+      tracking = FakeIncidentTracking([trackedSos()]);
+      await openReport(tester);
+      expect(find.text('Add information'), findsOneWidget);
+      expect(find.text('Correct it'), findsNothing);
+    });
+
     testWidgets('keeps the save button above the keyboard', (tester) async {
       tracking = FakeIncidentTracking([trackedSos()]);
       await openReport(tester);
-      await tapText(tester, 'Correct this SOS');
+      await tapText(tester, 'Add information');
       final bottom = tester.getSize(find.byType(CorrectionPage)).height - 250;
       tester.view.viewInsets = FakeViewPadding(
         bottom: 250 * tester.view.devicePixelRatio,
@@ -246,7 +305,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        tester.getRect(find.text('Save correction')).bottom,
+        tester.getRect(find.text('Add to my SOS')).bottom,
         lessThan(bottom),
       );
     });
@@ -254,9 +313,9 @@ void main() {
     testWidgets('saves only after something changed', (tester) async {
       tracking = FakeIncidentTracking([trackedSos()]);
       await openReport(tester);
-      await tapText(tester, 'Correct this SOS');
+      await tapText(tester, 'Add information');
 
-      await tester.tap(find.text('Save correction'));
+      await tester.tap(find.text('Add to my SOS'));
       await tester.pumpAndSettle();
       expect(tracking.corrected, isEmpty);
 
@@ -269,7 +328,7 @@ void main() {
       await tester.tap(find.byTooltip('One more'));
       await tester.pumpAndSettle();
       expect(find.text('People affected: 1'), findsOneWidget);
-      await tester.tap(find.text('Save correction'));
+      await tester.tap(find.text('Add to my SOS'));
       await tester.pumpAndSettle();
 
       final (incidentId, details) = tracking.corrected.single;
@@ -277,19 +336,19 @@ void main() {
       expect(details.place, 'Roof of the school');
       expect(details.peopleAffected, 1);
       expect(details.hasInjuredOrTrapped, isNull);
-      expect(find.text('Save correction'), findsNothing);
+      expect(find.text('Add to my SOS'), findsNothing);
     });
 
     testWidgets('keeps the text when saving failed', (tester) async {
       tracking = FakeIncidentTracking([trackedSos()])..failWrites = true;
       await openReport(tester);
-      await tapText(tester, 'Correct this SOS');
+      await tapText(tester, 'Add information');
       await tester.enterText(
         find.byType(TextFormField).last,
         'Two people on the roof',
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Save correction'));
+      await tester.tap(find.text('Add to my SOS'));
       await tester.pumpAndSettle();
 
       expect(find.text('The correction was not saved'), findsOneWidget);
@@ -310,8 +369,8 @@ void main() {
     await openReport(tester);
     await tapText(tester, 'Cancel this SOS');
     await tapText(tester, 'Do not cancel it');
-    await tapText(tester, 'Correct this SOS');
-    expect(find.text('Save correction'), findsOneWidget);
+    await tapText(tester, 'Add information');
+    expect(find.text('Add to my SOS'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

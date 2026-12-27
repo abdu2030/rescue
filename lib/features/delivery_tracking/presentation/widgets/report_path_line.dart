@@ -6,6 +6,7 @@ import '../../../../design_system/components/sign_row.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
 import '../../../../l10n/texts.dart';
+import '../../../../l10n/time_text.dart';
 import '../../domain/entities/tracked_incident.dart';
 import '../../domain/report_path.dart';
 import '../delivery_texts.dart';

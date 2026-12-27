@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../tokens/rescue_colors.dart';
 import '../tokens/rescue_space.dart';
 import '../tokens/rescue_type.dart';
+import 'key_side.dart';
 
 /// Long enough that a touch by accident does nothing.
 const sosHoldTime = Duration(milliseconds: 1500);
@@ -77,7 +78,8 @@ class SosKey extends StatelessWidget {
 
   Widget _name(BuildContext context) => SafeArea(
     top: false,
-    left: false,
+    left: KeySide.isLeftOf(context),
+    right: !KeySide.isLeftOf(context),
     child: Container(
       width: width,
       constraints: const BoxConstraints(minHeight: 64),
