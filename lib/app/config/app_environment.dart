@@ -27,6 +27,11 @@ class AppEnvironmentConfig {
 
   bool get usesProductionData => environment == AppEnvironment.production;
 
+  /// Invented alerts, tasks and people, and the switch that shows the app as
+  /// another role. Everybody else could take them for real, so only developers
+  /// see them.
+  bool get showsExamples => environment == AppEnvironment.development;
+
   bool get allowsExerciseLabels => environment == AppEnvironment.exercise;
 
   String get appTitle => switch (environment) {

@@ -14,7 +14,10 @@ import 'router/rescue_shell.dart';
 import 'theme/rescue_theme.dart';
 
 class RescueMeshApp extends StatefulWidget {
-  const RescueMeshApp({super.key, this.services});
+  const RescueMeshApp({super.key, this.config, this.services});
+
+  /// Replaces the settings of this build in tests.
+  final AppEnvironmentConfig? config;
 
   /// Replaces on-device storage in tests.
   final AppServices? services;
@@ -26,8 +29,9 @@ class RescueMeshApp extends StatefulWidget {
 class _RescueMeshAppState extends State<RescueMeshApp> {
   ThemeMode _themeMode = ThemeMode.light;
   final _foundationStatusController = FoundationStatusController();
+  late final _config = widget.config ?? AppEnvironmentConfig.current;
   late final AppServices _services =
-      widget.services ?? AppServices.onDevice(AppEnvironmentConfig.current);
+      widget.services ?? AppServices.onDevice(_config);
   late final _phoneStatus = PhoneStatusController(_services.diagnostics)
     ..addListener(_showPhoneStatus);
   late final AppLifecycleListener _lifecycle;
@@ -76,7 +80,7 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: AppEnvironmentConfig.current.appTitle,
+      title: _config.appTitle,
       themeMode: _themeMode,
       theme: RescueTheme.light(),
       darkTheme: RescueTheme.night(),
@@ -92,6 +96,7 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
         foundationStatusController: _foundationStatusController,
         phoneStatus: _phoneStatus,
         services: _services,
+        showsExamples: _config.showsExamples,
         onThemeChanged: (mode) => setState(() => _themeMode = mode),
       ),
     );

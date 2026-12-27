@@ -10,12 +10,15 @@ import '../../../../design_system/tokens/rescue_tone.dart';
 class EmergencyHomeScreen extends StatelessWidget {
   const EmergencyHomeScreen({
     super.key,
+    required this.showsExamples,
     required this.onSos,
     required this.onReport,
     required this.onMyReports,
     required this.onReadiness,
   });
 
+  /// Shows an invented alert, which must never be taken for a real one.
+  final bool showsExamples;
   final VoidCallback onSos;
   final VoidCallback onReport;
   final VoidCallback onMyReports;
@@ -23,6 +26,46 @@ class EmergencyHomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Expanded(child: _content(context)),
+        // Always in the same place and within reach of the thumb, however large
+        // the text is.
+        Container(
+          width: double.infinity,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            border: Border(
+              top: BorderSide(color: Theme.of(context).dividerColor),
+            ),
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: _sosButton(context),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _sosButton(BuildContext context) => FilledButton.icon(
+    style: FilledButton.styleFrom(
+      backgroundColor: RescueColors.critical,
+      foregroundColor: Colors.white,
+      minimumSize: const Size.fromHeight(76),
+      textStyle: Theme.of(context).textTheme.titleMedium?.copyWith(
+        color: Colors.white,
+        fontWeight: FontWeight.w900,
+      ),
+    ),
+    onPressed: onSos,
+    icon: const Icon(Icons.sos_outlined, size: 28),
+    label: const Text('Save SOS now'),
+  );
+
+  Widget _content(BuildContext context) {
     return RescuePageScaffold(
       children: [
         const StatusStrip(
@@ -40,24 +83,6 @@ class EmergencyHomeScreen extends StatelessWidget {
           'Use SOS when you cannot safely fill in details. Call official emergency numbers when phone service is available.',
         ),
         const SizedBox(height: 20),
-        SizedBox(
-          width: double.infinity,
-          child: FilledButton.icon(
-            style: FilledButton.styleFrom(
-              backgroundColor: RescueColors.critical,
-              foregroundColor: Colors.white,
-              minimumSize: const Size.fromHeight(76),
-              textStyle: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-            onPressed: onSos,
-            icon: const Icon(Icons.sos_outlined, size: 28),
-            label: const Text('Save SOS now'),
-          ),
-        ),
-        const SizedBox(height: 12),
         SizedBox(
           width: double.infinity,
           child: OutlinedButton.icon(
@@ -105,14 +130,16 @@ class EmergencyHomeScreen extends StatelessWidget {
             );
           },
         ),
-        const SizedBox(height: 16),
-        const InfoBand(
-          icon: Icons.priority_high_outlined,
-          title: 'Public safety alert',
-          body:
-              'Heavy rain warning for Bole and nearby areas. Avoid low crossings.',
-          tone: RescueTone.critical,
-        ),
+        if (showsExamples) ...[
+          const SizedBox(height: 16),
+          const InfoBand(
+            icon: Icons.priority_high_outlined,
+            title: 'Public safety alert',
+            body:
+                'Heavy rain warning for Bole and nearby areas. Avoid low crossings.',
+            tone: RescueTone.critical,
+          ),
+        ],
         const SizedBox(height: 16),
         const ActionTile(
           icon: Icons.health_and_safety_outlined,
