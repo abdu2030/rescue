@@ -172,14 +172,8 @@ abstract class RescueLocalizations {
   /// Name of a page at the bottom of the screen
   ///
   /// In en, this message translates to:
-  /// **'Home'**
+  /// **'Help'**
   String get navHome;
-
-  /// Name of a page at the bottom of the screen
-  ///
-  /// In en, this message translates to:
-  /// **'Report'**
-  String get navReport;
 
   /// Name of a page at the bottom of the screen
   ///
@@ -361,23 +355,107 @@ abstract class RescueLocalizations {
   /// **'This phone is almost full.'**
   String get statusSpaceLow;
 
-  /// First screen
+  /// Above the emergency numbers
   ///
   /// In en, this message translates to:
-  /// **'Emergency help'**
-  String get homeHeading;
+  /// **'Phone working? Call first.'**
+  String get callFirst;
 
-  /// First screen
+  /// Below an emergency number
   ///
   /// In en, this message translates to:
-  /// **'Use SOS when you cannot safely fill in details. Call official emergency numbers when phone service is available.'**
-  String get homeIntro;
+  /// **'Ambulance'**
+  String get serviceAmbulance;
 
-  /// First screen
+  /// Below an emergency number. The fire service
   ///
   /// In en, this message translates to:
-  /// **'Save SOS now'**
-  String get homeSos;
+  /// **'Fire'**
+  String get serviceFire;
+
+  /// Below an emergency number
+  ///
+  /// In en, this message translates to:
+  /// **'Police'**
+  String get servicePolice;
+
+  /// Read out for an emergency number
+  ///
+  /// In en, this message translates to:
+  /// **'Call {service}, {number}'**
+  String callNumber(String service, String number);
+
+  /// After a tap on an emergency number
+  ///
+  /// In en, this message translates to:
+  /// **'This phone cannot open the dialler. Call {number} from another phone.'**
+  String callNotPossible(String number);
+
+  /// Below the emergency numbers. Shows where they come from
+  ///
+  /// In en, this message translates to:
+  /// **'Numbers for {region}'**
+  String numbersFor(String region);
+
+  /// Page about the emergency numbers
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency numbers'**
+  String get numbersTitle;
+
+  /// Page about the emergency numbers
+  ///
+  /// In en, this message translates to:
+  /// **'These numbers are for {region}. In other places they can be different.'**
+  String numbersIntro(String region);
+
+  /// Page about the emergency numbers
+  ///
+  /// In en, this message translates to:
+  /// **'The service itself publishes this number.'**
+  String get numberConfirmed;
+
+  /// Page about the emergency numbers
+  ///
+  /// In en, this message translates to:
+  /// **'The service itself has not confirmed this number.'**
+  String get numberNotConfirmed;
+
+  /// Page about the emergency numbers
+  ///
+  /// In en, this message translates to:
+  /// **'Source: {source}'**
+  String numberSource(String source);
+
+  /// Page about the emergency numbers
+  ///
+  /// In en, this message translates to:
+  /// **'Checked on {date}'**
+  String numberChecked(String date);
+
+  /// Page about the emergency numbers
+  ///
+  /// In en, this message translates to:
+  /// **'The app never calls by itself. A saved SOS is not an answer from an authority.'**
+  String get numbersNoCall;
+
+  /// First screen, above four signs that begin a report
+  ///
+  /// In en, this message translates to:
+  /// **'Report what you see'**
+  String get reportSeen;
+
+  /// First screen, below the sign for a medical emergency
+  ///
+  /// In en, this message translates to:
+  /// **'Injury'**
+  String get reportInjury;
+
+  /// First screen, below the sign for every other emergency
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get reportOther;
 
   /// Below "Save SOS now" in the red field
   ///
@@ -394,19 +472,7 @@ abstract class RescueLocalizations {
   /// First screen
   ///
   /// In en, this message translates to:
-  /// **'Report an emergency'**
-  String get homeReport;
-
-  /// First screen
-  ///
-  /// In en, this message translates to:
-  /// **'See what happened to your SOS and reports'**
-  String get homeMyReportsNote;
-
-  /// First screen
-  ///
-  /// In en, this message translates to:
-  /// **'RescueMesh does not replace official emergency telephone services. A saved SOS is not an authority acknowledgement.'**
+  /// **'RescueMesh does not replace the emergency services.'**
   String get homeNoReplacement;
 
   /// SOS
@@ -414,6 +480,54 @@ abstract class RescueLocalizations {
   /// In en, this message translates to:
   /// **'SOS'**
   String get sosTitle;
+
+  /// In the red field: how to save an SOS
+  ///
+  /// In en, this message translates to:
+  /// **'Press and hold'**
+  String get sosHold;
+
+  /// While somebody holds the red key or field
+  ///
+  /// In en, this message translates to:
+  /// **'Keep holding to save SOS'**
+  String get sosKeepHolding;
+
+  /// In the red field after the first tap, for people who cannot hold
+  ///
+  /// In en, this message translates to:
+  /// **'Tap again to save SOS'**
+  String get sosTapAgain;
+
+  /// In the red field after a tap on the key
+  ///
+  /// In en, this message translates to:
+  /// **'Tap or hold to save SOS'**
+  String get sosTapOrHold;
+
+  /// Read out after "double tap to"
+  ///
+  /// In en, this message translates to:
+  /// **'save an SOS with a second tap'**
+  String get sosTapHint;
+
+  /// Read out after "double tap to"
+  ///
+  /// In en, this message translates to:
+  /// **'save an SOS'**
+  String get sosTapOnceHint;
+
+  /// Read out after "double tap to"
+  ///
+  /// In en, this message translates to:
+  /// **'open the SOS field'**
+  String get sosKeyHint;
+
+  /// Read out after "double tap and hold to"
+  ///
+  /// In en, this message translates to:
+  /// **'save an SOS at once'**
+  String get sosHoldHint;
 
   /// Closes the red field without saving an SOS
   ///
@@ -439,6 +553,66 @@ abstract class RescueLocalizations {
   /// **'SOS saved on this phone'**
   String get sosSaved;
 
+  /// SOS, after the 10 seconds in which it can be cancelled
+  ///
+  /// In en, this message translates to:
+  /// **'SOS is active'**
+  String get sosActive;
+
+  /// SOS
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody has confirmed it yet. Keep this phone on.'**
+  String get sosActiveNote;
+
+  /// SOS, after the person said that they are safe
+  ///
+  /// In en, this message translates to:
+  /// **'Your SOS has ended'**
+  String get sosEnded;
+
+  /// SOS
+  ///
+  /// In en, this message translates to:
+  /// **'Your message that you are safe is saved on this phone. It will follow your SOS.'**
+  String get sosEndedNote;
+
+  /// SOS, when ending or cancelling it was not stored
+  ///
+  /// In en, this message translates to:
+  /// **'Your SOS did not change'**
+  String get sosChangeFailed;
+
+  /// SOS
+  ///
+  /// In en, this message translates to:
+  /// **'It is still saved on this phone. Try again.'**
+  String get sosChangeFailedNote;
+
+  /// Before an SOS ends
+  ///
+  /// In en, this message translates to:
+  /// **'Are you safe now?'**
+  String get safeQuestion;
+
+  /// Before an SOS ends
+  ///
+  /// In en, this message translates to:
+  /// **'This ends your SOS. You cannot undo it.'**
+  String get safeQuestionNote;
+
+  /// Before an SOS ends
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, I am safe'**
+  String get safeYes;
+
+  /// Before an SOS ends
+  ///
+  /// In en, this message translates to:
+  /// **'No, keep my SOS'**
+  String get safeKeep;
+
   /// SOS
   ///
   /// In en, this message translates to:
@@ -448,14 +622,8 @@ abstract class RescueLocalizations {
   /// SOS
   ///
   /// In en, this message translates to:
-  /// **'Nothing was stored'**
+  /// **'Nothing was stored. Call an emergency number, or try again.'**
   String get sosNothingStored;
-
-  /// SOS
-  ///
-  /// In en, this message translates to:
-  /// **'Call an official emergency number if you can, or try again.'**
-  String get sosNothingStoredNote;
 
   /// SOS
   ///
@@ -472,43 +640,13 @@ abstract class RescueLocalizations {
   /// SOS
   ///
   /// In en, this message translates to:
-  /// **'The SOS was not cancelled'**
-  String get sosCancelFailed;
-
-  /// SOS
-  ///
-  /// In en, this message translates to:
-  /// **'It is still saved on this phone. Try again.'**
-  String get sosCancelFailedNote;
-
-  /// SOS
-  ///
-  /// In en, this message translates to:
-  /// **'Not included. This version cannot read the position of the phone.'**
-  String get sosNoPlace;
-
-  /// SOS
-  ///
-  /// In en, this message translates to:
-  /// **'Sender'**
-  String get sosSender;
-
-  /// SOS
-  ///
-  /// In en, this message translates to:
-  /// **'Unverified sender'**
-  String get sosUnverified;
-
-  /// SOS
-  ///
-  /// In en, this message translates to:
   /// **'Cancel SOS'**
   String get sosCancel;
 
   /// SOS
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{You have 1 second to cancel before it may leave this phone.} other{You have {count} seconds to cancel before it may leave this phone.}}'**
+  /// **'{count, plural, =1{It may leave this phone in 1 second.} other{It may leave this phone in {count} seconds.}}'**
   String sosSecondsLeft(int count);
 
   /// SOS
@@ -522,6 +660,126 @@ abstract class RescueLocalizations {
   /// In en, this message translates to:
   /// **'Save a new SOS'**
   String get sosSaveNew;
+
+  /// Switch on the SOS screen for people who hide
+  ///
+  /// In en, this message translates to:
+  /// **'Silent mode'**
+  String get silentTitle;
+
+  /// Below the switch while it is off
+  ///
+  /// In en, this message translates to:
+  /// **'No sound, dark screen.'**
+  String get silentOffNote;
+
+  /// Below the switch while it is on
+  ///
+  /// In en, this message translates to:
+  /// **'Calls and other apps can still make a sound.'**
+  String get silentOnNote;
+
+  /// First question after an SOS
+  ///
+  /// In en, this message translates to:
+  /// **'What happened?'**
+  String get questionWhat;
+
+  /// Second question after an SOS
+  ///
+  /// In en, this message translates to:
+  /// **'Can you move?'**
+  String get questionMove;
+
+  /// Third question after an SOS
+  ///
+  /// In en, this message translates to:
+  /// **'How many people need help?'**
+  String get questionPeople;
+
+  /// Fourth question after an SOS
+  ///
+  /// In en, this message translates to:
+  /// **'Is the danger still there?'**
+  String get questionDanger;
+
+  /// Answers to "Can you move?"
+  ///
+  /// In en, this message translates to:
+  /// **'{answer, select, canMove{Yes} canMoveHurt{Yes, but I am hurt} cannotMoveHurt{No, I am hurt} trapped{No, I am trapped} other{Not known}}'**
+  String mobility(String answer);
+
+  /// A number of people that can be higher
+  ///
+  /// In en, this message translates to:
+  /// **'{count} or more'**
+  String peopleOrMore(int count);
+
+  /// Below a question after an SOS
+  ///
+  /// In en, this message translates to:
+  /// **'Question {number} of {total}. Each answer is added to your SOS.'**
+  String questionNumber(int number, int total);
+
+  /// Leaves a question without an answer
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get questionSkip;
+
+  /// What the SOS says about a question that was skipped
+  ///
+  /// In en, this message translates to:
+  /// **'Not answered'**
+  String get questionSkipped;
+
+  /// Asks the four questions again
+  ///
+  /// In en, this message translates to:
+  /// **'Change my answers'**
+  String get questionsAgain;
+
+  /// SOS
+  ///
+  /// In en, this message translates to:
+  /// **'Your answer was not saved'**
+  String get answerNotSaved;
+
+  /// SOS
+  ///
+  /// In en, this message translates to:
+  /// **'Your SOS is still saved. Try again.'**
+  String get answerNotSavedNote;
+
+  /// SOS, above a field for the place
+  ///
+  /// In en, this message translates to:
+  /// **'Where are you?'**
+  String get sosWhere;
+
+  /// SOS, below the field for the place
+  ///
+  /// In en, this message translates to:
+  /// **'This version cannot read the position of your phone.'**
+  String get sosPlaceHelp;
+
+  /// Saves the place in the SOS
+  ///
+  /// In en, this message translates to:
+  /// **'Add to my SOS'**
+  String get sosPlaceAdd;
+
+  /// Replaces "Add to my SOS" after it was saved
+  ///
+  /// In en, this message translates to:
+  /// **'Added to your SOS'**
+  String get sosPlaceAdded;
+
+  /// SOS, above the answers of the person
+  ///
+  /// In en, this message translates to:
+  /// **'What your SOS says'**
+  String get sosSays;
 
   /// After an SOS or report was saved
   ///
@@ -606,6 +864,12 @@ abstract class RescueLocalizations {
   /// In en, this message translates to:
   /// **'Choose the closest match. You can add details on the next screen.'**
   String get typeIntro;
+
+  /// First step of a report that was not finished
+  ///
+  /// In en, this message translates to:
+  /// **'This is the report you began earlier. Choose what happened.'**
+  String get typeUnfinished;
 
   /// Steps of a new report
   ///
@@ -1234,7 +1498,7 @@ abstract class RescueLocalizations {
   /// What is proven about the way of a report. Never say sent, delivered or received unless the English text does
   ///
   /// In en, this message translates to:
-  /// **'Only this phone has it. This version cannot pass reports on yet, so call an official emergency number if you can.'**
+  /// **'Only this phone has it. This version cannot pass reports on yet. Call an official emergency number if you can.'**
   String get stateQueuedNote;
 
   /// What is proven about the way of a report. Never say sent, delivered or received unless the English text does
@@ -1522,7 +1786,7 @@ abstract class RescueLocalizations {
   /// My reports, and the page of one report
   ///
   /// In en, this message translates to:
-  /// **'This version cannot pass reports on yet, so call an official emergency number if you can.'**
+  /// **'This version cannot pass reports on yet. Call an official emergency number if you can.'**
   String get reportsOnlyHereNote;
 
   /// My reports, and the page of one report
@@ -1602,6 +1866,12 @@ abstract class RescueLocalizations {
   /// In en, this message translates to:
   /// **'What happened'**
   String get reportDescription;
+
+  /// Report page
+  ///
+  /// In en, this message translates to:
+  /// **'Kind of emergency'**
+  String get reportKind;
 
   /// My reports, and the page of one report
   ///
@@ -1729,6 +1999,12 @@ abstract class RescueLocalizations {
   /// **'You corrected it'**
   String get timelineCorrected;
 
+  /// History of a report
+  ///
+  /// In en, this message translates to:
+  /// **'You added something'**
+  String get timelineAdded;
+
   /// My reports, and the page of one report
   ///
   /// In en, this message translates to:
@@ -1741,11 +2017,29 @@ abstract class RescueLocalizations {
   /// **'Changed: {fields}.'**
   String timelineChanged(String fields);
 
+  /// History of a report
+  ///
+  /// In en, this message translates to:
+  /// **'Added: {fields}.'**
+  String timelineAddedFields(String fields);
+
   /// My reports, and the page of one report
   ///
   /// In en, this message translates to:
   /// **'place'**
   String get fieldPlace;
+
+  /// Part of a list of changes
+  ///
+  /// In en, this message translates to:
+  /// **'kind of emergency'**
+  String get fieldType;
+
+  /// Part of a list of changes
+  ///
+  /// In en, this message translates to:
+  /// **'if you can move'**
+  String get fieldMobility;
 
   /// My reports, and the page of one report
   ///
@@ -1798,19 +2092,19 @@ abstract class RescueLocalizations {
   /// My reports, and the page of one report
   ///
   /// In en, this message translates to:
-  /// **'The correction has not been passed on yet.'**
+  /// **'This change has not been passed on yet.'**
   String get correctionQueued;
 
   /// My reports, and the page of one report
   ///
   /// In en, this message translates to:
-  /// **'The correction was not needed any more.'**
+  /// **'This change was not needed any more.'**
   String get correctionNotNeeded;
 
   /// My reports, and the page of one report
   ///
   /// In en, this message translates to:
-  /// **'The correction: {state}'**
+  /// **'This change: {state}'**
   String correctionState(String state);
 
   /// My reports, and the page of one report

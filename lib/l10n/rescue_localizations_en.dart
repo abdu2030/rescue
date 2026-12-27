@@ -56,10 +56,7 @@ class RescueLocalizationsEn extends RescueLocalizations {
       'Check space, battery, internet, and permissions';
 
   @override
-  String get navHome => 'Home';
-
-  @override
-  String get navReport => 'Report';
+  String get navHome => 'Help';
 
   @override
   String get navSafety => 'Safety';
@@ -171,14 +168,69 @@ class RescueLocalizationsEn extends RescueLocalizations {
   String get statusSpaceLow => 'This phone is almost full.';
 
   @override
-  String get homeHeading => 'Emergency help';
+  String get callFirst => 'Phone working? Call first.';
 
   @override
-  String get homeIntro =>
-      'Use SOS when you cannot safely fill in details. Call official emergency numbers when phone service is available.';
+  String get serviceAmbulance => 'Ambulance';
 
   @override
-  String get homeSos => 'Save SOS now';
+  String get serviceFire => 'Fire';
+
+  @override
+  String get servicePolice => 'Police';
+
+  @override
+  String callNumber(String service, String number) {
+    return 'Call $service, $number';
+  }
+
+  @override
+  String callNotPossible(String number) {
+    return 'This phone cannot open the dialler. Call $number from another phone.';
+  }
+
+  @override
+  String numbersFor(String region) {
+    return 'Numbers for $region';
+  }
+
+  @override
+  String get numbersTitle => 'Emergency numbers';
+
+  @override
+  String numbersIntro(String region) {
+    return 'These numbers are for $region. In other places they can be different.';
+  }
+
+  @override
+  String get numberConfirmed => 'The service itself publishes this number.';
+
+  @override
+  String get numberNotConfirmed =>
+      'The service itself has not confirmed this number.';
+
+  @override
+  String numberSource(String source) {
+    return 'Source: $source';
+  }
+
+  @override
+  String numberChecked(String date) {
+    return 'Checked on $date';
+  }
+
+  @override
+  String get numbersNoCall =>
+      'The app never calls by itself. A saved SOS is not an answer from an authority.';
+
+  @override
+  String get reportSeen => 'Report what you see';
+
+  @override
+  String get reportInjury => 'Injury';
+
+  @override
+  String get reportOther => 'Other';
 
   @override
   String get sosNote => 'It is saved on this phone first.';
@@ -188,17 +240,35 @@ class RescueLocalizationsEn extends RescueLocalizations {
       'Saving may fail. Call an official emergency number if you can.';
 
   @override
-  String get homeReport => 'Report an emergency';
-
-  @override
-  String get homeMyReportsNote => 'See what happened to your SOS and reports';
-
-  @override
   String get homeNoReplacement =>
-      'RescueMesh does not replace official emergency telephone services. A saved SOS is not an authority acknowledgement.';
+      'RescueMesh does not replace the emergency services.';
 
   @override
   String get sosTitle => 'SOS';
+
+  @override
+  String get sosHold => 'Press and hold';
+
+  @override
+  String get sosKeepHolding => 'Keep holding to save SOS';
+
+  @override
+  String get sosTapAgain => 'Tap again to save SOS';
+
+  @override
+  String get sosTapOrHold => 'Tap or hold to save SOS';
+
+  @override
+  String get sosTapHint => 'save an SOS with a second tap';
+
+  @override
+  String get sosTapOnceHint => 'save an SOS';
+
+  @override
+  String get sosKeyHint => 'open the SOS field';
+
+  @override
+  String get sosHoldHint => 'save an SOS at once';
 
   @override
   String get sosNotNow => 'Not now';
@@ -213,14 +283,44 @@ class RescueLocalizationsEn extends RescueLocalizations {
   String get sosSaved => 'SOS saved on this phone';
 
   @override
+  String get sosActive => 'SOS is active';
+
+  @override
+  String get sosActiveNote =>
+      'Nobody has confirmed it yet. Keep this phone on.';
+
+  @override
+  String get sosEnded => 'Your SOS has ended';
+
+  @override
+  String get sosEndedNote =>
+      'Your message that you are safe is saved on this phone. It will follow your SOS.';
+
+  @override
+  String get sosChangeFailed => 'Your SOS did not change';
+
+  @override
+  String get sosChangeFailedNote =>
+      'It is still saved on this phone. Try again.';
+
+  @override
+  String get safeQuestion => 'Are you safe now?';
+
+  @override
+  String get safeQuestionNote => 'This ends your SOS. You cannot undo it.';
+
+  @override
+  String get safeYes => 'Yes, I am safe';
+
+  @override
+  String get safeKeep => 'No, keep my SOS';
+
+  @override
   String get sosCancelled => 'SOS cancelled';
 
   @override
-  String get sosNothingStored => 'Nothing was stored';
-
-  @override
-  String get sosNothingStoredNote =>
-      'Call an official emergency number if you can, or try again.';
+  String get sosNothingStored =>
+      'Nothing was stored. Call an emergency number, or try again.';
 
   @override
   String get sosCancellationFollows =>
@@ -231,23 +331,6 @@ class RescueLocalizationsEn extends RescueLocalizations {
       'It was removed from this phone. No other phone has it.';
 
   @override
-  String get sosCancelFailed => 'The SOS was not cancelled';
-
-  @override
-  String get sosCancelFailedNote =>
-      'It is still saved on this phone. Try again.';
-
-  @override
-  String get sosNoPlace =>
-      'Not included. This version cannot read the position of the phone.';
-
-  @override
-  String get sosSender => 'Sender';
-
-  @override
-  String get sosUnverified => 'Unverified sender';
-
-  @override
   String get sosCancel => 'Cancel SOS';
 
   @override
@@ -255,9 +338,8 @@ class RescueLocalizationsEn extends RescueLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other:
-          'You have $count seconds to cancel before it may leave this phone.',
-      one: 'You have 1 second to cancel before it may leave this phone.',
+      other: 'It may leave this phone in $count seconds.',
+      one: 'It may leave this phone in 1 second.',
     );
     return '$_temp0';
   }
@@ -267,6 +349,80 @@ class RescueLocalizationsEn extends RescueLocalizations {
 
   @override
   String get sosSaveNew => 'Save a new SOS';
+
+  @override
+  String get silentTitle => 'Silent mode';
+
+  @override
+  String get silentOffNote => 'No sound, dark screen.';
+
+  @override
+  String get silentOnNote => 'Calls and other apps can still make a sound.';
+
+  @override
+  String get questionWhat => 'What happened?';
+
+  @override
+  String get questionMove => 'Can you move?';
+
+  @override
+  String get questionPeople => 'How many people need help?';
+
+  @override
+  String get questionDanger => 'Is the danger still there?';
+
+  @override
+  String mobility(String answer) {
+    String _temp0 = intl.Intl.selectLogic(answer, {
+      'canMove': 'Yes',
+      'canMoveHurt': 'Yes, but I am hurt',
+      'cannotMoveHurt': 'No, I am hurt',
+      'trapped': 'No, I am trapped',
+      'other': 'Not known',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String peopleOrMore(int count) {
+    return '$count or more';
+  }
+
+  @override
+  String questionNumber(int number, int total) {
+    return 'Question $number of $total. Each answer is added to your SOS.';
+  }
+
+  @override
+  String get questionSkip => 'Skip';
+
+  @override
+  String get questionSkipped => 'Not answered';
+
+  @override
+  String get questionsAgain => 'Change my answers';
+
+  @override
+  String get answerNotSaved => 'Your answer was not saved';
+
+  @override
+  String get answerNotSavedNote => 'Your SOS is still saved. Try again.';
+
+  @override
+  String get sosWhere => 'Where are you?';
+
+  @override
+  String get sosPlaceHelp =>
+      'This version cannot read the position of your phone.';
+
+  @override
+  String get sosPlaceAdd => 'Add to my SOS';
+
+  @override
+  String get sosPlaceAdded => 'Added to your SOS';
+
+  @override
+  String get sosSays => 'What your SOS says';
 
   @override
   String get savedTitle => 'Report saved';
@@ -314,6 +470,10 @@ class RescueLocalizationsEn extends RescueLocalizations {
   @override
   String get typeIntro =>
       'Choose the closest match. You can add details on the next screen.';
+
+  @override
+  String get typeUnfinished =>
+      'This is the report you began earlier. Choose what happened.';
 
   @override
   String incidentType(String type) {
@@ -723,7 +883,7 @@ class RescueLocalizationsEn extends RescueLocalizations {
 
   @override
   String get stateQueuedNote =>
-      'Only this phone has it. This version cannot pass reports on yet, so call an official emergency number if you can.';
+      'Only this phone has it. This version cannot pass reports on yet. Call an official emergency number if you can.';
 
   @override
   String stateRelayed(int count) {
@@ -899,7 +1059,7 @@ class RescueLocalizationsEn extends RescueLocalizations {
 
   @override
   String get reportsOnlyHereNote =>
-      'This version cannot pass reports on yet, so call an official emergency number if you can.';
+      'This version cannot pass reports on yet. Call an official emergency number if you can.';
 
   @override
   String get reportsUnfinished => 'Unfinished report';
@@ -943,6 +1103,9 @@ class RescueLocalizationsEn extends RescueLocalizations {
 
   @override
   String get reportDescription => 'What happened';
+
+  @override
+  String get reportKind => 'Kind of emergency';
 
   @override
   String get reportNotDescribed => 'Not described';
@@ -1013,6 +1176,9 @@ class RescueLocalizationsEn extends RescueLocalizations {
   String get timelineCorrected => 'You corrected it';
 
   @override
+  String get timelineAdded => 'You added something';
+
+  @override
   String timelineReason(String reason) {
     return '$reason.';
   }
@@ -1023,7 +1189,18 @@ class RescueLocalizationsEn extends RescueLocalizations {
   }
 
   @override
+  String timelineAddedFields(String fields) {
+    return 'Added: $fields.';
+  }
+
+  @override
   String get fieldPlace => 'place';
+
+  @override
+  String get fieldType => 'kind of emergency';
+
+  @override
+  String get fieldMobility => 'if you can move';
 
   @override
   String get fieldDescription => 'what happened';
@@ -1054,14 +1231,14 @@ class RescueLocalizationsEn extends RescueLocalizations {
   }
 
   @override
-  String get correctionQueued => 'The correction has not been passed on yet.';
+  String get correctionQueued => 'This change has not been passed on yet.';
 
   @override
-  String get correctionNotNeeded => 'The correction was not needed any more.';
+  String get correctionNotNeeded => 'This change was not needed any more.';
 
   @override
   String correctionState(String state) {
-    return 'The correction: $state';
+    return 'This change: $state';
   }
 
   @override
