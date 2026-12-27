@@ -19,6 +19,9 @@ abstract final class RescueColors {
   /// SOS and danger to life. Nothing else.
   static const red = Color(0xFFAC0F18);
 
+  /// [red] under a finger. Darker, because a paler red looks switched off.
+  static const redHeld = Color(0xFF7E1219);
+
   /// Warning and hazard. Only as a ground under [ink], never as text.
   static const yellow = Color(0xFFFFC800);
 

@@ -6,6 +6,8 @@ import 'package:rescue/app/app_services.dart';
 import 'package:rescue/core/protocol/incident_payload.dart';
 import 'package:rescue/design_system/components/sos_band.dart';
 import 'package:rescue/design_system/components/sos_key.dart';
+import 'package:rescue/design_system/components/touch_pause.dart';
+import 'package:rescue/design_system/tokens/rescue_colors.dart';
 import 'package:rescue/features/incident_reporting/domain/incident_reporting_services.dart';
 import 'package:rescue/features/incident_reporting/incident_reporting.dart';
 import 'package:rescue_device/device_reading.dart';
@@ -119,6 +121,12 @@ void main() {
     expect(find.text('This phone is ready'), findsOneWidget);
   });
 
+  Color? groundOf(WidgetTester tester, Finder parent) => tester
+      .widget<Material>(
+        find.descendant(of: parent, matching: find.byType(Material)),
+      )
+      .color;
+
   Future<void> leaveSos(WidgetTester tester) async {
     await tester.pump(const Duration(seconds: 11));
     await tester.binding.handlePopRoute();
@@ -135,6 +143,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(sos.saved, isEmpty, reason: 'too short');
+    expect(groundOf(tester, find.byType(SosField)), RescueColors.red);
     // Letting go early is the first tap. It is forgotten after a while.
     await tester.pump(sosSecondTapTime);
 
@@ -144,6 +153,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 700));
     expect(find.text('Keep holding to save SOS'), findsOneWidget);
+    expect(groundOf(tester, find.byType(SosField)), RescueColors.redHeld);
     // Somebody in panic does not let go at once.
     await tester.pump(const Duration(seconds: 3));
     await finger.up();
@@ -346,6 +356,7 @@ void main() {
     await tester.tap(find.byType(SosKey));
     await tester.pumpAndSettle();
     expect(sos.saved, isEmpty);
+    await tester.pump(TouchPause.time);
     await tester.tap(find.text('Not now'));
     await tester.pumpAndSettle();
     expect(find.byType(SosField), findsNothing);
@@ -396,6 +407,7 @@ void main() {
 
     await tester.tap(find.byType(SosKey));
     await tester.pumpAndSettle();
+    await tester.pump(TouchPause.time);
     await tester.tap(find.text('Not now'));
     await tester.pumpAndSettle();
     expect(find.text('Behind the school'), findsOneWidget);

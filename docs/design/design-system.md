@@ -77,7 +77,7 @@ Holding the key or the field for 1.5 seconds saves an SOS at once. Two taps do t
 
 The rules behind it, each with a test:
 
-- A line grows while somebody holds. The thumb covers the key, so its line and words are above it. On a phone without animations the line grows in three steps, and the time stays 1.5 seconds.
+- A white line in a dark frame grows while somebody holds, and the red gets darker. The frame keeps the line visible above a white page, and a paler red would look switched off. The thumb covers the key, so its line and words are above it. On a phone without animations the line grows in three steps, and the time stays 1.5 seconds.
 - The finger may tremble, as long as it stays on the red. Letting go late, more taps, and a second finger never save a second SOS.
 - The key and the field make no sound and no vibration, because the person may be hiding.
 - What appears under the finger ignores touches for its first half second (`TouchPause`). Otherwise the last of several quick taps would answer the first question, or press "Not now".
