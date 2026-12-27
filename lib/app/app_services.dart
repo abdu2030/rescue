@@ -1,3 +1,5 @@
+import 'package:rescue_device/rescue_device.dart';
+
 import '../core/persistence/device_storage.dart';
 import '../features/delivery_tracking/delivery_tracking.dart';
 import '../features/incident_reporting/incident_reporting.dart';
@@ -13,7 +15,10 @@ class AppServices {
   factory AppServices.onDevice({required bool isExercise}) {
     final storage = SharedDeviceStorage(isExercise: isExercise);
     return AppServices(
-      reportingStorage: IncidentReportingStorage.onDevice(storage.open),
+      reportingStorage: IncidentReportingStorage.onDevice(
+        storage.open,
+        readDevice: const RescueDevice().read,
+      ),
       openTracking: () async => StoredIncidentTracking(await storage.open()),
     );
   }

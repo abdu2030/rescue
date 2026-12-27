@@ -22,6 +22,7 @@ void main() {
 
   EncryptedEvidenceVault createVault([
     EvidencePolicy policy = const EvidencePolicy(),
+    int? freeBytes,
   ]) {
     return EncryptedEvidenceVault(
       records: records,
@@ -29,6 +30,7 @@ void main() {
       workDirectory: work,
       mediaProcessor: media,
       policy: policy,
+      freeBytes: () async => freeBytes,
       clock: () => DateTime.utc(2026, 8, 7, 12),
     );
   }
@@ -218,6 +220,25 @@ void main() {
       failsWith(EvidenceFailureReason.appStorageFull),
     );
     expect(filesIn(evidence), hasLength(1));
+  });
+
+  test('refuses files when the phone is almost full', () async {
+    const policy = EvidencePolicy(minFreeBytes: 1000);
+    await expectLater(
+      createVault(
+        policy,
+        1199,
+      ).store('drf_1', capture(EvidenceKind.photo, photo())).toList(),
+      failsWith(EvidenceFailureReason.deviceStorageLow),
+    );
+    expect(filesIn(work), isEmpty);
+    expect(filesIn(evidence), isEmpty);
+
+    await createVault(
+      policy,
+      1200,
+    ).store('drf_1', capture(EvidenceKind.photo, photo())).toList();
+    expect(filesIn(evidence), isNotEmpty);
   });
 
   test('two files added together cannot share the last place', () async {

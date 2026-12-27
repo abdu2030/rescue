@@ -105,7 +105,7 @@ class EncryptedIncidentDraftStore implements IncidentDraftAutosaveStore {
     if (draft == null) throw StateError('There is no draft to save.');
     await _lastWrite.catchError((_) {});
     // Write again so that an earlier failed autosave cannot save stale details.
-    await _writeCurrentDraft();
+    await _outbox.reserve.guard(_writeCurrentDraft);
     final queued = await _queue(draft);
     _draft = null;
     return savedIncident(queued, isExercise: _outbox.isExercise);

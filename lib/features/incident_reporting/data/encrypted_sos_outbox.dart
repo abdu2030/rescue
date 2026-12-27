@@ -1,3 +1,5 @@
+import 'package:rescue_device/device_reading.dart';
+
 import '../../../core/persistence/incident_outbox.dart';
 import '../../../core/protocol/incident_payload.dart';
 import '../../../core/protocol/message_envelope.dart';
@@ -7,21 +9,39 @@ import 'incident_payloads.dart';
 
 /// Stores an SOS in the encrypted database before anything else happens.
 class EncryptedSosOutbox implements SosOutbox {
-  const EncryptedSosOutbox(this._outbox, {DateTime Function()? clock})
-    : _clock = clock ?? DateTime.now;
+  const EncryptedSosOutbox(
+    this._outbox, {
+    required Future<DeviceReading> Function() readDevice,
+    DateTime Function() clock = DateTime.now,
+  }) : _readDevice = readDevice,
+       _clock = clock;
 
   final IncidentOutbox _outbox;
+  final Future<DeviceReading> Function() _readDevice;
   final DateTime Function() _clock;
 
   @override
   Future<SavedIncident> save({required String languageCode}) async {
+    // An SOS never waits long for the battery level. It is saved without it.
+    final device = await _readDevice().timeout(
+      const Duration(milliseconds: 300),
+      onTimeout: () => const DeviceReading(),
+    );
     final queued = await _outbox.queue(
       payloadType: PayloadType.sosCreated,
       priority: MessagePriority.critical,
-      details: sosDetails(capturedAt: _clock(), languageCode: languageCode),
+      details: sosDetails(
+        capturedAt: _clock(),
+        languageCode: languageCode,
+        batteryPercent: device.batteryPercent,
+      ),
       holdFor: sosCancelWindow,
     );
-    return savedIncident(queued, isExercise: _outbox.isExercise);
+    return savedIncident(
+      queued,
+      isExercise: _outbox.isExercise,
+      batteryPercent: device.batteryPercent,
+    );
   }
 
   @override
@@ -38,9 +58,11 @@ class EncryptedSosOutbox implements SosOutbox {
 SavedIncident savedIncident(
   QueuedIncident queued, {
   required bool isExercise,
+  int? batteryPercent,
 }) => SavedIncident(
   incidentId: queued.incidentId,
   savedAt: queued.savedAt,
   passOnFrom: queued.passOnFrom,
   isExercise: isExercise,
+  batteryPercent: batteryPercent,
 );

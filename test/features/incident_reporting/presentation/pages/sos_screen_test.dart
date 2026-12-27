@@ -57,6 +57,7 @@ void main() {
     expect(find.text('SOS saved on this phone'), findsOneWidget);
     expect(find.text(shortCodeFor('inc_sos_1')), findsOneWidget);
     expect(find.text('Not passed on yet'), findsOneWidget);
+    expect(find.text('37 %'), findsOneWidget);
     for (final claim in ['Sent', 'Delivered', 'Received']) {
       expect(find.textContaining(claim), findsNothing);
     }

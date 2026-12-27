@@ -7,7 +7,9 @@ import '../domain/entities/incident_report_draft.dart';
 Map<String, Object?> sosDetails({
   required DateTime capturedAt,
   required String languageCode,
+  int? batteryPercent,
 }) => {
+  'batteryPercent': ?batteryPercent,
   'capturedAt': protocolTimestamp(capturedAt),
   'language': languageCode,
   'location': describedLocation(''),

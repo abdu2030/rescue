@@ -7,6 +7,7 @@ class SavedIncident {
     required this.savedAt,
     required this.passOnFrom,
     required this.isExercise,
+    this.batteryPercent,
   });
 
   final String incidentId;
@@ -15,6 +16,9 @@ class SavedIncident {
   /// The report stays on this phone at least until then.
   final DateTime passOnFrom;
   final bool isExercise;
+
+  /// The battery level that an SOS carries. Null when there is none in it.
+  final int? batteryPercent;
 
   String get shortCode => shortCodeFor(incidentId);
 }

@@ -88,6 +88,7 @@ SavedIncident _savedIncident(String id, {Duration wait = Duration.zero}) {
     savedAt: now,
     passOnFrom: now.add(wait),
     isExercise: true,
+    batteryPercent: 37,
   );
 }
 
