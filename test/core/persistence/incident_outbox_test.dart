@@ -214,6 +214,48 @@ void main() {
       expect(await store.dueOutbound(now), hasLength(1));
       expect(await outbox.release('inc_unknown'), isFalse);
     });
+
+    test('holds back what was added meanwhile, for the same time', () async {
+      final queued = await queue(holdFor: wait);
+      now = now.add(const Duration(seconds: 4));
+      await outbox.correct(queued.incidentId, changes: const {'x': 1});
+
+      now = now.add(const Duration(milliseconds: 5900));
+      expect(await store.dueOutbound(now), isEmpty);
+      now = now.add(const Duration(milliseconds: 100));
+      expect(
+        (await store.dueOutbound(now)).map((message) => message.payloadType),
+        [PayloadType.sosCreated, PayloadType.incidentCorrected],
+      );
+
+      now = now.add(const Duration(minutes: 1));
+      await outbox.correct(queued.incidentId, changes: const {'x': 2});
+      expect(await store.dueOutbound(now), hasLength(3));
+    });
+
+    test('holds nothing back for days after the clock was set back', () async {
+      final queued = await queue(holdFor: wait);
+      now = now.subtract(const Duration(days: 2));
+      await outbox.correct(queued.incidentId, changes: const {'x': 1});
+      expect(
+        (await store.dueOutbound(now)).map((message) => message.payloadType),
+        unorderedEquals([
+          PayloadType.sosCreated,
+          PayloadType.incidentCorrected,
+        ]),
+      );
+    });
+
+    test('ends early for additions too, and a cancel removes them', () async {
+      final queued = await queue(holdFor: wait);
+      await outbox.correct(queued.incidentId, changes: const {'x': 1});
+      expect(await outbox.release(queued.incidentId), isTrue);
+      expect(await store.dueOutbound(now), hasLength(2));
+
+      expect(await outbox.withdraw(queued.incidentId), isTrue);
+      expect(await count('outbound_messages'), 0);
+      expect(await count('incident_revisions'), 0);
+    });
   });
 
   group('cancelling', () {

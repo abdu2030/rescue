@@ -227,8 +227,8 @@ Any other receipt changes nothing. When it is about a message of this phone and 
 
 A report is never changed after it was signed. The person who wrote it adds a message instead:
 
-- `incident.corrected.v1` carries `changes`, with only the fields that are different. An unmentioned field stays as it was.
-- `incident.cancelled.v1` carries a `reason`: `mistake`, `noLongerNeeded`, or `duplicate`. Phones that have the report show it as cancelled and keep the history. Nothing can follow a cancellation.
+- `incident.corrected.v1` carries `changes`, with only the fields that are different. An unmentioned field stays as it was. The answers to the questions after an SOS are such messages too. They may leave the phone only when the SOS itself may.
+- `incident.cancelled.v1` carries a `reason`: `mistake`, `noLongerNeeded`, or `duplicate`. For an SOS, `noLongerNeeded` means that the person said "I am safe now". Phones that have the report show it as cancelled and keep the history. Nothing can follow a cancellation.
 
 Both carry `parentRevisionId` and the next `revisionNumber`, and take `priority` and `exercise` from the report. A receiver applies them in the order of `revisionNumber`, and only when they are signed by the device that signed revision 1. Receiving messages from other phones is not built yet, so that check is a rule for the mesh transport.
 
@@ -242,6 +242,17 @@ Both carry `parentRevisionId` and the next `revisionNumber`, and take `priority`
 | `incident.cancelled.v1` | 0 | `reason` and `parentRevisionId` |
 | `message.receipt.v1` | 0, see [Receipts](#receipts) | `messageId`, `state`, and `reason` for a refusal |
 | `public.alert.issued.v1` | 4 | Alert text, category, severity, and region |
+
+`changes` can hold every field of a report, and two more that only an SOS uses:
+
+| Field | Values | Meaning |
+| --- | --- | --- |
+| `mobility` | `canMove`, `canMoveHurt`, `cannotMoveHurt`, `trapped` | The answer to "Can you move?" |
+| `peopleAffectedIsMinimum` | `true`, `false` | `true` when there can be more people than `peopleAffected` says. Left out means `false` |
+
+- A skipped question is left out. A receiver must show it as unknown and not as "no".
+- The app derives nothing from an answer. "I am trapped" does not set `hasInjuredOrTrapped`, so a coordinator can see what the person said.
+- A value that the receiver does not know changes nothing it shows. The message itself is kept.
 
 The incident families also carry `incidentId`, `revisionId`, `revisionNumber`, and `reporterScope`.
 
@@ -265,6 +276,7 @@ Fixtures live in `docs/protocol/fixtures/` and are checked by the backend and th
 - `incident-correction-envelope.v1.1.json`: correction of that report by the same phone.
 - `incident-cancellation-envelope.v1.1.json`: cancellation that follows the correction.
 - `sos-envelope.v1.1.json`: guest SOS, also in compact form.
+- `sos-answer-envelope.v1.1.json`: answers that were added to that SOS by the same phone.
 - `delivery-receipt-envelope.v1.1.json`: receipt of the coordination centre for that SOS.
 - `public-alert-envelope.v1.1.json`: public alert with `encryption.mode: none`.
 
