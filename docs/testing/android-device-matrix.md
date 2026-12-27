@@ -39,3 +39,12 @@ These need a real device, because automated tests replace the camera, microphone
 - Choose a video over 60 MB. It is compressed to fit or refused with a reason, and the app stays responsive on the low-end phone.
 - Fill the device storage and add a photo. The app reports that storage is full and the report details are unaffected.
 - Copy the app's private folder from a debug build. No photo, audio, or report text is readable.
+
+## Storage Smoke Tests
+
+Use a profile build, because signing is much slower in a development build. Switch on airplane mode, and switch Wi-Fi off separately, because some phones keep it on.
+
+- Save an SOS and force stop the app at once. After a start it is still waiting. Repeat this 50 times.
+- Type in a report and force stop the app at once. The text comes back.
+- Restart the phone with waiting reports and a draft. All of them are still there.
+- Set the text size to 200 %. "Save SOS now" stays visible on the home screen.
