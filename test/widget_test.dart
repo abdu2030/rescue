@@ -4,13 +4,19 @@ import 'package:rescue/app/app.dart';
 import 'package:rescue/app/app_services.dart';
 import 'package:rescue/features/incident_reporting/domain/incident_reporting_services.dart';
 import 'package:rescue/features/incident_reporting/incident_reporting.dart';
+import 'package:rescue_device/device_reading.dart';
 
 import 'support/evidence_fakes.dart';
+import 'support/fake_phone_diagnostics.dart';
 import 'support/tracking_fakes.dart';
 
 void main() {
   late FakeSosOutbox sos;
-  setUp(() => sos = FakeSosOutbox());
+  late FakePhoneDiagnostics diagnostics;
+  setUp(() {
+    sos = FakeSosOutbox();
+    diagnostics = FakePhoneDiagnostics();
+  });
 
   // Keeps tests away from the real storage of the computer they run on.
   RescueMeshApp createApp() => RescueMeshApp(
@@ -22,6 +28,7 @@ void main() {
       openTracking: () async => FakeIncidentTracking([
         trackedSos(updates: [trackedUpdate(savedAt: DateTime.now())]),
       ]),
+      diagnostics: diagnostics,
     ),
   );
 
@@ -34,15 +41,61 @@ void main() {
     expect(find.text('Emergency help'), findsOneWidget);
     expect(find.text('Save SOS now'), findsOneWidget);
     expect(find.text('Report an emergency'), findsOneWidget);
-    expect(find.text('Internet offline'), findsOneWidget);
-    expect(find.text('Mesh searching'), findsOneWidget);
-    expect(find.text('Sync queued'), findsOneWidget);
+    expect(find.text('Internet online'), findsOneWidget);
+    expect(find.text('Mesh unavailable'), findsOneWidget);
+    expect(find.text('No reports waiting'), findsOneWidget);
     expect(find.text('Home'), findsWidgets);
     expect(find.text('Report'), findsWidgets);
     expect(find.text('Safety'), findsWidgets);
     expect(find.text('Assignments'), findsNothing);
     expect(find.text('Field map'), findsNothing);
     expect(find.text('Teams'), findsNothing);
+  });
+
+  testWidgets('measures the phone only while the app is visible', (
+    tester,
+  ) async {
+    await tester.pumpWidget(createApp());
+    await tester.pumpAndSettle();
+    expect(diagnostics.reads, 1);
+
+    diagnostics.status = phoneStatus(
+      device: const DeviceReading(internet: InternetAccess.none),
+    );
+    await tester.pump(const Duration(seconds: 15));
+    await tester.pump();
+    expect(find.text('Internet offline'), findsOneWidget);
+
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    final reads = diagnostics.reads;
+    await tester.pump(const Duration(minutes: 5));
+    expect(diagnostics.reads, reads);
+
+    for (final state in [
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pump();
+    expect(diagnostics.reads, greaterThan(reads));
+  });
+
+  testWidgets('a guest can check if the phone is ready', (tester) async {
+    await tester.pumpWidget(createApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('No reports waiting'));
+    await tester.pumpAndSettle();
+    expect(find.text('Is this phone ready?'), findsOneWidget);
+    expect(find.text('This phone is ready'), findsOneWidget);
   });
 
   testWidgets('one tap saves exactly one SOS', (tester) async {

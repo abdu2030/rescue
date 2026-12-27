@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../features/alerts/alerts.dart';
 import '../../features/assignments/assignments.dart';
 import '../../features/delivery_tracking/delivery_tracking.dart';
+import '../../features/diagnostics/diagnostics.dart';
 import '../../features/emergency_home/emergency_home.dart';
 import '../../features/incident_reporting/incident_reporting.dart';
 import '../../features/mesh_status/mesh_status.dart';
@@ -18,11 +19,13 @@ class RescueShell extends StatefulWidget {
   const RescueShell({
     super.key,
     required this.foundationStatusController,
+    required this.phoneStatus,
     required this.services,
     required this.onThemeChanged,
   });
 
   final FoundationStatusController foundationStatusController;
+  final PhoneStatusController phoneStatus;
   final AppServices services;
   final ValueChanged<ThemeMode> onThemeChanged;
 
@@ -84,7 +87,10 @@ class _RescueShellState extends State<RescueShell> {
       ),
       body: Column(
         children: [
-          FoundationStatusBar(controller: widget.foundationStatusController),
+          FoundationStatusBar(
+            controller: widget.foundationStatusController,
+            onTap: _openReadiness,
+          ),
           Expanded(
             child: IndexedStack(index: selected, children: _screens()),
           ),
@@ -115,41 +121,37 @@ class _RescueShellState extends State<RescueShell> {
       const AssignmentInboxScreen(),
       const MapScreen(showTeams: true),
       const AlertsScreen(),
-      const MeshScreen(),
-      MoreScreen(
-        isGuest: _role == UserRole.guest,
-        onTheme: widget.onThemeChanged,
-        open: _open,
-      ),
+      MeshScreen(onReadiness: _openReadiness),
+      _more(),
     ],
     UserRole.coordinator => [
       const CoordinatorMapScreen(),
       const CoordinatorIncidentsScreen(),
       const TeamsScreen(),
       const AlertsScreen(),
-      MoreScreen(
-        isGuest: _role == UserRole.guest,
-        onTheme: widget.onThemeChanged,
-        open: _open,
-      ),
+      _more(),
     ],
     _ => [
       _home(),
       const MapScreen(showTeams: false),
       _reports(),
       const AlertsScreen(),
-      MoreScreen(
-        isGuest: _role == UserRole.guest,
-        onTheme: widget.onThemeChanged,
-        open: _open,
-      ),
+      _more(),
     ],
   };
+
+  Widget _more() => MoreScreen(
+    isGuest: _role == UserRole.guest,
+    onTheme: widget.onThemeChanged,
+    onReadiness: _openReadiness,
+    open: _open,
+  );
 
   Widget _home() => EmergencyHomeScreen(
     onSos: _openSos,
     onReport: _openReportFlow,
     onMyReports: _openMyReports,
+    onReadiness: _openReadiness,
   );
 
   Widget _reports() => ReportsScreen(
@@ -157,9 +159,20 @@ class _RescueShellState extends State<RescueShell> {
     onContinueReport: _openReportFlow,
   );
 
-  void _open(Widget screen) {
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
+  Future<void> _open(Widget screen) async {
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => screen));
+    // The number of waiting reports may have changed.
+    if (mounted) await widget.phoneStatus.refresh();
   }
+
+  void _openReadiness() => _open(
+    ReadinessScreen(
+      controller: widget.phoneStatus,
+      onMyReports: _openMyReports,
+    ),
+  );
 
   void _openSos() =>
       _open(SosScreen(openServices: widget.services.reportingStorage.open));

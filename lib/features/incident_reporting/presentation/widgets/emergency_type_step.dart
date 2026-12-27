@@ -26,9 +26,9 @@ class EmergencyTypeStep extends StatelessWidget {
     return RescuePageScaffold(
       children: [
         const StatusStrip(
-          icon: Icons.hub_outlined,
-          label: 'Mesh active',
-          message: 'Searching for nearby RescueMesh devices.',
+          icon: Icons.phone_android_outlined,
+          label: 'Saved on this phone first',
+          message: 'You can fill in a report without internet.',
           tone: RescueTone.info,
         ),
         Text(

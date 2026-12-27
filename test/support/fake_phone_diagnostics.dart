@@ -1,0 +1,67 @@
+import 'package:rescue/features/diagnostics/diagnostics.dart';
+import 'package:rescue_device/device_reading.dart';
+
+/// A phone on which every answer is yes.
+const readyDevice = DeviceReading(
+  freeBytes: 12 * 1024 * 1024 * 1024,
+  batteryPercent: 84,
+  isCharging: false,
+  internet: InternetAccess.working,
+  canRecordSound: true,
+  appVersion: '1.0.0',
+  systemVersion: 'Android 14',
+  model: 'SM-E135F',
+);
+
+const emptyStorage = StoredStatus(
+  schemaVersion: 5,
+  hasReserve: true,
+  waitingReports: 0,
+  unfinishedDrafts: 0,
+  messages: {},
+  refusedReceipts: 0,
+  evidenceFiles: 0,
+  evidenceBytes: 0,
+);
+
+PhoneStatus phoneStatus({
+  DeviceReading device = readyDevice,
+  StoredStatus? stored = emptyStorage,
+}) => PhoneStatus(
+  checkedAt: DateTime.utc(2026, 8, 7, 12, 30),
+  environment: 'development',
+  device: device,
+  stored: stored,
+);
+
+class FakePhoneDiagnostics implements PhoneDiagnostics {
+  FakePhoneDiagnostics([PhoneStatus? status])
+    : status = status ?? phoneStatus();
+
+  PhoneStatus status;
+  int reads = 0;
+  bool canOpenSettings = true;
+  final opened = <SettingsPage>[];
+  final shared = <String>[];
+
+  @override
+  Future<PhoneStatus> read() async {
+    reads++;
+    return status;
+  }
+
+  @override
+  Future<bool> openSettings(SettingsPage page) async {
+    opened.add(page);
+    return canOpenSettings;
+  }
+
+  @override
+  Future<bool> share(String text) async {
+    shared.add(text);
+    return true;
+  }
+
+  @override
+  Future<bool> saveFile(String text) async => true;
+}

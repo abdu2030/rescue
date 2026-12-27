@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../design_system/components/form_tiles.dart';
 import '../../../../design_system/components/info_band.dart';
-import '../../../../design_system/components/metric_grid.dart';
 import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/components/section_title.dart';
 import '../../../../design_system/components/settings_tile.dart';
@@ -15,11 +14,13 @@ class MoreScreen extends StatelessWidget {
     super.key,
     required this.isGuest,
     required this.onTheme,
+    required this.onReadiness,
     required this.open,
   });
 
   final bool isGuest;
   final ValueChanged<ThemeMode> onTheme;
+  final VoidCallback onReadiness;
   final ValueChanged<Widget> open;
 
   @override
@@ -52,10 +53,10 @@ class MoreScreen extends StatelessWidget {
           () => open(const MapDownloadsScreen()),
         ),
         SettingTile(
-          Icons.bug_report_outlined,
-          'Diagnostics',
-          'Connectivity, permissions, storage, and redacted export',
-          () => open(const DiagnosticsScreen()),
+          Icons.phonelink_setup_outlined,
+          'Is this phone ready?',
+          'Space, battery, internet, permissions, and diagnostic report',
+          onReadiness,
         ),
         SettingTile(
           Icons.badge_outlined,
@@ -190,61 +191,6 @@ class MapDownloadsScreen extends StatelessWidget {
           'Expired',
           1,
           RescueTone.warning,
-        ),
-      ],
-    );
-  }
-}
-
-class DiagnosticsScreen extends StatelessWidget {
-  const DiagnosticsScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return RescueDetailPage(
-      title: 'Diagnostics',
-      children: [
-        const MetricGrid(
-          items: [
-            StatusMetric(
-              Icons.bluetooth_disabled_outlined,
-              'Bluetooth',
-              'Permission needed',
-              RescueTone.warning,
-            ),
-            StatusMetric(
-              Icons.location_off_outlined,
-              'Location',
-              'Low accuracy',
-              RescueTone.warning,
-            ),
-            StatusMetric(
-              Icons.storage_outlined,
-              'Storage',
-              '2.3 GB free',
-              RescueTone.safe,
-            ),
-            StatusMetric(
-              Icons.sync_problem_outlined,
-              'Sync',
-              'Delayed',
-              RescueTone.info,
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        const InfoBand(
-          icon: Icons.report_gmailerrorred_outlined,
-          title: 'Nearby-device permission required',
-          body:
-              'Mesh sharing is unavailable. Emergency reports can still be saved on this phone.',
-          tone: RescueTone.warning,
-        ),
-        const SizedBox(height: 16),
-        OutlinedButton.icon(
-          onPressed: () {},
-          icon: const Icon(Icons.ios_share_outlined),
-          label: const Text('Export redacted diagnostics'),
         ),
       ],
     );
