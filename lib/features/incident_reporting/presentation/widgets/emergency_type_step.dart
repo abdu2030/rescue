@@ -8,8 +8,14 @@ import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../l10n/texts.dart';
 
 class EmergencyTypeStep extends StatelessWidget {
-  const EmergencyTypeStep({super.key, required this.onSelected});
+  const EmergencyTypeStep({
+    super.key,
+    required this.onSelected,
+    this.isUnfinished = false,
+  });
 
+  /// The person began this report earlier.
+  final bool isUnfinished;
   final ValueChanged<IncidentType> onSelected;
 
   @override
@@ -19,7 +25,7 @@ class EmergencyTypeStep extends StatelessWidget {
       children: [
         ScreenHeading(texts.typeHeading),
         const SizedBox(height: 8),
-        Text(texts.typeIntro),
+        Text(isUnfinished ? texts.typeUnfinished : texts.typeIntro),
         const SizedBox(height: 16),
         SignRows(
           children: [

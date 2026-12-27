@@ -13,10 +13,13 @@ class IncidentReportController extends ChangeNotifier {
     DateTime Function()? clock,
   }) : _autosaveStore = autosaveStore,
        _clock = clock ?? DateTime.now {
-    _draft =
-        _autosaveStore.restoreDraft() ??
-        IncidentReportDraft(reportedAt: _clock().toUtc());
+    final unfinished = _autosaveStore.restoreDraft();
+    isRestored = unfinished != null;
+    _draft = unfinished ?? IncidentReportDraft(reportedAt: _clock().toUtc());
   }
+
+  /// True when the person began this report earlier.
+  late final bool isRestored;
 
   final IncidentDraftAutosaveStore _autosaveStore;
   final DateTime Function() _clock;

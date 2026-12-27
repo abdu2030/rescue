@@ -2,25 +2,41 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../design_system/components/rescue_app_bar.dart';
-import '../../../../design_system/components/form_tiles.dart';
+import '../../../../design_system/components/choice_dialog.dart';
 import '../../../../design_system/components/info_band.dart';
-import '../../../../design_system/components/page_scaffold.dart';
-import '../../../../design_system/components/screen_heading.dart';
+import '../../../../design_system/components/sos_band.dart';
+import '../../../../design_system/components/status_line.dart';
+import '../../../../design_system/components/switch_band.dart';
+import '../../../../design_system/components/touch_pause.dart';
+import '../../../../design_system/tokens/rescue_colors.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
+import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
 import '../../../../l10n/texts.dart';
 import '../../domain/entities/saved_incident.dart';
+import '../../domain/entities/sos_answer.dart';
 import '../../domain/incident_reporting_services.dart';
 import '../controllers/sos_controller.dart';
-import '../widgets/saved_incident_summary.dart';
+import '../widgets/sos_live_view.dart';
+import '../widgets/sos_question_view.dart';
 
-/// Saves an SOS as soon as it opens, then shows what happened to it.
+/// Saves an SOS as soon as it opens. Everything else comes after that.
 class SosScreen extends StatefulWidget {
-  const SosScreen({super.key, required this.openServices});
+  const SosScreen({
+    super.key,
+    required this.openServices,
+    required this.callRow,
+    required this.isSilent,
+    required this.onSilent,
+  });
 
   /// Opens the storage shared by the whole app.
   final Future<IncidentReportingServices> Function() openServices;
+
+  /// The emergency numbers. The app shows the same ones everywhere.
+  final Widget callRow;
+  final bool isSilent;
+  final ValueChanged<bool> onSilent;
 
   @override
   State<SosScreen> createState() => _SosScreenState();
@@ -46,122 +62,259 @@ class _SosScreenState extends State<SosScreen> {
     super.dispose();
   }
 
+  /// A red screen would be seen in a dark hiding place.
+  bool get _isRed =>
+      !widget.isSilent &&
+      switch (_controller.stage) {
+        SosStage.cancelled || SosStage.ended => false,
+        _ => true,
+      };
+
   @override
-  Widget build(BuildContext context) {
-    final texts = context.texts;
-    final incident = _controller.incident;
-    return Scaffold(
-      appBar: RescueAppBar(texts.sosTitle),
-      body: RescuePageScaffold(
-        children: [
-          Semantics(
-            liveRegion: true,
-            child: ScreenHeading(switch (_controller.stage) {
-              SosStage.saving => texts.sosSaving,
-              SosStage.notSaved => texts.sosNotSaved,
-              SosStage.waiting || SosStage.ready => texts.sosSaved,
-              SosStage.cancelled => texts.sosCancelled,
-            }),
-          ),
-          const SizedBox(height: 16),
-          ...switch (_controller.stage) {
-            SosStage.saving => const [LinearProgressIndicator()],
-            SosStage.notSaved => [
-              InfoBand(
-                icon: RescueIcons.warning,
-                title: texts.sosNothingStored,
-                body: texts.sosNothingStoredNote,
-                tone: RescueTone.critical,
-              ),
-            ],
-            SosStage.waiting ||
-            SosStage.ready => incident == null ? const [] : _saved(incident),
-            SosStage.cancelled => [
-              Text(switch (_controller.cancellation) {
-                SosCancellation.signed => texts.sosCancellationFollows,
-                _ => texts.sosRemoved,
-              }),
-            ],
-          },
+  Widget build(BuildContext context) => Scaffold(
+    // Without height. It colours the ground behind the clock of the phone.
+    appBar: AppBar(
+      toolbarHeight: 0,
+      backgroundColor: _isRed ? RescueColors.red : StatusLine.groundOf(context),
+      shape: const Border(),
+    ),
+    body: SafeArea(
+      top: false,
+      child: CustomScrollView(
+        slivers: [
+          if (_hasRoomForBand)
+            PinnedHeaderSliver(child: _band())
+          else
+            SliverToBoxAdapter(child: _band()),
+          SliverToBoxAdapter(child: _belowBand()),
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 12,
-            children: _actions(),
+    ),
+    bottomNavigationBar: _bottom(),
+  );
+
+  /// "Cancel SOS" has only 10 seconds, so it stays in view while the questions
+  /// move. With large text or an open keyboard it would leave no room for them.
+  bool get _hasRoomForBand =>
+      MediaQuery.textScalerOf(context).scale(10) <= 13 &&
+      MediaQuery.viewInsetsOf(context).bottom == 0 &&
+      MediaQuery.sizeOf(context).height >= 560;
+
+  Widget _belowBand() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      SwitchBand(
+        icon: RescueIcons.silent,
+        title: context.texts.silentTitle,
+        note: widget.isSilent
+            ? context.texts.silentOnNote
+            : context.texts.silentOffNote,
+        value: widget.isSilent,
+        onChanged: widget.onSilent,
+      ),
+      Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: Padding(
+            padding: const EdgeInsets.all(RescueSpace.edge),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: _content(),
+            ),
           ),
         ),
       ),
+    ],
+  );
+
+  Widget _band() {
+    final texts = context.texts;
+    final isChanging = _controller.isChanging;
+    final (title, note, actions) = switch (_controller.stage) {
+      SosStage.saving => (texts.sosSaving, null, const <SosBandAction>[]),
+      SosStage.notSaved => (
+        texts.sosNotSaved,
+        texts.sosNothingStored,
+        const <SosBandAction>[],
+      ),
+      SosStage.waiting => (
+        texts.sosSaved,
+        texts.sosSecondsLeft(_controller.secondsLeft),
+        [
+          SosBandAction(
+            texts.sosCancel,
+            isChanging ? null : _controller.cancel,
+          ),
+          SosBandAction(
+            texts.sosDoNotWait,
+            isChanging ? null : _controller.passOnNow,
+          ),
+        ],
+      ),
+      SosStage.ready => (
+        texts.sosActive,
+        texts.sosActiveNote,
+        [SosBandAction(texts.cancelSafe, isChanging ? null : _askIfSafe)],
+      ),
+      SosStage.cancelled => (
+        texts.sosCancelled,
+        switch (_controller.cancellation) {
+          SosCancellation.signed => texts.sosCancellationFollows,
+          _ => texts.sosRemoved,
+        },
+        const <SosBandAction>[],
+      ),
+      SosStage.ended => (
+        texts.sosEnded,
+        texts.sosEndedNote,
+        const <SosBandAction>[],
+      ),
+    };
+    return SosBand(
+      mark: (_controller.incident?.isExercise ?? false)
+          ? texts.practiceTitle
+          : null,
+      title: title,
+      note: note,
+      isActive: _isRed,
+      actions: actions,
     );
   }
 
-  List<Widget> _saved(SavedIncident incident) => [
-    if (_controller.cancelFailed) ...[
-      InfoBand(
-        icon: RescueIcons.warning,
-        title: context.texts.sosCancelFailed,
-        body: context.texts.sosCancelFailedNote,
-        tone: RescueTone.critical,
-      ),
-      const SizedBox(height: 16),
-    ],
-    SavedIncidentSummary(incident: incident),
-    ReviewRow(
-      context.texts.reviewUrgency,
-      context.texts.urgencyLifeThreatening,
-      RescueIcons.urgent,
-    ),
-    ReviewRow(context.texts.place, context.texts.sosNoPlace, RescueIcons.place),
-    ReviewRow(
-      context.texts.sosSender,
-      context.texts.sosUnverified,
-      RescueIcons.identity,
-    ),
-  ];
+  List<Widget> _content() {
+    final incident = _controller.incident;
+    return switch (_controller.stage) {
+      SosStage.saving => const [LinearProgressIndicator()],
+      SosStage.notSaved => [widget.callRow],
+      SosStage.waiting || SosStage.ready => [
+        if (_controller.changeFailed) ...[
+          _failure(
+            context.texts.sosChangeFailed,
+            context.texts.sosChangeFailedNote,
+          ),
+          const SizedBox(height: RescueSpace.edge),
+        ],
+        if (_controller.answerFailed) ...[
+          _failure(
+            context.texts.answerNotSaved,
+            context.texts.answerNotSavedNote,
+          ),
+          const SizedBox(height: RescueSpace.s),
+          OutlinedButton(
+            onPressed: _controller.storeAgain,
+            child: Text(context.texts.tryAgain),
+          ),
+          const SizedBox(height: RescueSpace.edge),
+        ],
+        _questionOrView(incident!),
+      ],
+      SosStage.cancelled || SosStage.ended => const [],
+    };
+  }
 
-  List<Widget> _actions() {
+  Widget _questionOrView(SavedIncident incident) =>
+      switch (_controller.question) {
+        final question? => TouchPause(
+          key: ValueKey(question),
+          child: SosQuestionView(
+            question: question,
+            isFirst: question == SosQuestion.values.first,
+            onAnswer: _controller.answer,
+          ),
+        ),
+        null => SosLiveView(
+          incident: incident,
+          answers: _controller.answers,
+          callRow: widget.callRow,
+          onPlace: _controller.tellPlace,
+          onAskAgain: _controller.askAgain,
+        ),
+      };
+
+  Widget _failure(String title, String note) => Semantics(
+    liveRegion: true,
+    child: InfoBand(
+      icon: RescueIcons.warning,
+      title: title,
+      body: note,
+      tone: RescueTone.critical,
+    ),
+  );
+
+  Widget? _bottom() {
     final texts = context.texts;
-    final isChanging = _controller.isChanging;
-    final cancel = OutlinedButton.icon(
-      onPressed: isChanging ? null : _controller.cancel,
-      icon: const Icon(RescueIcons.close),
-      label: Text(texts.sosCancel),
-    );
     final close = FilledButton(
       onPressed: () => Navigator.pop(context),
       child: Text(texts.closePage),
     );
     return switch (_controller.stage) {
-      SosStage.saving => const [],
-      SosStage.notSaved => [
+      SosStage.saving => null,
+      SosStage.notSaved => _bar([
         FilledButton.icon(
           onPressed: _controller.save,
           icon: const Icon(RescueIcons.retry),
           label: Text(texts.tryAgain),
         ),
-      ],
-      SosStage.waiting => [
-        Text(texts.sosSecondsLeft(_controller.secondsLeft)),
-        cancel,
-        FilledButton.icon(
-          onPressed: isChanging ? null : _controller.passOnNow,
-          icon: const Icon(RescueIcons.skipWait),
-          label: Text(texts.sosDoNotWait),
+        OutlinedButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(texts.closePage),
         ),
-      ],
-      SosStage.ready => [cancel, close],
-      SosStage.cancelled => [
+      ]),
+      SosStage.waiting || SosStage.ready => switch (_controller.question) {
+        final question? => _bar([
+          TouchPause(
+            key: ValueKey(question),
+            child: SosQuestionFooter(
+              question: question,
+              onSkip: _controller.skip,
+            ),
+          ),
+        ]),
+        null => _bar([close]),
+      },
+      SosStage.cancelled || SosStage.ended => _bar([
+        close,
         OutlinedButton.icon(
           onPressed: _controller.save,
           icon: const Icon(RescueIcons.sos),
           label: Text(texts.sosSaveNew),
         ),
-        close,
-      ],
+      ]),
     };
+  }
+
+  Widget _bar(List<Widget> children) => DecoratedBox(
+    decoration: BoxDecoration(
+      border: Border(
+        top: BorderSide(
+          color: Theme.of(context).colorScheme.outline,
+          width: RescueRule.part,
+        ),
+      ),
+    ),
+    child: SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(RescueSpace.m),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: RescueSpace.s,
+          children: children,
+        ),
+      ),
+    ),
+  );
+
+  Future<void> _askIfSafe() async {
+    final texts = context.texts;
+    final isMistake = await askToChoose<bool>(
+      context,
+      title: texts.safeQuestion,
+      note: texts.safeQuestionNote,
+      choices: {false: texts.safeYes, true: texts.cancelMistake},
+      keepLabel: texts.safeKeep,
+    );
+    if (isMistake == null || !mounted) return;
+    await (isMistake ? _controller.cancel() : _controller.end());
   }
 }

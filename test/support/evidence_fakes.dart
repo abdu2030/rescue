@@ -5,6 +5,7 @@ import 'package:rescue/features/incident_reporting/domain/entities/evidence_atta
 import 'package:rescue/features/incident_reporting/domain/entities/evidence_policy.dart';
 import 'package:rescue/features/incident_reporting/domain/entities/incident_report_draft.dart';
 import 'package:rescue/features/incident_reporting/domain/entities/saved_incident.dart';
+import 'package:rescue/features/incident_reporting/domain/entities/sos_answer.dart';
 import 'package:rescue/features/incident_reporting/domain/incident_reporting_services.dart';
 
 const capturedPhoto = CapturedEvidence(
@@ -60,11 +61,30 @@ class FakeSosOutbox implements SosOutbox {
   final List<String> cancelled = [];
   final List<String> released = [];
 
+  /// Set to hold back answers until it completes.
+  Completer<void>? answersReady;
+  bool failAnswers = false;
+  final List<SosAnswer> answers = [];
+  final List<String> ended = [];
+
   @override
   Future<SavedIncident> save({required String languageCode}) async {
     if (failWrites) throw StateError('write failed');
     saved.add('inc_sos_${saved.length + 1}');
     return _savedIncident(saved.last, wait: sosCancelWindow);
+  }
+
+  @override
+  Future<void> add(String incidentId, SosAnswer answer) async {
+    await answersReady?.future;
+    if (failAnswers) throw StateError('write failed');
+    answers.add(answer);
+  }
+
+  @override
+  Future<void> end(String incidentId) async {
+    if (failCancel) throw StateError('write failed');
+    ended.add(incidentId);
   }
 
   @override

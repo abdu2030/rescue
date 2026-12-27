@@ -16,6 +16,7 @@ import 'package:rescue/core/security/envelope_signing.dart';
 import 'package:rescue/features/incident_reporting/data/incident_reporting_storage.dart';
 import 'package:rescue/features/incident_reporting/domain/entities/evidence_attachment.dart';
 import 'package:rescue/features/incident_reporting/domain/entities/incident_report_draft.dart';
+import 'package:rescue/features/incident_reporting/domain/entities/sos_answer.dart';
 import 'package:rescue/features/incident_reporting/domain/incident_reporting_services.dart';
 import 'package:rescue_device/device_reading.dart';
 
@@ -267,6 +268,50 @@ void main() {
       SosCancellation.removed,
     );
     expect(await dueMessages(), isEmpty);
+  });
+
+  test('answers are added to an SOS, and safety ends it', () async {
+    final sos = (await open()).sos!;
+    final saved = await sos.save(languageCode: 'am');
+    for (final answer in const [
+      WhatHappened(IncidentType.buildingCollapse),
+      CanYouMove(PersonMobility.trapped),
+      HowManyPeople(6, orMore: true),
+      IsDangerNear(isNear: false),
+      WhereYouAre('Behind the school'),
+    ]) {
+      await sos.add(saved.incidentId, answer);
+    }
+
+    expect(await dueMessages(), isEmpty, reason: 'it can still be cancelled');
+    now = now.add(sosCancelWindow);
+    final messages = await dueMessages();
+    expect(
+      [for (final message in messages) decode(message.payloadJson)['changes']],
+      [
+        null,
+        {'incidentType': 'buildingCollapse'},
+        {'mobility': 'trapped'},
+        {'peopleAffected': 6, 'peopleAffectedIsMinimum': true},
+        {'hasImmediateHazard': false},
+        {
+          'location': {
+            'source': 'reporterDescription',
+            'description': 'Behind the school',
+          },
+        },
+      ],
+    );
+
+    await sos.end(saved.incidentId);
+    expect(decode((await dueMessages()).last.payloadJson), {
+      'incidentId': saved.incidentId,
+      'revisionId': startsWith('rev_'),
+      'parentRevisionId': startsWith('rev_'),
+      'revisionNumber': 7,
+      'reporterScope': 'guest',
+      'reason': 'noLongerNeeded',
+    });
   });
 
   test('an SOS can be saved when the clean-up fails', () async {
