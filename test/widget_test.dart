@@ -4,10 +4,13 @@ import 'package:rescue/l10n/texts.dart';
 import 'package:rescue/app/app.dart';
 import 'package:rescue/app/app_services.dart';
 import 'package:rescue/core/protocol/incident_payload.dart';
+import 'package:rescue/design_system/components/info_band.dart';
 import 'package:rescue/design_system/components/sos_band.dart';
 import 'package:rescue/design_system/components/sos_key.dart';
 import 'package:rescue/design_system/components/touch_pause.dart';
 import 'package:rescue/design_system/tokens/rescue_colors.dart';
+import 'package:rescue/design_system/tokens/rescue_tone.dart';
+import 'package:rescue/features/emergency_home/emergency_home.dart';
 import 'package:rescue/features/incident_reporting/domain/incident_reporting_services.dart';
 import 'package:rescue/features/incident_reporting/incident_reporting.dart';
 import 'package:rescue_device/device_reading.dart';
@@ -110,6 +113,19 @@ void main() {
     }
     await tester.pump();
     expect(diagnostics.reads, greaterThan(reads));
+  });
+
+  testWidgets('nobody can take the example for a real alert', (tester) async {
+    await openApp(tester);
+    final example = tester.widget<InfoBand>(
+      find.descendant(
+        of: find.byType(EmergencyHomeScreen),
+        matching: find.byType(InfoBand),
+      ),
+    );
+    expect(example.title, startsWith('Example'));
+    expect(example.body, contains('example'));
+    expect(example.tone, RescueTone.exercise);
   });
 
   testWidgets('a guest can check if the phone is ready', (tester) async {
