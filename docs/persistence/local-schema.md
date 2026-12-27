@@ -54,7 +54,7 @@ An SOS is safe before that. Signing takes up to seconds on a slow phone, so `sto
 - A trigger rejects every such state in `outbound_messages` that has no stored receipt, whatever code writes it.
 - A receipt that arrives late is stored, but never moves the state back.
 - `expired` is calculated from `expires_at` when the state is shown.
-- The timeline is built from messages and receipts, read in one transaction. There is no separate copy of it that could be wrong.
+- The way of a report and its list of changes are built from messages and receipts, read in one transaction. There is no separate copy of it that could be wrong.
 
 ## Correcting and Cancelling
 
@@ -116,7 +116,7 @@ Steps 2 to 5 are one transaction. If the app is closed before it ends, the next 
 
 One damaged page loses no report, except the first page and the pages that say where the tables are. Then nothing can be found, and new reports can still be saved.
 
-"My reports" says that older reports may be missing for as long as the old folder exists, which is 30 days. For the first 72 hours, the lifetime of a report, the status bar and "Is this phone ready?" do not claim that no report is waiting.
+"My reports" says that older reports may be missing for as long as the old folder exists, which is 30 days. For the first 72 hours, the lifetime of a report, the status line and "Is this phone ready?" do not claim that no report is waiting.
 
 Not covered: damage that happens while the app is open is repaired at its next start.
 

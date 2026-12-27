@@ -41,7 +41,8 @@ packages/
 - `features/*/presentation` renders UI and forwards intent to controllers.
 - `features/*/domain` is pure Dart and owns feature concepts. It cannot import Flutter or infrastructure packages.
 - `features/*/data` implements domain contracts and owns persistence, API, and native adapters. `incident_reporting/data` is the first: it owns encrypted drafts, the evidence vault, and camera, microphone, and file access.
-- `diagnostics` answers "Is this phone ready?" and builds the diagnostic report. `app` measures the phone every 15 seconds while the app is visible, and shows the same result in the status bar.
+- `diagnostics` answers "Is this phone ready?" and builds the diagnostic report. `app` measures the phone every 15 seconds while the app is visible, and shows the same result in the status line.
+- `RescueShell` in `app` has a navigator of its own above the bar at the bottom, so pages keep the bar and the SOS key. An SOS and a new report cover the bar, because nobody should leave them by accident.
 - `app` creates `IncidentReportingStorage` once and passes it to the report flow, so presentation code never imports `data`.
 
 ## Current Refactor Decisions

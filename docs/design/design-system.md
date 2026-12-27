@@ -34,7 +34,7 @@ Barlow, with Noto Sans Ethiopic for Amharic and Tigrinya. Both are in `assets/fo
 | `body` | 16 | Everything else |
 | `small` | 14 | Labels only, never a warning |
 
-Text follows the size that the person chose on the phone, up to 200 %. Headings and the SOS button stop at 150 %, because they are large already and their words would break.
+Text follows the size that the person chose on the phone, up to 200 %. Headings and the words in the SOS field stop at 150 %, because they are large already and would break. The letters "SOS" in the field keep their size.
 
 ## Space, Lines, Corners, Icons
 
@@ -44,6 +44,30 @@ Text follows the size that the person chose on the phone, up to 200 %. Headings 
 - No shadows, gradients, or glass.
 - `RescueIcons` holds every icon, so one thing has the same icon everywhere. An icon always comes with a word. No red cross on white, because that emblem is protected by law.
 - A field has its name above it (`LabelledField`). The name inside the frame cuts off Ethiopic letters.
+
+## The Five Parts
+
+Every screen is made of these. They are in `lib/design_system/components`, know nothing about reports, and get their words from the screen.
+
+| Part | Use | Rules |
+| --- | --- | --- |
+| `StatusLine` | The dark line at the top of the start screens. It says how things are, such as "No internet." | The yellow sign appears only for a problem. No internet is not a problem, because the app works without it |
+| `RelayLine` | The way of a report from hand to hand | Solid leads to what a signed receipt proves, dashed to what has not happened yet. The words of each step say the same |
+| `SosKey`, `SosField` | The red key in the bottom corner, and the large field it grows into | On every screen, in every role, in the same corner. Only the SOS page itself has none |
+| `SignRow` in `SignRows` | Something to choose or to know: a sign, a word, and a few details | The arrow appears only when the row can be pressed |
+| `FactStrip` | One to three facts next to each other, such as the short code and the battery level | Words below a fact are labels, never a warning. With large text, the facts stand below each other |
+
+`InfoBand` is for a message that needs a sentence. It has a thick line above and below.
+
+There are no cards, coloured labels, chips, or decorative pictures. If something seems to need a box, use a row or a band.
+
+Three rules for what the parts may say:
+
+- `RelayLine` shows a stop as proven only from a receipt that was checked. A stop without a proof is left out when a later one has a proof, because receipts can be lost. `reportPathOf` holds this rule, and its tests check it.
+- `StatusLine` says nothing about phones nearby while the app cannot find them.
+- `SosField` promises that an SOS is saved first only while the phone can save one. Otherwise it says that saving may fail, and to call.
+
+The key is easy to touch by accident, so one tap on it opens the large field, and a tap on the field saves the SOS. Pages open above the bar at the bottom, so the key stays where it is. A task that covers the bar, such as a new report, has the key in its own `ActionBar`.
 
 ## Texts And Languages
 
