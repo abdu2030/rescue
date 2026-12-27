@@ -32,6 +32,8 @@ migrate_working_dir/
 .pub/
 /build/
 /coverage/
+# Pictures of failed comparisons
+/test/pictures/failures/
 /android/build/
 
 # Symbolication related

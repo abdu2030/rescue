@@ -1,0 +1,230 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:rescue/core/protocol/incident_payload.dart';
+import 'package:rescue/core/protocol/receipt_state.dart';
+import 'package:rescue/features/delivery_tracking/delivery_tracking.dart';
+import 'package:rescue/features/diagnostics/diagnostics.dart';
+import 'package:rescue_device/device_reading.dart';
+
+import '../support/fake_phone_diagnostics.dart';
+import '../support/screen_picture.dart';
+import '../support/tracking_fakes.dart';
+
+void main() {
+  // Local time, so that the pictures are the same in every time zone.
+  final now = DateTime(2026, 8, 7, 14, 18);
+
+  group('my reports', () {
+    DateTime ago(int minutes) => now.subtract(Duration(minutes: minutes));
+
+    IncidentUpdate update(ReceiptState state, {int minutes = 12}) =>
+        trackedUpdate(
+          state: state,
+          savedAt: ago(minutes),
+          receipts: [
+            if (state == ReceiptState.relayed)
+              for (var i = 0; i < 2; i++) (ReceiptState.relayed, ago(4))
+            else if (state != ReceiptState.queued)
+              (state, ago(2)),
+          ],
+        );
+
+    TrackedIncident incident(
+      String id,
+      List<IncidentUpdate> updates, {
+      String? type,
+    }) => TrackedIncident(
+      incidentId: id,
+      isSos: type == null,
+      typeCode: type,
+      isExercise: true,
+      details: const IncidentDetails(
+        place: 'Low crossing behind the school',
+        description: 'The water rises fast.',
+        peopleAffected: 3,
+        hasInjuredOrTrapped: true,
+        hasAccessibilityNeeds: false,
+        hasImmediateHazard: true,
+      ),
+      updates: updates,
+      canBeRemoved: updates.first.receipts.isEmpty,
+    );
+
+    Widget list(FakeIncidentTracking tracking) => Scaffold(
+      body: ReportsScreen(
+        openTracking: () async => tracking,
+        onContinueReport: () {},
+        clock: () => now,
+      ),
+    );
+
+    testWidgets(
+      'list',
+      (tester) => takePictures(
+        tester,
+        'reports',
+        () => list(
+          FakeIncidentTracking([
+            for (final (i, state) in ReceiptState.values.indexed)
+              if (state != ReceiptState.draft &&
+                  state != ReceiptState.cancelled)
+                incident('inc_$i', [update(state)], type: _types[i % 8]),
+          ], unfinished: UnfinishedReport(changedAt: ago(1))),
+        ),
+      ),
+    );
+
+    testWidgets(
+      'damaged storage',
+      (tester) => takePictures(
+        tester,
+        'reports_damaged',
+        () => list(FakeIncidentTracking([])..damagedAt = now),
+      ),
+    );
+
+    Future<void> open(WidgetTester tester) async {
+      await tester.tap(find.byType(InkWell).first);
+      await tester.pumpAndSettle();
+    }
+
+    FakeIncidentTracking one(List<IncidentUpdate> updates) =>
+        FakeIncidentTracking([incident('inc_one', updates, type: 'flood')]);
+
+    testWidgets(
+      'carried by two phones',
+      (tester) => takePictures(
+        tester,
+        'report_page_carried',
+        () => list(one([update(ReceiptState.relayed)])),
+        act: () => open(tester),
+      ),
+    );
+
+    testWidgets(
+      'cancelled',
+      (tester) => takePictures(
+        tester,
+        'report_page_cancelled',
+        () => list(
+          one([
+            update(ReceiptState.relayed),
+            trackedUpdate(
+              kind: IncidentUpdateKind.cancelled,
+              savedAt: ago(1),
+              cancellationReason: CancellationReason.noLongerNeeded,
+            ),
+          ]),
+        ),
+        act: () => open(tester),
+      ),
+    );
+
+    testWidgets(
+      'question before deleting',
+      (tester) => takePictures(
+        tester,
+        'report_delete_question',
+        () => list(one([update(ReceiptState.queued)])),
+        act: () async {
+          await open(tester);
+          await _tap(tester, find.byType(OutlinedButton));
+        },
+      ),
+    );
+
+    testWidgets(
+      'reasons for cancelling',
+      (tester) => takePictures(
+        tester,
+        'report_cancel_reasons',
+        () => list(one([update(ReceiptState.relayed)])),
+        act: () async {
+          await open(tester);
+          await _tap(tester, find.byType(OutlinedButton));
+        },
+      ),
+    );
+
+    testWidgets(
+      'correction',
+      (tester) => takePictures(
+        tester,
+        'report_correction',
+        () => list(one([update(ReceiptState.queued)])),
+        act: () async {
+          await open(tester);
+          await _tap(tester, find.byType(FilledButton));
+        },
+      ),
+    );
+  });
+
+  group('phone', () {
+    PhoneStatus troubled() => phoneStatus(
+      device: const DeviceReading(
+        freeBytes: 100 * 1024 * 1024,
+        batteryPercent: 9,
+        isCharging: false,
+        internet: InternetAccess.none,
+        canRecordSound: false,
+      ),
+      stored: const StoredStatus(
+        schemaVersion: 6,
+        hasReserve: true,
+        waitingReports: 2,
+        unfinishedDrafts: 0,
+        messages: {},
+        refusedReceipts: 0,
+        evidenceFiles: 3,
+        evidenceBytes: 5 * 1024 * 1024,
+      ),
+    );
+
+    Widget readiness(PhoneStatus status) => ReadinessScreen(
+      controller: PhoneStatusController(FakePhoneDiagnostics(status)),
+      onMyReports: () {},
+    );
+
+    testWidgets(
+      'ready',
+      (tester) =>
+          takePictures(tester, 'phone_ready', () => readiness(phoneStatus())),
+    );
+
+    testWidgets(
+      'not ready',
+      (tester) =>
+          takePictures(tester, 'phone_not_ready', () => readiness(troubled())),
+    );
+
+    testWidgets(
+      'diagnostic report',
+      (tester) => takePictures(
+        tester,
+        'phone_diagnostic_report',
+        () => readiness(phoneStatus()),
+        act: () async {
+          await _tap(tester, find.byType(OutlinedButton).last);
+        },
+      ),
+    );
+  });
+}
+
+Future<void> _tap(WidgetTester tester, Finder target) async {
+  await tester.ensureVisible(target);
+  await tester.pumpAndSettle();
+  await tester.tap(target);
+}
+
+const _types = [
+  'medical',
+  'fire',
+  'flood',
+  'buildingCollapse',
+  'violence',
+  'missingOrTrapped',
+  'road',
+  'other',
+];
