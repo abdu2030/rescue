@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../design_system/components/sign_row.dart';
+import '../../../design_system/tokens/rescue_icons.dart';
 import '../../../design_system/tokens/rescue_tone.dart';
 import '../../../l10n/texts.dart';
 import '../../../l10n/time_text.dart';
@@ -23,6 +25,24 @@ RescueTone alertTone(PublicAlert alert, DateTime now) => alert.isExample
     : alert.isProvenOfficial && alert.isActiveAt(now)
     ? RescueTone.warning
     : RescueTone.info;
+
+/// The colour of what happened, but only for an alert that is proven to be
+/// official. Every other one stays quiet.
+RescueTone alertSignTone(PublicAlert alert, DateTime now) =>
+    switch (alertTone(alert, now)) {
+      RescueTone.warning => RescueTone.forIncident(alert.kind.name),
+      final tone => tone,
+    };
+
+/// [alertMark] for a list. Green is only for a proof.
+SignState alertState(RescueLocalizations texts, PublicAlert alert) {
+  final (icon, tone) = alert.isExample
+      ? (RescueIcons.practice, RescueTone.exercise)
+      : alert.isProvenOfficial
+      ? (RescueIcons.verified, RescueTone.safe)
+      : (RescueIcons.unknown, RescueTone.info);
+  return SignState(alertMark(texts, alert), icon: icon, tone: tone);
+}
 
 /// Where and until when, or since when it is over.
 String alertTimeText(BuildContext context, PublicAlert alert, DateTime now) {

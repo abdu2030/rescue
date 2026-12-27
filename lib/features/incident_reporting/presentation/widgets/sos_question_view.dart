@@ -5,6 +5,7 @@ import '../../../../design_system/components/choices.dart';
 import '../../../../design_system/components/screen_heading.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_space.dart';
+import '../../../../design_system/tokens/rescue_tone.dart';
 import '../../../../l10n/texts.dart';
 import '../../domain/entities/sos_answer.dart';
 import '../report_texts.dart';
@@ -57,6 +58,10 @@ class _SosQuestionViewState extends State<SosQuestionView> {
             Choice(
               answerText(context.texts, answer),
               icon: icon,
+              tone: switch (answer) {
+                WhatHappened(:final type) => RescueTone.forIncident(type.name),
+                _ => RescueTone.info,
+              },
               onTap: () => widget.onAnswer(answer),
             ),
         ]),

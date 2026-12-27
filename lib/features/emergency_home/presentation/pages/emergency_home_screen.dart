@@ -6,6 +6,7 @@ import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/components/section_title.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_space.dart';
+import '../../../../design_system/tokens/rescue_tone.dart';
 import '../../../../l10n/texts.dart';
 import '../widgets/example_alert.dart';
 
@@ -40,6 +41,7 @@ class EmergencyHomeScreen extends StatelessWidget {
     Choice sign(IncidentType type, String label) => Choice(
       label,
       icon: RescueIcons.forIncident(type.name),
+      tone: RescueTone.forIncident(type.name),
       onTap: () => onReport(type),
     );
     return Column(

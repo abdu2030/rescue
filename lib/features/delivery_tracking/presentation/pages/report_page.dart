@@ -135,9 +135,7 @@ class _ReportPageState extends State<ReportPage> {
         children: [
           ToneSign(
             icon: incidentIcon(incident),
-            tone: incident.isActiveSos(now)
-                ? RescueTone.critical
-                : RescueTone.info,
+            tone: incidentTone(incident, now),
             extent: ToneSign.largeSize,
           ),
           Expanded(
@@ -194,6 +192,9 @@ class _ReportPageState extends State<ReportPage> {
           fieldQuestion(texts, field),
           fieldAnswer(texts, incident.details, field),
           fieldIcon(incident.details, field),
+          tone: field == IncidentField.type
+              ? RescueTone.forIncident(incident.details.typeCode)
+              : RescueTone.info,
         ),
       if (unsaid.isNotEmpty)
         ReviewRow(

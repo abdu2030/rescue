@@ -25,6 +25,15 @@ class SignRows extends StatelessWidget {
   );
 }
 
+/// How far something came: a small round mark and the words for it.
+class SignState {
+  const SignState(this.text, {required this.icon, required this.tone});
+
+  final String text;
+  final IconData icon;
+  final RescueTone tone;
+}
+
 /// A clear sign with its word. An arrow shows that the row can be pressed.
 class SignRow extends StatelessWidget {
   const SignRow({
@@ -33,6 +42,7 @@ class SignRow extends StatelessWidget {
     required this.title,
     this.code,
     this.details = const [],
+    this.state,
     this.note,
     this.tone = RescueTone.info,
     this.onTap,
@@ -45,6 +55,7 @@ class SignRow extends StatelessWidget {
   /// Stays in one piece, because a code in two parts is easy to misread.
   final String? code;
   final List<String> details;
+  final SignState? state;
 
   /// Less important than the details, such as the time.
   final String? note;
@@ -68,6 +79,15 @@ class SignRow extends StatelessWidget {
           ],
         ),
         for (final detail in details) Text(detail),
+        if (state case final state?)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: RescueSpace.xs + 2,
+            children: [
+              ToneSign.mark(icon: state.icon, tone: state.tone),
+              Expanded(child: Text(state.text)),
+            ],
+          ),
         if (note case final note?) Text(note, style: theme.textTheme.bodySmall),
       ],
     );

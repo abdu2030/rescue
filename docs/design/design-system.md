@@ -1,25 +1,47 @@
 # Design System
 
-The rules for how RescueMesh looks and speaks. The idea is a road sign: one glance, one meaning.
+The rules for how RescueMesh looks and speaks. The idea is a road sign: one glance, one meaning. It should also feel familiar: fire is orange and water is blue, as people know them.
 
 ## Colour
 
-A calm screen is black and white. A colour always means something, and never stands alone: a word or an icon says the same.
+Deep blue is the colour of the app: the bar at the top, buttons, and what is chosen. Every other strong colour means something, and never stands alone: a word or an icon says the same. Large black areas and thick black lines are not used, because together with the red of the SOS they feel like an alarm.
 
 | Name | Value | Use |
 | --- | --- | --- |
-| Ink | `#14181B` | Text, lines, buttons |
+| Deep | `#123A5C` | The bar at the top, buttons, what is chosen |
+| Tint | `#E1EAF1` | The ground of a sign without a meaning of its own, and of the keys to call |
+| Ink | `#14181B` | Text |
 | Paper | `#FFFFFF` | Background by day |
 | Field | `#E9ECE8` | Maps and notes |
+| Line | `#6F7C84` | Between two parts, and the frame of what can be pressed |
 | Quiet | `#4C555B` | Second line of text, "not yet" |
 | Red | `#AC0F18` | SOS and danger to life. Nothing else |
 | Yellow | `#FFC800` | Warning and hazard |
 | Green | `#00633A` | A safe place, or something that is proven |
 | Blue | `#004F8F` | Exercise, your own position |
-| Night | `#0B0E10` | Background at night |
+| Night | `#0B0E10` | Background at night. The bar is `#1B2B38` and buttons are `#B9D6EC` then |
+
+### What Happened
+
+Each kind of emergency has one colour, the same on every page. `RescueTone.forIncident` gives it, next to `RescueIcons.forIncident`.
+
+| Kind | Value | Why |
+| --- | --- | --- |
+| Fire | `#CC4A0A` | Flames. More orange than the red of SOS |
+| Flood | `#1767B5` | Water |
+| Injury or illness | `#00796B` | First aid. Not a red cross, see below |
+| Collapse or landslide | `#7A4E2D` | Earth |
+| Violence or threat | `#6D3FA8` | Like no other sign |
+| Missing or trapped person | `#A3256B` | Like no other sign |
+| Road crash | `#4A5B66` | Asphalt |
+| Power or gas | `#FFC800` | The sign for high voltage |
+| Something else | Tint | Nothing known yet |
+
+What happened and how far a report came are two things, so they have two signs. The large square one says what happened. A small round mark in front of the words (`SignState`) says how far it came: yellow for a problem, green for a proof. So a yellow square is power or gas, or a message that needs attention, and never the state of a report.
 
 - Text has a contrast of at least 7:1 (NFR-009). `test/design_system/contrast_test.dart` calculates it for the pairs of colours that the app uses. So there is no separate high-contrast mode.
 - Quiet text stands only on Paper or Night. On Field it reaches only 6.4:1, so use Ink there.
+- A picture on the colour of what happened has at least 4.5:1. The same test checks it, and that no two kinds share a colour.
 - `RescueTone` gives a ground and the colour that is readable on it. A tone never colours text.
 
 ## Type
@@ -39,8 +61,9 @@ Text follows the size that the person chose on the phone, up to 200 %. Headings 
 ## Space, Lines, Corners, Icons
 
 - Distances are steps of 4 (`RescueSpace`). The edge of the screen is 16.
-- Lines are 2 thick between parts and 1 between rows (`RescueRule`).
-- Things that can be pressed have corners of 4. Bands have none.
+- Lines are 1 thick, darker between parts than between rows. The frame of a button is 1.5 (`RescueRule`).
+- Signs and things that can be pressed have round corners of 10, the SOS field and sheets of 18 (`RescueCorner`). Bands have none.
+- What scrolls is inside a `MovingInk`. Flutter draws `Ink` on the next `Material` above it. If that is the page behind the list, lines stay behind when the list is pulled past its end. `RescuePageScaffold` does this, and the walk through all pages checks it.
 - No shadows, gradients, or glass.
 - `RescueIcons` holds every icon, so one thing has the same icon everywhere. An icon always comes with a word. No red cross on white, because that emblem is protected by law.
 - A field has its name above it (`LabelledField`). The name inside the frame cuts off Ethiopic letters.
@@ -51,15 +74,15 @@ Every screen is made of these. They are in `lib/design_system/components`, know 
 
 | Part | Use | Rules |
 | --- | --- | --- |
-| `StatusLine` | The dark line at the top of the start screens. It says how things are, such as "No internet." | The yellow sign appears only for a problem. No internet is not a problem, because the app works without it |
+| `StatusLine` | The blue bar at the top of the start screens. It says how things are, such as "No internet." | The yellow sign appears only for a problem. No internet is not a problem, because the app works without it |
 | `RelayLine` | The way of a report from hand to hand | Solid leads to what a signed receipt proves, dashed to what has not happened yet. The words of each step say the same |
-| `SosKey`, `SosField`, `SosBand` | The red key in the bottom corner, the large field it grows into, and the band of an SOS that is active | The key is on every screen, in every role, in the same corner. The person chooses the left or the right one in the menu (`KeySide`). Only the SOS page, and what it opens, has none |
+| `SosKey`, `SosField`, `SosBand` | The red key in the bottom corner, the large button it grows into, and the band of an SOS that is active | The key is on every screen, in every role, in the same corner. The person chooses the left or the right one in the menu (`KeySide`). Only the SOS page, and what it opens, has none |
 | `SignRow` in `SignRows` | Something to choose or to know: a sign, a word, and a few details | The arrow appears only when the row can be pressed |
 | `FactStrip` | One to three facts next to each other, such as the short code and the battery level | Words below a fact are labels, never a warning. With large text, the facts stand below each other |
 
-`InfoBand` is for a message that needs a sentence. It has a thick line above and below. `Choices` are the large answers to one question, `SignKeys` are signs next to each other that begin something, and `SwitchBand` is one switch from edge to edge. `SignGrid` asks for the kind of emergency with one large sign for each. `SideBySide` puts two buttons next to each other, and below each other with large text.
+`InfoBand` is for a message that needs a sentence. It has a line above and below. `Choices` are the large answers to one question, `SignKeys` are signs next to each other that begin something, and `SwitchBand` is one switch from edge to edge. `SignGrid` asks for the kind of emergency with one large sign for each. `SideBySide` puts two buttons next to each other, and below each other with large text.
 
-`AlertBand` is the top of an alert. Yellow and the stripes are only for one that is proven to be official. An example has the blue of an exercise. `NumberedSteps` says what to do, before who says so.
+`AlertBand` is the top of an alert. Yellow and the stripes are only for one that is proven to be official. An example has the blue of an exercise. In the list, only a proven alert gets the colour of what happened and a green mark. Every other one stays quiet, so a false alert cannot look as important as a real one. `NumberedSteps` says what to do, before who says so.
 
 There are no cards, coloured labels, chips, or decorative pictures. If something seems to need a box, use a row or a band.
 

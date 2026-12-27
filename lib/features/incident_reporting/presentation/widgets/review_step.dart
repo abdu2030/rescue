@@ -6,6 +6,7 @@ import '../../../../design_system/components/section_title.dart';
 import '../../../../design_system/components/sign_row.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_space.dart';
+import '../../../../design_system/tokens/rescue_tone.dart';
 import '../../../../l10n/texts.dart';
 import '../../../../l10n/time_text.dart';
 import '../../domain/entities/evidence_attachment.dart';
@@ -55,6 +56,9 @@ class ReviewStep extends StatelessWidget {
       (answer == null ? open : said).add(
         SignRow(
           icon: reportQuestionIcon(question, draft),
+          tone: question == ReportQuestion.kind
+              ? RescueTone.forIncident(draft.type?.name)
+              : RescueTone.info,
           title: answer ?? reportQuestionText(texts, question),
           details: [
             if (question == ReportQuestion.files)

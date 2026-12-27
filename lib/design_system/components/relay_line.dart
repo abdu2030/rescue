@@ -60,7 +60,7 @@ class _Step extends StatelessWidget {
             CustomPaint(
               size: const Size(_StepPainter.diameter, 0),
               painter: _StepPainter(
-                proven: colors.onSurface,
+                proven: colors.primary,
                 open: colors.onSurfaceVariant,
                 isProven: step.isProven,
                 isNextProven: next?.isProven,

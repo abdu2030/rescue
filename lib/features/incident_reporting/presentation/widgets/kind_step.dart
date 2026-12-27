@@ -6,6 +6,7 @@ import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/components/screen_heading.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_space.dart';
+import '../../../../design_system/tokens/rescue_tone.dart';
 import '../../../../l10n/texts.dart';
 
 /// The first question of a report. One tap answers it.
@@ -34,6 +35,7 @@ class KindStep extends StatelessWidget {
                     ? texts.typeOther
                     : texts.incidentType(kind.name),
                 icon: RescueIcons.forIncident(kind.name),
+                tone: RescueTone.forIncident(kind.name),
                 isSelected: kind == type,
                 onTap: () => onSelected(kind),
               ),

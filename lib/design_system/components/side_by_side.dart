@@ -19,7 +19,7 @@ class SideBySide extends StatelessWidget {
       final forWords =
           (constraints.maxWidth - (count - 1) * RescueSpace.s) / count -
           2 * RescueSpace.edge -
-          2 * RescueRule.part;
+          2 * RescueRule.frame;
       final style = Theme.of(context).textTheme.labelLarge;
       if (isLargeText(context) || !wordsFit(context, words, forWords, style)) {
         return Column(

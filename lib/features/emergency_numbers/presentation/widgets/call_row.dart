@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../l10n/texts.dart';
 import '../../domain/entities/emergency_number.dart';
@@ -27,22 +28,9 @@ class CallRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final texts = context.texts;
-    final colors = Theme.of(context).colorScheme;
-    final thick = BorderSide(color: colors.outline, width: RescueRule.part);
-    final thin = BorderSide(color: colors.outlineVariant);
     final isLarge = MediaQuery.textScalerOf(context).scale(10) > 13;
     final keys = [
-      for (final (i, number) in list.numbers.indexed)
-        Ink(
-          decoration: BoxDecoration(
-            border: i == 0
-                ? null
-                : isLarge
-                ? Border(top: thin)
-                : BorderDirectional(start: thin),
-          ),
-          child: _key(context, number, isLarge),
-        ),
+      for (final number in list.numbers) _key(context, number, isLarge),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -55,22 +43,20 @@ class CallRow extends StatelessWidget {
           ),
         ),
         const SizedBox(height: RescueSpace.s),
-        Ink(
-          decoration: BoxDecoration(
-            border: Border(top: thick, bottom: thick),
+        if (isLarge)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: RescueSpace.s,
+            children: keys,
+          )
+        else
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: RescueSpace.s,
+              children: [for (final key in keys) Expanded(child: key)],
+            ),
           ),
-          child: isLarge
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: keys,
-                )
-              : IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [for (final key in keys) Expanded(child: key)],
-                  ),
-                ),
-        ),
         InkWell(
           onTap: onAbout,
           child: Container(
@@ -78,7 +64,10 @@ class CallRow extends StatelessWidget {
             alignment: AlignmentDirectional.centerStart,
             child: Text(
               texts.numbersFor(list.region),
-              style: const TextStyle(decoration: TextDecoration.underline),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.primary,
+                decoration: TextDecoration.underline,
+              ),
             ),
           ),
         ),
@@ -88,7 +77,19 @@ class CallRow extends StatelessWidget {
 
   Widget _key(BuildContext context, EmergencyNumber number, bool isLarge) {
     final text = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     final service = serviceText(context.texts, number.service);
+    final digits = Text(
+      number.number,
+      // Large already.
+      textScaler: TextScaler.noScaling,
+      style: text.headlineLarge?.copyWith(color: colors.onSecondaryContainer),
+    );
+    final call = Icon(
+      RescueIcons.call,
+      size: 20,
+      color: colors.onSecondaryContainer,
+    );
     return Semantics(
       button: true,
       label: context.texts.callNumber(
@@ -97,32 +98,41 @@ class CallRow extends StatelessWidget {
       ),
       excludeSemantics: true,
       onTap: () => _open(context, number),
-      child: InkWell(
-        onTap: () => _open(context, number),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: RescueSpace.xs,
-            vertical: RescueSpace.s,
-          ),
-          child: Flex(
-            direction: isLarge ? Axis.horizontal : Axis.vertical,
-            spacing: isLarge ? RescueSpace.edge : 0,
-            children: [
-              SizedBox(
-                width: isLarge ? 64 : null,
-                child: Text(
-                  number.number,
-                  // Large already.
-                  textScaler: TextScaler.noScaling,
-                  style: text.headlineLarge,
-                ),
-              ),
-              if (isLarge)
-                Expanded(child: Text(service))
-              else
-                // One word. A longer language gets smaller letters, not a break.
-                FittedBox(fit: BoxFit.scaleDown, child: Text(service)),
-            ],
+      child: Material(
+        color: colors.secondaryContainer,
+        borderRadius: RescueCorner.pressable,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => _open(context, number),
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: isLarge ? RescueSpace.m : RescueSpace.xs,
+              vertical: RescueSpace.s,
+            ),
+            child: isLarge
+                ? Row(
+                    spacing: RescueSpace.m,
+                    children: [
+                      SizedBox(width: 64, child: digits),
+                      Expanded(child: Text(service)),
+                      call,
+                    ],
+                  )
+                : Column(
+                    children: [
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: RescueSpace.xs,
+                          children: [call, digits],
+                        ),
+                      ),
+                      // One word. A longer language gets smaller letters, not
+                      // a break.
+                      FittedBox(fit: BoxFit.scaleDown, child: Text(service)),
+                    ],
+                  ),
           ),
         ),
       ),

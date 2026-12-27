@@ -29,10 +29,10 @@ class SwitchBand extends StatelessWidget {
       onChanged: onChanged,
       contentPadding: const EdgeInsets.symmetric(horizontal: RescueSpace.edge),
       visualDensity: VisualDensity.compact,
-      activeThumbColor: RescueColors.ink,
+      activeThumbColor: RescueColors.deep,
       activeTrackColor: RescueColors.paper,
       inactiveThumbColor: RescueColors.paper,
-      inactiveTrackColor: RescueColors.ink,
+      inactiveTrackColor: StatusLine.groundOf(context),
       trackOutlineColor: const WidgetStatePropertyAll(RescueColors.paper),
       secondary: Icon(icon, color: RescueColors.paper),
       title: Text(

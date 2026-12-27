@@ -30,6 +30,7 @@ class EmergencyNumbersPage extends StatelessWidget {
             for (final number in list.numbers)
               SignRow(
                 icon: serviceIcon(number.service),
+                tone: serviceTone(number.service),
                 title: serviceText(texts, number.service),
                 code: number.number,
                 details: [
