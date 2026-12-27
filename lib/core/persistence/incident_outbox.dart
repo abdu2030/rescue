@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:developer' as developer;
 
 import '../identifiers/opaque_id.dart';
 import '../protocol/canonical_json.dart';
@@ -9,9 +10,8 @@ import '../security/envelope_signing.dart';
 import 'audit_log.dart';
 import 'emergency_reserve.dart';
 import 'repositories.dart';
+import 'unsigned_incidents.dart';
 
-/// How long a report may travel before phones stop passing it on.
-const incidentLifetime = Duration(hours: 72);
 const incidentHopLimit = 7;
 
 const _followUps = {
@@ -19,11 +19,8 @@ const _followUps = {
   PayloadType.incidentCancelled,
 };
 
-typedef QueuedIncident = ({
-  String incidentId,
-  DateTime savedAt,
-  DateTime passOnFrom,
-});
+/// [waitsFor] is how long the incident still stays on this phone.
+typedef QueuedIncident = ({String incidentId, Duration waitsFor});
 
 /// Turns reports, corrections, and cancellations into signed revisions and
 /// queues them on this phone.
@@ -48,6 +45,92 @@ class IncidentOutbox {
   /// Space that is given up when the phone is too full to save a report.
   final EmergencyReserve reserve;
 
+  UnsignedIncidents get _unsigned => UnsignedIncidents(_store.database);
+
+  /// Stores an incident in one small write, so that it is safe before the slow
+  /// part begins. Follow it with [queueStored].
+  Future<UnsignedIncident> storeUnsigned({
+    required String payloadType,
+    required MessagePriority priority,
+    required Map<String, Object?> details,
+    Duration holdFor = Duration.zero,
+  }) async {
+    final incident = (
+      incidentId: newOpaqueId('inc'),
+      payloadType: payloadType,
+      priority: priority,
+      details: details,
+      isExercise: isExercise,
+      holdFor: holdFor,
+      savedAt: _clock().toUtc(),
+    );
+    await reserve.guard(() => _unsigned.add(incident));
+    return incident;
+  }
+
+  /// Signs and queues [incident], with [moreDetails] that were not known yet.
+  /// It keeps the time at which it was stored.
+  ///
+  /// When this fails nothing stays behind, because the person is told that
+  /// nothing was saved.
+  Future<QueuedIncident> queueStored(
+    UnsignedIncident incident, {
+    Map<String, Object?> moreDetails = const {},
+  }) async {
+    try {
+      return await _queueStored(incident, moreDetails);
+    } on Object {
+      try {
+        await _unsigned.remove(incident.incidentId);
+      } on Object {
+        // The next start signs it. That is better than losing it.
+      }
+      rethrow;
+    }
+  }
+
+  /// Incidents that were stored but not signed before the app was closed.
+  Future<List<UnsignedIncident>> unsigned() => _unsigned.all();
+
+  /// Queues [incidents]. What cannot be signed stays for the next start.
+  Future<void> queueEarlier(List<UnsignedIncident> incidents) async {
+    for (final incident in incidents) {
+      try {
+        await _queueStored(incident, const {});
+      } on Object catch (error) {
+        developer.log(
+          'An earlier SOS could not be queued',
+          name: 'rescuemesh.storage',
+          error: error.runtimeType,
+        );
+      }
+    }
+  }
+
+  Future<QueuedIncident> _queueStored(
+    UnsignedIncident incident,
+    Map<String, Object?> moreDetails,
+  ) async {
+    await reserve.guard(
+      () => _save(
+        incidentId: incident.incidentId,
+        revisionNumber: 1,
+        payloadType: incident.payloadType,
+        priority: incident.priority,
+        isExercise: incident.isExercise,
+        details: {...incident.details, ...moreDetails},
+        holdFor: incident.holdFor,
+        savedAt: incident.savedAt,
+        auditType: 'incident.queued',
+        alsoStore: (_, _) async {
+          if (await _unsigned.remove(incident.incidentId)) return;
+          throw StateError('${incident.incidentId} is already queued.');
+        },
+      ),
+    );
+    return (incidentId: incident.incidentId, waitsFor: incident.holdFor);
+  }
+
   /// Stores the first revision, its message, and an audit event together or not
   /// at all. [alsoStore] runs in the same transaction.
   ///
@@ -61,7 +144,7 @@ class IncidentOutbox {
     Future<void> Function(String incidentId, DateTime now)? alsoStore,
   }) async {
     final incidentId = newOpaqueId('inc');
-    final savedAt = await reserve.guard(
+    await reserve.guard(
       () => _save(
         incidentId: incidentId,
         revisionNumber: 1,
@@ -74,11 +157,7 @@ class IncidentOutbox {
         alsoStore: (_, now) async => alsoStore?.call(incidentId, now),
       ),
     );
-    return (
-      incidentId: incidentId,
-      savedAt: savedAt,
-      passOnFrom: savedAt.add(holdFor),
-    );
+    return (incidentId: incidentId, waitsFor: holdFor);
   }
 
   /// Ends the waiting time. Returns false when the incident is not waiting.
@@ -181,7 +260,7 @@ class IncidentOutbox {
     );
   }
 
-  Future<DateTime> _save({
+  Future<void> _save({
     required String incidentId,
     required int revisionNumber,
     required String payloadType,
@@ -191,11 +270,12 @@ class IncidentOutbox {
     required String auditType,
     String? parentRevisionId,
     Duration holdFor = Duration.zero,
+    DateTime? savedAt,
     Future<void> Function(String envelopeId, DateTime now)? alsoStore,
   }) async {
     final nodeId = (await _signer.identity()).deviceId;
     final counter = await _store.nextLogicalCounter(nodeId);
-    final now = _clock().toUtc();
+    final now = (savedAt ?? _clock()).toUtc();
     final revisionId = newOpaqueId('rev');
     const trustLevel = SenderTrustLevel.guest;
 
@@ -259,7 +339,8 @@ class IncidentOutbox {
           expiresAt: content.expiresAt,
           envelopeJson: canonicalizeJson(envelopeJson),
           payloadJson: canonicalizeJson(payload),
-          nextAttemptAt: now.add(holdFor),
+          // From now, because signing took a part of the time.
+          nextAttemptAt: _clock().toUtc().add(holdFor),
           incidentId: incidentId,
           logicalCounter: counter,
         ),
@@ -269,7 +350,7 @@ class IncidentOutbox {
         auditType,
         actorId: nodeId,
         incidentId: incidentId,
-        now: now,
+        now: _clock().toUtc(),
         references: {
           'revisionId': revisionId,
           'messageId': content.messageId,
@@ -278,6 +359,5 @@ class IncidentOutbox {
       );
       await alsoStore?.call(content.envelopeId, now);
     });
-    return now;
   }
 }

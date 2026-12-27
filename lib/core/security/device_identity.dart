@@ -84,6 +84,17 @@ class FlutterSecureKeyValueStore implements SecureKeyValueStore {
   Future<void> delete(String key) => _storage.delete(key: key);
 }
 
+/// Null when [value] is missing or damaged.
+List<int>? decodeStoredBytes(String? value, {required int length}) {
+  if (value == null) return null;
+  try {
+    final bytes = base64Url.decode(base64Url.normalize(value));
+    return bytes.length == length ? bytes : null;
+  } on FormatException {
+    return null;
+  }
+}
+
 class SecureStorageDeviceIdentityRepository
     implements DeviceIdentityRepository {
   SecureStorageDeviceIdentityRepository({
@@ -97,6 +108,9 @@ class SecureStorageDeviceIdentityRepository
   static const _publicKeyKey = 'rescuemesh.device.public_key';
   static const _createdAtKey = 'rescuemesh.device.created_at';
   static const _signingSeedKey = 'rescuemesh.device.signing_seed';
+
+  /// Of the seed and of the public key.
+  static const _keyLength = 32;
 
   final SecureKeyValueStore _store;
   final Random _random;
@@ -116,54 +130,57 @@ class SecureStorageDeviceIdentityRepository
   Future<DeviceIdentity> loadOrCreate() => _oneAtATime(_loadOrCreate);
 
   Future<DeviceIdentity> _loadOrCreate() async {
-    final existing = await _readIdentity();
-    if (existing != null) return existing;
+    final existing = await _readKeyMaterial();
+    if (existing != null) return existing.identity;
 
     await _createIdentity();
-    final created = await _readIdentity();
+    final created = await _readKeyMaterial();
     if (created == null) {
       throw StateError('Device identity could not be created.');
     }
 
-    return created;
+    return created.identity;
   }
 
   @override
-  Future<DeviceKeyMaterial?> readKeyMaterialForSigning() {
-    return _oneAtATime(() async {
-      final identity = await _readIdentity();
-      final seed = await _store.read(_signingSeedKey);
-      if (identity == null || seed == null) return null;
-
-      return DeviceKeyMaterial(identity: identity, signingSeedBase64Url: seed);
-    });
-  }
+  Future<DeviceKeyMaterial?> readKeyMaterialForSigning() =>
+      _oneAtATime(_readKeyMaterial);
 
   @override
   Future<void> rotateDeviceKey(DateTime now) =>
-      _oneAtATime(() => _writeIdentity(_randomBytes(32), now));
+      _oneAtATime(() => _writeIdentity(_randomBytes(_keyLength), now));
 
   /// Keeps a seed that is already stored. Earlier versions derived the ids from
-  /// the secret seed and stored no public key.
+  /// the secret seed and stored no public key. Without a usable seed the phone
+  /// becomes a new device, because it could not sign anything else.
   Future<void> _createIdentity() async {
-    final seed = await _store.read(_signingSeedKey);
+    final seed = await _readBytes(_signingSeedKey);
     final createdAt = DateTime.tryParse(await _store.read(_createdAtKey) ?? '');
     await _writeIdentity(
-      seed == null ? _randomBytes(32) : base64Url.decode(seed),
+      seed ?? _randomBytes(_keyLength),
       createdAt ?? _clock(),
     );
   }
 
-  Future<DeviceIdentity?> _readIdentity() async {
-    final publicKey = await _store.read(_publicKeyKey);
-    final createdAt = await _store.read(_createdAtKey);
-    if (publicKey == null || createdAt == null) return null;
+  /// Null when a part is missing or damaged. An identity without its secret is
+  /// of no use, because every SOS has to be signed.
+  Future<DeviceKeyMaterial?> _readKeyMaterial() async {
+    final seed = await _readBytes(_signingSeedKey);
+    final publicKey = await _readBytes(_publicKeyKey);
+    final createdAt = DateTime.tryParse(await _store.read(_createdAtKey) ?? '');
+    if (seed == null || publicKey == null || createdAt == null) return null;
 
-    return DeviceIdentity.fromPublicKey(
-      base64Url.decode(base64Url.normalize(publicKey)),
-      createdAt: DateTime.parse(createdAt).toUtc(),
+    return DeviceKeyMaterial(
+      identity: DeviceIdentity.fromPublicKey(
+        publicKey,
+        createdAt: createdAt.toUtc(),
+      ),
+      signingSeedBase64Url: base64UrlEncode(seed),
     );
   }
+
+  Future<List<int>?> _readBytes(String name) async =>
+      decodeStoredBytes(await _store.read(name), length: _keyLength);
 
   Future<void> _writeIdentity(List<int> seed, DateTime createdAt) async {
     final keyPair = await Ed25519().newKeyPairFromSeed(seed);

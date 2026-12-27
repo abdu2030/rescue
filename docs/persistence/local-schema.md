@@ -25,6 +25,7 @@ Day 5 introduces the local-first persistence foundation for RescueMesh.
 | `incident_drafts` | Report being edited (`editing`) and reports the user saved (`saved`), linked to the incident made from them. |
 | `evidence_attachments` | Evidence linked to one draft. Deleted with the draft. |
 | `evidence_variants` | One encrypted file per original, transfer copy, or thumbnail, with its hash, sizes, and file key. |
+| `unsigned_incidents` | An SOS that is stored but not signed yet. Empty most of the time. |
 | `battery_samples` | Battery level and charging state while the app is open, every ten minutes, for seven days. |
 
 ## Saving a Report or SOS
@@ -38,7 +39,9 @@ Day 5 introduces the local-first persistence foundation for RescueMesh.
 
 The app says that something is saved only after this transaction.
 
-- An SOS may not leave the phone for 10 seconds. The end of that time is stored in `next_attempt_at`, so it also ends when the app is closed.
+An SOS is safe before that. Signing takes up to seconds on a slow phone, so `storeUnsigned` first writes what is needed to `unsigned_incidents`, in one small step. The transaction above removes that row again. If the app is closed in between, the next start signs and queues the SOS with its original time. If signing fails while the app is open, the row is deleted and the app says that nothing was saved.
+
+- An SOS may not leave the phone for 10 seconds after it was signed. The end of that time is stored in `next_attempt_at`, so it also ends when the app is closed.
 - The outbox hands out messages by priority, then expiry, message number, and envelope id.
 - Messages are stored with `encryption_mode` `unsealed` until a key for the recipients exists. They cannot be passed on in that state. See `docs/protocol/message-envelope-v1.md`.
 - Queueing the same envelope again changes nothing.
@@ -95,6 +98,28 @@ Other apps can fill the phone too. So `EmergencyReserve` holds 4 MB in `<applica
 - The file is written again at the next start, if there is room.
 - A phone that is already full when the app starts for the first time has no reserve. "Is this phone ready?" then says that space is low and does not claim that some is kept.
 
+## Damaged Storage
+
+A power cut, a failing flash chip, or a lost key must never stop somebody from saving an SOS.
+
+Every write waits until it is on the disk (`synchronous` is `FULL`), so closing the app or cutting the power at any moment leaves each report complete or not there at all.
+
+At every start the app reads the whole database once (`PRAGMA quick_check`). When the file is damaged, or its key is gone:
+
+1. The whole folder `rescuemesh` is renamed to `rescuemesh-unreadable-<time>` in one step, and new storage is started.
+2. Every row that is still readable is copied, from both ends of each table, so that only the damaged part is missing. SQLCipher authenticates each page, so a changed row is never taken over. Evidence files move with their rows.
+3. A report is stored twice, as a message and as a revision. If one copy is lost, the other replaces it. A message that is rebuilt this way counts as already tried once, so it can be cancelled but not removed without a trace.
+4. A delivery state whose receipt is lost goes back to `queued`. Claiming less is safe, because phones recognise a message that they already have.
+5. Message numbers continue from the number of seconds since 1970, because the last used number may be lost. So numbers may skip, but are never used twice.
+
+Steps 2 to 5 are one transaction. If the app is closed before it ends, the next start does it again, and reports that were removed later do not come back.
+
+One damaged page loses no report, except the first page and the pages that say where the tables are. Then nothing can be found, and new reports can still be saved.
+
+"My reports" says that older reports may be missing for as long as the old folder exists, which is 30 days. For the first 72 hours, the lifetime of a report, the status bar and "Is this phone ready?" do not claim that no report is waiting.
+
+Not covered: damage that happens while the app is open is repaired at its next start.
+
 ## Clean-Up
 
 At every start the app deletes, in this order:
@@ -112,6 +137,8 @@ If the clean-up fails, for example on a full phone, reports and SOS still work a
 
 The 30 days are a starting value until the deploying organisation sets its schedule.
 
+Folders of unreadable storage are deleted after 30 days.
+
 ## Safety Rules
 
 - Incident revisions are append-only. SQL triggers reject every update, and every delete except the cancellation described above.
@@ -124,12 +151,13 @@ The 30 days are a starting value until the deploying organisation sets its sched
 
 ## Migration Notes
 
-Schema version is currently `5`.
+Schema version is currently `6`.
 
 - Version 2 added the draft and evidence tables and left the version 1 tables unchanged.
 - Version 3 added `logical_clocks`, the incident links, and `outbound_messages.logical_counter`, and allowed deleting a cancelled report. Existing rows are kept. Every step can be repeated, because the app may be closed during an upgrade.
 - Version 4 added `message_receipts`, the two state columns of `outbound_messages`, and the triggers that ask for a receipt. No earlier version could store a proven state, because nothing ever left a phone.
 - Version 5 added `battery_samples`. Existing tables are unchanged.
+- Version 6 added `unsigned_incidents`. Existing tables are unchanged.
 - Reports that version 2 only marked as saved are signed and queued at the next start, with their original time.
 
  Future migrations must preserve queued inbox/outbox state, immutable revisions, audit events, peer checkpoints, and sync cursors unless an explicit data migration and retention rule says otherwise.

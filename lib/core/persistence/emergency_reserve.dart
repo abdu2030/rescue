@@ -2,9 +2,9 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:drift/drift.dart' show CouldNotRollBackException;
-import 'package:drift/isolate.dart' show DriftRemoteException;
-import 'package:sqlite3/common.dart' show SqlError, SqliteException;
+import 'package:sqlite3/common.dart' show SqlError;
+
+import 'sqlite_errors.dart';
 
 /// A file that holds space for the day the phone is full. Deleting it makes room
 /// to save an SOS or a report. Photos and videos never get this space.
@@ -63,13 +63,8 @@ class EmergencyReserve {
 }
 
 /// SQLite also reports a full phone as a file that cannot be written or opened.
-bool _mayBeFull(Object error) => switch (error) {
-  DriftRemoteException(:final remoteCause) => _mayBeFull(remoteCause),
-  CouldNotRollBackException(:final cause) => _mayBeFull(cause),
-  SqliteException(:final resultCode) => const [
-    SqlError.SQLITE_FULL,
-    SqlError.SQLITE_IOERR,
-    SqlError.SQLITE_CANTOPEN,
-  ].contains(resultCode),
-  _ => false,
-};
+bool _mayBeFull(Object error) => const [
+  SqlError.SQLITE_FULL,
+  SqlError.SQLITE_IOERR,
+  SqlError.SQLITE_CANTOPEN,
+].contains(sqliteResultCode(error));

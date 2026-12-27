@@ -31,7 +31,7 @@ class RescueMeshDatabase extends GeneratedDatabase {
     return RescueMeshDatabase(
       NativeDatabase.createInBackground(
         file,
-        setup: (database) => _unlockSqlCipher(database, keyLiteral),
+        setup: (database) => unlockSqlCipher(database, keyLiteral),
       ),
     );
   }
@@ -43,7 +43,7 @@ class RescueMeshDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => const [];
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -61,6 +61,9 @@ class RescueMeshDatabase extends GeneratedDatabase {
       if (from < 5) {
         await _createBatterySchema();
       }
+      if (from < 6) {
+        await _createUnsignedSchema();
+      }
     },
     beforeOpen: (_) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -77,7 +80,21 @@ class RescueMeshDatabase extends GeneratedDatabase {
     await _createSignedOutboxSchema();
     await _createReceiptSchema();
     await _createBatterySchema();
+    await _createUnsignedSchema();
   }
+
+  /// Added in schema version 6.
+  Future<void> _createUnsignedSchema() => customStatement('''
+    CREATE TABLE IF NOT EXISTS unsigned_incidents (
+      incident_id TEXT PRIMARY KEY NOT NULL,
+      payload_type TEXT NOT NULL,
+      priority TEXT NOT NULL,
+      details_json TEXT NOT NULL,
+      is_exercise INTEGER NOT NULL CHECK (is_exercise IN (0, 1)),
+      hold_seconds INTEGER NOT NULL CHECK (hold_seconds >= 0),
+      saved_at TEXT NOT NULL
+    );
+  ''');
 
   /// Added in schema version 5.
   Future<void> _createBatterySchema() => customStatement('''
@@ -373,7 +390,8 @@ class RescueMeshDatabase extends GeneratedDatabase {
   }
 }
 
-void _unlockSqlCipher(sqlite.Database database, String keyLiteral) {
+/// Throws when the key does not match, or when the start of the file is damaged.
+void unlockSqlCipher(sqlite.Database database, String keyLiteral) {
   database.execute('PRAGMA key = "$keyLiteral"');
 
   // Plain SQLite ignores PRAGMA key without an error, so check explicitly.

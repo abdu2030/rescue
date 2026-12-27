@@ -82,11 +82,9 @@ class FakeSosOutbox implements SosOutbox {
 }
 
 SavedIncident _savedIncident(String id, {Duration wait = Duration.zero}) {
-  final now = DateTime.utc(2026, 8, 7, 12);
   return SavedIncident(
     incidentId: id,
-    savedAt: now,
-    passOnFrom: now.add(wait),
+    waitsFor: wait,
     isExercise: true,
     batteryPercent: 37,
   );

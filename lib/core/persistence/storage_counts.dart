@@ -36,6 +36,7 @@ Future<StorageCounts> readStorageCounts(
         SELECT
           (SELECT count(DISTINCT incident_id) FROM outbound_messages
             WHERE receipt_state IN ('queued', 'failed') AND expires_at > ?)
+            + (SELECT count(*) FROM unsigned_incidents)
             AS waiting,
           (SELECT count(*) FROM incident_drafts WHERE status = 'editing')
             AS drafts,

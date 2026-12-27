@@ -1,3 +1,6 @@
+/// How long a report may travel before phones stop passing it on.
+const incidentLifetime = Duration(hours: 72);
+
 /// Why the sender withdrew an incident that other phones may already have.
 enum CancellationReason { mistake, noLongerNeeded, duplicate }
 
