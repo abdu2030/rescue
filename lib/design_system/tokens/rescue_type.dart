@@ -28,6 +28,9 @@ abstract final class RescueType {
       fontSize: size,
       fontWeight: weight,
       height: height,
+      // Flutter adds this to the text theme only. Without it, a line in a row,
+      // button or dialog gets another height, which differs between systems.
+      leadingDistribution: TextLeadingDistribution.even,
       letterSpacing: 0,
       color: color ?? text,
     );
