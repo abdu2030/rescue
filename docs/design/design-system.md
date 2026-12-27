@@ -53,11 +53,11 @@ Every screen is made of these. They are in `lib/design_system/components`, know 
 | --- | --- | --- |
 | `StatusLine` | The dark line at the top of the start screens. It says how things are, such as "No internet." | The yellow sign appears only for a problem. No internet is not a problem, because the app works without it |
 | `RelayLine` | The way of a report from hand to hand | Solid leads to what a signed receipt proves, dashed to what has not happened yet. The words of each step say the same |
-| `SosKey`, `SosField` | The red key in the bottom corner, and the large field it grows into | On every screen, in every role, in the same corner. Only the SOS page itself has none |
+| `SosKey`, `SosField`, `SosBand` | The red key in the bottom corner, the large field it grows into, and the band of an SOS that is active | The key is on every screen, in every role, in the same corner. Only the SOS page, and what it opens, has none |
 | `SignRow` in `SignRows` | Something to choose or to know: a sign, a word, and a few details | The arrow appears only when the row can be pressed |
 | `FactStrip` | One to three facts next to each other, such as the short code and the battery level | Words below a fact are labels, never a warning. With large text, the facts stand below each other |
 
-`InfoBand` is for a message that needs a sentence. It has a thick line above and below.
+`InfoBand` is for a message that needs a sentence. It has a thick line above and below. `Choices` are the large answers to one question, `SignKeys` are signs next to each other that begin something, and `SwitchBand` is one switch from edge to edge.
 
 There are no cards, coloured labels, chips, or decorative pictures. If something seems to need a box, use a row or a band.
 
@@ -67,7 +67,29 @@ Three rules for what the parts may say:
 - `StatusLine` says nothing about phones nearby while the app cannot find them.
 - `SosField` promises that an SOS is saved first only while the phone can save one. Otherwise it says that saving may fail, and to call.
 
-The key is easy to touch by accident, so one tap on it opens the large field, and a tap on the field saves the SOS. Pages open above the bar at the bottom, so the key stays where it is. A task that covers the bar, such as a new report, has the key in its own `ActionBar`.
+### Saving an SOS
+
+Holding the key or the field for 1.5 seconds saves an SOS at once. Two taps do the same, for people who cannot hold:
+
+- A tap on the key opens the field. A tap on that field saves the SOS.
+- On Help, the first tap changes the words of the field to "Tap again to save SOS" for 8 seconds. The second tap saves.
+- A screen reader has both ways: two activations, or one long press.
+
+The rules behind it, each with a test:
+
+- A line grows while somebody holds. The thumb covers the key, so its line and words are above it. On a phone without animations the line grows in three steps, and the time stays 1.5 seconds.
+- The finger may tremble, as long as it stays on the red. Letting go late, more taps, and a second finger never save a second SOS.
+- The key and the field make no sound and no vibration, because the person may be hiding.
+- What appears under the finger ignores touches for its first half second (`TouchPause`). Otherwise the last of several quick taps would answer the first question, or press "Not now".
+- "Cancel SOS" stays in view while the questions move, because there are only 10 seconds for it. With large text or an open keyboard it moves too, because nothing else would fit.
+
+Pages open above the bar at the bottom, so the key stays where it is. A task that covers the bar, such as a new report, has the key in its own `ActionBar`.
+
+### Silent Mode
+
+One switch on the SOS page turns off the sounds and vibration of the app, switches to the dark colours, and makes the screen dark. No red ground is on the SOS page then. The switch stays in view on the start screens while it is on.
+
+It covers this app only. Calls, alarms, other apps, and a screen reader can still make a sound, and the switch says so. It ends when the app is closed, because a phone that stays dark looks broken.
 
 ## Texts And Languages
 
@@ -95,6 +117,8 @@ Two things stay in English on purpose: the diagnostic report, which is for suppo
 | `night` | Dark mode |
 | `large` | 200 % text |
 | `amharic` | Ethiopic letters, 40 % longer than English (LANG-004) |
+
+Each screen must also hold the longer texts at 200 %. That is checked without a picture, because long words break at that size.
 
 There is no Amharic translation yet. The `amharic` pictures use letters **without meaning**. They prove that the font and the layout hold, and nothing about the words.
 

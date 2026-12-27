@@ -24,6 +24,8 @@ RescueMesh does not replace official emergency services.
 
 The product must keep this rule visible in public-facing emergency flows: call official emergency numbers when they are available. RescueMesh can help capture, queue, relay, and coordinate information, but it must not imply that a report has reached an authority unless a durable acknowledgement exists.
 
+Help shows the emergency numbers above everything else, under "Phone working? Call first." Their sources and open questions are in `docs/security/emergency-numbers.md`.
+
 Required wording principles:
 
 - Use "saved", "queued", "relayed", "acknowledged", and "verified" only when the corresponding state is true.
@@ -122,6 +124,9 @@ Deletion must be truthful: deleting local data must not claim deletion from back
 ## Reports and SOS
 
 - Reports and SOS contain only what the person entered or the phone measured. An SOS carries the battery level, because it tells helpers how long the phone can still be reached. The app has no access to the phone's position yet, so an SOS says that the place is unknown.
+- After an SOS is saved, the app asks what happened, whether the person can move, how many people need help, and whether the danger is still there. Every answer is optional and says something about the health or danger of a person, so it is sensitive personal data like the SOS itself.
+- "I am safe now" ends an SOS with a signed message and keeps its history. It asks first, because somebody else may hold the phone.
+- Silent mode is for people who hide. It makes this app dark and quiet, and it cannot silence calls or other apps. Help shows the band of an active SOS and the switch, so somebody who takes the phone can see both.
 - Until the first attempt to pass it on, a report can be removed from the phone without a trace of its content. After that it can be corrected or cancelled, and both add a signed message. Phones that already have the report keep its history.
 - Cancelling asks first, because it cannot be undone.
 - "My reports" shows the reports of this phone without another unlock, also to guests. Anyone who holds the unlocked phone can read, correct, and cancel them. The app lock described in `docs/security/device-security.md` does not cover this screen yet.
