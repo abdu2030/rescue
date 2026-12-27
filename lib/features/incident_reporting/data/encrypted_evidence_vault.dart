@@ -24,6 +24,7 @@ class EncryptedEvidenceVault implements EvidenceRepository {
         const DeviceEvidenceMediaProcessor(),
     EncryptedFileCodec codec = const EncryptedFileCodec(),
     EvidencePolicy policy = const EvidencePolicy(),
+    Future<int?> Function()? freeBytes,
     DateTime Function() clock = DateTime.now,
   }) : _records = records,
        _directory = evidenceDirectory,
@@ -31,6 +32,7 @@ class EncryptedEvidenceVault implements EvidenceRepository {
        _media = mediaProcessor,
        _codec = codec,
        _policy = policy,
+       _freeBytes = freeBytes,
        _clock = clock;
 
   final EvidenceAttachmentRepository _records;
@@ -39,6 +41,7 @@ class EncryptedEvidenceVault implements EvidenceRepository {
   final EvidenceMediaProcessor _media;
   final EncryptedFileCodec _codec;
   final EvidencePolicy _policy;
+  final Future<int?> Function()? _freeBytes;
   final DateTime Function() _clock;
 
   /// Limit checks and writes run one at a time, so that two files cannot both
@@ -282,6 +285,7 @@ class EncryptedEvidenceVault implements EvidenceRepository {
       reportFileCount: usage.draftFileCount,
       reportBytes: usage.draftBytes,
       totalBytes: usage.totalBytes,
+      freeBytes: await _freeBytes?.call(),
     );
   }
 

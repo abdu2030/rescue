@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -15,6 +16,7 @@ import 'package:rescue/features/incident_reporting/data/incident_reporting_stora
 import 'package:rescue/features/incident_reporting/domain/entities/evidence_attachment.dart';
 import 'package:rescue/features/incident_reporting/domain/entities/incident_report_draft.dart';
 import 'package:rescue/features/incident_reporting/domain/incident_reporting_services.dart';
+import 'package:rescue_device/device_reading.dart';
 
 import '../../../support/evidence_fakes.dart';
 import '../../../support/memory_secure_store.dart';
@@ -23,6 +25,7 @@ void main() {
   late Directory directory;
   late MemorySecureStore secureStore;
   late DateTime now;
+  late Future<DeviceReading> Function() readDevice;
   final opened = <IncidentReportingServices, DeviceStorage>{};
 
   // Some tests read the file over a second connection on purpose.
@@ -32,6 +35,7 @@ void main() {
     directory = Directory.systemTemp.createTempSync('storage-test');
     secureStore = MemorySecureStore();
     now = DateTime.utc(2026, 8, 7, 12);
+    readDevice = () async => const DeviceReading(batteryPercent: 37);
   });
   tearDown(() async {
     for (final storage in opened.values) {
@@ -51,6 +55,7 @@ void main() {
     final services = await openEncryptedIncidentReporting(
       storage,
       temporaryDirectory: Directory(p.join(directory.path, 'temporary')),
+      readDevice: readDevice,
       legacyDraftFile: legacyDraftFile,
       clock: () => now,
     );
@@ -242,12 +247,14 @@ void main() {
     now = now.add(sosCancelWindow);
     final message = (await dueMessages()).single;
     expect(message.incidentId, saved.incidentId);
+    expect(saved.batteryPercent, 37);
     expect(message.priority, 'critical');
     expect(decode(message.payloadJson), {
       'incidentId': saved.incidentId,
       'revisionId': startsWith('rev_'),
       'revisionNumber': 1,
       'reporterScope': 'guest',
+      'batteryPercent': 37,
       'capturedAt': '2026-08-07T12:00:00.000Z',
       'language': 'am',
       'location': {'source': 'unknown'},
@@ -258,6 +265,24 @@ void main() {
       SosCancellation.removed,
     );
     expect(await dueMessages(), isEmpty);
+  });
+
+  test('an SOS can be saved when the clean-up fails', () async {
+    // The folder for temporary files cannot be created.
+    File(p.join(directory.path, 'temporary')).writeAsStringSync('');
+    final services = await open();
+    await services.sos!.save(languageCode: 'am');
+    now = now.add(sosCancelWindow);
+    expect(await dueMessages(), hasLength(1));
+  });
+
+  test('an SOS does not wait for a battery level that never comes', () async {
+    readDevice = () => Completer<DeviceReading>().future;
+    final services = await open();
+    await services.sos!.save(languageCode: 'am');
+    now = now.add(sosCancelWindow);
+    final message = (await dueMessages()).single;
+    expect(decode(message.payloadJson), isNot(contains('batteryPercent')));
   });
 
   test('queues reports that an earlier version only marked as saved', () async {

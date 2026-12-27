@@ -43,7 +43,7 @@ class RescueMeshDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => const [];
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -57,6 +57,9 @@ class RescueMeshDatabase extends GeneratedDatabase {
       }
       if (from < 4) {
         await _createReceiptSchema();
+      }
+      if (from < 5) {
+        await _createBatterySchema();
       }
     },
     beforeOpen: (_) async {
@@ -73,7 +76,17 @@ class RescueMeshDatabase extends GeneratedDatabase {
     await _createEvidenceSchema();
     await _createSignedOutboxSchema();
     await _createReceiptSchema();
+    await _createBatterySchema();
   }
+
+  /// Added in schema version 5.
+  Future<void> _createBatterySchema() => customStatement('''
+    CREATE TABLE IF NOT EXISTS battery_samples (
+      recorded_at TEXT PRIMARY KEY NOT NULL,
+      percent INTEGER NOT NULL CHECK (percent BETWEEN 0 AND 100),
+      is_charging INTEGER NOT NULL CHECK (is_charging IN (0, 1))
+    );
+  ''');
 
   /// Added in schema version 4. Every step can be repeated.
   Future<void> _createReceiptSchema() async {

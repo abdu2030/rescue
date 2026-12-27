@@ -773,6 +773,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.4.0"
+  rescue_device:
+    dependency: "direct main"
+    description:
+      path: "packages/rescue_device"
+      relative: true
+    source: path
+    version: "1.0.0"
   sky_engine:
     dependency: transitive
     description: flutter

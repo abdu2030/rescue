@@ -51,6 +51,8 @@ dependencies:
     sdk: flutter
   material_ui: ^1.14.0
   cupertino_ui: ^1.1.8
+  rescue_device:
+    path: packages/rescue_device
 
 dev_dependencies:
   flutter_test:

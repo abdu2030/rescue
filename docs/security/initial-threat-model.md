@@ -106,6 +106,8 @@ Initial retention policy until jurisdiction-specific rules are defined:
 
 - Guest report drafts: keep locally only until submitted, manually deleted, or expired by the app. Default target expiry: 72 hours after last edit if not submitted.
 - Queued incident reports: keep until durable delivery outcome, user deletion where allowed, or operational retention handoff.
+- Evidence of a cancelled or refused report: delete 30 days later. Evidence of a report that waits or expired is never deleted automatically. The rules are described in `docs/persistence/local-schema.md`.
+- Battery levels: keep for seven days on this phone, to measure how much the app uses.
 - Delivery events: keep as audit evidence for the related report while the report remains active.
 - Diagnostics exports: generate redacted, user-initiated exports only; do not auto-upload.
 - Map packages: expire by package metadata and remove when revoked or superseded.
@@ -116,7 +118,7 @@ Deletion must be truthful: deleting local data must not claim deletion from back
 
 ## Reports and SOS
 
-- Reports and SOS contain only what the person entered or the phone measured. The app has no access to the phone's position or battery level yet, so an SOS says that the place is unknown.
+- Reports and SOS contain only what the person entered or the phone measured. An SOS carries the battery level, because it tells helpers how long the phone can still be reached. The app has no access to the phone's position yet, so an SOS says that the place is unknown.
 - Until the first attempt to pass it on, a report can be removed from the phone without a trace of its content. After that it can be corrected or cancelled, and both add a signed message. Phones that already have the report keep its history.
 - Cancelling asks first, because it cannot be undone.
 - "My reports" shows the reports of this phone without another unlock, also to guests. Anyone who holds the unlocked phone can read, correct, and cancel them. The app lock described in `docs/security/device-security.md` does not cover this screen yet.
@@ -152,6 +154,17 @@ Allowed diagnostics examples:
 - Permission state.
 - Redacted queue counts and delivery-state counts.
 - Connectivity state and failed endpoint category without secret-bearing URLs.
+
+### Diagnostic report
+
+"Is this phone ready?" can create a diagnostic report as text.
+
+- The app shows the whole report first. It leaves the phone only when the person shares it or saves it as a file.
+- It is built only from `PhoneStatus`, which has numbers, yes or no answers, and fixed words, but no field for a text, place, name, id, file name, or key. A new line needs a new field there.
+- Of a storage problem it names the kind, never the message, because messages of the database can quote stored text.
+- App version, Android version, and phone model come from the system. The name that the owner gave the phone is not read.
+- A test saves reports with planted names, places, a phone number, and a file name. It then searches the report for them and for every id, hash, key, and text in the database and the secure storage.
+- To read the state of the network the app declares `ACCESS_NETWORK_STATE`, which Android grants without asking. It does not allow using the network.
 
 ## Security Requirements for Future Implementation
 

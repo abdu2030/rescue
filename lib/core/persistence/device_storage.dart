@@ -7,7 +7,10 @@ import 'package:path_provider/path_provider.dart';
 import '../security/database_key.dart';
 import '../security/device_identity.dart';
 import '../security/envelope_signing.dart';
+import 'battery_log.dart';
 import 'delivery_receipts.dart';
+import 'emergency_reserve.dart';
+import 'evidence_retention.dart';
 import 'evidence_store.dart';
 import 'incident_outbox.dart';
 import 'local_database.dart';
@@ -18,28 +21,40 @@ class DeviceStorage {
   DeviceStorage._({
     required this.database,
     required this.evidenceDirectory,
+    required this.reserve,
     required DeviceEnvelopeSigner signer,
     required bool isExercise,
     required DateTime Function() clock,
   }) : messages = DriftRescueMeshLocalStore(database),
-       evidence = DriftEvidenceStore(database) {
+       evidence = DriftEvidenceStore(database),
+       battery = BatteryLog(database) {
     outbox = IncidentOutbox(
       store: messages,
       signer: signer,
       isExercise: isExercise,
+      reserve: reserve,
       clock: clock,
     );
     receipts = DeliveryReceipts(store: messages, signer: signer, clock: clock);
+    retention = EvidenceRetention(
+      store: messages,
+      evidence: evidence,
+      signer: signer,
+      clock: clock,
+    );
   }
 
   final RescueMeshDatabase database;
   final DriftRescueMeshLocalStore messages;
   final DriftEvidenceStore evidence;
+  final BatteryLog battery;
+  final EmergencyReserve reserve;
 
   /// Holds the encrypted evidence files. Their keys are in the database.
   final Directory evidenceDirectory;
   late final IncidentOutbox outbox;
   late final DeliveryReceipts receipts;
+  late final EvidenceRetention retention;
 
   /// Fires after a report, its state, or the unfinished draft changed. A change
   /// inside a transaction is announced once the transaction is complete.
@@ -72,26 +87,31 @@ Future<DeviceStorage> openDeviceStorage({
     key = await keys.loadOrCreate(databaseExists: false);
   }
 
-  final database = RescueMeshDatabase.openEncrypted(
-    key: key,
-    file: databaseFile,
-  );
-  try {
-    // Opens the file now, so that a problem shows up here and not in a feature.
-    await database.customSelect('SELECT 1').get();
-  } on Object {
-    await database.close();
-    rethrow;
-  }
+  final reserve = EmergencyReserve(File(p.join(root.path, 'reserve.bin')));
+  final database = await reserve.guard(() => _openNow(key, databaseFile));
+  await reserve.fill();
   return DeviceStorage._(
     database: database,
     evidenceDirectory: evidenceDirectory,
+    reserve: reserve,
     signer: DeviceEnvelopeSigner(
       SecureStorageDeviceIdentityRepository(store: secureStore, clock: clock),
     ),
     isExercise: isExercise,
     clock: clock,
   );
+}
+
+/// Opens the file now, so that a problem shows up here and not in a feature.
+Future<RescueMeshDatabase> _openNow(DatabaseKey key, File file) async {
+  final database = RescueMeshDatabase.openEncrypted(key: key, file: file);
+  try {
+    await database.customSelect('SELECT 1').get();
+    return database;
+  } on Object {
+    await database.close();
+    rethrow;
+  }
 }
 
 /// Opens the storage once for the lifetime of the app.

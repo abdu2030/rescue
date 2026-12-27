@@ -117,6 +117,8 @@ class _SosScreenState extends State<SosScreen> {
       'Not included. This version cannot read the position of the phone.',
       Icons.place_outlined,
     ),
+    if (incident.batteryPercent case final percent?)
+      ReviewRow('Battery', '$percent %', Icons.battery_std_outlined),
     const ReviewRow('Sender', 'Unverified sender', Icons.badge_outlined),
   ];
 

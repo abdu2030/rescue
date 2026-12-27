@@ -1,3 +1,4 @@
+import '../../../core/formatting/byte_size.dart';
 import '../domain/entities/evidence_attachment.dart';
 import '../domain/entities/evidence_policy.dart';
 
@@ -12,13 +13,6 @@ String evidenceKindLabel(EvidenceKind kind) => switch (kind) {
 String evidenceSummary(EvidenceAttachment attachment) {
   final kind = evidenceKindLabel(attachment.kind);
   return '$kind, ${formatByteSize(attachment.byteLength)}';
-}
-
-String formatByteSize(int bytes) {
-  if (bytes < 1024) return '$bytes B';
-  final kilobytes = bytes / 1024;
-  if (kilobytes < 1000) return '${kilobytes.round()} KB';
-  return '${(kilobytes / 1024).toStringAsFixed(1)} MB';
 }
 
 String formatRecordingTime(Duration duration) {
@@ -47,6 +41,8 @@ String evidenceFailureMessage(
     'This report has reached its ${formatByteSize(policy.maxReportBytes)} limit. Remove a file to add another.',
   EvidenceFailureReason.appStorageFull =>
     'RescueMesh has reached its storage limit on this phone. Remove evidence you no longer need.',
+  EvidenceFailureReason.deviceStorageLow =>
+    'This phone is almost full, so the file was not added. The space that is left is kept for an SOS and for reports without files. Free up space, or continue without it.',
   EvidenceFailureReason.deviceStorageFull =>
     'This phone is out of storage, so the file was not added. Free up space, or continue without it.',
   EvidenceFailureReason.storageUnavailable =>

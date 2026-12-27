@@ -18,13 +18,18 @@ lib/
     alerts/
     assignments/
     delivery_tracking/
+    diagnostics/
     emergency_home/
     incident_reporting/
     mesh_status/
     offline_maps/
     onboarding/
     settings/
+packages/
+  rescue_device/
 ```
+
+`packages/rescue_device` is a Flutter plugin of this project. It is the only place that talks to Android about free space, battery, network, and permissions, and that opens settings pages and the share sheet. `device_reading.dart` is pure Dart, so `domain` code may use it.
 
 ## Dependency Direction
 
@@ -34,6 +39,7 @@ lib/
 - `features/*/presentation` renders UI and forwards intent to controllers.
 - `features/*/domain` is pure Dart and owns feature concepts. It cannot import Flutter or infrastructure packages.
 - `features/*/data` implements domain contracts and owns persistence, API, and native adapters. `incident_reporting/data` is the first: it owns encrypted drafts, the evidence vault, and camera, microphone, and file access.
+- `diagnostics` answers "Is this phone ready?" and builds the diagnostic report. `app` measures the phone every 15 seconds while the app is visible, and shows the same result in the status bar.
 - `app` creates `IncidentReportingStorage` once and passes it to the report flow, so presentation code never imports `data`.
 
 ## Current Refactor Decisions

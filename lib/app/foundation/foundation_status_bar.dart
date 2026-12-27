@@ -6,9 +6,14 @@ import '../localization/rescue_localizations.dart';
 import 'foundation_status.dart';
 
 class FoundationStatusBar extends StatelessWidget {
-  const FoundationStatusBar({super.key, required this.controller});
+  const FoundationStatusBar({
+    super.key,
+    required this.controller,
+    required this.onTap,
+  });
 
   final FoundationStatusController controller;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -20,52 +25,28 @@ class FoundationStatusBar extends StatelessWidget {
         return Semantics(
           container: true,
           liveRegion: true,
+          button: true,
+          onTapHint: localizations.readinessHint,
           label: localizations.foundationStatusLabel,
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface,
-              border: Border(
-                bottom: BorderSide(color: Theme.of(context).dividerColor),
-              ),
+          child: Material(
+            shape: Border(
+              bottom: BorderSide(color: Theme.of(context).dividerColor),
             ),
-            child: SafeArea(
-              top: false,
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
+            color: Theme.of(context).colorScheme.surface,
+            child: InkWell(
+              onTap: onTap,
+              child: SafeArea(
+                top: false,
+                bottom: false,
+                minimum: const EdgeInsets.symmetric(
                   horizontal: 16,
-                  vertical: 8,
+                  vertical: 10,
                 ),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      _StatusTag(
-                        label: _internetLabel(snapshot.internet, localizations),
-                        icon: _internetIcon(snapshot.internet),
-                        tone: _internetTone(snapshot.internet),
-                      ),
-                      _StatusTag(
-                        label: _meshLabel(snapshot.mesh, localizations),
-                        icon: _meshIcon(snapshot.mesh),
-                        tone: _meshTone(snapshot.mesh),
-                      ),
-                      _StatusTag(
-                        label: _syncLabel(snapshot.sync, localizations),
-                        icon: _syncIcon(snapshot.sync),
-                        tone: _syncTone(snapshot.sync),
-                      ),
-                      if (snapshot.queuedOutboundCount > 0)
-                        _StatusTag(
-                          label: '${snapshot.queuedOutboundCount} queued',
-                          icon: Icons.outbox_outlined,
-                          tone: RescueTone.warning,
-                        ),
-                    ],
-                  ),
+                child: Row(
+                  children: [
+                    Expanded(child: _tags(snapshot, localizations)),
+                    const Icon(Icons.chevron_right_outlined),
+                  ],
                 ),
               ),
             ),
@@ -75,11 +56,46 @@ class FoundationStatusBar extends StatelessWidget {
     );
   }
 
+  Widget _tags(
+    FoundationStatusSnapshot snapshot,
+    RescueLocalizations localizations,
+  ) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        _StatusTag(
+          label: _internetLabel(snapshot.internet, localizations),
+          icon: _internetIcon(snapshot.internet),
+          tone: _internetTone(snapshot.internet),
+        ),
+        _StatusTag(
+          label: _meshLabel(snapshot.mesh, localizations),
+          icon: _meshIcon(snapshot.mesh),
+          tone: _meshTone(snapshot.mesh),
+        ),
+        _StatusTag(
+          label: _syncLabel(snapshot, localizations),
+          icon: _syncIcon(snapshot.sync),
+          tone: _syncTone(snapshot.sync),
+        ),
+        if (snapshot.isSpaceLow)
+          _StatusTag(
+            label: localizations.spaceLow,
+            icon: Icons.storage_outlined,
+            tone: RescueTone.warning,
+          ),
+      ],
+    );
+  }
+
   String _internetLabel(
     InternetReachability reachability,
     RescueLocalizations localizations,
   ) {
     return switch (reachability) {
+      InternetReachability.unknown => localizations.internetUnknown,
       InternetReachability.offline => localizations.internetOffline,
       InternetReachability.limited => localizations.internetLimited,
       InternetReachability.online => localizations.internetOnline,
@@ -88,6 +104,7 @@ class FoundationStatusBar extends StatelessWidget {
 
   IconData _internetIcon(InternetReachability reachability) {
     return switch (reachability) {
+      InternetReachability.unknown => Icons.help_outline,
       InternetReachability.offline => Icons.wifi_off_outlined,
       InternetReachability.limited => Icons.signal_wifi_bad_outlined,
       InternetReachability.online => Icons.wifi_outlined,
@@ -96,6 +113,7 @@ class FoundationStatusBar extends StatelessWidget {
 
   RescueTone _internetTone(InternetReachability reachability) {
     return switch (reachability) {
+      InternetReachability.unknown => RescueTone.info,
       InternetReachability.offline => RescueTone.warning,
       InternetReachability.limited => RescueTone.info,
       InternetReachability.online => RescueTone.safe,
@@ -129,10 +147,15 @@ class FoundationStatusBar extends StatelessWidget {
     };
   }
 
-  String _syncLabel(SyncActivity activity, RescueLocalizations localizations) {
-    return switch (activity) {
+  String _syncLabel(
+    FoundationStatusSnapshot snapshot,
+    RescueLocalizations localizations,
+  ) {
+    return switch (snapshot.sync) {
       SyncActivity.idle => localizations.syncIdle,
-      SyncActivity.queued => localizations.syncQueued,
+      SyncActivity.queued => localizations.reportsWaiting(
+        snapshot.queuedOutboundCount,
+      ),
       SyncActivity.running => localizations.syncRunning,
       SyncActivity.blocked => localizations.syncBlocked,
     };

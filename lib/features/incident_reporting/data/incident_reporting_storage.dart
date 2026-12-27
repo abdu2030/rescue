@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:rescue_device/device_reading.dart';
 
 import '../../../core/persistence/device_storage.dart';
 import '../domain/entities/evidence_policy.dart';
@@ -21,8 +22,10 @@ class IncidentReportingStorage {
   }) : _openEncrypted = openEncrypted;
 
   IncidentReportingStorage.onDevice(
-    Future<DeviceStorage> Function() openStorage,
-  ) : _openEncrypted = (() async => _openOnDevice(await openStorage()));
+    Future<DeviceStorage> Function() openStorage, {
+    required Future<DeviceReading> Function() readDevice,
+  }) : _openEncrypted = (() async =>
+           _openOnDevice(await openStorage(), readDevice));
 
   final Future<IncidentReportingServices> Function() _openEncrypted;
   Future<IncidentReportingServices>? _opening;
@@ -54,11 +57,13 @@ class IncidentReportingStorage {
 
   static Future<IncidentReportingServices> _openOnDevice(
     DeviceStorage storage,
+    Future<DeviceReading> Function() readDevice,
   ) async {
     final documents = await getApplicationDocumentsDirectory();
     return openEncryptedIncidentReporting(
       storage,
       temporaryDirectory: await getTemporaryDirectory(),
+      readDevice: readDevice,
       legacyDraftFile: File(
         p.join(documents.path, 'drafts', 'incident-report-draft.v1.json'),
       ),
@@ -69,6 +74,7 @@ class IncidentReportingStorage {
 Future<IncidentReportingServices> openEncryptedIncidentReporting(
   DeviceStorage storage, {
   required Directory temporaryDirectory,
+  required Future<DeviceReading> Function() readDevice,
   File? legacyDraftFile,
   EvidenceMediaProcessor mediaProcessor = const DeviceEvidenceMediaProcessor(),
   EvidencePolicy policy = const EvidencePolicy(),
@@ -78,20 +84,33 @@ Future<IncidentReportingServices> openEncryptedIncidentReporting(
     p.join(temporaryDirectory.path, 'rescuemesh-evidence'),
   );
   final records = storage.evidence;
-  await records.deleteEditingDraftsBefore(
-    clock().subtract(policy.unfinishedDraftLifetime),
-  );
-
-  // Also removes the evidence files of the drafts deleted above.
   final vault = EncryptedEvidenceVault(
     records: records,
     evidenceDirectory: storage.evidenceDirectory,
     workDirectory: workDirectory,
     mediaProcessor: mediaProcessor,
     policy: policy,
+    freeBytes: () async => (await readDevice()).freeBytes,
     clock: clock,
   );
-  await vault.cleanUp();
+  try {
+    await records.deleteEditingDraftsBefore(
+      clock().subtract(policy.unfinishedDraftLifetime),
+    );
+    await storage.retention.removeClosed(
+      keepFor: policy.closedReportEvidenceLifetime,
+    );
+    // Also removes the evidence files that lost their entry above.
+    await vault.cleanUp();
+  } on Object catch (error) {
+    // A full phone can prevent this. An SOS must still be possible, and the next
+    // start tries again.
+    developer.log(
+      'Old data could not be cleaned up',
+      name: 'rescuemesh.storage',
+      error: error.runtimeType,
+    );
+  }
 
   final drafts = await EncryptedIncidentDraftStore.open(
     records,
@@ -103,7 +122,11 @@ Future<IncidentReportingServices> openEncryptedIncidentReporting(
 
   return IncidentReportingServices(
     drafts: drafts,
-    sos: EncryptedSosOutbox(storage.outbox, clock: clock),
+    sos: EncryptedSosOutbox(
+      storage.outbox,
+      readDevice: readDevice,
+      clock: clock,
+    ),
     evidence: EvidenceServices(
       repository: vault,
       capture: DeviceEvidenceCaptureSource(

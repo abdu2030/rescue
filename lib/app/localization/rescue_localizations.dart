@@ -15,16 +15,20 @@ class RescueLocalizations {
   }
 
   String get appName => 'RescueMesh';
+  String get internetUnknown => 'Internet not checked';
   String get internetOffline => 'Internet offline';
   String get internetLimited => 'Internet limited';
   String get internetOnline => 'Internet online';
   String get meshSearching => 'Mesh searching';
   String get meshConnected => 'Mesh connected';
   String get meshUnavailable => 'Mesh unavailable';
-  String get syncIdle => 'Sync idle';
-  String get syncQueued => 'Sync queued';
+  String get syncIdle => 'No reports waiting';
+  String reportsWaiting(int count) =>
+      count == 1 ? '1 report waiting' : '$count reports waiting';
   String get syncRunning => 'Sync running';
-  String get syncBlocked => 'Sync blocked';
+  String get syncBlocked => 'Reports cannot be saved';
+  String get spaceLow => 'Phone almost full';
+  String get readinessHint => 'check if this phone is ready';
   String get foundationStatusLabel => 'Network and sync status';
 }
 

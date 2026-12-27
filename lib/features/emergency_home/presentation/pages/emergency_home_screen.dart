@@ -13,22 +13,23 @@ class EmergencyHomeScreen extends StatelessWidget {
     required this.onSos,
     required this.onReport,
     required this.onMyReports,
+    required this.onReadiness,
   });
 
   final VoidCallback onSos;
   final VoidCallback onReport;
   final VoidCallback onMyReports;
+  final VoidCallback onReadiness;
 
   @override
   Widget build(BuildContext context) {
     return RescuePageScaffold(
       children: [
         const StatusStrip(
-          icon: Icons.wifi_off_outlined,
-          label: 'Offline guest report mode',
-          message:
-              'SOS and emergency reports are saved on this phone until a delivery route is available.',
-          tone: RescueTone.warning,
+          icon: Icons.phone_android_outlined,
+          label: 'Works without internet',
+          message: 'An SOS or a report is saved on this phone first.',
+          tone: RescueTone.info,
         ),
         Text(
           'Emergency help',
@@ -74,6 +75,13 @@ class EmergencyHomeScreen extends StatelessWidget {
           title: 'My reports',
           subtitle: 'See what happened to your SOS and reports',
           onTap: onMyReports,
+        ),
+        const SizedBox(height: 8),
+        ActionTile(
+          icon: Icons.phonelink_setup_outlined,
+          title: 'Is this phone ready?',
+          subtitle: 'Check space, battery, internet, and permissions',
+          onTap: onReadiness,
         ),
         const SizedBox(height: 16),
         LayoutBuilder(

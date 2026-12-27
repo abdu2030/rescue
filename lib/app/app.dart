@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_localizations/flutter_localizations.dart'
     show GlobalWidgetsLocalizations;
 
+import '../features/diagnostics/diagnostics.dart';
 import 'app_services.dart';
 import 'config/app_environment.dart';
 import 'foundation/foundation_status.dart';
@@ -24,14 +25,13 @@ class RescueMeshApp extends StatefulWidget {
 
 class _RescueMeshAppState extends State<RescueMeshApp> {
   ThemeMode _themeMode = ThemeMode.light;
-  late final FoundationStatusController _foundationStatusController =
-      FoundationStatusController();
+  final _foundationStatusController = FoundationStatusController();
   late final AppServices _services =
-      widget.services ??
-      AppServices.onDevice(
-        // Only production builds may create reports that count as real.
-        isExercise: !AppEnvironmentConfig.current.usesProductionData,
-      );
+      widget.services ?? AppServices.onDevice(AppEnvironmentConfig.current);
+  late final _phoneStatus = PhoneStatusController(_services.diagnostics)
+    ..addListener(_showPhoneStatus);
+  late final AppLifecycleListener _lifecycle;
+  Timer? _measuring;
 
   @override
   void initState() {
@@ -39,10 +39,35 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
     // Deletes expired drafts and leftover temporary evidence on every start, not
     // only when a report is opened.
     unawaited(_services.reportingStorage.open());
+    _lifecycle = AppLifecycleListener(
+      onShow: _startMeasuring,
+      onHide: () => _measuring?.cancel(),
+      // Returning from the phone settings, which may cover the app only partly.
+      onResume: () => unawaited(_phoneStatus.refresh()),
+    );
+    _startMeasuring();
+  }
+
+  /// Measures while the app is visible and uses no battery otherwise.
+  void _startMeasuring() {
+    _measuring?.cancel();
+    _measuring = Timer.periodic(
+      const Duration(seconds: 15),
+      (_) => unawaited(_phoneStatus.refresh()),
+    );
+    unawaited(_phoneStatus.refresh());
+  }
+
+  void _showPhoneStatus() {
+    final status = _phoneStatus.status;
+    if (status != null) _foundationStatusController.showPhone(status);
   }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
+    _measuring?.cancel();
+    _phoneStatus.dispose();
     _foundationStatusController.dispose();
     super.dispose();
   }
@@ -65,6 +90,7 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
       ],
       home: RescueShell(
         foundationStatusController: _foundationStatusController,
+        phoneStatus: _phoneStatus,
         services: _services,
         onThemeChanged: (mode) => setState(() => _themeMode = mode),
       ),

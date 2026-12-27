@@ -28,9 +28,11 @@ class StateTag extends StatelessWidget {
         children: [
           Icon(icon, size: 16, color: tone.color),
           const SizedBox(width: 4),
-          Text(
-            label,
-            style: TextStyle(color: tone.color, fontWeight: FontWeight.w800),
+          Flexible(
+            child: Text(
+              label,
+              style: TextStyle(color: tone.color, fontWeight: FontWeight.w800),
+            ),
           ),
         ],
       ),

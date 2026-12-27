@@ -1,0 +1,106 @@
+package org.rescuemesh.device
+
+import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.net.Uri
+import android.os.BatteryManager
+import android.os.Build
+import android.os.StatFs
+import android.os.storage.StorageManager
+import android.provider.Settings
+import io.flutter.embedding.engine.plugins.FlutterPlugin
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+
+class RescueDevicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
+    private lateinit var channel: MethodChannel
+    private lateinit var context: Context
+
+    override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        context = binding.applicationContext
+        channel = MethodChannel(binding.binaryMessenger, "org.rescuemesh.device")
+        channel.setMethodCallHandler(this)
+    }
+
+    override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
+        channel.setMethodCallHandler(null)
+    }
+
+    override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
+        when (call.method) {
+            "read" -> result.success(read())
+            "openSettings" -> result.success(open(settingsPage(call.arguments as String)))
+            "shareText" -> result.success(open(shareSheet(call.arguments as String)))
+            else -> result.notImplemented()
+        }
+    }
+
+    private fun read(): Map<String, Any?> {
+        // Android keeps the latest battery state, so this returns at once.
+        val battery = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val app = context.packageManager.getPackageInfo(context.packageName, 0)
+        return mapOf(
+            "freeBytes" to StatFs(context.filesDir.path).availableBytes,
+            "batteryPercent" to battery?.let(::percent),
+            "isCharging" to battery?.let { it.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0 },
+            "internet" to internet(),
+            "canRecordSound" to (
+                context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
+                    PackageManager.PERMISSION_GRANTED
+            ),
+            "appVersion" to app.versionName,
+            "systemVersion" to "Android ${Build.VERSION.RELEASE}",
+            "model" to Build.MODEL,
+        )
+    }
+
+    private fun percent(battery: Intent): Int? {
+        val level = battery.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+        val scale = battery.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+        return if (level < 0 || scale <= 0) null else level * 100 / scale
+    }
+
+    private fun internet(): String {
+        val manager = context.getSystemService(ConnectivityManager::class.java)
+        val network = manager.getNetworkCapabilities(manager.activeNetwork)
+        return when {
+            network == null -> "none"
+            network.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) -> "working"
+            else -> "unconfirmed"
+        }
+    }
+
+    private fun settingsPage(name: String): Intent = when (name) {
+        "internet" -> Intent(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                Settings.Panel.ACTION_INTERNET_CONNECTIVITY
+            } else {
+                Settings.ACTION_WIRELESS_SETTINGS
+            },
+        )
+        "storage" -> Intent(StorageManager.ACTION_MANAGE_STORAGE)
+        "batterySaver" -> Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)
+        else -> Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.fromParts("package", context.packageName, null),
+        )
+    }
+
+    private fun shareSheet(text: String): Intent = Intent.createChooser(
+        Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text),
+        null,
+    )
+
+    private fun open(intent: Intent): Boolean = try {
+        context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    }
+}

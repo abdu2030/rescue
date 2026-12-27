@@ -7,6 +7,7 @@ import '../protocol/message_envelope.dart';
 import '../protocol/receipt_state.dart';
 import '../security/envelope_signing.dart';
 import 'audit_log.dart';
+import 'emergency_reserve.dart';
 import 'repositories.dart';
 
 /// How long a report may travel before phones stop passing it on.
@@ -31,6 +32,7 @@ class IncidentOutbox {
     required DriftRescueMeshLocalStore store,
     required DeviceEnvelopeSigner signer,
     required this.isExercise,
+    this.reserve = const EmergencyReserve.none(),
     DateTime Function() clock = DateTime.now,
   }) : _store = store,
        _signer = signer,
@@ -42,6 +44,9 @@ class IncidentOutbox {
 
   /// Signed into every new incident, so practice never looks like an emergency.
   final bool isExercise;
+
+  /// Space that is given up when the phone is too full to save a report.
+  final EmergencyReserve reserve;
 
   /// Stores the first revision, its message, and an audit event together or not
   /// at all. [alsoStore] runs in the same transaction.
@@ -56,16 +61,18 @@ class IncidentOutbox {
     Future<void> Function(String incidentId, DateTime now)? alsoStore,
   }) async {
     final incidentId = newOpaqueId('inc');
-    final savedAt = await _save(
-      incidentId: incidentId,
-      revisionNumber: 1,
-      payloadType: payloadType,
-      priority: priority,
-      isExercise: isExercise,
-      details: details,
-      holdFor: holdFor,
-      auditType: 'incident.queued',
-      alsoStore: (_, now) async => alsoStore?.call(incidentId, now),
+    final savedAt = await reserve.guard(
+      () => _save(
+        incidentId: incidentId,
+        revisionNumber: 1,
+        payloadType: payloadType,
+        priority: priority,
+        isExercise: isExercise,
+        details: details,
+        holdFor: holdFor,
+        auditType: 'incident.queued',
+        alsoStore: (_, now) async => alsoStore?.call(incidentId, now),
+      ),
     );
     return (
       incidentId: incidentId,
@@ -159,16 +166,18 @@ class IncidentOutbox {
 
     // Two changes at the same time get the same number. The database accepts
     // only one of them.
-    await _save(
-      incidentId: incidentId,
-      parentRevisionId: latest.revisionId,
-      revisionNumber: latest.revisionNumber + 1,
-      payloadType: payloadType,
-      priority: MessagePriority.values.byName(report.priority),
-      isExercise: original.isExercise,
-      details: details,
-      auditType: auditType,
-      alsoStore: alsoStore,
+    await reserve.guard(
+      () => _save(
+        incidentId: incidentId,
+        parentRevisionId: latest.revisionId,
+        revisionNumber: latest.revisionNumber + 1,
+        payloadType: payloadType,
+        priority: MessagePriority.values.byName(report.priority),
+        isExercise: original.isExercise,
+        details: details,
+        auditType: auditType,
+        alsoStore: alsoStore,
+      ),
     );
   }
 

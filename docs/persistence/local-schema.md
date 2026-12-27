@@ -25,6 +25,7 @@ Day 5 introduces the local-first persistence foundation for RescueMesh.
 | `incident_drafts` | Report being edited (`editing`) and reports the user saved (`saved`), linked to the incident made from them. |
 | `evidence_attachments` | Evidence linked to one draft. Deleted with the draft. |
 | `evidence_variants` | One encrypted file per original, transfer copy, or thumbnail, with its hash, sizes, and file key. |
+| `battery_samples` | Battery level and charging state while the app is open, every ten minutes, for seven days. |
 
 ## Saving a Report or SOS
 
@@ -81,8 +82,35 @@ Evidence content is stored outside the database, in `<application support>/rescu
 | Files and size per report | 10 files, 150 MB |
 | All evidence on the device | 600 MB |
 | In-app video and voice note length | 30 seconds, 3 minutes |
+| Free space that evidence must leave on the phone | 200 MB |
 
-The limits are defined once, in `EvidencePolicy`.
+The limits are defined once, in `EvidencePolicy`. The app warns when less than 500 MB is free.
+
+## Room for an SOS
+
+Other apps can fill the phone too. So `EmergencyReserve` holds 4 MB in `<application support>/rescuemesh/reserve.bin`, filled with random content.
+
+- When the storage cannot be opened, or a report, correction, cancellation, or SOS cannot be written because the phone is full, the file is deleted and the write is tried once more. Nothing is stored twice, because the failed transaction left nothing behind.
+- Photos, videos, and automatic saving of drafts never get this space.
+- The file is written again at the next start, if there is room.
+- A phone that is already full when the app starts for the first time has no reserve. "Is this phone ready?" then says that space is low and does not claim that some is kept.
+
+## Clean-Up
+
+At every start the app deletes, in this order:
+
+1. unfinished drafts and their evidence, 72 hours after the last edit,
+2. evidence of reports that were cancelled or refused, after 30 days. The report, its revisions, and its audit events stay, and an audit event `evidence.expired` is added,
+3. encrypted files that no longer have an entry, and temporary files.
+
+If the clean-up fails, for example on a full phone, reports and SOS still work and the next start tries again.
+
+`EvidenceRetention` keeps the evidence of every other report:
+
+- A report that waits, or that expired without reaching anyone, keeps it. This phone may have the only copy.
+- A receipt for a report does not cover its files. Once files have receipts of their own, evidence that a server has confirmed can be added to this rule.
+
+The 30 days are a starting value until the deploying organisation sets its schedule.
 
 ## Safety Rules
 
@@ -96,11 +124,12 @@ The limits are defined once, in `EvidencePolicy`.
 
 ## Migration Notes
 
-Schema version is currently `4`.
+Schema version is currently `5`.
 
 - Version 2 added the draft and evidence tables and left the version 1 tables unchanged.
 - Version 3 added `logical_clocks`, the incident links, and `outbound_messages.logical_counter`, and allowed deleting a cancelled report. Existing rows are kept. Every step can be repeated, because the app may be closed during an upgrade.
 - Version 4 added `message_receipts`, the two state columns of `outbound_messages`, and the triggers that ask for a receipt. No earlier version could store a proven state, because nothing ever left a phone.
+- Version 5 added `battery_samples`. Existing tables are unchanged.
 - Reports that version 2 only marked as saved are signed and queued at the next start, with their original time.
 
  Future migrations must preserve queued inbox/outbox state, immutable revisions, audit events, peer checkpoints, and sync cursors unless an explicit data migration and retention rule says otherwise.

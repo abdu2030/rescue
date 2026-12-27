@@ -9,6 +9,7 @@ enum EvidenceFailureReason {
   tooManyFiles,
   reportStorageFull,
   appStorageFull,
+  deviceStorageLow,
   deviceStorageFull,
   storageUnavailable,
 }
@@ -33,9 +34,11 @@ class EvidencePolicy {
     this.maxFilesPerReport = 10,
     this.maxReportBytes = 150 * megabyte,
     this.maxTotalBytes = 600 * megabyte,
+    this.minFreeBytes = 200 * megabyte,
     this.maxVideoDuration = const Duration(seconds: 30),
     this.maxVoiceNoteDuration = const Duration(minutes: 3),
     this.unfinishedDraftLifetime = const Duration(hours: 72),
+    this.closedReportEvidenceLifetime = const Duration(days: 30),
   });
 
   static const megabyte = 1024 * 1024;
@@ -50,12 +53,18 @@ class EvidencePolicy {
   final int maxFilesPerReport;
   final int maxReportBytes;
   final int maxTotalBytes;
+
+  /// Evidence is refused when the phone would have less free space than this.
+  final int minFreeBytes;
   final Duration maxVideoDuration;
   final Duration maxVoiceNoteDuration;
 
   /// Unfinished drafts and their evidence are deleted after this long without
   /// an edit. Saved reports are never deleted by this rule.
   final Duration unfinishedDraftLifetime;
+
+  /// Evidence of a cancelled or refused report is deleted after this long.
+  final Duration closedReportEvidenceLifetime;
 
   int maxFileBytes(EvidenceKind kind) => switch (kind) {
     EvidenceKind.photo => maxPhotoBytes,
@@ -69,12 +78,13 @@ class EvidencePolicy {
       kind == EvidenceKind.photo || kind == EvidenceKind.video;
 
   /// Throws when adding [byteLength] more bytes would break a report or device
-  /// limit.
+  /// limit. [freeBytes] is null when the phone does not say how much is free.
   void checkRoom({
     required int byteLength,
     required int reportFileCount,
     required int reportBytes,
     required int totalBytes,
+    int? freeBytes,
   }) {
     if (reportFileCount >= maxFilesPerReport) {
       throw const EvidenceException(EvidenceFailureReason.tooManyFiles);
@@ -84,6 +94,9 @@ class EvidencePolicy {
     }
     if (totalBytes + byteLength > maxTotalBytes) {
       throw const EvidenceException(EvidenceFailureReason.appStorageFull);
+    }
+    if (freeBytes != null && freeBytes - byteLength < minFreeBytes) {
+      throw const EvidenceException(EvidenceFailureReason.deviceStorageLow);
     }
   }
 }
