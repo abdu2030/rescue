@@ -64,12 +64,10 @@ class AlertsScreen extends StatelessWidget {
 
   Widget _row(BuildContext context, PublicAlert alert, DateTime now) => SignRow(
     icon: RescueIcons.forIncident(alert.kind.name),
-    tone: alertTone(alert, now),
+    tone: alertSignTone(alert, now),
     title: alert.title,
-    details: [
-      alertTimeText(context, alert, now),
-      alertMark(context.texts, alert),
-    ],
+    details: [alertTimeText(context, alert, now)],
+    state: alertState(context.texts, alert),
     onTap: () => Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (context) => AlertPage(

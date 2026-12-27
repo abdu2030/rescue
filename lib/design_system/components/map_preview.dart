@@ -117,7 +117,7 @@ class MapMarker extends StatelessWidget {
       height: 42,
       decoration: BoxDecoration(
         color: tone.ground(colors),
-        border: Border.all(color: RescueColors.ink, width: RescueRule.part),
+        border: Border.all(color: RescueColors.ink, width: RescueRule.frame),
         shape: BoxShape.circle,
       ),
       child: Icon(icon, color: tone.onGround(colors), size: 22),

@@ -25,7 +25,8 @@ class SosBand extends StatelessWidget {
   /// A few words above the title, such as "Practice version".
   final String? mark;
 
-  /// Without an active SOS, and on a screen that must stay dark, it is black.
+  /// Without an active SOS, and on a screen that must stay dark, it is as dark as
+  /// the bar at the top.
   final bool isActive;
 
   /// Buttons next to each other, or with large text below each other.
@@ -102,7 +103,7 @@ class SosBand extends StatelessWidget {
             minimumSize: const Size(48, 48),
             side: const BorderSide(
               color: RescueColors.paper,
-              width: RescueRule.part,
+              width: RescueRule.frame,
             ),
           ),
           onPressed: action.onPressed,

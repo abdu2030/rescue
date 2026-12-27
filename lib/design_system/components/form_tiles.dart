@@ -1,13 +1,22 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../tokens/rescue_space.dart';
+import '../tokens/rescue_tone.dart';
+import 'tone_sign.dart';
 
 class ReviewRow extends StatelessWidget {
-  const ReviewRow(this.label, this.value, this.icon, {super.key});
+  const ReviewRow(
+    this.label,
+    this.value,
+    this.icon, {
+    super.key,
+    this.tone = RescueTone.info,
+  });
 
   final String label;
   final String value;
   final IconData icon;
+  final RescueTone tone;
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +33,7 @@ class ReviewRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: RescueSpace.m,
         children: [
-          Icon(icon),
+          ToneSign(icon: icon, tone: tone, extent: 36),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

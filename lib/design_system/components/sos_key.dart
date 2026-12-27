@@ -147,35 +147,55 @@ class _SosFieldState extends State<SosField> {
   @override
   Widget build(BuildContext context) {
     final words = widget.words;
-    return _Holdable(
+    final field = _Holdable(
       onTap: _tap,
       onHeld: _save,
       tapHint: words.tapHint,
       holdHint: words.holdHint,
-      builder: (context, progress) => SafeArea(
-        top: false,
-        left: false,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            _words(
-              context,
-              action: progress != null
-                  ? words.keepHolding
-                  : _isTapped
-                  ? words.tapAgain
-                  : words.action,
-            ),
-            if (progress != null)
-              // Above the field, because the words fill it.
-              Positioned(
-                left: 0,
-                right: 0,
-                top: -_ProgressBar.height,
-                child: _ProgressBar(progress),
+      corners: const BorderRadius.all(RescueCorner.large),
+      builder: (context, progress) => Stack(
+        clipBehavior: Clip.none,
+        children: [
+          _words(
+            context,
+            action: progress != null
+                ? words.keepHolding
+                : _isTapped
+                ? words.tapAgain
+                : words.action,
+          ),
+          if (_isTapped)
+            // Inside of the red. On its edge, nobody would see it next to a
+            // white page.
+            const Positioned.fill(
+              child: Padding(
+                padding: EdgeInsets.all(RescueSpace.xs),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.all(Radius.circular(14)),
+                    border: Border.fromBorderSide(
+                      BorderSide(color: RescueColors.paper, width: 3),
+                    ),
+                  ),
+                ),
               ),
-          ],
-        ),
+            ),
+          if (progress != null)
+            // Above the field, because the words fill it.
+            Positioned(
+              left: 0,
+              right: 0,
+              top: -_ProgressBar.height - RescueSpace.xs,
+              child: _ProgressBar(progress, corners: RescueCorner.pressable),
+            ),
+        ],
+      ),
+    );
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.all(RescueSpace.s),
+        child: field,
       ),
     );
   }
@@ -184,20 +204,13 @@ class _SosFieldState extends State<SosField> {
     final text = Theme.of(context).textTheme;
     return Container(
       width: double.infinity,
-      constraints: const BoxConstraints(minHeight: 128),
+      constraints: const BoxConstraints(minHeight: 120),
       padding: const EdgeInsets.symmetric(
-        horizontal: RescueSpace.edge,
-        vertical: RescueSpace.m,
+        horizontal: RescueSpace.m,
+        vertical: RescueSpace.s,
       ),
-      foregroundDecoration: _isTapped
-          ? const BoxDecoration(
-              border: Border.fromBorderSide(
-                BorderSide(color: RescueColors.paper, width: 4),
-              ),
-            )
-          : null,
       child: Row(
-        spacing: RescueSpace.edge,
+        spacing: RescueSpace.m,
         children: [
           Text(
             widget.words.name,
@@ -240,6 +253,7 @@ class _Holdable extends StatefulWidget {
     required this.onHeld,
     required this.tapHint,
     required this.holdHint,
+    this.corners = BorderRadius.zero,
     required this.builder,
   });
 
@@ -247,6 +261,7 @@ class _Holdable extends StatefulWidget {
   final VoidCallback onHeld;
   final String tapHint;
   final String holdHint;
+  final BorderRadius corners;
 
   /// Gets the progress from 0 to 1, or null while nobody holds.
   final Widget Function(BuildContext context, double? progress) builder;
@@ -327,6 +342,7 @@ class _HoldableState extends State<_Holdable>
           animation: _hold,
           builder: (context, _) => Material(
             color: _hold.value == 0 ? RescueColors.red : RescueColors.redHeld,
+            borderRadius: widget.corners,
             child: InkWell(
               enableFeedback: false,
               // The ground itself answers the finger. The usual effect would
@@ -412,17 +428,19 @@ class _HoldLine extends StatelessWidget {
 /// A white line that grows in a dark frame. Without the frame, nobody would see
 /// it above a white page.
 class _ProgressBar extends StatelessWidget {
-  const _ProgressBar(this.progress);
+  const _ProgressBar(this.progress, {this.corners = BorderRadius.zero});
 
   static const height = 18.0;
   static const _steps = 3;
 
   final double progress;
+  final BorderRadius corners;
 
   @override
   Widget build(BuildContext context) => Container(
     height: height,
-    color: RescueColors.ink,
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(color: RescueColors.ink, borderRadius: corners),
     padding: const EdgeInsets.all(RescueSpace.xs),
     child: FractionallySizedBox(
       alignment: AlignmentDirectional.centerStart,

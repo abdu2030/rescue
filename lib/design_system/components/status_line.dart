@@ -27,8 +27,8 @@ class StatusLine extends StatelessWidget {
   /// Also the ground behind the clock of the phone.
   static Color groundOf(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark
-      ? RescueColors.nightField
-      : RescueColors.ink;
+      ? RescueColors.nightDeep
+      : RescueColors.deep;
 
   @override
   Widget build(BuildContext context) => Material(

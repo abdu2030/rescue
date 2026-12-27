@@ -9,19 +9,21 @@ import '../../design_system/tokens/rescue_type.dart';
 abstract final class RescueTheme {
   static ThemeData light() => _theme(
     const ColorScheme.light(
-      primary: RescueColors.ink,
+      primary: RescueColors.deep,
       onPrimary: RescueColors.paper,
-      secondary: RescueColors.ink,
+      primaryContainer: RescueColors.chosen,
+      onPrimaryContainer: RescueColors.deep,
+      secondary: RescueColors.deep,
       onSecondary: RescueColors.paper,
-      secondaryContainer: RescueColors.field,
-      onSecondaryContainer: RescueColors.ink,
+      secondaryContainer: RescueColors.tint,
+      onSecondaryContainer: RescueColors.deep,
       error: RescueColors.red,
       onError: RescueColors.paper,
       surface: RescueColors.paper,
       onSurface: RescueColors.ink,
       onSurfaceVariant: RescueColors.quiet,
       surfaceContainerHighest: RescueColors.field,
-      outline: RescueColors.ink,
+      outline: RescueColors.line,
       outlineVariant: RescueColors.hairline,
       inverseSurface: RescueColors.ink,
       onInverseSurface: RescueColors.paper,
@@ -30,12 +32,14 @@ abstract final class RescueTheme {
 
   static ThemeData night() => _theme(
     const ColorScheme.dark(
-      primary: RescueColors.nightText,
+      primary: RescueColors.nightAccent,
       onPrimary: RescueColors.night,
-      secondary: RescueColors.nightText,
+      primaryContainer: RescueColors.nightTint,
+      onPrimaryContainer: RescueColors.nightAccent,
+      secondary: RescueColors.nightAccent,
       onSecondary: RescueColors.night,
-      secondaryContainer: RescueColors.nightField,
-      onSecondaryContainer: RescueColors.nightText,
+      secondaryContainer: RescueColors.nightTint,
+      onSecondaryContainer: RescueColors.nightAccent,
       // Red cannot be read on the night ground.
       error: RescueColors.nightText,
       onError: RescueColors.night,
@@ -43,7 +47,7 @@ abstract final class RescueTheme {
       onSurface: RescueColors.nightText,
       onSurfaceVariant: RescueColors.nightQuiet,
       surfaceContainerHighest: RescueColors.nightField,
-      outline: RescueColors.nightQuiet,
+      outline: RescueColors.nightLine,
       outlineVariant: RescueColors.nightHairline,
       inverseSurface: RescueColors.nightText,
       onInverseSurface: RescueColors.night,
@@ -87,7 +91,10 @@ abstract final class RescueTheme {
         toolbarHeight: 64,
         titleTextStyle: text.titleLarge?.copyWith(height: 1.15),
         shape: Border(
-          bottom: BorderSide(color: colors.outline, width: RescueRule.part),
+          bottom: BorderSide(
+            color: colors.outlineVariant,
+            width: RescueRule.part,
+          ),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -100,17 +107,17 @@ abstract final class RescueTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: colors.onSurface,
+          foregroundColor: colors.primary,
           minimumSize: const Size(48, 56),
           padding: button,
           textStyle: text.labelLarge,
-          side: BorderSide(color: colors.outline, width: RescueRule.part),
+          side: BorderSide(color: colors.outline, width: RescueRule.frame),
           shape: pressable,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: colors.onSurface,
+          foregroundColor: colors.primary,
           minimumSize: const Size(48, 48),
           textStyle: text.labelLarge,
           shape: pressable,
@@ -124,7 +131,7 @@ abstract final class RescueTheme {
         counterStyle: text.bodySmall,
         border: field(RescueRule.row),
         enabledBorder: field(RescueRule.row),
-        focusedBorder: field(RescueRule.part + 1),
+        focusedBorder: field(RescueRule.frame + 1),
       ),
       listTileTheme: ListTileThemeData(
         iconColor: colors.onSurface,
@@ -132,14 +139,14 @@ abstract final class RescueTheme {
         subtitleTextStyle: text.bodyMedium,
       ),
       sliderTheme: SliderThemeData(
-        activeTrackColor: colors.onSurface,
+        activeTrackColor: colors.primary,
         inactiveTrackColor: colors.outlineVariant,
         valueIndicatorTextStyle: text.titleMedium?.copyWith(
           color: colors.onInverseSurface,
         ),
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: colors.onSurface,
+        color: colors.primary,
         linearTrackColor: colors.outlineVariant,
         linearMinHeight: 6,
       ),
@@ -147,13 +154,13 @@ abstract final class RescueTheme {
         backgroundColor: colors.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        indicatorColor: colors.onSurface,
-        indicatorShape: pressable,
+        indicatorColor: colors.primaryContainer,
+        indicatorShape: const StadiumBorder(),
         iconTheme: WidgetStateProperty.resolveWith(
           (states) => IconThemeData(
             color: states.contains(WidgetState.selected)
-                ? colors.surface
-                : colors.onSurface,
+                ? colors.onPrimaryContainer
+                : colors.onSurfaceVariant,
           ),
         ),
         labelTextStyle: WidgetStateProperty.resolveWith(
@@ -170,15 +177,17 @@ abstract final class RescueTheme {
         titleTextStyle: text.titleLarge,
         contentTextStyle: text.bodyLarge,
         shape: RoundedRectangleBorder(
-          side: BorderSide(color: colors.outline, width: RescueRule.part),
+          side: BorderSide(color: colors.outlineVariant),
+          borderRadius: const BorderRadius.all(RescueCorner.large),
         ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: colors.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        shape: Border(
-          top: BorderSide(color: colors.outline, width: RescueRule.part),
+        shape: RoundedRectangleBorder(
+          side: BorderSide(color: colors.outlineVariant),
+          borderRadius: const BorderRadius.vertical(top: RescueCorner.large),
         ),
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(

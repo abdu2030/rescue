@@ -65,7 +65,7 @@ class SafetyScreen extends StatelessWidget {
           icon: RescueIcons.flood,
           title: texts.safetyFlood,
           body: texts.safetyFloodNote,
-          tone: RescueTone.warning,
+          tone: RescueTone.flood,
         ),
       ],
     );

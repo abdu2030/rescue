@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../design_system/components/choice_dialog.dart';
 import '../../../../design_system/components/info_band.dart';
+import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/components/sos_band.dart';
 import '../../../../design_system/components/status_line.dart';
 import '../../../../design_system/components/switch_band.dart';
@@ -86,7 +87,7 @@ class _SosScreenState extends State<SosScreen> {
             PinnedHeaderSliver(child: _band())
           else
             SliverToBoxAdapter(child: _band()),
-          SliverToBoxAdapter(child: _belowBand()),
+          SliverToBoxAdapter(child: MovingInk(child: _belowBand())),
         ],
       ),
     ),

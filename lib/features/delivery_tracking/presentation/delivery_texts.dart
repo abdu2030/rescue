@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/protocol/delivery_receipt.dart';
 import '../../../core/protocol/incident_payload.dart';
 import '../../../core/protocol/receipt_state.dart';
+import '../../../design_system/components/sign_row.dart';
 import '../../../design_system/tokens/rescue_icons.dart';
 import '../../../design_system/tokens/rescue_tone.dart';
 import '../../../l10n/texts.dart';
@@ -190,6 +191,17 @@ String fieldAnswer(
     IncidentField.immediateHazard => yesOrNo(details.hasImmediateHazard!),
   };
 }
+
+/// A sign with the colour of what happened. Red is only for an SOS that is
+/// active.
+RescueTone incidentTone(TrackedIncident incident, DateTime now) =>
+    incident.isActiveSos(now)
+    ? RescueTone.critical
+    : RescueTone.forIncident(incident.isSos ? null : incident.typeCode);
+
+/// How far it came, as a round mark with its words.
+SignState signState(ReceiptState state, String text) =>
+    SignState(text, icon: stateIcon(state), tone: stateTone(state));
 
 IconData fieldIcon(IncidentDetails details, IncidentField field) =>
     switch (field) {

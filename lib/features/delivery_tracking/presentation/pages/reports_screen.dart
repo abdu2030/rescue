@@ -134,23 +134,31 @@ class _ReportsScreenState extends State<ReportsScreen> {
           title: texts.reportsUnfinished,
           details: [
             if (unfinished.typeCode case final type?) texts.incidentType(type),
-            stateText(texts, ReceiptState.draft),
           ],
+          state: signState(
+            ReceiptState.draft,
+            stateText(texts, ReceiptState.draft),
+          ),
           note: texts.reportsChangedAt(
             timeText(context, unfinished.changedAt, now),
           ),
-          icon: stateIcon(ReceiptState.draft),
-          tone: stateTone(ReceiptState.draft),
+          icon: unfinished.typeCode == null
+              ? stateIcon(ReceiptState.draft)
+              : RescueIcons.forIncident(unfinished.typeCode),
+          tone: RescueTone.forIncident(unfinished.typeCode),
           onTap: () => widget.onContinueReport(unfinished.draftId),
         ),
       for (final incident in reports.incidents)
         SignRow(
           title: incidentTitle(texts, incident),
           code: incident.shortCode,
-          details: [currentStateText(texts, incident, now)],
+          state: signState(
+            incident.stateAt(now),
+            currentStateText(texts, incident, now),
+          ),
           note: texts.reportsSavedAt(timeText(context, incident.savedAt, now)),
           icon: incidentIcon(incident),
-          tone: stateTone(incident.stateAt(now)),
+          tone: incidentTone(incident, now),
           onTap: () => _open(incident),
         ),
     ];

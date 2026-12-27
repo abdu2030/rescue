@@ -10,12 +10,16 @@ class Choice {
   const Choice(
     this.label, {
     this.icon,
+    this.tone = RescueTone.info,
     this.isSelected = false,
     required this.onTap,
   });
 
   final String label;
   final IconData? icon;
+
+  /// The ground of [icon].
+  final RescueTone tone;
 
   /// True for the answer that was given before.
   final bool isSelected;
@@ -39,7 +43,7 @@ class Choices extends StatelessWidget {
       final hasMark = choices.any((choice) => choice.isSelected);
       final forWords =
           width -
-          2 * (RescueSpace.m + RescueRule.part) -
+          2 * (RescueSpace.m + RescueRule.frame) -
           (hasIcon ? _iconSize + RescueSpace.s : 0) -
           (hasMark ? _iconSize + RescueSpace.s : 0);
       return _Grid(
@@ -72,14 +76,27 @@ class Choices extends StatelessWidget {
               vertical: RescueSpace.xs,
             ),
             alignment: AlignmentDirectional.centerStart,
-            backgroundColor: choice.isSelected ? colors.onSurface : null,
-            foregroundColor: choice.isSelected ? colors.surface : null,
+            backgroundColor: choice.isSelected ? colors.primary : null,
+            foregroundColor: choice.isSelected
+                ? colors.onPrimary
+                : colors.onSurface,
           ),
           onPressed: choice.onTap,
           child: Row(
             spacing: RescueSpace.s,
             children: [
-              if (choice.icon case final icon?) Icon(icon, size: _iconSize),
+              if (choice.icon case final icon?)
+                choice.tone == RescueTone.info
+                    ? Icon(
+                        icon,
+                        size: _iconSize,
+                        color: choice.isSelected ? null : colors.primary,
+                      )
+                    : ToneSign(
+                        icon: icon,
+                        tone: choice.tone,
+                        extent: _iconSize,
+                      ),
               Expanded(
                 child: Text(
                   choice.label,
@@ -102,8 +119,6 @@ class Choices extends StatelessWidget {
 /// between them. One tap chooses.
 class SignGrid extends StatelessWidget {
   const SignGrid(this.choices, {super.key});
-
-  static const _signSize = 40.0;
 
   final List<Choice> choices;
 
@@ -158,14 +173,13 @@ class SignGrid extends StatelessWidget {
     required BorderDirectional border,
   }) {
     final colors = Theme.of(context).colorScheme;
-    final color = choice.isSelected ? colors.surface : colors.onSurface;
+    final color = choice.isSelected ? colors.onPrimary : colors.onSurface;
     final word = Text(
       choice.label,
       style: Theme.of(context).textTheme.titleMedium?.copyWith(color: color),
     );
     final signs = [
-      if (choice.icon case final icon?)
-        Icon(icon, size: _signSize, color: color),
+      if (choice.icon case final icon?) ToneSign(icon: icon, tone: choice.tone),
       if (choice.isSelected) Icon(RescueIcons.confirm, color: color),
     ];
     return MergeSemantics(
@@ -174,7 +188,7 @@ class SignGrid extends StatelessWidget {
         selected: choice.isSelected ? true : null,
         child: Ink(
           decoration: BoxDecoration(
-            color: choice.isSelected ? colors.onSurface : null,
+            color: choice.isSelected ? colors.primary : null,
             border: border,
           ),
           child: InkWell(
@@ -226,13 +240,18 @@ class SignKeys extends StatelessWidget {
             button: true,
             child: InkWell(
               onTap: choice.onTap,
+              borderRadius: RescueCorner.pressable,
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: RescueSpace.s),
                 child: Column(
                   spacing: RescueSpace.xs,
                   children: [
                     if (choice.icon case final icon?)
-                      ToneSign(icon: icon, tone: RescueTone.info),
+                      ToneSign(
+                        icon: icon,
+                        tone: choice.tone,
+                        extent: ToneSign.largeSize,
+                      ),
                     Text(
                       choice.label,
                       textAlign: TextAlign.center,
@@ -248,7 +267,7 @@ class SignKeys extends StatelessWidget {
   );
 }
 
-const _iconSize = 28.0;
+const _iconSize = 32.0;
 
 /// Every row is as high as its highest child.
 class _Grid extends StatelessWidget {
