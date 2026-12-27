@@ -2,7 +2,8 @@ import '../../../core/protocol/incident_payload.dart';
 import 'entities/tracked_incident.dart';
 
 typedef TrackedReports = ({
-  UnfinishedReport? unfinished,
+  /// The last changed first.
+  List<UnfinishedReport> unfinished,
 
   /// Newest first.
   List<TrackedIncident> incidents,

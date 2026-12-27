@@ -356,19 +356,24 @@ void main() {
     await tapSign(tester, 'Injury');
     await tester.pumpAndSettle();
     expect(find.text('Where is it?'), findsOneWidget);
-    expect(drafts.draft!.type, IncidentType.medical);
-
+    await tester.enterText(find.byType(TextField), 'At the bus stop');
     await tester.tap(find.text('Finish later'));
     await tester.pumpAndSettle();
-    // Another sign must not change what the person began.
+
+    // Another emergency gets its own report, and the first one stays.
     await tapSign(tester, 'Fire');
     await tester.pumpAndSettle();
+    expect(find.text('Where is it?'), findsOneWidget);
+    expect(find.text('At the bus stop'), findsNothing);
+    await tester.tap(find.text('Finish later'));
+    await tester.pumpAndSettle();
     expect(
-      find.textContaining('You began this report earlier'),
-      findsOneWidget,
+      [
+        for (final draft in drafts.unfinished)
+          (draft.type, draft.placeDescription),
+      ],
+      [(IncidentType.medical, 'At the bus stop'), (IncidentType.fire, '')],
     );
-    expect(find.text('Injury or illness'), findsOneWidget);
-    expect(drafts.draft!.type, IncidentType.medical);
   });
 
   testWidgets('the red field promises nothing the phone cannot do', (

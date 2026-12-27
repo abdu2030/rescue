@@ -28,7 +28,9 @@ class ReportsScreen extends StatefulWidget {
   });
 
   final Future<IncidentTracking> Function() openTracking;
-  final VoidCallback onContinueReport;
+
+  /// Gets the id of the unfinished report.
+  final ValueChanged<String> onContinueReport;
   final DateTime Function() clock;
 
   @override
@@ -114,7 +116,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
           body: texts.reportsOnlyHereNote,
           tone: RescueTone.warning,
         ),
-      if (incidents.isEmpty && reports.unfinished == null)
+      if (incidents.isEmpty && reports.unfinished.isEmpty)
         Text(texts.reportsNone)
       // The line of the message above is enough.
       else if (onlyHere > 0)
@@ -127,16 +129,19 @@ class _ReportsScreenState extends State<ReportsScreen> {
   List<Widget> _rows(TrackedReports reports, DateTime now) {
     final texts = context.texts;
     return [
-      if (reports.unfinished case final unfinished?)
+      for (final unfinished in reports.unfinished)
         SignRow(
           title: texts.reportsUnfinished,
-          details: [stateText(texts, ReceiptState.draft)],
+          details: [
+            if (unfinished.typeCode case final type?) texts.incidentType(type),
+            stateText(texts, ReceiptState.draft),
+          ],
           note: texts.reportsChangedAt(
             timeText(context, unfinished.changedAt, now),
           ),
           icon: stateIcon(ReceiptState.draft),
           tone: stateTone(ReceiptState.draft),
-          onTap: widget.onContinueReport,
+          onTap: () => widget.onContinueReport(unfinished.draftId),
         ),
       for (final incident in reports.incidents)
         SignRow(

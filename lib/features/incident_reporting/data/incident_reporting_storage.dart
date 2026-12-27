@@ -38,8 +38,7 @@ class IncidentReportingStorage {
   Future<IncidentReportingServices> _open() async {
     try {
       final services = await _openEncrypted();
-      final unsaved = _fallback?.drafts.restoreDraft();
-      if (unsaved != null) services.drafts.saveDraft(unsaved);
+      _fallback?.drafts.unfinished.forEach(services.drafts.saveDraft);
       _fallback = null;
       return services;
     } on Object catch (error) {

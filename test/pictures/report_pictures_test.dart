@@ -21,9 +21,11 @@ void main() {
 
     /// [draft] is null for a report that begins now.
     Widget report({IncidentReportDraft? draft, IncidentType? type}) {
-      drafts = FakeDraftStore()..draft = draft;
+      drafts = FakeDraftStore();
+      if (draft != null) drafts.saveDraft(draft);
       return ReportFlowScreen(
         sosKey: SosKey(testSosWords, onTap: () {}, onSos: () {}),
+        draftId: draft?.draftId,
         type: type,
         clock: () => now,
         openServices: () async => IncidentReportingServices(

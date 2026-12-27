@@ -34,16 +34,21 @@ class StoredIncidentTracking implements IncidentTracking {
         (receipts[receipt.messageId] ??= []).add(receipt);
       }
       final startTimes = await _storage.evidence.startTimesByIncident();
-      final draft = await _storage.evidence.latestEditingDraft();
+      final drafts = await _storage.evidence.editingDrafts();
 
       final incidents = [
         for (final MapEntry(:key, :value) in messages.entries)
           _incident(key, value, receipts, startTimes[key]),
       ]..sort((a, b) => b.savedAt.compareTo(a.savedAt));
       return (
-        unfinished: draft == null
-            ? null
-            : UnfinishedReport(changedAt: draft.updatedAt),
+        unfinished: [
+          for (final draft in drafts)
+            UnfinishedReport(
+              draftId: draft.draftId,
+              typeCode: _typeCode(draft.draftJson),
+              changedAt: draft.updatedAt,
+            ),
+        ],
         incidents: incidents,
         damagedAt: _storage.putAsideAt,
       );
@@ -99,6 +104,16 @@ class StoredIncidentTracking implements IncidentTracking {
   @override
   Future<void> cancel(String incidentId, CancellationReason reason) =>
       _storage.outbox.cancel(incidentId, reason: reason);
+}
+
+/// Null when it is missing or not known. The report can be continued anyway.
+String? _typeCode(String draftJson) {
+  try {
+    final draft = jsonDecode(draftJson) as Map<String, Object?>;
+    return IncidentType.values.asNameMap()[draft['type']]?.name;
+  } on FormatException {
+    return null;
+  }
 }
 
 const _fieldNames = {

@@ -11,13 +11,13 @@ import '../../../../support/tracking_fakes.dart';
 
 void main() {
   late FakeIncidentTracking tracking;
-  late int continued;
+  late List<String> continued;
 
   Future<void> openList(
     WidgetTester tester, {
     Future<IncidentTracking> Function()? openTracking,
   }) async {
-    continued = 0;
+    continued = [];
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: RescueLocalizations.localizationsDelegates,
@@ -25,7 +25,7 @@ void main() {
         home: Scaffold(
           body: ReportsScreen(
             openTracking: openTracking ?? () async => tracking,
-            onContinueReport: () => continued++,
+            onContinueReport: continued.add,
             clock: () => trackingNow,
           ),
         ),
@@ -81,15 +81,25 @@ void main() {
   testWidgets('lists reports, follows changes, and continues a draft', (
     tester,
   ) async {
-    tracking = FakeIncidentTracking([
-      trackedSos(),
-    ], unfinished: UnfinishedReport(changedAt: trackingNow));
+    tracking = FakeIncidentTracking(
+      [trackedSos()],
+      unfinished: [
+        for (final type in ['fire', 'flood'])
+          UnfinishedReport(
+            draftId: 'drf_$type',
+            typeCode: type,
+            changedAt: trackingNow,
+          ),
+      ],
+    );
     await openList(tester);
 
     expect(find.text('1 report is only on this phone'), findsOneWidget);
     expect(find.text('Saved on this phone'), findsOneWidget);
-    await tester.tap(find.text('Unfinished report'));
-    expect(continued, 1);
+    // Two that look the same would be a guess.
+    expect(find.text('Unfinished report'), findsNWidgets(2));
+    await tester.tap(find.text('Flood'));
+    expect(continued, ['drf_flood']);
 
     tracking.incidents = [relayedSos()];
     tracking.announce();

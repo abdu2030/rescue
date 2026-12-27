@@ -85,7 +85,8 @@ abstract interface class IncidentDraftRepository {
     required DateTime now,
   });
 
-  Future<IncidentDraftRecord?> latestEditingDraft();
+  /// Drafts that were not submitted, the last changed first.
+  Future<List<IncidentDraftRecord>> editingDrafts();
 
   /// Closes the draft and links it to the incident made from it. Throws when it
   /// already has one, so that a report cannot be queued twice.
@@ -161,14 +162,13 @@ class DriftEvidenceStore
   }
 
   @override
-  Future<IncidentDraftRecord?> latestEditingDraft() async {
+  Future<List<IncidentDraftRecord>> editingDrafts() async {
     final rows = await database.customSelect('''
       SELECT * FROM incident_drafts
       WHERE status = 'editing'
       ORDER BY updated_at DESC
-      LIMIT 1
     ''').get();
-    return rows.isEmpty ? null : _draft(rows.single);
+    return rows.map(_draft).toList(growable: false);
   }
 
   @override

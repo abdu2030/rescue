@@ -45,10 +45,10 @@ TrackedIncident trackedSos({
 );
 
 class FakeIncidentTracking implements IncidentTracking {
-  FakeIncidentTracking(this.incidents, {this.unfinished});
+  FakeIncidentTracking(this.incidents, {this.unfinished = const []});
 
   List<TrackedIncident> incidents;
-  UnfinishedReport? unfinished;
+  List<UnfinishedReport> unfinished;
   DateTime? damagedAt;
   bool failWrites = false;
 

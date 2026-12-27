@@ -129,10 +129,11 @@ void main() {
     await close(first);
 
     final second = await open();
-    final restored = second.drafts.restoreDraft();
+    final restored = second.drafts.unfinished.single;
 
-    expect(restored?.draftId, draft.draftId);
-    expect(restored?.description, 'Smoke on the third floor');
+    expect(restored.draftId, draft.draftId);
+    expect(restored.description, 'Smoke on the third floor');
+    expect(second.drafts.interruptedDraftId, draft.draftId);
     final evidence = await second.evidence!.repository.attachmentsFor(
       draft.draftId,
     );
@@ -148,8 +149,69 @@ void main() {
     await first.drafts.flush();
     await close(first);
 
-    final restored = (await open()).drafts.restoreDraft();
-    expect(restored?.description, 'Fire');
+    final restored = (await open()).drafts.unfinished.single;
+    expect(restored.description, 'Fire');
+  });
+
+  test('keeps several unfinished reports apart', () async {
+    final first = await open();
+    final flood = IncidentReportDraft(type: IncidentType.flood);
+    final fire = IncidentReportDraft(type: IncidentType.fire);
+    // The second begins before the first is written.
+    first.drafts
+      ..saveDraft(flood.copyWith(description: 'Water in the street'))
+      ..saveDraft(fire);
+    await first.drafts.flush();
+    await addDocument(first, flood.draftId);
+    now = now.add(const Duration(minutes: 1));
+    first.drafts.saveDraft(fire.copyWith(description: 'Smoke'));
+    await first.drafts.flush();
+    await close(first);
+
+    final second = await open();
+    expect(
+      {
+        for (final draft in second.drafts.unfinished)
+          draft.draftId: draft.description,
+      },
+      {flood.draftId: 'Water in the street', fire.draftId: 'Smoke'},
+    );
+    expect(second.drafts.interruptedDraftId, fire.draftId);
+
+    // Submitting one takes nothing from the other.
+    await second.drafts.completeDraft(fire.draftId);
+    final message = (await dueMessages()).single.payloadJson;
+    expect(message, contains('Smoke'));
+    expect(message, isNot(contains('note.txt')));
+    await close(second);
+    final third = await open();
+    expect(third.drafts.unfinished.single.draftId, flood.draftId);
+    expect(
+      await third.evidence!.repository.attachmentsFor(flood.draftId),
+      hasLength(1),
+    );
+  });
+
+  test('a draft that failed to store is stored with the next one', () async {
+    final services = await open();
+    final database = opened[services]!.database;
+    await database.customStatement('''
+      CREATE TRIGGER full BEFORE INSERT ON incident_drafts
+      BEGIN SELECT RAISE(ABORT, 'full'); END
+    ''');
+    services.drafts.saveDraft(IncidentReportDraft(description: 'First'));
+    await expectLater(services.drafts.flush(), throwsA(anything));
+
+    await database.customStatement('DROP TRIGGER full');
+    services.drafts.saveDraft(IncidentReportDraft(description: 'Second'));
+    await services.drafts.flush();
+    await close(services);
+
+    final stored = (await open()).drafts.unfinished;
+    expect(
+      stored.map((draft) => draft.description),
+      unorderedEquals(['First', 'Second']),
+    );
   });
 
   test('a saved report keeps its evidence and the next one is empty', () async {
@@ -158,15 +220,15 @@ void main() {
     first.drafts.saveDraft(draft);
     await first.drafts.flush();
     await addDocument(first, draft.draftId);
-    await first.drafts.completeDraft();
-    expect(first.drafts.restoreDraft(), isNull);
+    await first.drafts.completeDraft(draft.draftId);
+    expect(first.drafts.unfinished, isEmpty);
     await close(first);
 
     // Saved reports do not expire like unfinished drafts do.
     now = now.add(const Duration(days: 30));
     final second = await open();
 
-    expect(second.drafts.restoreDraft(), isNull);
+    expect(second.drafts.unfinished, isEmpty);
     final evidence = await second.evidence!.repository.attachmentsFor(
       draft.draftId,
     );
@@ -190,7 +252,7 @@ void main() {
     services.drafts.saveDraft(draft);
     await services.drafts.flush();
     final attachment = await addDocument(services, draft.draftId);
-    final saved = await services.drafts.completeDraft();
+    final saved = await services.drafts.completeDraft(draft.draftId);
 
     final message = (await dueMessages()).single;
     final payload = decode(message.payloadJson);
@@ -237,13 +299,12 @@ void main() {
 
   test('leaves out what the person did not say, and guesses nothing', () async {
     final services = await open();
-    services.drafts.saveDraft(
-      IncidentReportDraft(
-        type: IncidentType.fire,
-        reportedAt: DateTime.utc(2026, 8, 7, 11, 30),
-      ),
+    final draft = IncidentReportDraft(
+      type: IncidentType.fire,
+      reportedAt: DateTime.utc(2026, 8, 7, 11, 30),
     );
-    final saved = await services.drafts.completeDraft();
+    services.drafts.saveDraft(draft);
+    final saved = await services.drafts.completeDraft(draft.draftId);
 
     final message = (await dueMessages()).single;
     expect(decode(message.payloadJson), {
@@ -263,14 +324,13 @@ void main() {
 
   test('says when there can be more people', () async {
     final services = await open();
-    services.drafts.saveDraft(
-      IncidentReportDraft(
-        type: IncidentType.road,
-        peopleAffected: 6,
-        isPeopleMinimum: true,
-      ),
+    final draft = IncidentReportDraft(
+      type: IncidentType.road,
+      peopleAffected: 6,
+      isPeopleMinimum: true,
     );
-    await services.drafts.completeDraft();
+    services.drafts.saveDraft(draft);
+    await services.drafts.completeDraft(draft.draftId);
 
     final payload = decode((await dueMessages()).single.payloadJson);
     expect(payload['peopleAffected'], 6);
@@ -410,13 +470,13 @@ void main() {
 
     now = now.add(const Duration(hours: 71));
     final second = await open();
-    expect(second.drafts.restoreDraft()?.draftId, draft.draftId);
+    expect(second.drafts.unfinished.single.draftId, draft.draftId);
     expect(evidenceFiles(), hasLength(1));
     await close(second);
 
     now = now.add(const Duration(hours: 2));
     final third = await open();
-    expect(third.drafts.restoreDraft(), isNull);
+    expect(third.drafts.unfinished, isEmpty);
     expect(evidenceFiles(), isEmpty);
   });
 
@@ -433,14 +493,14 @@ void main() {
       );
 
     final first = await open(legacyDraftFile: legacy);
-    expect(first.drafts.restoreDraft()?.description, 'Old');
+    expect(first.drafts.unfinished.single.description, 'Old');
     expect(legacy.existsSync(), isFalse);
     await close(first);
 
-    final draft = (await open()).drafts.restoreDraft();
-    expect(draft?.type, IncidentType.flood);
-    expect(draft?.urgency, IncidentUrgency.soon);
-    expect(draft?.visibilityPreference, IncidentVisibility.relayDevices);
+    final draft = (await open()).drafts.unfinished.single;
+    expect(draft.type, IncidentType.flood);
+    expect(draft.urgency, IncidentUrgency.soon);
+    expect(draft.visibilityPreference, IncidentVisibility.relayDevices);
   });
 
   test('an unfinished report and its evidence survive damage', () async {
@@ -469,7 +529,7 @@ void main() {
     final second = await open();
     expect(opened[second]!.putAsideAt, now);
     expect(
-      second.drafts.restoreDraft()?.description,
+      second.drafts.unfinished.single.description,
       'Smoke on the third floor',
     );
     final kept = await second.evidence!.repository.attachmentsFor(
@@ -478,7 +538,7 @@ void main() {
     expect(kept.single.attachmentId, added.attachmentId);
     expect(evidenceFiles(), files);
     // It can still be queued with its evidence.
-    await second.drafts.completeDraft();
+    await second.drafts.completeDraft(draft.draftId);
     expect(
       (await dueMessages()).single.payloadJson,
       contains(added.attachmentId),
@@ -518,16 +578,22 @@ void main() {
       expect(fallback.drafts.isDurable, isFalse);
       expect(fallback.evidence, isNull);
       expect(fallback.sos, isNull);
-      fallback.drafts.saveDraft(IncidentReportDraft(description: 'Kept'));
+      final kept = IncidentReportDraft(description: 'Kept');
+      fallback.drafts
+        ..saveDraft(IncidentReportDraft(description: 'Kept too'))
+        ..saveDraft(kept);
       await expectLater(
-        fallback.drafts.completeDraft(),
+        fallback.drafts.completeDraft(kept.draftId),
         throwsA(isA<StateError>()),
       );
 
       isBroken = false;
       final recovered = await storage.open();
       expect(recovered.drafts, same(working));
-      expect(working.draft?.description, 'Kept');
+      expect(working.unfinished.map((draft) => draft.description), [
+        'Kept too',
+        'Kept',
+      ]);
       expect(await storage.open(), same(recovered));
     });
   });

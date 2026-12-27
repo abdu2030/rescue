@@ -14,16 +14,22 @@ abstract interface class IncidentDraftAutosaveStore {
   /// report was saved.
   bool get isDurable;
 
-  IncidentReportDraft? restoreDraft();
+  /// The reports that were begun and not submitted.
+  Iterable<IncidentReportDraft> get unfinished;
 
+  /// The report that was changed last before this start of the app. A photo that
+  /// the camera took while the system closed the app belongs to it.
+  String? get interruptedDraftId;
+
+  /// Adds the draft, or replaces the one with the same id.
   void saveDraft(IncidentReportDraft draft);
 
-  /// Completes when the latest draft is stored. Throws if it could not be.
+  /// Completes when every draft is stored. Throws if one could not be.
   Future<void> flush();
 
-  /// Signs and queues the current draft as a report, so the next one starts
-  /// empty. Throws if the report could not be stored.
-  Future<SavedIncident> completeDraft();
+  /// Signs and queues this draft as a report. Other drafts stay unfinished.
+  /// Throws if the report could not be stored.
+  Future<SavedIncident> completeDraft(String draftId);
 }
 
 enum SosCancellation {

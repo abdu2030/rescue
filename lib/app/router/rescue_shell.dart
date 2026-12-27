@@ -210,7 +210,7 @@ class _RescueShellState extends State<RescueShell> {
     ),
     callRow: _callRow(_open),
     sosField: _sosField(_openSos),
-    onReport: _openReportFlow,
+    onReport: (type) => _openReportFlow(type: type),
   );
 
   Widget _callRow(Future<void> Function(Widget page) open) => CallRow(
@@ -224,7 +224,7 @@ class _RescueShellState extends State<RescueShell> {
 
   Widget _reports() => ReportsScreen(
     openTracking: widget.services.openTracking,
-    onContinueReport: _openReportFlow,
+    onContinueReport: (draftId) => _openReportFlow(draftId: draftId),
   );
 
   Future<void> _open(Widget screen) => _push(_pages.currentState!, screen);
@@ -355,10 +355,11 @@ class _RescueShellState extends State<RescueShell> {
     if (mounted && (isWanted ?? false)) _openSos();
   }
 
-  void _openReportFlow([IncidentType? type]) => _openTask(
+  void _openReportFlow({String? draftId, IncidentType? type}) => _openTask(
     ReportFlowScreen(
       openServices: widget.services.reportingStorage.open,
       sosKey: _sosKey(),
+      draftId: draftId,
       type: type,
     ),
   );

@@ -80,7 +80,7 @@ void main() {
           ),
         )
         .drain<void>();
-    final report = await services.drafts.completeDraft();
+    final report = await services.drafts.completeDraft(draft.draftId);
     final sos = await services.sos!.save(languageCode: 'am');
     // A second report that is still being written.
     services.drafts.saveDraft(IncidentReportDraft(description: text));
