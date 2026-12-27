@@ -11,12 +11,17 @@ enum PictureStyle {
   light,
   night(isNight: true),
   large(textScale: 2),
-  amharic(isFiller: true);
+  amharic(isFiller: true),
+
+  /// Every screen must hold this too. It is not stored as a picture, because
+  /// long words break at this size.
+  longest(isFiller: true, textScale: 2, isStored: false);
 
   const PictureStyle({
     this.isNight = false,
     this.textScale = 1,
     this.isFiller = false,
+    this.isStored = true,
   });
 
   final bool isNight;
@@ -24,6 +29,7 @@ enum PictureStyle {
 
   /// Letters without meaning, see [FillerTexts].
   final bool isFiller;
+  final bool isStored;
 }
 
 /// A small phone, as most people have.
@@ -79,6 +85,7 @@ Future<void> takePictures(
 
     final reason = '$name, ${style.name}';
     expect(tester.takeException(), isNull, reason: reason);
+    if (!style.isStored) continue;
     expect(cutOffTexts(), isEmpty, reason: reason);
     // Compares every style before it fails, to show the whole difference.
     try {

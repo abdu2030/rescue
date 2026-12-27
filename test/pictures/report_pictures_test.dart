@@ -1,12 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rescue/core/protocol/incident_payload.dart';
+import 'package:rescue/design_system/components/sos_key.dart';
 import 'package:rescue/features/incident_reporting/domain/entities/incident_report_draft.dart';
 import 'package:rescue/features/incident_reporting/domain/incident_reporting_services.dart';
 import 'package:rescue/features/incident_reporting/incident_reporting.dart';
 
 import '../support/evidence_fakes.dart';
 import '../support/screen_picture.dart';
+import '../support/sos_presses.dart';
 
 void main() {
   // Local time, so that the pictures are the same in every time zone.
@@ -25,7 +27,7 @@ void main() {
           reportedAt: now,
         );
       return ReportFlowScreen(
-        onSos: () {},
+        sosKey: SosKey(testSosWords, onTap: () {}, onSos: () {}),
         openServices: () async => IncidentReportingServices(
           drafts: drafts,
           evidence: EvidenceServices(

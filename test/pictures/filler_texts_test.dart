@@ -10,8 +10,8 @@ void main() {
   test('the filler is 40 % longer on the screen than English', () async {
     double widthOf(RescueLocalizations texts) =>
         [
-          texts.homeIntro,
-          texts.homeSos,
+          texts.homeNoReplacement,
+          texts.sosHold,
           texts.reportTitle,
           texts.sosSecondsLeft(8),
           texts.incidentType('violence'),

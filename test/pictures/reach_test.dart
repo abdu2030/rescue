@@ -30,9 +30,7 @@ void main() {
       tester.platformDispatcher.textScaleFactorTestValue = textScale;
       await tester.pumpAndSettle();
 
-      final field = tester.getRect(
-        find.widgetWithText(SosField, 'Save SOS now'),
-      );
+      final field = tester.getRect(find.byType(SosField));
       expect(field.top, greaterThan(smallPhone.height / 2));
       expect(field.height, greaterThanOrEqualTo(128));
       expect(
