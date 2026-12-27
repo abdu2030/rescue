@@ -1,13 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../design_system/components/report_code.dart';
-import '../../../../design_system/components/status_strip.dart';
+import '../../../../design_system/components/fact_strip.dart';
+import '../../../../design_system/components/info_band.dart';
+import '../../../../design_system/components/relay_line.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
+import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
 import '../../../../l10n/texts.dart';
 import '../../domain/entities/saved_incident.dart';
 
-/// The short code people can read out, and what is true about delivery.
+/// What is true about delivery, and the short code that people can read out.
 class SavedIncidentSummary extends StatelessWidget {
   const SavedIncidentSummary({super.key, required this.incident});
 
@@ -19,27 +21,50 @@ class SavedIncidentSummary extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        ReportCode(
-          incident.shortCode,
-          label: texts.reportCode,
-          hint: texts.reportCodeHint,
-        ),
-        const SizedBox(height: 8),
-        Text(texts.savedFollow),
-        const SizedBox(height: 16),
-        StatusStrip(
+        InfoBand(
           icon: RescueIcons.savedHere,
-          label: texts.missingRelay,
-          message: texts.stateQueuedNote,
+          title: texts.missingRelay,
+          body: texts.stateQueuedNote,
           tone: RescueTone.warning,
         ),
-        if (incident.isExercise)
-          StatusStrip(
+        const SizedBox(height: RescueSpace.edge),
+        // Nothing was passed on when this page opens. The report page follows
+        // the receipts.
+        RelayLine([
+          RelayStep(
+            title: texts.relayPhone,
+            details: [texts.relaySaved],
+            isProven: true,
+          ),
+          for (final stop in [
+            texts.relayPhones(0),
+            texts.relayInternet,
+            texts.relayCentre,
+            texts.relayCoordinator,
+          ])
+            RelayStep(
+              title: stop,
+              details: [texts.relayNotYet],
+              isProven: false,
+            ),
+        ]),
+        const SizedBox(height: RescueSpace.edge),
+        FactStrip([
+          Fact.code(incident.shortCode, texts.factCode),
+          if (incident.batteryPercent case final percent?)
+            Fact(texts.percent(percent), texts.factBattery),
+        ]),
+        const SizedBox(height: RescueSpace.edge),
+        Text(texts.savedFollow),
+        if (incident.isExercise) ...[
+          const SizedBox(height: RescueSpace.edge),
+          InfoBand(
             icon: RescueIcons.practice,
-            label: texts.practiceTitle,
-            message: texts.practiceNote,
+            title: texts.practiceTitle,
+            body: texts.practiceNote,
             tone: RescueTone.exercise,
           ),
+        ],
       ],
     );
   }

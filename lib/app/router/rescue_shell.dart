@@ -1,7 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../design_system/components/action_bar.dart';
 import '../../design_system/components/rescue_app_bar.dart';
+import '../../design_system/components/sos_key.dart';
+import '../../design_system/components/status_line.dart';
 import '../../design_system/tokens/rescue_icons.dart';
+import '../../design_system/tokens/rescue_space.dart';
 import '../../l10n/texts.dart';
 import '../../features/alerts/alerts.dart';
 import '../../features/assignments/assignments.dart';
@@ -41,6 +45,9 @@ class RescueShell extends StatefulWidget {
 }
 
 class _RescueShellState extends State<RescueShell> {
+  /// Pages open above the bar at the bottom, so that the SOS key stays.
+  final _pages = GlobalKey<NavigatorState>();
+  bool _hasOpenPage = false;
   UserRole _role = UserRole.guest;
   int _index = 0;
 
@@ -51,25 +58,22 @@ class _RescueShellState extends State<RescueShell> {
       _NavItem(texts.navSafety, RescueIcons.safety),
     ],
     UserRole.responder => [
-      _NavItem(texts.navAssignments, RescueIcons.task),
+      _NavItem(texts.navTasks, RescueIcons.task),
       _NavItem(texts.navMap, RescueIcons.map),
       _NavItem(texts.navAlerts, RescueIcons.warning),
-      _NavItem(texts.navMesh, RescueIcons.network),
-      _NavItem(texts.navMore, RescueIcons.menu),
+      _NavItem(texts.navNetwork, RescueIcons.network),
     ],
     UserRole.coordinator => [
-      _NavItem(texts.navFieldMap, RescueIcons.map),
-      _NavItem(texts.navIncidents, RescueIcons.list),
+      _NavItem(texts.navReports, RescueIcons.reports),
+      _NavItem(texts.navMap, RescueIcons.map),
       _NavItem(texts.navTeams, RescueIcons.people),
       _NavItem(texts.navAlerts, RescueIcons.warning),
-      _NavItem(texts.navMore, RescueIcons.menu),
     ],
     _ => [
       _NavItem(texts.navHome, RescueIcons.home),
       _NavItem(texts.navMap, RescueIcons.map),
       _NavItem(texts.navReports, RescueIcons.reports),
       _NavItem(texts.navAlerts, RescueIcons.warning),
-      _NavItem(texts.navMore, RescueIcons.menu),
     ],
   };
 
@@ -77,49 +81,96 @@ class _RescueShellState extends State<RescueShell> {
   Widget build(BuildContext context) {
     final texts = context.texts;
     final items = _items(texts);
+    final screens = _screens();
     final selected = _index.clamp(0, items.length - 1);
-    return Scaffold(
-      appBar: RescueAppBar(
-        items[selected].label,
-        actions: [
-          IconButton(
-            tooltip: texts.unlockTitle,
-            icon: const Icon(RescueIcons.lock),
-            onPressed: () =>
-                _open(SecureUnlockScreen(showsExamples: widget.showsExamples)),
+    final showsSosField =
+        !_hasOpenPage && screens[selected] is EmergencyHomeScreen;
+    return PopScope(
+      canPop: !_hasOpenPage,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _pages.currentState!.maybePop();
+      },
+      child: Scaffold(
+        body: NotificationListener<NavigationNotification>(
+          onNotification: (notification) {
+            if (notification.canHandlePop != _hasOpenPage) {
+              setState(() => _hasOpenPage = notification.canHandlePop);
+            }
+            return false;
+          },
+          child: Navigator(
+            key: _pages,
+            pages: [MaterialPage(child: _start(context, screens, selected))],
+            onDidRemovePage: (_) {},
           ),
-          if (widget.showsExamples)
-            IconButton(
-              tooltip: texts.roleChange,
-              icon: const Icon(RescueIcons.changeRole),
-              onPressed: _showRoleSheet,
-            ),
-        ],
+        ),
+        bottomNavigationBar: CornerKeyBar(
+          sosLabel: texts.sosTitle,
+          onSos: showsSosField ? null : _askForSos,
+          child: NavigationBar(
+            selectedIndex: selected,
+            onDestinationSelected: _select,
+            destinations: [
+              for (final item in items)
+                NavigationDestination(
+                  tooltip: item.label,
+                  icon: Icon(item.icon),
+                  label: item.label,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _start(BuildContext context, List<Widget> screens, int selected) {
+    final texts = context.texts;
+    return Scaffold(
+      // Without height. It colours the ground behind the clock of the phone.
+      appBar: AppBar(
+        toolbarHeight: 0,
+        backgroundColor: StatusLine.groundOf(context),
+        shape: const Border(),
       ),
       body: Column(
         children: [
           FoundationStatusBar(
             controller: widget.foundationStatusController,
             onTap: _openReadiness,
+            actions: [
+              IconButton(
+                tooltip: texts.unlockTitle,
+                icon: const Icon(RescueIcons.lock),
+                onPressed: () => _open(
+                  SecureUnlockScreen(showsExamples: widget.showsExamples),
+                ),
+              ),
+              if (widget.showsExamples)
+                IconButton(
+                  tooltip: texts.roleChange,
+                  icon: const Icon(RescueIcons.changeRole),
+                  onPressed: _showRoleSheet,
+                ),
+              if (_role != UserRole.guest)
+                IconButton(
+                  tooltip: texts.navMore,
+                  icon: const Icon(RescueIcons.menu),
+                  onPressed: _openMore,
+                ),
+            ],
           ),
           Expanded(
-            child: IndexedStack(index: selected, children: _screens()),
+            child: IndexedStack(index: selected, children: screens),
           ),
-        ],
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: selected,
-        onDestinationSelected: (value) => setState(() => _index = value),
-        destinations: [
-          for (final item in items)
-            NavigationDestination(
-              tooltip: item.label,
-              icon: Icon(item.icon),
-              label: item.label,
-            ),
         ],
       ),
     );
+  }
+
+  void _select(int index) {
+    _pages.currentState!.popUntil((route) => route.isFirst);
+    setState(() => _index = index);
   }
 
   List<Widget> _screens() => switch (_role) {
@@ -133,34 +184,24 @@ class _RescueShellState extends State<RescueShell> {
       const MapScreen(showTeams: true),
       const AlertsScreen(),
       MeshScreen(onReadiness: _openReadiness),
-      _more(),
     ],
     UserRole.coordinator => [
-      const CoordinatorMapScreen(),
       const CoordinatorIncidentsScreen(),
+      const CoordinatorMapScreen(),
       const TeamsScreen(),
       const AlertsScreen(),
-      _more(),
     ],
     _ => [
       _home(),
       const MapScreen(showTeams: false),
       _reports(),
       const AlertsScreen(),
-      _more(),
     ],
   };
 
-  Widget _more() => MoreScreen(
-    isGuest: _role == UserRole.guest,
-    onTheme: widget.onThemeChanged,
-    onReadiness: _openReadiness,
-    open: _open,
-  );
-
   Widget _home() => EmergencyHomeScreen(
     showsExamples: widget.showsExamples,
-    onSos: _openSos,
+    sosField: _sosField(_openSos),
     onReport: _openReportFlow,
     onMyReports: _openMyReports,
     onReadiness: _openReadiness,
@@ -171,13 +212,29 @@ class _RescueShellState extends State<RescueShell> {
     onContinueReport: _openReportFlow,
   );
 
-  Future<void> _open(Widget screen) async {
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (_) => screen));
+  Future<void> _open(Widget screen) => _push(_pages.currentState!, screen);
+
+  /// Covers the bar at the bottom. Only for a task that must not be left by
+  /// accident.
+  Future<void> _openTask(Widget screen) => _push(Navigator.of(context), screen);
+
+  Future<void> _push(NavigatorState navigator, Widget screen) async {
+    await navigator.push(MaterialPageRoute<void>(builder: (_) => screen));
     // The number of waiting reports may have changed.
     if (mounted) await widget.phoneStatus.refresh();
   }
+
+  void _openMore() => _open(
+    Scaffold(
+      appBar: RescueAppBar(context.texts.navMore),
+      body: MoreScreen(
+        isGuest: _role == UserRole.guest,
+        onTheme: widget.onThemeChanged,
+        onReadiness: _openReadiness,
+        open: _open,
+      ),
+    ),
+  );
 
   void _openReadiness() => _open(
     ReadinessScreen(
@@ -187,10 +244,59 @@ class _RescueShellState extends State<RescueShell> {
   );
 
   void _openSos() =>
-      _open(SosScreen(openServices: widget.services.reportingStorage.open));
+      _openTask(SosScreen(openServices: widget.services.reportingStorage.open));
 
-  void _openReportFlow() => _open(
-    ReportFlowScreen(openServices: widget.services.reportingStorage.open),
+  Widget _sosField(VoidCallback onPressed) => ListenableBuilder(
+    listenable: widget.foundationStatusController,
+    builder: (context, _) {
+      final texts = context.texts;
+      final status = widget.foundationStatusController.snapshot;
+      return SosField(
+        label: texts.sosTitle,
+        action: texts.homeSos,
+        note: status.sync == SyncActivity.blocked
+            ? texts.sosNoteCannotSave
+            : texts.sosNote,
+        onPressed: onPressed,
+      );
+    },
+  );
+
+  /// The key is easy to touch by accident, so it only opens the large field.
+  Future<void> _askForSos() async {
+    final texts = context.texts;
+    final isWanted = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      // The second of two quick taps would close it again.
+      isDismissible: false,
+      sheetAnimationStyle: const AnimationStyle(
+        duration: Duration(milliseconds: 150),
+      ),
+      builder: (context) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(RescueSpace.edge),
+            child: OutlinedButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(texts.sosNotNow),
+            ),
+          ),
+          _sosField(() => Navigator.pop(context, true)),
+        ],
+      ),
+    );
+    if (mounted && (isWanted ?? false)) _openSos();
+  }
+
+  void _openReportFlow() => _openTask(
+    ReportFlowScreen(
+      openServices: widget.services.reportingStorage.open,
+      onSos: _askForSos,
+    ),
   );
 
   void _openMyReports() => _open(

@@ -5,26 +5,22 @@ import '../../features/diagnostics/diagnostics.dart';
 
 enum InternetReachability { unknown, offline, limited, online }
 
-enum MeshReachability { unavailable, searching, connected }
-
-enum SyncActivity { unknown, idle, queued, running, blocked, incomplete }
+enum SyncActivity { unknown, idle, queued, blocked, incomplete }
 
 class FoundationStatusSnapshot {
   const FoundationStatusSnapshot({
     required this.internet,
-    required this.mesh,
+    this.phonesNearby,
     required this.sync,
     required this.queuedOutboundCount,
     required this.lastUpdatedAt,
     this.isSpaceLow = false,
   });
 
-  /// Claims nothing before the first measurement. There is no radio yet, so the
-  /// mesh stays unavailable.
+  /// Claims nothing before the first measurement.
   factory FoundationStatusSnapshot.initial(DateTime now) {
     return FoundationStatusSnapshot(
       internet: InternetReachability.unknown,
-      mesh: MeshReachability.unavailable,
       sync: SyncActivity.unknown,
       queuedOutboundCount: 0,
       lastUpdatedAt: now.toUtc(),
@@ -32,7 +28,10 @@ class FoundationStatusSnapshot {
   }
 
   final InternetReachability internet;
-  final MeshReachability mesh;
+
+  /// Null while this version cannot talk to other phones. Then the app says
+  /// nothing about them.
+  final int? phonesNearby;
   final SyncActivity sync;
   final int queuedOutboundCount;
   final DateTime lastUpdatedAt;
@@ -40,7 +39,7 @@ class FoundationStatusSnapshot {
 
   FoundationStatusSnapshot copyWith({
     InternetReachability? internet,
-    MeshReachability? mesh,
+    int? phonesNearby,
     SyncActivity? sync,
     int? queuedOutboundCount,
     DateTime? lastUpdatedAt,
@@ -48,7 +47,7 @@ class FoundationStatusSnapshot {
   }) {
     return FoundationStatusSnapshot(
       internet: internet ?? this.internet,
-      mesh: mesh ?? this.mesh,
+      phonesNearby: phonesNearby ?? this.phonesNearby,
       sync: sync ?? this.sync,
       queuedOutboundCount: queuedOutboundCount ?? this.queuedOutboundCount,
       lastUpdatedAt: lastUpdatedAt ?? this.lastUpdatedAt,
@@ -73,18 +72,18 @@ class FoundationStatusController extends ChangeNotifier {
 
   bool get hasAnyRoute =>
       _snapshot.internet == InternetReachability.online ||
-      _snapshot.mesh == MeshReachability.connected;
+      (_snapshot.phonesNearby ?? 0) > 0;
 
   void update({
     InternetReachability? internet,
-    MeshReachability? mesh,
+    int? phonesNearby,
     SyncActivity? sync,
     int? queuedOutboundCount,
     bool? isSpaceLow,
   }) {
     _snapshot = _snapshot.copyWith(
       internet: internet,
-      mesh: mesh,
+      phonesNearby: phonesNearby,
       sync: sync,
       queuedOutboundCount: queuedOutboundCount,
       lastUpdatedAt: _clock().toUtc(),

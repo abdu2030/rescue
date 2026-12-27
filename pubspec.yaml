@@ -88,7 +88,6 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/images/home_rescue_mesh.png
     - assets/fonts/Barlow-OFL.txt
     - assets/fonts/NotoSansEthiopic-OFL.txt
 

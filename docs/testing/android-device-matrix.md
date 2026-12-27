@@ -48,3 +48,6 @@ Use a profile build, because signing is much slower in a development build. Swit
 - Type in a report and force stop the app at once. The text comes back.
 - Restart the phone with waiting reports and a draft. All of them are still there.
 - Set the text size to 200 %. "Save SOS now" stays visible on the home screen.
+- Tap the red key in the corner on "Safety", in a report that is being written, and with TalkBack. It opens the red field and saves nothing. "Not now" leads back, and the report still has its text.
+- Tap the key twice as fast as you can. There is one SOS or an open red field, never two SOS.
+- Open "Is this phone ready?" and use the back gesture. The start screen returns, and the app stays open.

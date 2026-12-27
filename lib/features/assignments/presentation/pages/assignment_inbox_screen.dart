@@ -1,15 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../design_system/components/filter_bar.dart';
+import '../../../../design_system/components/fact_strip.dart';
 import '../../../../design_system/components/form_tiles.dart';
 import '../../../../design_system/components/info_band.dart';
 import '../../../../design_system/components/map_preview.dart';
 import '../../../../design_system/components/labelled_field.dart';
 import '../../../../design_system/components/page_scaffold.dart';
-import '../../../../design_system/components/report_tile.dart';
 import '../../../../design_system/components/section_title.dart';
-import '../../../../design_system/components/status_strip.dart';
-import '../../../../design_system/components/tag.dart';
+import '../../../../design_system/components/sign_row.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
 
@@ -20,31 +18,30 @@ class AssignmentInboxScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return RescuePageScaffold(
       children: [
-        const StatusStrip(
-          icon: RescueIcons.sync,
-          label: 'Synchronising',
-          message:
-              'New assignments are checked when internet or mesh paths are available.',
-          tone: RescueTone.info,
-        ),
-        const FilterBar(labels: ['All', 'Critical', 'Near me', 'Unaccepted']),
-        const SizedBox(height: 16),
-        const AssignmentSummaryCard(
+        const AssignmentSummary(
+          icon: RescueIcons.medical,
+          title: 'Possible trauma',
           severity: 'Critical',
-          title: 'Medical emergency - possible trauma',
-          distance: '1.2 km',
-          accuracy: 'Location accuracy 18 m',
-          deadline: 'Respond by 14:40',
+          tone: RescueTone.critical,
           hazards: 'Flood water nearby',
+          facts: [
+            Fact('1.2 km', 'to go'),
+            Fact('14:40', 'answer by'),
+            Fact('18 m', 'location accuracy'),
+          ],
         ),
-        const SizedBox(height: 8),
-        const AssignmentSummaryCard(
+        const SizedBox(height: 16),
+        const AssignmentSummary(
+          icon: RescueIcons.roadCrash,
+          title: 'Blocked lane',
           severity: 'High',
-          title: 'Road incident - blocked lane',
-          distance: '2.8 km',
-          accuracy: 'Location accuracy 42 m',
-          deadline: 'Respond by 15:05',
-          hazards: 'Traffic hazard',
+          tone: RescueTone.warning,
+          hazards: 'Traffic',
+          facts: [
+            Fact('2.8 km', 'to go'),
+            Fact('15:05', 'answer by'),
+            Fact('42 m', 'location accuracy'),
+          ],
         ),
         const SizedBox(height: 16),
         FilledButton.icon(
@@ -76,18 +73,18 @@ class AssignmentDetailScreen extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         const SectionTitle('Field actions'),
-        const Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        SignRows(
           children: [
-            ActionChip(label: Text('Accept')),
-            ActionChip(label: Text('Decline with reason')),
-            ActionChip(label: Text('Start route')),
-            ActionChip(label: Text('Mark en route')),
-            ActionChip(label: Text('Mark on scene')),
-            ActionChip(label: Text('Request resources')),
-            ActionChip(label: Text('Add signed field note')),
-            ActionChip(label: Text('Begin handover')),
+            for (final (icon, title) in const [
+              (RescueIcons.confirm, 'Accept'),
+              (RescueIcons.close, 'Decline with reason'),
+              (RescueIcons.route, 'Start route'),
+              (RescueIcons.distance, 'Mark en route'),
+              (RescueIcons.place, 'Mark on scene'),
+              (RescueIcons.people, 'Request resources'),
+              (RescueIcons.write, 'Add signed field note'),
+            ])
+              SignRow(icon: icon, title: title, onTap: () {}),
           ],
         ),
         const SizedBox(height: 16),
@@ -154,12 +151,13 @@ class CoordinatorMapScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return const RescuePageScaffold(
       children: [
-        StatusStrip(
+        InfoBand(
           icon: RescueIcons.map,
-          label: 'Field map',
-          message: '12 incidents visible in authorised area. 4 teams active.',
+          title: 'Field map',
+          body: '12 incidents visible in authorised area. 4 teams active.',
           tone: RescueTone.info,
         ),
+        SizedBox(height: 16),
         MapPreview(height: 280),
         SizedBox(height: 16),
         InfoBand(
@@ -181,17 +179,17 @@ class CoordinatorIncidentsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return const RescuePageScaffold(
       children: [
-        ReportTile(
+        SignRow(
           title: 'Flood reports near Bole bridge',
-          status: 'Merge review required',
-          time: '3 reports since 13:48',
+          details: ['Merge review required'],
+          note: '3 reports since 13:48',
           icon: RescueIcons.merge,
           tone: RescueTone.warning,
         ),
-        ReportTile(
+        SignRow(
           title: 'Medical emergency near Kazanchis',
-          status: 'Responder assigned',
-          time: 'Updated at 14:35',
+          details: ['Responder assigned'],
+          note: 'Updated at 14:35',
           icon: RescueIcons.medical,
           tone: RescueTone.safe,
         ),
@@ -227,72 +225,34 @@ class TeamsScreen extends StatelessWidget {
   }
 }
 
-class AssignmentSummaryCard extends StatelessWidget {
-  const AssignmentSummaryCard({
+class AssignmentSummary extends StatelessWidget {
+  const AssignmentSummary({
     super.key,
-    required this.severity,
+    required this.icon,
     required this.title,
-    required this.distance,
-    required this.accuracy,
-    required this.deadline,
+    required this.severity,
+    required this.tone,
     required this.hazards,
+    required this.facts,
   });
 
-  final String severity;
+  final IconData icon;
   final String title;
-  final String distance;
-  final String accuracy;
-  final String deadline;
+  final String severity;
+  final RescueTone tone;
   final String hazards;
+  final List<Fact> facts;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        border: Border.all(color: Theme.of(context).colorScheme.outline),
+  Widget build(BuildContext context) => Column(
+    children: [
+      SignRow(
+        icon: icon,
+        title: title,
+        details: [severity, 'Hazard: $hazards'],
+        tone: tone,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          StateTag(
-            icon: RescueIcons.urgent,
-            label: severity,
-            tone: severity == 'Critical'
-                ? RescueTone.critical
-                : RescueTone.warning,
-          ),
-          const SizedBox(height: 10),
-          Text(title, style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              StateTag(
-                icon: RescueIcons.distance,
-                label: distance,
-                tone: RescueTone.info,
-              ),
-              StateTag(
-                icon: RescueIcons.ownPosition,
-                label: accuracy,
-                tone: RescueTone.safe,
-              ),
-              StateTag(
-                icon: RescueIcons.time,
-                label: deadline,
-                tone: RescueTone.warning,
-              ),
-              StateTag(
-                icon: RescueIcons.warning,
-                label: hazards,
-                tone: RescueTone.critical,
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+      FactStrip(facts),
+    ],
+  );
 }

@@ -3,11 +3,11 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/formatting/byte_size.dart';
-import '../../../../design_system/components/action_tile.dart';
 import '../../../../design_system/components/info_band.dart';
 import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/components/section_title.dart';
 import '../../../../design_system/components/screen_heading.dart';
+import '../../../../design_system/components/sign_row.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
@@ -69,7 +69,7 @@ class EvidenceStep extends StatelessWidget {
             const SizedBox(height: 16),
           ],
           SectionTitle(texts.evidenceAdd),
-          ..._addActions(controller, texts),
+          SignRows(children: _addActions(controller, texts)),
         ],
       ),
     );
@@ -129,14 +129,11 @@ class EvidenceStep extends StatelessWidget {
 
     return [
       for (final (icon, title, subtitle, onTap) in actions)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: ActionTile(
-            icon: icon,
-            title: title,
-            subtitle: subtitle,
-            onTap: controller.canAdd ? onTap : null,
-          ),
+        SignRow(
+          icon: icon,
+          title: title,
+          details: [subtitle],
+          onTap: controller.canAdd ? onTap : null,
         ),
     ];
   }

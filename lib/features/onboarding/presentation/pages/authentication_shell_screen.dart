@@ -7,9 +7,8 @@ import '../../../../design_system/components/info_band.dart';
 import '../../../../design_system/components/labelled_field.dart';
 import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/components/section_title.dart';
-import '../../../../design_system/components/tag.dart';
+import '../../../../design_system/components/sign_row.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
-import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
 import '../../../../l10n/texts.dart';
 import '../controllers/authentication_shell_controller.dart';
@@ -76,33 +75,27 @@ class _AuthenticationShellScreenState extends State<AuthenticationShellScreen> {
         ),
         const SizedBox(height: 16),
         SectionTitle(texts.accountDevice),
-        _StatusRow(
-          icon: RescueIcons.phone,
-          title: identity?.deviceId ?? texts.accountDevicePreparing,
-          subtitle: identity == null
-              ? texts.accountDevicePreparingNote
-              : texts.accountKey(identity.keyId),
-          state: StateTag(
-            icon: identity == null ? RescueIcons.time : RescueIcons.done,
-            label: identity == null ? texts.accountPending : texts.accountReady,
-            tone: identity == null ? RescueTone.warning : RescueTone.safe,
+        if (identity == null)
+          SignRow(
+            icon: RescueIcons.time,
+            title: texts.accountDevicePreparing,
+            details: [texts.accountDevicePreparingNote],
+          )
+        else
+          SignRow(
+            icon: RescueIcons.phone,
+            tone: RescueTone.safe,
+            title: texts.accountReady,
+            details: [identity.deviceId, texts.accountKey(identity.keyId)],
           ),
-        ),
         const SizedBox(height: 16),
         SectionTitle(texts.accountLock),
-        _StatusRow(
+        SignRow(
           icon: RescueIcons.lock,
           title: _lockTitle(texts, state.appLockState),
-          subtitle: texts.accountLockNote,
-          state: StateTag(
-            icon: RescueIcons.lock,
-            label: _lockLabel(texts, state.appLockState),
-            tone: state.appLockState == AppLockState.unlocked
-                ? RescueTone.safe
-                : RescueTone.warning,
-          ),
+          details: [texts.accountLockNote],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 12),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -169,17 +162,15 @@ class _AuthenticationShellScreenState extends State<AuthenticationShellScreen> {
         ],
         const SizedBox(height: 16),
         SectionTitle(texts.accountOffline),
-        _StatusRow(
+        SignRow(
           icon: RescueIcons.offlineAccess,
+          tone: switch (_controller.offlineStatus) {
+            OfflineAuthorisationStatus.none => RescueTone.info,
+            OfflineAuthorisationStatus.active => RescueTone.safe,
+            _ => RescueTone.warning,
+          },
           title: _offlineTitle(texts, _controller.offlineStatus),
-          subtitle: _offlineSubtitle(context, state.authorisationSnapshot),
-          state: StateTag(
-            icon: RescueIcons.offlineAccess,
-            label: _offlineLabel(texts, _controller.offlineStatus),
-            tone: _controller.offlineStatus == OfflineAuthorisationStatus.active
-                ? RescueTone.safe
-                : RescueTone.warning,
-          ),
+          details: [_offlineSubtitle(context, state.authorisationSnapshot)],
         ),
         if (state.lastMessage case final message?) ...[
           const SizedBox(height: 16),
@@ -199,46 +190,11 @@ class _AuthenticationShellScreenState extends State<AuthenticationShellScreen> {
   }
 }
 
-class _StatusRow extends StatelessWidget {
-  const _StatusRow({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.state,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final Widget state;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(icon),
-      title: Text(title),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: RescueSpace.s,
-        children: [Text(subtitle), state],
-      ),
-    );
-  }
-}
-
 String _lockTitle(RescueLocalizations texts, AppLockState state) =>
     switch (state) {
       AppLockState.locked => texts.accountLocked,
       AppLockState.unlocked => texts.accountUnlocked,
       AppLockState.guestOnly => texts.accountGuestOnly,
-    };
-
-String _lockLabel(RescueLocalizations texts, AppLockState state) =>
-    switch (state) {
-      AppLockState.locked => texts.accountLocked,
-      AppLockState.unlocked => texts.accountUnlocked,
-      AppLockState.guestOnly => texts.accountGuestOnlyShort,
     };
 
 String _offlineTitle(
@@ -250,17 +206,6 @@ String _offlineTitle(
   OfflineAuthorisationStatus.grace => texts.offlineGrace,
   OfflineAuthorisationStatus.expired => texts.offlineExpired,
   OfflineAuthorisationStatus.revoked => texts.offlineRevoked,
-};
-
-String _offlineLabel(
-  RescueLocalizations texts,
-  OfflineAuthorisationStatus status,
-) => switch (status) {
-  OfflineAuthorisationStatus.none => texts.offlineNoneShort,
-  OfflineAuthorisationStatus.active => texts.offlineActiveShort,
-  OfflineAuthorisationStatus.grace => texts.offlineGraceShort,
-  OfflineAuthorisationStatus.expired => texts.offlineExpiredShort,
-  OfflineAuthorisationStatus.revoked => texts.offlineRevokedShort,
 };
 
 String _offlineSubtitle(

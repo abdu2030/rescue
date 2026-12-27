@@ -12,6 +12,7 @@ IncidentUpdate trackedUpdate({
   DateTime? savedAt,
   List<(ReceiptState, DateTime)> receipts = const [],
   CancellationReason? cancellationReason,
+  PassOnFailure? failure,
 }) {
   final time = savedAt ?? trackingNow.subtract(const Duration(hours: 1));
   return IncidentUpdate(
@@ -24,6 +25,7 @@ IncidentUpdate trackedUpdate({
         CheckedReceipt(state: state, signedAt: at, receivedAt: at),
     ],
     cancellationReason: cancellationReason,
+    failure: failure,
   );
 }
 

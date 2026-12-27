@@ -16,9 +16,10 @@
   "@tryAgain": {
     "description": "Used on several screens"
   },
-  "returnHome": "Return home",
-  "@returnHome": {
-    "description": "Used on several screens"
+  "closePage": "Close this page",
+  "@closePage": {
+    "description": "Button on the page of a saved SOS or report. It ends nothing",
+    "x-safety": true
   },
   "percent": "{percent} %",
   "@percent": {
@@ -58,14 +59,6 @@
   "@practiceNote": {
     "description": "Used on several screens"
   },
-  "reportCode": "Report code",
-  "@reportCode": {
-    "description": "Used on several screens"
-  },
-  "reportCodeHint": "Say this code to help others find your report.",
-  "@reportCodeHint": {
-    "description": "Used on several screens"
-  },
   "myReports": "My reports",
   "@myReports": {
     "description": "Used on several screens"
@@ -90,9 +83,9 @@
   "@navSafety": {
     "description": "Name of a page at the bottom of the screen"
   },
-  "navAssignments": "Assignments",
-  "@navAssignments": {
-    "description": "Name of a page at the bottom of the screen"
+  "navTasks": "Tasks",
+  "@navTasks": {
+    "description": "Name of a page in the bar at the bottom"
   },
   "navMap": "Map",
   "@navMap": {
@@ -102,20 +95,12 @@
   "@navAlerts": {
     "description": "Name of a page at the bottom of the screen"
   },
-  "navMesh": "Mesh",
-  "@navMesh": {
-    "description": "Name of a page at the bottom of the screen"
+  "navNetwork": "Network",
+  "@navNetwork": {
+    "description": "Name of a page in the bar at the bottom"
   },
   "navMore": "More",
   "@navMore": {
-    "description": "Name of a page at the bottom of the screen"
-  },
-  "navFieldMap": "Field map",
-  "@navFieldMap": {
-    "description": "Name of a page at the bottom of the screen"
-  },
-  "navIncidents": "Incidents",
-  "@navIncidents": {
     "description": "Name of a page at the bottom of the screen"
   },
   "navTeams": "Teams",
@@ -162,7 +147,7 @@
   "@roleResponder": {
     "description": "Choice of a role, only in development"
   },
-  "roleResponderNote": "Assignments, field updates, mesh status, and alerts.",
+  "roleResponderNote": "Tasks, map, alerts, and network.",
   "@roleResponderNote": {
     "description": "Choice of a role, only in development"
   },
@@ -170,68 +155,38 @@
   "@roleCoordinator": {
     "description": "Choice of a role, only in development"
   },
-  "roleCoordinatorNote": "Field map, incidents, teams, alerts, and coordination.",
+  "roleCoordinatorNote": "Reports, map, teams, and alerts.",
   "@roleCoordinatorNote": {
     "description": "Choice of a role, only in development"
-  },
-  "statusLabel": "Network and sync status",
-  "@statusLabel": {
-    "description": "State of the phone at the top of the screen, very short",
-    "x-safety": true
   },
   "statusHint": "check if this phone is ready",
   "@statusHint": {
     "description": "State of the phone at the top of the screen, very short",
     "x-safety": true
   },
-  "internetUnknown": "Internet not checked",
-  "@internetUnknown": {
-    "description": "State of the phone at the top of the screen, very short",
+  "statusInternet": "Internet works.",
+  "@statusInternet": {
+    "description": "Line at the top of the start screens",
     "x-safety": true
   },
-  "internetOffline": "Internet offline",
-  "@internetOffline": {
-    "description": "State of the phone at the top of the screen, very short",
+  "statusNoInternet": "No internet.",
+  "@statusNoInternet": {
+    "description": "Line at the top of the start screens",
     "x-safety": true
   },
-  "internetLimited": "Internet limited",
-  "@internetLimited": {
-    "description": "State of the phone at the top of the screen, very short",
+  "statusInternetUnsure": "The internet may not work.",
+  "@statusInternetUnsure": {
+    "description": "Line at the top of the start screens",
     "x-safety": true
   },
-  "internetOnline": "Internet online",
-  "@internetOnline": {
-    "description": "State of the phone at the top of the screen, very short",
+  "statusInternetUnknown": "Internet not checked yet.",
+  "@statusInternetUnknown": {
+    "description": "Line at the top of the start screens",
     "x-safety": true
   },
-  "meshSearching": "Mesh searching",
-  "@meshSearching": {
-    "description": "State of the phone at the top of the screen, very short",
-    "x-safety": true
-  },
-  "meshConnected": "Mesh connected",
-  "@meshConnected": {
-    "description": "State of the phone at the top of the screen, very short",
-    "x-safety": true
-  },
-  "meshUnavailable": "Mesh unavailable",
-  "@meshUnavailable": {
-    "description": "State of the phone at the top of the screen, very short",
-    "x-safety": true
-  },
-  "syncUnknown": "Reports not checked",
-  "@syncUnknown": {
-    "description": "State of the phone at the top of the screen, very short",
-    "x-safety": true
-  },
-  "syncIdle": "No reports waiting",
-  "@syncIdle": {
-    "description": "State of the phone at the top of the screen, very short",
-    "x-safety": true
-  },
-  "syncQueued": "{count, plural, =1{1 report waiting} other{{count} reports waiting}}",
-  "@syncQueued": {
-    "description": "State of the phone at the top of the screen, very short",
+  "statusPhones": "{count, plural, =0{No phones nearby.} =1{1 phone nearby.} other{{count} phones nearby.}}",
+  "@statusPhones": {
+    "description": "Line at the top of the start screens",
     "x-safety": true,
     "placeholders": {
       "count": {
@@ -239,34 +194,29 @@
       }
     }
   },
-  "syncRunning": "Sync running",
-  "@syncRunning": {
-    "description": "State of the phone at the top of the screen, very short",
+  "statusWaiting": "{count, plural, =1{1 report waits on this phone.} other{{count} reports wait on this phone.}}",
+  "@statusWaiting": {
+    "description": "Line at the top of the start screens",
+    "x-safety": true,
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statusCannotSave": "This phone cannot save an SOS right now.",
+  "@statusCannotSave": {
+    "description": "Line at the top of the start screens",
     "x-safety": true
   },
-  "syncBlocked": "Reports cannot be saved",
-  "@syncBlocked": {
-    "description": "State of the phone at the top of the screen, very short",
+  "statusMissing": "Older reports may be missing.",
+  "@statusMissing": {
+    "description": "Line at the top of the start screens",
     "x-safety": true
   },
-  "syncIncomplete": "Reports may be missing",
-  "@syncIncomplete": {
-    "description": "State of the phone at the top of the screen, very short",
-    "x-safety": true
-  },
-  "spaceLow": "Phone almost full",
-  "@spaceLow": {
-    "description": "State of the phone at the top of the screen, very short",
-    "x-safety": true
-  },
-  "homeOfflineTitle": "Works without internet",
-  "@homeOfflineTitle": {
-    "description": "First screen",
-    "x-safety": true
-  },
-  "homeOfflineNote": "An SOS or a report is saved on this phone first.",
-  "@homeOfflineNote": {
-    "description": "First screen",
+  "statusSpaceLow": "This phone is almost full.",
+  "@statusSpaceLow": {
+    "description": "Line at the top of the start screens",
     "x-safety": true
   },
   "homeHeading": "Emergency help",
@@ -284,6 +234,16 @@
     "description": "First screen",
     "x-safety": true
   },
+  "sosNote": "It is saved on this phone first.",
+  "@sosNote": {
+    "description": "Below \"Save SOS now\" in the red field",
+    "x-safety": true
+  },
+  "sosNoteCannotSave": "Saving may fail. Call an official emergency number if you can.",
+  "@sosNoteCannotSave": {
+    "description": "Below \"Save SOS now\" in the red field, while the phone cannot save an SOS",
+    "x-safety": true
+  },
   "homeReport": "Report an emergency",
   "@homeReport": {
     "description": "First screen",
@@ -291,31 +251,6 @@
   },
   "homeMyReportsNote": "See what happened to your SOS and reports",
   "@homeMyReportsNote": {
-    "description": "First screen",
-    "x-safety": true
-  },
-  "homePicture": "People using offline mesh phones during an emergency exercise",
-  "@homePicture": {
-    "description": "First screen",
-    "x-safety": true
-  },
-  "homeSafety": "Safety instructions",
-  "@homeSafety": {
-    "description": "First screen",
-    "x-safety": true
-  },
-  "homeSafetyNote": "Flood, fire, and medical basics available offline",
-  "@homeSafetyNote": {
-    "description": "First screen",
-    "x-safety": true
-  },
-  "homePrivacy": "Guest privacy",
-  "@homePrivacy": {
-    "description": "First screen",
-    "x-safety": true
-  },
-  "homePrivacyNote": "Only emergency report details are prepared from this screen",
-  "@homePrivacyNote": {
     "description": "First screen",
     "x-safety": true
   },
@@ -327,6 +262,11 @@
   "sosTitle": "SOS",
   "@sosTitle": {
     "description": "SOS",
+    "x-safety": true
+  },
+  "sosNotNow": "Not now",
+  "@sosNotNow": {
+    "description": "Closes the red field without saving an SOS",
     "x-safety": true
   },
   "sosSaving": "Saving your SOS",
@@ -381,11 +321,6 @@
   },
   "sosNoPlace": "Not included. This version cannot read the position of the phone.",
   "@sosNoPlace": {
-    "description": "SOS",
-    "x-safety": true
-  },
-  "sosBattery": "Battery",
-  "@sosBattery": {
     "description": "SOS",
     "x-safety": true
   },
@@ -487,18 +422,8 @@
     "description": "Steps of a new report",
     "x-safety": true
   },
-  "reportSave": "Save emergency report",
+  "reportSave": "Save report",
   "@reportSave": {
-    "description": "Steps of a new report",
-    "x-safety": true
-  },
-  "typeSavedFirst": "Saved on this phone first",
-  "@typeSavedFirst": {
-    "description": "Steps of a new report",
-    "x-safety": true
-  },
-  "typeSavedFirstNote": "You can fill in a report without internet.",
-  "@typeSavedFirstNote": {
     "description": "Steps of a new report",
     "x-safety": true
   },
@@ -509,11 +434,6 @@
   },
   "typeIntro": "Choose the closest match. You can add details on the next screen.",
   "@typeIntro": {
-    "description": "Steps of a new report",
-    "x-safety": true
-  },
-  "typeTap": "Tap to continue",
-  "@typeTap": {
     "description": "Steps of a new report",
     "x-safety": true
   },
@@ -1191,18 +1111,78 @@
     "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
     "x-safety": true
   },
+  "relayPhone": "This phone",
+  "@relayPhone": {
+    "description": "Step on the way of an SOS or report, from hand to hand",
+    "x-safety": true
+  },
+  "relaySaved": "Saved",
+  "@relaySaved": {
+    "description": "Below \"This phone\"",
+    "x-safety": true
+  },
+  "relayPhones": "{count, plural, =0{Phones nearby} =1{1 phone nearby} other{{count} phones nearby}}",
+  "@relayPhones": {
+    "description": "Step on the way of an SOS or report, from hand to hand",
+    "x-safety": true,
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "relayCarrying": "Carrying it for you",
+  "@relayCarrying": {
+    "description": "Below the number of phones nearby. They signed that they have it",
+    "x-safety": true
+  },
+  "relayInternet": "A phone with internet",
+  "@relayInternet": {
+    "description": "Step on the way of an SOS or report, from hand to hand",
+    "x-safety": true
+  },
+  "relayUploaded": "Uploaded for you",
+  "@relayUploaded": {
+    "description": "Below \"A phone with internet\"",
+    "x-safety": true
+  },
+  "relayCentre": "Coordination centre",
+  "@relayCentre": {
+    "description": "Step on the way of an SOS or report, from hand to hand",
+    "x-safety": true
+  },
+  "relayReceived": "Has received it",
+  "@relayReceived": {
+    "description": "Below \"Coordination centre\", which signed that it has the report",
+    "x-safety": true
+  },
+  "relayCoordinator": "A coordinator",
+  "@relayCoordinator": {
+    "description": "Step on the way of an SOS or report, from hand to hand",
+    "x-safety": true
+  },
+  "relaySeen": "Has seen it",
+  "@relaySeen": {
+    "description": "Below \"A coordinator\". It does not mean that help is on the way",
+    "x-safety": true
+  },
+  "relayVerified": "Checked and confirmed it",
+  "@relayVerified": {
+    "description": "Below \"A coordinator\". It does not mean that help is on the way",
+    "x-safety": true
+  },
+  "relayRefused": "Refused it",
+  "@relayRefused": {
+    "description": "Below \"A coordinator\", followed by the reason",
+    "x-safety": true
+  },
+  "relayNotYet": "Not yet",
+  "@relayNotYet": {
+    "description": "Below a step that nobody has proven",
+    "x-safety": true
+  },
   "missingRelay": "Not passed on yet",
   "@missingRelay": {
-    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
-    "x-safety": true
-  },
-  "missingReceipt": "Not confirmed by the coordination centre yet",
-  "@missingReceipt": {
-    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
-    "x-safety": true
-  },
-  "missingAcknowledgement": "Not seen by a coordinator yet",
-  "@missingAcknowledgement": {
     "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
     "x-safety": true
   },
@@ -1339,6 +1319,26 @@
   "reportGone": "This report is not on this phone any more.",
   "@reportGone": {
     "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "reportWhere": "Where it is",
+  "@reportWhere": {
+    "description": "Title above the way of an SOS or report",
+    "x-safety": true
+  },
+  "factCode": "say this code",
+  "@factCode": {
+    "description": "Below a short code. People say it to each other to find the report",
+    "x-safety": true
+  },
+  "factBattery": "battery",
+  "@factBattery": {
+    "description": "Below the battery level, such as 41 %",
+    "x-safety": true
+  },
+  "factPeople": "people affected",
+  "@factPeople": {
+    "description": "Below a number",
     "x-safety": true
   },
   "reportHistory": "What happened to it",
@@ -1953,10 +1953,6 @@
       }
     }
   },
-  "accountPending": "Pending",
-  "@accountPending": {
-    "description": "Unlock, and preparation of an account"
-  },
   "accountReady": "Ready",
   "@accountReady": {
     "description": "Unlock, and preparation of an account"
@@ -1979,10 +1975,6 @@
   },
   "accountGuestOnly": "Guest emergency mode",
   "@accountGuestOnly": {
-    "description": "Unlock, and preparation of an account"
-  },
-  "accountGuestOnlyShort": "Guest only",
-  "@accountGuestOnlyShort": {
     "description": "Unlock, and preparation of an account"
   },
   "accountUnlock": "Unlock",
@@ -2035,26 +2027,6 @@
   },
   "offlineRevoked": "Authorisation revoked",
   "@offlineRevoked": {
-    "description": "Unlock, and preparation of an account"
-  },
-  "offlineNoneShort": "None",
-  "@offlineNoneShort": {
-    "description": "Unlock, and preparation of an account"
-  },
-  "offlineActiveShort": "Active",
-  "@offlineActiveShort": {
-    "description": "Unlock, and preparation of an account"
-  },
-  "offlineGraceShort": "Grace",
-  "@offlineGraceShort": {
-    "description": "Unlock, and preparation of an account"
-  },
-  "offlineExpiredShort": "Expired",
-  "@offlineExpiredShort": {
-    "description": "Unlock, and preparation of an account"
-  },
-  "offlineRevokedShort": "Revoked",
-  "@offlineRevokedShort": {
     "description": "Unlock, and preparation of an account"
   },
   "offlineSignIn": "Sign in online before protected sync.",

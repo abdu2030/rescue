@@ -7,6 +7,7 @@ import '../../../design_system/tokens/rescue_icons.dart';
 import '../../../design_system/tokens/rescue_tone.dart';
 import '../../../l10n/texts.dart';
 import '../domain/entities/tracked_incident.dart';
+import '../domain/report_path.dart';
 
 /// The one text for each state. No screen may word a state in its own way.
 String stateText(
@@ -43,12 +44,28 @@ String stateNote(RescueLocalizations texts, ReceiptState state) =>
       ReceiptState.rejected => texts.stateRejectedNote,
     };
 
-/// What has not happened yet.
-String missingText(RescueLocalizations texts, ReceiptState next) =>
-    switch (next) {
-      ReceiptState.relayed => texts.missingRelay,
-      ReceiptState.received => texts.missingReceipt,
-      _ => texts.missingAcknowledgement,
+/// Who has the report at this stop.
+String stopText(RescueLocalizations texts, ReportStep step) =>
+    switch (step.stop) {
+      ReportStop.thisPhone => texts.relayPhone,
+      ReportStop.phonesNearby => texts.relayPhones(step.phoneCount),
+      ReportStop.phoneWithInternet => texts.relayInternet,
+      ReportStop.coordinationCentre => texts.relayCentre,
+      ReportStop.coordinator => texts.relayCoordinator,
+    };
+
+/// What is proven at this stop, in as few words as possible.
+String stepText(RescueLocalizations texts, ReportStep step) =>
+    switch (step.proof) {
+      null when step.failure != null => texts.stateFailed,
+      ReceiptState.queued => texts.relaySaved,
+      ReceiptState.relayed => texts.relayCarrying,
+      ReceiptState.uploaded => texts.relayUploaded,
+      ReceiptState.received => texts.relayReceived,
+      ReceiptState.acknowledged => texts.relaySeen,
+      ReceiptState.verified => texts.relayVerified,
+      ReceiptState.rejected => texts.relayRefused,
+      _ => texts.relayNotYet,
     };
 
 RescueTone stateTone(ReceiptState state) => switch (state) {

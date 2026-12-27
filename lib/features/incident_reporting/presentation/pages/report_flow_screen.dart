@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../design_system/components/action_bar.dart';
 import '../../../../design_system/components/rescue_app_bar.dart';
 import '../../../../design_system/components/info_band.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
@@ -17,10 +18,17 @@ import '../widgets/review_step.dart';
 import 'offline_confirmation_screen.dart';
 
 class ReportFlowScreen extends StatefulWidget {
-  const ReportFlowScreen({super.key, required this.openServices});
+  const ReportFlowScreen({
+    super.key,
+    required this.openServices,
+    required this.onSos,
+  });
 
   /// Opens the storage and capture services shared by the whole app.
   final Future<IncidentReportingServices> Function() openServices;
+
+  /// An SOS is possible at every step. The report stays as it is.
+  final VoidCallback onSos;
 
   @override
   State<ReportFlowScreen> createState() => _ReportFlowScreenState();
@@ -142,30 +150,28 @@ class _ReportFlowScreenState extends State<ReportFlowScreen> {
               body: pages[controller.step],
             ),
           ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: _buttons(
-                back: controller.step == 0
-                    ? null
-                    : OutlinedButton(
-                        onPressed: () => _changeStep(controller.back),
-                        child: Text(texts.reportBack),
-                      ),
-                next: FilledButton(
-                  onPressed: !controller.isReviewStep
-                      ? () => _changeStep(controller.next)
-                      : canSubmit
-                      ? _saveReport
-                      : null,
-                  child: Text(
-                    !controller.isReviewStep
-                        ? texts.reportNext
-                        : isSecuring
-                        ? texts.reportEncrypting
-                        : texts.reportSave,
-                  ),
+          ActionBar(
+            sosLabel: texts.sosTitle,
+            onSos: widget.onSos,
+            child: _buttons(
+              back: controller.step == 0
+                  ? null
+                  : OutlinedButton(
+                      onPressed: () => _changeStep(controller.back),
+                      child: Text(texts.reportBack),
+                    ),
+              next: FilledButton(
+                onPressed: !controller.isReviewStep
+                    ? () => _changeStep(controller.next)
+                    : canSubmit
+                    ? _saveReport
+                    : null,
+                child: Text(
+                  !controller.isReviewStep
+                      ? texts.reportNext
+                      : isSecuring
+                      ? texts.reportEncrypting
+                      : texts.reportSave,
                 ),
               ),
             ),
@@ -187,8 +193,8 @@ class _ReportFlowScreenState extends State<ReportFlowScreen> {
     return Row(
       spacing: RescueSpace.m,
       children: [
-        if (back != null) Expanded(child: back),
-        Expanded(flex: 2, child: next),
+        if (back != null) Expanded(flex: 2, child: back),
+        Expanded(flex: 3, child: next),
       ],
     );
   }
@@ -228,7 +234,8 @@ class _ReportFlowScreenState extends State<ReportFlowScreen> {
     if (!mounted || incident == null) return;
     await Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(
-        builder: (_) => OfflineConfirmationScreen(incident: incident),
+        builder: (_) =>
+            OfflineConfirmationScreen(incident: incident, onSos: widget.onSos),
       ),
     );
   }

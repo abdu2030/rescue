@@ -2,20 +2,20 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/protocol/incident_payload.dart';
 import '../../../../core/protocol/receipt_state.dart';
+import '../../../../design_system/components/fact_strip.dart';
 import '../../../../design_system/components/form_tiles.dart';
 import '../../../../design_system/components/info_band.dart';
 import '../../../../design_system/components/page_scaffold.dart';
-import '../../../../design_system/components/report_code.dart';
 import '../../../../design_system/components/section_title.dart';
-import '../../../../design_system/components/status_strip.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
 import '../../../../l10n/texts.dart';
 import '../../domain/entities/tracked_incident.dart';
+import '../../domain/report_path.dart';
 import '../controllers/reports_controller.dart';
 import '../delivery_texts.dart';
-import '../widgets/delivery_status_timeline.dart';
 import '../widgets/failure_dialog.dart';
+import '../widgets/report_path_line.dart';
 import 'correction_page.dart';
 
 /// One SOS or report: what is proven, what it says, and how to change it.
@@ -60,6 +60,7 @@ class _ReportPageState extends State<ReportPage> {
   List<Widget> _content(TrackedIncident incident, DateTime now) {
     final texts = context.texts;
     final state = incident.stateAt(now);
+    final events = reportEventsOf(incident, now);
     return [
       Semantics(
         liveRegion: true,
@@ -71,23 +72,28 @@ class _ReportPageState extends State<ReportPage> {
         ),
       ),
       const SizedBox(height: 16),
-      ReportCode(
-        incident.shortCode,
-        label: texts.reportCode,
-        hint: texts.reportCodeHint,
-      ),
+      SectionTitle(texts.reportWhere),
+      ReportPathLine(incident: incident, now: now),
       const SizedBox(height: 16),
+      FactStrip([
+        Fact.code(incident.shortCode, texts.factCode),
+        if (incident.details.peopleAffected case final people?)
+          Fact('$people', texts.factPeople),
+      ]),
+      const SizedBox(height: 16),
+      if (events.isNotEmpty) ...[
+        SectionTitle(texts.reportHistory),
+        ReportEventRows(incident: incident, events: events, now: now),
+        const SizedBox(height: 16),
+      ],
+      SectionTitle(texts.reportContent),
       if (incident.isExercise)
-        StatusStrip(
+        InfoBand(
           icon: RescueIcons.practice,
-          label: texts.practiceTitle,
-          message: texts.practiceNote,
+          title: texts.practiceTitle,
+          body: texts.practiceNote,
           tone: RescueTone.exercise,
         ),
-      SectionTitle(texts.reportHistory),
-      DeliveryStatusTimeline(incident: incident, now: now),
-      const SizedBox(height: 8),
-      SectionTitle(texts.reportContent),
       ..._details(incident),
       if (incident.canBeChanged(now)) ...[
         const SizedBox(height: 24),
@@ -138,8 +144,6 @@ class _ReportPageState extends State<ReportPage> {
               : details.description,
           RescueIcons.text,
         ),
-      if (details.peopleAffected case final people?)
-        ReviewRow(texts.peopleAffected, '$people', RescueIcons.people),
       if (details.hasInjuredOrTrapped case final value?)
         ReviewRow(texts.injuredOrTrapped, yesOrNo(value), RescueIcons.injured),
       if (details.hasAccessibilityNeeds case final value?)

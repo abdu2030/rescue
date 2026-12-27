@@ -12,12 +12,12 @@ extension RescueToneColors on RescueTone {
     RescueTone.warning => RescueColors.yellow,
     RescueTone.safe => RescueColors.green,
     RescueTone.exercise => RescueColors.blue,
-    RescueTone.info => colors.surfaceContainerHighest,
+    RescueTone.info => colors.onSurface,
   };
 
   Color onGround(ColorScheme colors) => switch (this) {
     RescueTone.warning => RescueColors.ink,
-    RescueTone.info => colors.onSurface,
+    RescueTone.info => colors.surface,
     RescueTone.critical ||
     RescueTone.safe ||
     RescueTone.exercise => RescueColors.paper,

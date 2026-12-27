@@ -6,6 +6,7 @@ import 'package:rescue/app/foundation/foundation_status.dart';
 import 'package:rescue/app/router/rescue_shell.dart';
 import 'package:rescue/core/security/app_lock.dart';
 import 'package:rescue/core/security/device_identity.dart';
+import 'package:rescue/design_system/components/sos_key.dart';
 import 'package:rescue/features/diagnostics/diagnostics.dart';
 import 'package:rescue/features/incident_reporting/domain/incident_reporting_services.dart';
 import 'package:rescue/features/incident_reporting/incident_reporting.dart';
@@ -25,22 +26,29 @@ import '../support/screen_picture.dart';
 /// After a wanted change, look at the new pictures and store them with
 /// `flutter test test/pictures --update-goldens`.
 void main() {
-  group('start', () {
-    Widget shell() {
-      final status = phoneStatus(
-        device: const DeviceReading(internet: InternetAccess.none),
-      );
-      return RescueShell(
-        foundationStatusController: FoundationStatusController()
-          ..showPhone(status),
-        phoneStatus: PhoneStatusController(FakePhoneDiagnostics(status)),
-        services: guestServices(),
-        showsExamples: false,
-        onThemeChanged: (_) {},
-      );
-    }
+  Widget shell({StoredStatus? stored = emptyStorage}) {
+    final status = phoneStatus(
+      device: const DeviceReading(internet: InternetAccess.none),
+      stored: stored,
+    );
+    return RescueShell(
+      foundationStatusController: FoundationStatusController()
+        ..showPhone(status),
+      phoneStatus: PhoneStatusController(FakePhoneDiagnostics(status)),
+      services: guestServices(),
+      showsExamples: false,
+      onThemeChanged: (_) {},
+    );
+  }
 
+  group('start', () {
     testWidgets('home', (tester) => takePictures(tester, 'home', shell));
+
+    testWidgets(
+      'home without storage',
+      (tester) =>
+          takePictures(tester, 'home_cannot_save', () => shell(stored: null)),
+    );
 
     for (final (index, name) in ['report', 'safety'].indexed) {
       testWidgets(
@@ -55,6 +63,20 @@ void main() {
       );
     }
   });
+
+  testWidgets(
+    'question behind the SOS key',
+    (tester) => takePictures(
+      tester,
+      'sos_question',
+      shell,
+      act: () async {
+        await tester.tap(find.byType(NavigationDestination).last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(SosKey));
+      },
+    ),
+  );
 
   group('SOS', () {
     Widget sos(FutureOr<SosOutbox?> outbox) => SosScreen(

@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rescue/app/theme/rescue_theme.dart';
+import 'package:rescue/design_system/tokens/rescue_colors.dart';
 import 'package:rescue/design_system/tokens/rescue_tone.dart';
 
 void main() {
@@ -26,6 +27,10 @@ void main() {
         'button': (colors.onPrimary, colors.primary),
         'problem': (colors.error, colors.surface),
         'message': (colors.onInverseSurface, colors.inverseSurface),
+        'status line': (RescueColors.paper, RescueColors.ink),
+        'status line at night': (RescueColors.paper, RescueColors.nightField),
+        'problem on the status line': (RescueColors.yellow, RescueColors.ink),
+        'SOS': (RescueColors.paper, RescueColors.red),
         for (final tone in RescueTone.values)
           tone.name: (tone.onGround(colors), tone.ground(colors)),
       };

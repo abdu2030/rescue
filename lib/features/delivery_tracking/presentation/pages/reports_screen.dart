@@ -5,8 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/protocol/receipt_state.dart';
 import '../../../../design_system/components/info_band.dart';
 import '../../../../design_system/components/page_scaffold.dart';
-import '../../../../design_system/components/report_tile.dart';
-import '../../../../design_system/components/status_strip.dart';
+import '../../../../design_system/components/sign_row.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
@@ -105,35 +104,46 @@ class _ReportsScreenState extends State<ReportsScreen> {
         const SizedBox(height: RescueSpace.edge),
       ],
       if (onlyHere > 0)
-        StatusStrip(
+        InfoBand(
           icon: stateIcon(ReceiptState.queued),
-          label: texts.reportsOnlyHere(onlyHere),
-          message: texts.reportsOnlyHereNote,
+          title: texts.reportsOnlyHere(onlyHere),
+          body: texts.reportsOnlyHereNote,
           tone: RescueTone.warning,
         ),
+      if (incidents.isEmpty && reports.unfinished == null)
+        Text(texts.reportsNone)
+      // The line of the message above is enough.
+      else if (onlyHere > 0)
+        Column(children: _rows(reports, now))
+      else
+        SignRows(children: _rows(reports, now)),
+    ];
+  }
+
+  List<Widget> _rows(TrackedReports reports, DateTime now) {
+    final texts = context.texts;
+    return [
       if (reports.unfinished case final unfinished?)
-        ReportTile(
+        SignRow(
           title: texts.reportsUnfinished,
-          status: stateText(texts, ReceiptState.draft),
-          time: texts.reportsChangedAt(
+          details: [stateText(texts, ReceiptState.draft)],
+          note: texts.reportsChangedAt(
             timeText(context, unfinished.changedAt, now),
           ),
           icon: stateIcon(ReceiptState.draft),
           tone: stateTone(ReceiptState.draft),
           onTap: widget.onContinueReport,
         ),
-      for (final incident in incidents)
-        ReportTile(
+      for (final incident in reports.incidents)
+        SignRow(
           title: incidentTitle(texts, incident),
           code: incident.shortCode,
-          status: currentStateText(texts, incident, now),
-          time: texts.reportsSavedAt(timeText(context, incident.savedAt, now)),
+          details: [currentStateText(texts, incident, now)],
+          note: texts.reportsSavedAt(timeText(context, incident.savedAt, now)),
           icon: incidentIcon(incident),
           tone: stateTone(incident.stateAt(now)),
           onTap: () => _open(incident),
         ),
-      if (incidents.isEmpty && reports.unfinished == null)
-        Text(texts.reportsNone),
     ];
   }
 

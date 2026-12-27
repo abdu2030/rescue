@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../design_system/components/tag.dart';
+import '../../../../design_system/components/sign_row.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
 import '../../../../l10n/texts.dart';
@@ -32,34 +32,14 @@ class ReadinessTile extends StatelessWidget {
       false => (texts.no, RescueIcons.problem, RescueTone.warning),
       null => (texts.readinessUnknown, RescueIcons.unknown, RescueTone.info),
     };
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        border: Border.all(color: Theme.of(context).colorScheme.outline),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          MergeSemantics(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(question, style: Theme.of(context).textTheme.titleMedium),
-                const SizedBox(height: 8),
-                StateTag(icon: icon, label: answer, tone: tone),
-                const SizedBox(height: 8),
-                Text(explanation),
-              ],
-            ),
-          ),
-          if (isReady == false) ...[
-            const SizedBox(height: 12),
-            OutlinedButton(onPressed: onFix, child: Text(fixLabel)),
-          ],
-        ],
-      ),
+    return SignRow(
+      icon: icon,
+      tone: tone,
+      title: question,
+      details: [answer, explanation],
+      action: isReady == false
+          ? OutlinedButton(onPressed: onFix, child: Text(fixLabel))
+          : null,
     );
   }
 }

@@ -125,11 +125,15 @@ void main() {
     tracking = FakeIncidentTracking([relayedSos()]);
     await openReport(tester);
 
-    expect(find.text('2 phones nearby are carrying it'), findsNWidgets(2));
-    expect(
-      find.text('Not confirmed by the coordination centre yet'),
-      findsOneWidget,
-    );
+    expect(find.text('2 phones nearby are carrying it'), findsOneWidget);
+    // The line shows two phones, and three steps that have not happened.
+    expect(find.text('2 phones nearby'), findsOneWidget);
+    expect(find.text('Carrying it for you'), findsOneWidget);
+    expect(find.text('Coordination centre'), findsOneWidget);
+    expect(find.text('Not yet'), findsNWidgets(3));
+    for (final claim in ['Has received it', 'Has seen it']) {
+      expect(find.text(claim), findsNothing);
+    }
     expect(find.textContaining('does not mean that help'), findsOneWidget);
     for (final claim in ['Sent', 'Delivered', 'Received']) {
       expect(find.textContaining(claim), findsNothing);

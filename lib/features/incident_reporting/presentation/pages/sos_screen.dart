@@ -116,12 +116,6 @@ class _SosScreenState extends State<SosScreen> {
       RescueIcons.urgent,
     ),
     ReviewRow(context.texts.place, context.texts.sosNoPlace, RescueIcons.place),
-    if (incident.batteryPercent case final percent?)
-      ReviewRow(
-        context.texts.sosBattery,
-        context.texts.percent(percent),
-        RescueIcons.battery,
-      ),
     ReviewRow(
       context.texts.sosSender,
       context.texts.sosUnverified,
@@ -137,10 +131,9 @@ class _SosScreenState extends State<SosScreen> {
       icon: const Icon(RescueIcons.close),
       label: Text(texts.sosCancel),
     );
-    final home = FilledButton.icon(
+    final close = FilledButton(
       onPressed: () => Navigator.pop(context),
-      icon: const Icon(RescueIcons.confirm),
-      label: Text(texts.returnHome),
+      child: Text(texts.closePage),
     );
     return switch (_controller.stage) {
       SosStage.saving => const [],
@@ -160,14 +153,14 @@ class _SosScreenState extends State<SosScreen> {
           label: Text(texts.sosDoNotWait),
         ),
       ],
-      SosStage.ready => [cancel, home],
+      SosStage.ready => [cancel, close],
       SosStage.cancelled => [
         OutlinedButton.icon(
           onPressed: _controller.save,
           icon: const Icon(RescueIcons.sos),
           label: Text(texts.sosSaveNew),
         ),
-        home,
+        close,
       ],
     };
   }
