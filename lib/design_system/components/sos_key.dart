@@ -1,21 +1,83 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../tokens/rescue_colors.dart';
 import '../tokens/rescue_space.dart';
 import '../tokens/rescue_type.dart';
 
+/// Long enough that a touch by accident does nothing.
+const sosHoldTime = Duration(milliseconds: 1500);
+
+/// How long the first tap on the field counts. A screen reader needs some
+/// seconds to say what happens next.
+const sosSecondTapTime = Duration(seconds: 8);
+
+/// What the red key and the red field say.
+class SosWords {
+  const SosWords({
+    required this.name,
+    required this.action,
+    required this.note,
+    required this.keepHolding,
+    required this.tapAgain,
+    required this.tapHint,
+    required this.holdHint,
+  });
+
+  final String name;
+
+  /// How an SOS is saved.
+  final String action;
+  final String note;
+  final String keepHolding;
+
+  /// Replaces [action] after the first tap.
+  final String tapAgain;
+
+  /// What a tap and a long press do, for people who cannot see the screen.
+  final String tapHint;
+  final String holdHint;
+}
+
 /// The red key in the bottom corner. It is in the same place on every screen.
+///
+/// The thumb covers it, so a line above it shows that holding works.
 class SosKey extends StatelessWidget {
-  const SosKey(this.label, {super.key, required this.onPressed});
+  const SosKey(
+    this.words, {
+    super.key,
+    required this.onTap,
+    required this.onSos,
+  });
 
   static const width = 80.0;
 
-  final String label;
-  final VoidCallback onPressed;
+  final SosWords words;
+
+  /// Shows the field, for people who cannot hold.
+  final VoidCallback onTap;
+
+  /// Saves the SOS.
+  final VoidCallback onSos;
 
   @override
-  Widget build(BuildContext context) => _Pressable(
-    onPressed: onPressed,
+  Widget build(BuildContext context) => _Holdable(
+    onTap: onTap,
+    onHeld: onSos,
+    tapHint: words.tapHint,
+    holdHint: words.holdHint,
+    builder: (context, progress) => progress == null
+        ? _name(context)
+        : _LineAbove(
+            line: _HoldLine(words.keepHolding, progress),
+            child: _name(context),
+          ),
+  );
+
+  Widget _name(BuildContext context) => SafeArea(
+    top: false,
+    left: false,
     child: Container(
       width: width,
       constraints: const BoxConstraints(minHeight: 64),
@@ -24,7 +86,7 @@ class SosKey extends StatelessWidget {
       child: FittedBox(
         fit: BoxFit.scaleDown,
         child: Text(
-          label,
+          words.name,
           style: Theme.of(
             context,
           ).textTheme.headlineSmall?.copyWith(color: RescueColors.paper),
@@ -34,89 +96,328 @@ class SosKey extends StatelessWidget {
   );
 }
 
-/// The large field that the key grows into.
-class SosField extends StatelessWidget {
-  const SosField({
+/// The large field that the key grows into. Holding it saves an SOS, and so do
+/// two taps.
+class SosField extends StatefulWidget {
+  const SosField(
+    this.words, {
     super.key,
-    required this.label,
-    required this.action,
-    required this.note,
-    required this.onPressed,
+    required this.onSos,
+    this.needsSecondTap = true,
   });
 
-  final String label;
+  final SosWords words;
+  final VoidCallback onSos;
 
-  /// What a press does.
-  final String action;
-  final String note;
-  final VoidCallback onPressed;
+  /// False when a tap on the key came before.
+  final bool needsSecondTap;
+
+  @override
+  State<SosField> createState() => _SosFieldState();
+}
+
+class _SosFieldState extends State<SosField> {
+  Timer? _waitingForTap;
+
+  bool get _isTapped => _waitingForTap != null;
+
+  @override
+  void dispose() {
+    _waitingForTap?.cancel();
+    super.dispose();
+  }
+
+  void _tap() {
+    if (_isTapped || !widget.needsSecondTap) return _save();
+    setState(() => _waitingForTap = Timer(sosSecondTapTime, _forgetTap));
+  }
+
+  void _save() {
+    _forgetTap();
+    widget.onSos();
+  }
+
+  void _forgetTap() {
+    _waitingForTap?.cancel();
+    if (mounted) setState(() => _waitingForTap = null);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return _Pressable(
-      onPressed: onPressed,
-      child: Container(
-        width: double.infinity,
-        constraints: const BoxConstraints(minHeight: 128),
-        padding: const EdgeInsets.symmetric(
-          horizontal: RescueSpace.edge,
-          vertical: RescueSpace.m,
-        ),
-        child: Row(
-          spacing: RescueSpace.edge,
+    final words = widget.words;
+    return _Holdable(
+      onTap: _tap,
+      onHeld: _save,
+      tapHint: words.tapHint,
+      holdHint: words.holdHint,
+      builder: (context, progress) => SafeArea(
+        top: false,
+        left: false,
+        child: Stack(
           children: [
-            Text(
-              label,
-              // A sign more than a word. It cannot be missed at any size.
-              textScaler: TextScaler.noScaling,
-              style: text.displayLarge?.copyWith(color: RescueColors.paper),
+            _words(
+              context,
+              action: progress != null
+                  ? words.keepHolding
+                  : _isTapped
+                  ? words.tapAgain
+                  : words.action,
             ),
-            Expanded(
-              child: MediaQuery.withClampedTextScaling(
-                maxScaleFactor: RescueType.maxScaleOfLargeText,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: RescueSpace.xs,
-                  children: [
-                    Text(
-                      action,
-                      style: text.titleLarge?.copyWith(
-                        color: RescueColors.paper,
-                      ),
-                    ),
-                    Text(
-                      note,
-                      style: const TextStyle(color: RescueColors.paper),
-                    ),
-                  ],
-                ),
+            if (progress != null)
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 0,
+                child: _ProgressBar(progress),
               ),
-            ),
           ],
         ),
       ),
     );
   }
+
+  Widget _words(BuildContext context, {required String action}) {
+    final text = Theme.of(context).textTheme;
+    return Container(
+      width: double.infinity,
+      constraints: const BoxConstraints(minHeight: 128),
+      padding: const EdgeInsets.symmetric(
+        horizontal: RescueSpace.edge,
+        vertical: RescueSpace.m,
+      ),
+      foregroundDecoration: _isTapped
+          ? const BoxDecoration(
+              border: Border.fromBorderSide(
+                BorderSide(color: RescueColors.paper, width: 4),
+              ),
+            )
+          : null,
+      child: Row(
+        spacing: RescueSpace.edge,
+        children: [
+          Text(
+            widget.words.name,
+            // A sign more than a word. It cannot be missed at any size.
+            textScaler: TextScaler.noScaling,
+            style: text.displayLarge?.copyWith(color: RescueColors.paper),
+          ),
+          Expanded(
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: RescueType.maxScaleOfLargeText,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: RescueSpace.xs,
+                children: [
+                  Text(
+                    action,
+                    style: text.titleLarge?.copyWith(color: RescueColors.paper),
+                  ),
+                  Text(
+                    widget.words.note,
+                    style: const TextStyle(color: RescueColors.paper),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
-class _Pressable extends StatelessWidget {
-  const _Pressable({required this.onPressed, required this.child});
+/// A red ground that knows a tap from a long hold.
+///
+/// It makes no sound and no vibration, because somebody may be hiding. The
+/// finger may tremble, as long as it stays on the ground.
+class _Holdable extends StatefulWidget {
+  const _Holdable({
+    required this.onTap,
+    required this.onHeld,
+    required this.tapHint,
+    required this.holdHint,
+    required this.builder,
+  });
 
-  final VoidCallback onPressed;
-  final Widget child;
+  final VoidCallback onTap;
+  final VoidCallback onHeld;
+  final String tapHint;
+  final String holdHint;
+
+  /// Gets the progress from 0 to 1, or null while nobody holds.
+  final Widget Function(BuildContext context, double? progress) builder;
+
+  @override
+  State<_Holdable> createState() => _HoldableState();
+}
+
+class _HoldableState extends State<_Holdable>
+    with SingleTickerProviderStateMixin {
+  /// A tap is shorter than this part, and shows no progress.
+  static const _tapPart = 0.12;
+
+  late final _hold = AnimationController(
+    vsync: this,
+    duration: sosHoldTime,
+    // Phones without animations would shorten the time to almost nothing.
+    animationBehavior: AnimationBehavior.preserve,
+  )..addStatusListener(_onHold);
+  int? _finger;
+  bool _isHeld = false;
+
+  @override
+  void dispose() {
+    _hold.dispose();
+    super.dispose();
+  }
+
+  void _onHold(AnimationStatus status) {
+    if (status != AnimationStatus.completed) return;
+    _isHeld = true;
+    _finger = null;
+    _hold.reset();
+    widget.onHeld();
+  }
+
+  void _onDown(PointerDownEvent event) {
+    if (_finger != null || _isHeld) return;
+    _finger = event.pointer;
+    _hold.forward(from: 0);
+  }
+
+  void _onMove(PointerMoveEvent event) {
+    if (event.pointer != _finger) return;
+    final ground = context.findRenderObject()! as RenderBox;
+    if (!ground.size.contains(ground.globalToLocal(event.position))) _stop();
+  }
+
+  void _onEnd(PointerEvent event) {
+    // The end of a hold is not a tap. The tap would come later in this task.
+    if (_isHeld) scheduleMicrotask(() => _isHeld = false);
+    if (event.pointer == _finger) _stop();
+  }
+
+  void _stop() {
+    _finger = null;
+    _hold.reset();
+  }
+
+  void _onTap() {
+    if (!_isHeld) widget.onTap();
+  }
 
   @override
   Widget build(BuildContext context) => MergeSemantics(
     child: Semantics(
       button: true,
-      child: Material(
-        color: RescueColors.red,
-        child: InkWell(
-          onTap: onPressed,
-          child: SafeArea(top: false, left: false, child: child),
+      liveRegion: true,
+      onTapHint: widget.tapHint,
+      onLongPressHint: widget.holdHint,
+      onLongPress: widget.onHeld,
+      child: Listener(
+        onPointerDown: _onDown,
+        onPointerMove: _onMove,
+        onPointerUp: _onEnd,
+        onPointerCancel: _onEnd,
+        child: Material(
+          color: RescueColors.red,
+          child: InkWell(
+            enableFeedback: false,
+            onTap: _onTap,
+            child: AnimatedBuilder(
+              animation: _hold,
+              builder: (context, _) => widget.builder(
+                context,
+                _hold.value < _tapPart ? null : _hold.value,
+              ),
+            ),
+          ),
         ),
       ),
+    ),
+  );
+}
+
+/// Shows [line] directly above [child], over the whole width of the screen.
+///
+/// Only while somebody holds. A page below another one could not lay it out
+/// when the phone is turned.
+class _LineAbove extends StatefulWidget {
+  const _LineAbove({required this.line, required this.child});
+
+  final Widget line;
+  final Widget child;
+
+  @override
+  State<_LineAbove> createState() => _LineAboveState();
+}
+
+class _LineAboveState extends State<_LineAbove> {
+  final _overlay = OverlayPortalController()..show();
+
+  @override
+  Widget build(BuildContext context) => OverlayPortal.overlayChildLayoutBuilder(
+    controller: _overlay,
+    overlayChildBuilder: (context, layout) {
+      final top = MatrixUtils.transformPoint(
+        layout.childPaintTransform,
+        Offset.zero,
+      ).dy;
+      return Positioned(
+        left: 0,
+        right: 0,
+        bottom: layout.overlaySize.height - top,
+        child: IgnorePointer(child: widget.line),
+      );
+    },
+    child: widget.child,
+  );
+}
+
+class _HoldLine extends StatelessWidget {
+  const _HoldLine(this.text, this.progress);
+
+  final String text;
+  final double progress;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: RescueColors.red,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _ProgressBar(progress),
+        Padding(
+          padding: const EdgeInsets.all(RescueSpace.edge),
+          child: Text(
+            text,
+            style: Theme.of(
+              context,
+            ).textTheme.titleLarge?.copyWith(color: RescueColors.paper),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _ProgressBar extends StatelessWidget {
+  const _ProgressBar(this.progress);
+
+  static const _steps = 3;
+
+  final double progress;
+
+  @override
+  Widget build(BuildContext context) => FractionallySizedBox(
+    alignment: AlignmentDirectional.centerStart,
+    // Without movement, it grows in a few steps.
+    widthFactor: MediaQuery.disableAnimationsOf(context)
+        ? (progress * _steps).ceil() / _steps
+        : progress,
+    child: const ColoredBox(
+      color: RescueColors.paper,
+      child: SizedBox(height: 10),
     ),
   );
 }
