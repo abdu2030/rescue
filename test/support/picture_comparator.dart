@@ -16,9 +16,13 @@ class PictureComparator extends LocalFileComparator {
   static const _square = 4;
   static const _visible = 64;
 
-  /// How many squares may differ. Another icon makes at least 7 different, and
-  /// letters that moved by a third of a pixel make none.
-  static const _tolerance = 4;
+  /// How many squares may differ on one screen. Another icon makes at least 7
+  /// different, and letters that moved by a third of a pixel make none.
+  static const tolerance = 4;
+
+  /// The height of the phone in the pictures. A long page has more letters, so
+  /// more of their edges differ. What really changed is in one place.
+  static const _screen = 640;
 
   @override
   Future<bool> compare(Uint8List imageBytes, Uri golden) async {
@@ -27,7 +31,7 @@ class PictureComparator extends LocalFileComparator {
       decodePng(imageBytes)!,
       decodePng(expected)!,
     );
-    if (difference != null && difference <= _tolerance) return true;
+    if (difference != null && difference <= tolerance) return true;
 
     final result = await GoldenFileComparator.compareLists(
       imageBytes,
@@ -42,7 +46,7 @@ class PictureComparator extends LocalFileComparator {
     );
     final what = difference == null
         ? 'The picture has another size.'
-        : '$difference squares of the picture differ.';
+        : '$difference squares on one screen of the picture differ.';
     // Another kind of error would show up only at the next picture.
     throw TestFailure(
       '$what\n'
@@ -63,11 +67,13 @@ class PictureComparator extends LocalFileComparator {
     return super.update(golden, encodePng(small, level: 9));
   }
 
-  /// How many squares look different. Null when the sizes are different.
+  /// How many squares look different on the screen with the most of them,
+  /// wherever that screen begins. Null when the sizes are different.
   static int? differenceBetween(Image a, Image b) {
     if (a.width != b.width || a.height != b.height) return null;
-    var different = 0;
+    final rows = <int>[];
     for (var y = 0; y < a.height; y += _square) {
+      var different = 0;
       for (var x = 0; x < a.width; x += _square) {
         final first = _average(a, x, y);
         final second = _average(b, x, y);
@@ -78,8 +84,18 @@ class PictureComparator extends LocalFileComparator {
           }
         }
       }
+      rows.add(different);
     }
-    return different;
+    var onScreen = 0;
+    var most = 0;
+    for (final (index, different) in rows.indexed) {
+      onScreen += different;
+      if (index >= _screen ~/ _square) {
+        onScreen -= rows[index - _screen ~/ _square];
+      }
+      most = max(most, onScreen);
+    }
+    return most;
   }
 
   static List<double> _average(Image image, int left, int top) {

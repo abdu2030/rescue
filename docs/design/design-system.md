@@ -139,4 +139,4 @@ The tests fail when a text is cut off, or when a screen looks different from its
 flutter test test/pictures --update-goldens
 ```
 
-The comparison ignores how Windows and Linux draw the edges of letters. It allows 4 different squares of 4 x 4 pixels. Another icon makes at least 7 different.
+The comparison ignores how Windows and Linux draw the edges of letters. On each part as high as a phone, it allows 4 different squares of 4 x 4 pixels. Another icon makes at least 7 different in one place.
