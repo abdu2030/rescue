@@ -118,8 +118,6 @@ abstract final class RescueTheme {
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
-        labelStyle: text.bodyLarge,
-        floatingLabelStyle: text.bodyLarge,
         hintStyle: text.bodyLarge?.copyWith(color: colors.onSurfaceVariant),
         helperStyle: text.bodySmall,
         helperMaxLines: 4,

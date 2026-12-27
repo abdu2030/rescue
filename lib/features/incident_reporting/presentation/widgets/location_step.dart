@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../design_system/components/info_band.dart';
+import '../../../../design_system/components/labelled_field.dart';
 import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/components/screen_heading.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
@@ -31,18 +32,20 @@ class LocationStep extends StatelessWidget {
           tone: RescueTone.warning,
         ),
         const SizedBox(height: 16),
-        TextFormField(
-          initialValue: placeDescription,
-          minLines: 2,
-          maxLines: 4,
-          maxLength: 300,
-          decoration: InputDecoration(
-            labelText: texts.placeLabel,
-            hintText: texts.placeExample,
-            helperText: texts.placeHelp,
+        LabelledField(
+          label: texts.placeLabel,
+          field: TextFormField(
+            initialValue: placeDescription,
+            minLines: 2,
+            maxLines: 4,
+            maxLength: 300,
+            decoration: InputDecoration(
+              hintText: texts.placeExample,
+              helperText: texts.placeHelp,
+            ),
+            textInputAction: TextInputAction.newline,
+            onChanged: onPlaceDescription,
           ),
-          textInputAction: TextInputAction.newline,
-          onChanged: onPlaceDescription,
         ),
       ],
     );

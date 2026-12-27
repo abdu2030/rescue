@@ -4,6 +4,7 @@ import '../../../../design_system/components/filter_bar.dart';
 import '../../../../design_system/components/form_tiles.dart';
 import '../../../../design_system/components/info_band.dart';
 import '../../../../design_system/components/map_preview.dart';
+import '../../../../design_system/components/labelled_field.dart';
 import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/components/report_tile.dart';
 import '../../../../design_system/components/section_title.dart';
@@ -75,10 +76,10 @@ class AssignmentDetailScreen extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         const SectionTitle('Field actions'),
-        Wrap(
+        const Wrap(
           spacing: 8,
           runSpacing: 8,
-          children: const [
+          children: [
             ActionChip(label: Text('Accept')),
             ActionChip(label: Text('Decline with reason')),
             ActionChip(label: Text('Start route')),
@@ -124,13 +125,15 @@ class HandoverScreen extends StatelessWidget {
           tone: RescueTone.info,
         ),
         const SizedBox(height: 16),
-        const TextField(
-          minLines: 4,
-          maxLines: 6,
-          decoration: InputDecoration(
-            labelText: 'Signed handover note',
-            hintText:
-                'Summarise safety risks, resources transferred, and next action.',
+        LabelledField(
+          label: 'Signed handover note',
+          field: TextField(
+            minLines: 4,
+            maxLines: 6,
+            decoration: InputDecoration(
+              hintText:
+                  'Summarise safety risks, resources transferred, and next action.',
+            ),
           ),
         ),
         const SizedBox(height: 16),

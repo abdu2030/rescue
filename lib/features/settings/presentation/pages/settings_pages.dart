@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../design_system/components/form_tiles.dart';
 import '../../../../design_system/components/info_band.dart';
+import '../../../../design_system/components/labelled_field.dart';
 import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/components/section_title.dart';
 import '../../../../design_system/components/settings_tile.dart';
@@ -213,10 +214,10 @@ class InviteScreen extends StatelessWidget {
           'Invitation codes are checked online and then saved for authorised offline use.',
         ),
         const SizedBox(height: 16),
-        const TextField(
-          decoration: InputDecoration(
-            labelText: 'Invitation code',
-            hintText: 'Example: ADDIS-FIELD-2026',
+        LabelledField(
+          label: 'Invitation code',
+          field: TextField(
+            decoration: InputDecoration(hintText: 'Example: ADDIS-FIELD-2026'),
           ),
         ),
         const SizedBox(height: 16),

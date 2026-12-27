@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/protocol/incident_payload.dart';
 import '../../../../design_system/components/info_band.dart';
+import '../../../../design_system/components/labelled_field.dart';
 import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/components/screen_heading.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
@@ -56,33 +57,35 @@ class DetailsStep extends StatelessWidget {
         const SizedBox(height: 8),
         Text(texts.detailsIntro),
         const SizedBox(height: 16),
-        TextFormField(
-          initialValue: description,
-          minLines: 3,
-          maxLines: 5,
-          maxLength: 2000,
-          decoration: InputDecoration(
-            labelText: texts.detailsDescription,
-            hintText: texts.detailsExample,
+        LabelledField(
+          label: texts.detailsDescription,
+          field: TextFormField(
+            initialValue: description,
+            minLines: 3,
+            maxLines: 5,
+            maxLength: 2000,
+            decoration: InputDecoration(hintText: texts.detailsExample),
+            textInputAction: TextInputAction.newline,
+            onChanged: onDescription,
           ),
-          textInputAction: TextInputAction.newline,
-          onChanged: onDescription,
         ),
         const SizedBox(height: 16),
-        DropdownButtonFormField<IncidentUrgency>(
-          decoration: InputDecoration(labelText: texts.detailsUrgency),
-          initialValue: urgency,
-          isExpanded: true,
-          items: [
-            for (final urgency in IncidentUrgency.values)
-              DropdownMenuItem(
-                value: urgency,
-                child: Text(urgencyText(texts, urgency)),
-              ),
-          ],
-          onChanged: (value) {
-            if (value != null) onUrgency(value);
-          },
+        LabelledField(
+          label: texts.detailsUrgency,
+          field: DropdownButtonFormField<IncidentUrgency>(
+            initialValue: urgency,
+            isExpanded: true,
+            items: [
+              for (final urgency in IncidentUrgency.values)
+                DropdownMenuItem(
+                  value: urgency,
+                  child: Text(urgencyText(texts, urgency)),
+                ),
+            ],
+            onChanged: (value) {
+              if (value != null) onUrgency(value);
+            },
+          ),
         ),
         const SizedBox(height: 16),
         Text(texts.peopleAffectedCount(people)),
@@ -134,20 +137,22 @@ class DetailsStep extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            DropdownButtonFormField<IncidentVisibility>(
-              decoration: InputDecoration(labelText: texts.visibilityLabel),
-              initialValue: visibilityPreference,
-              isExpanded: true,
-              items: [
-                for (final visibility in IncidentVisibility.values)
-                  DropdownMenuItem(
-                    value: visibility,
-                    child: Text(visibilityChoice(texts, visibility)),
-                  ),
-              ],
-              onChanged: (value) {
-                if (value != null) onVisibilityPreference(value);
-              },
+            LabelledField(
+              label: texts.visibilityLabel,
+              field: DropdownButtonFormField<IncidentVisibility>(
+                initialValue: visibilityPreference,
+                isExpanded: true,
+                items: [
+                  for (final visibility in IncidentVisibility.values)
+                    DropdownMenuItem(
+                      value: visibility,
+                      child: Text(visibilityChoice(texts, visibility)),
+                    ),
+                ],
+                onChanged: (value) {
+                  if (value != null) onVisibilityPreference(value);
+                },
+              ),
             ),
             const SizedBox(height: 8),
           ],

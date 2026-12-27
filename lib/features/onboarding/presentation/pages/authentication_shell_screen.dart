@@ -4,6 +4,7 @@ import '../../../../core/security/app_lock.dart';
 import '../../../../core/security/device_identity.dart';
 import '../../../../core/security/offline_authorisation.dart';
 import '../../../../design_system/components/info_band.dart';
+import '../../../../design_system/components/labelled_field.dart';
 import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/components/section_title.dart';
 import '../../../../design_system/components/tag.dart';
@@ -82,7 +83,7 @@ class _AuthenticationShellScreenState extends State<AuthenticationShellScreen> {
               ? texts.accountDevicePreparingNote
               : texts.accountKey(identity.keyId),
           state: StateTag(
-            icon: RescueIcons.dot,
+            icon: identity == null ? RescueIcons.time : RescueIcons.done,
             label: identity == null ? texts.accountPending : texts.accountReady,
             tone: identity == null ? RescueTone.warning : RescueTone.safe,
           ),
@@ -127,12 +128,14 @@ class _AuthenticationShellScreenState extends State<AuthenticationShellScreen> {
         ),
         const SizedBox(height: 16),
         SectionTitle(texts.accountRegistration),
-        TextField(
-          controller: _invitationController,
-          textCapitalization: TextCapitalization.characters,
-          decoration: InputDecoration(
-            labelText: texts.accountCode,
-            prefixIcon: const Icon(RescueIcons.identity),
+        LabelledField(
+          label: texts.accountCode,
+          field: TextField(
+            controller: _invitationController,
+            textCapitalization: TextCapitalization.characters,
+            decoration: InputDecoration(
+              prefixIcon: const Icon(RescueIcons.identity),
+            ),
           ),
         ),
         const SizedBox(height: 8),

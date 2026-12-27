@@ -11,6 +11,7 @@ class ReportTile extends StatelessWidget {
     required this.title,
     required this.status,
     required this.time,
+    this.code,
     required this.icon,
     required this.tone,
     this.onTap,
@@ -19,6 +20,9 @@ class ReportTile extends StatelessWidget {
   final String title;
   final String status;
   final String time;
+
+  /// Stays in one piece, because a code in two parts is easy to misread.
+  final String? code;
   final IconData icon;
   final RescueTone tone;
   final VoidCallback? onTap;
@@ -41,7 +45,13 @@ class ReportTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: theme.textTheme.titleMedium),
+                Wrap(
+                  spacing: RescueSpace.s,
+                  children: [
+                    for (final text in [title, ?code])
+                      Text(text, style: theme.textTheme.titleMedium),
+                  ],
+                ),
                 Text(status),
                 Text(time, style: theme.textTheme.bodySmall),
               ],

@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../design_system/components/rescue_app_bar.dart';
+import '../../../../design_system/components/labelled_field.dart';
 import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
+import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../l10n/texts.dart';
 import '../../domain/entities/tracked_incident.dart';
 import '../widgets/failure_dialog.dart';
@@ -71,25 +73,30 @@ class _CorrectionPageState extends State<CorrectionPage> {
       children: [
         Text(texts.correctionIntro),
         const SizedBox(height: 16),
-        TextFormField(
-          decoration: InputDecoration(labelText: texts.placeLabel),
-          initialValue: _details.place,
-          minLines: 2,
-          maxLines: 4,
-          maxLength: 300,
-          onChanged: (value) => _set(_details.copyWith(place: value)),
+        LabelledField(
+          label: texts.placeLabel,
+          field: TextFormField(
+            initialValue: _details.place,
+            minLines: 2,
+            maxLines: 4,
+            maxLength: 300,
+            onChanged: (value) => _set(_details.copyWith(place: value)),
+          ),
         ),
         const SizedBox(height: 16),
-        TextFormField(
-          decoration: InputDecoration(labelText: texts.detailsDescription),
-          initialValue: _details.description,
-          minLines: 3,
-          maxLines: 5,
-          maxLength: 2000,
-          onChanged: (value) => _set(_details.copyWith(description: value)),
+        LabelledField(
+          label: texts.detailsDescription,
+          field: TextFormField(
+            initialValue: _details.description,
+            minLines: 3,
+            maxLines: 5,
+            maxLength: 2000,
+            onChanged: (value) => _set(_details.copyWith(description: value)),
+          ),
         ),
         const SizedBox(height: 16),
         Row(
+          spacing: RescueSpace.m,
           children: [
             Expanded(
               child: Text(
@@ -107,7 +114,6 @@ class _CorrectionPageState extends State<CorrectionPage> {
                   : () => _set(_details.copyWith(peopleAffected: people - 1)),
               icon: const Icon(RescueIcons.fewer),
             ),
-            const SizedBox(width: 12),
             IconButton.outlined(
               constraints: const BoxConstraints.tightFor(width: 56, height: 56),
               tooltip: texts.correctionMore,

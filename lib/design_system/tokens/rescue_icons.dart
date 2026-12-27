@@ -21,7 +21,6 @@ abstract final class RescueIcons {
   static const distance = Icons.near_me;
   static const document = Icons.description;
   static const done = Icons.check_circle;
-  static const dot = Icons.circle;
   static const download = Icons.download_for_offline;
   static const downloaded = Icons.download_done;
   static const edit = Icons.edit;

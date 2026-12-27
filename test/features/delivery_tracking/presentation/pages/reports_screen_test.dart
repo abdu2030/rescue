@@ -255,7 +255,7 @@ void main() {
       expect(tracking.corrected, isEmpty);
 
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'Place or landmark'),
+        find.byType(TextFormField).first,
         'Roof of the school',
       );
       await tester.ensureVisible(find.byTooltip('One more'));
@@ -279,7 +279,7 @@ void main() {
       await openReport(tester);
       await tapText(tester, 'Correct this SOS');
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'What happened?'),
+        find.byType(TextFormField).last,
         'Two people on the roof',
       );
       await tester.pumpAndSettle();

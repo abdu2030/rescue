@@ -124,7 +124,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
         ),
       for (final incident in incidents)
         ReportTile(
-          title: '${incidentTitle(texts, incident)}  ${incident.shortCode}',
+          title: incidentTitle(texts, incident),
+          code: incident.shortCode,
           status: currentStateText(texts, incident, now),
           time: texts.reportsSavedAt(timeText(context, incident.savedAt, now)),
           icon: incidentIcon(incident),
