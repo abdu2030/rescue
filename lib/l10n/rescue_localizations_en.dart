@@ -21,7 +21,7 @@ class RescueLocalizationsEn extends RescueLocalizations {
   String get tryAgain => 'Try again';
 
   @override
-  String get returnHome => 'Return home';
+  String get closePage => 'Close this page';
 
   @override
   String percent(int percent) {
@@ -46,12 +46,6 @@ class RescueLocalizationsEn extends RescueLocalizations {
       'This is marked as an exercise, not as a real emergency.';
 
   @override
-  String get reportCode => 'Report code';
-
-  @override
-  String get reportCodeHint => 'Say this code to help others find your report.';
-
-  @override
   String get myReports => 'My reports';
 
   @override
@@ -71,7 +65,7 @@ class RescueLocalizationsEn extends RescueLocalizations {
   String get navSafety => 'Safety';
 
   @override
-  String get navAssignments => 'Assignments';
+  String get navTasks => 'Tasks';
 
   @override
   String get navMap => 'Map';
@@ -80,16 +74,10 @@ class RescueLocalizationsEn extends RescueLocalizations {
   String get navAlerts => 'Alerts';
 
   @override
-  String get navMesh => 'Mesh';
+  String get navNetwork => 'Network';
 
   @override
   String get navMore => 'More';
-
-  @override
-  String get navFieldMap => 'Field map';
-
-  @override
-  String get navIncidents => 'Incidents';
 
   @override
   String get navTeams => 'Teams';
@@ -127,78 +115,60 @@ class RescueLocalizationsEn extends RescueLocalizations {
   String get roleResponder => 'Responder';
 
   @override
-  String get roleResponderNote =>
-      'Assignments, field updates, mesh status, and alerts.';
+  String get roleResponderNote => 'Tasks, map, alerts, and network.';
 
   @override
   String get roleCoordinator => 'Field coordinator';
 
   @override
-  String get roleCoordinatorNote =>
-      'Field map, incidents, teams, alerts, and coordination.';
-
-  @override
-  String get statusLabel => 'Network and sync status';
+  String get roleCoordinatorNote => 'Reports, map, teams, and alerts.';
 
   @override
   String get statusHint => 'check if this phone is ready';
 
   @override
-  String get internetUnknown => 'Internet not checked';
+  String get statusInternet => 'Internet works.';
 
   @override
-  String get internetOffline => 'Internet offline';
+  String get statusNoInternet => 'No internet.';
 
   @override
-  String get internetLimited => 'Internet limited';
+  String get statusInternetUnsure => 'The internet may not work.';
 
   @override
-  String get internetOnline => 'Internet online';
+  String get statusInternetUnknown => 'Internet not checked yet.';
 
   @override
-  String get meshSearching => 'Mesh searching';
-
-  @override
-  String get meshConnected => 'Mesh connected';
-
-  @override
-  String get meshUnavailable => 'Mesh unavailable';
-
-  @override
-  String get syncUnknown => 'Reports not checked';
-
-  @override
-  String get syncIdle => 'No reports waiting';
-
-  @override
-  String syncQueued(int count) {
+  String statusPhones(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count reports waiting',
-      one: '1 report waiting',
+      other: '$count phones nearby.',
+      one: '1 phone nearby.',
+      zero: 'No phones nearby.',
     );
     return '$_temp0';
   }
 
   @override
-  String get syncRunning => 'Sync running';
+  String statusWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reports wait on this phone.',
+      one: '1 report waits on this phone.',
+    );
+    return '$_temp0';
+  }
 
   @override
-  String get syncBlocked => 'Reports cannot be saved';
+  String get statusCannotSave => 'This phone cannot save an SOS right now.';
 
   @override
-  String get syncIncomplete => 'Reports may be missing';
+  String get statusMissing => 'Older reports may be missing.';
 
   @override
-  String get spaceLow => 'Phone almost full';
-
-  @override
-  String get homeOfflineTitle => 'Works without internet';
-
-  @override
-  String get homeOfflineNote =>
-      'An SOS or a report is saved on this phone first.';
+  String get statusSpaceLow => 'This phone is almost full.';
 
   @override
   String get homeHeading => 'Emergency help';
@@ -211,28 +181,17 @@ class RescueLocalizationsEn extends RescueLocalizations {
   String get homeSos => 'Save SOS now';
 
   @override
+  String get sosNote => 'It is saved on this phone first.';
+
+  @override
+  String get sosNoteCannotSave =>
+      'Saving may fail. Call an official emergency number if you can.';
+
+  @override
   String get homeReport => 'Report an emergency';
 
   @override
   String get homeMyReportsNote => 'See what happened to your SOS and reports';
-
-  @override
-  String get homePicture =>
-      'People using offline mesh phones during an emergency exercise';
-
-  @override
-  String get homeSafety => 'Safety instructions';
-
-  @override
-  String get homeSafetyNote =>
-      'Flood, fire, and medical basics available offline';
-
-  @override
-  String get homePrivacy => 'Guest privacy';
-
-  @override
-  String get homePrivacyNote =>
-      'Only emergency report details are prepared from this screen';
 
   @override
   String get homeNoReplacement =>
@@ -240,6 +199,9 @@ class RescueLocalizationsEn extends RescueLocalizations {
 
   @override
   String get sosTitle => 'SOS';
+
+  @override
+  String get sosNotNow => 'Not now';
 
   @override
   String get sosSaving => 'Saving your SOS';
@@ -278,9 +240,6 @@ class RescueLocalizationsEn extends RescueLocalizations {
   @override
   String get sosNoPlace =>
       'Not included. This version cannot read the position of the phone.';
-
-  @override
-  String get sosBattery => 'Battery';
 
   @override
   String get sosSender => 'Sender';
@@ -347,13 +306,7 @@ class RescueLocalizationsEn extends RescueLocalizations {
   String get reportEncrypting => 'Encrypting evidence';
 
   @override
-  String get reportSave => 'Save emergency report';
-
-  @override
-  String get typeSavedFirst => 'Saved on this phone first';
-
-  @override
-  String get typeSavedFirstNote => 'You can fill in a report without internet.';
+  String get reportSave => 'Save report';
 
   @override
   String get typeHeading => 'Select the emergency';
@@ -361,9 +314,6 @@ class RescueLocalizationsEn extends RescueLocalizations {
   @override
   String get typeIntro =>
       'Choose the closest match. You can add details on the next screen.';
-
-  @override
-  String get typeTap => 'Tap to continue';
 
   @override
   String incidentType(String type) {
@@ -838,13 +788,55 @@ class RescueLocalizationsEn extends RescueLocalizations {
   String get stateRejectedNote => 'It will not be handled.';
 
   @override
+  String get relayPhone => 'This phone';
+
+  @override
+  String get relaySaved => 'Saved';
+
+  @override
+  String relayPhones(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count phones nearby',
+      one: '1 phone nearby',
+      zero: 'Phones nearby',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get relayCarrying => 'Carrying it for you';
+
+  @override
+  String get relayInternet => 'A phone with internet';
+
+  @override
+  String get relayUploaded => 'Uploaded for you';
+
+  @override
+  String get relayCentre => 'Coordination centre';
+
+  @override
+  String get relayReceived => 'Has received it';
+
+  @override
+  String get relayCoordinator => 'A coordinator';
+
+  @override
+  String get relaySeen => 'Has seen it';
+
+  @override
+  String get relayVerified => 'Checked and confirmed it';
+
+  @override
+  String get relayRefused => 'Refused it';
+
+  @override
+  String get relayNotYet => 'Not yet';
+
+  @override
   String get missingRelay => 'Not passed on yet';
-
-  @override
-  String get missingReceipt => 'Not confirmed by the coordination centre yet';
-
-  @override
-  String get missingAcknowledgement => 'Not seen by a coordinator yet';
 
   @override
   String get refusalDuplicate => 'It was already reported.';
@@ -930,6 +922,18 @@ class RescueLocalizationsEn extends RescueLocalizations {
 
   @override
   String get reportGone => 'This report is not on this phone any more.';
+
+  @override
+  String get reportWhere => 'Where it is';
+
+  @override
+  String get factCode => 'say this code';
+
+  @override
+  String get factBattery => 'battery';
+
+  @override
+  String get factPeople => 'people affected';
 
   @override
   String get reportHistory => 'What happened to it';
@@ -1340,9 +1344,6 @@ class RescueLocalizationsEn extends RescueLocalizations {
   }
 
   @override
-  String get accountPending => 'Pending';
-
-  @override
   String get accountReady => 'Ready';
 
   @override
@@ -1360,9 +1361,6 @@ class RescueLocalizationsEn extends RescueLocalizations {
 
   @override
   String get accountGuestOnly => 'Guest emergency mode';
-
-  @override
-  String get accountGuestOnlyShort => 'Guest only';
 
   @override
   String get accountUnlock => 'Unlock';
@@ -1402,21 +1400,6 @@ class RescueLocalizationsEn extends RescueLocalizations {
 
   @override
   String get offlineRevoked => 'Authorisation revoked';
-
-  @override
-  String get offlineNoneShort => 'None';
-
-  @override
-  String get offlineActiveShort => 'Active';
-
-  @override
-  String get offlineGraceShort => 'Grace';
-
-  @override
-  String get offlineExpiredShort => 'Expired';
-
-  @override
-  String get offlineRevokedShort => 'Revoked';
 
   @override
   String get offlineSignIn => 'Sign in online before protected sync.';

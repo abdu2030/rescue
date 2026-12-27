@@ -5,7 +5,6 @@ import 'package:rescue_device/device_reading.dart';
 
 import '../../../../design_system/components/info_band.dart';
 import '../../../../design_system/components/page_scaffold.dart';
-import '../../../../design_system/components/status_strip.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
 import '../../../../l10n/texts.dart';
@@ -68,6 +67,7 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
         fixLabel: readinessFix(context.texts, check.topic),
         onFix: () => _fix(check.topic),
       ),
+    const SizedBox(height: 16),
     InfoBand(
       icon: RescueIcons.network,
       title: context.texts.nearbyPhones,
@@ -93,33 +93,33 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
     final texts = context.texts;
     final open = status.checks.where((check) => check.isReady == false).length;
     if (!status.canSave) {
-      return StatusStrip(
+      return InfoBand(
         icon: RescueIcons.problem,
-        label: texts.phoneCannotSave,
-        message: texts.phoneCannotSaveNote,
+        title: texts.phoneCannotSave,
+        body: texts.phoneCannotSaveNote,
         tone: RescueTone.critical,
       );
     }
     if (status.checks.any((check) => check.isReady == null) && open == 0) {
-      return StatusStrip(
+      return InfoBand(
         icon: RescueIcons.unknown,
-        label: texts.phoneNotChecked,
-        message: texts.phoneCanSave,
+        title: texts.phoneNotChecked,
+        body: texts.phoneCanSave,
         tone: RescueTone.info,
       );
     }
     if (open == 0) {
-      return StatusStrip(
+      return InfoBand(
         icon: RescueIcons.done,
-        label: texts.phoneReady,
-        message: texts.phoneCanSave,
+        title: texts.phoneReady,
+        body: texts.phoneCanSave,
         tone: RescueTone.safe,
       );
     }
-    return StatusStrip(
+    return InfoBand(
       icon: RescueIcons.info,
-      label: texts.phoneThings(open),
-      message: texts.phoneCanStillSave,
+      title: texts.phoneThings(open),
+      body: texts.phoneCanStillSave,
       tone: RescueTone.warning,
     );
   }

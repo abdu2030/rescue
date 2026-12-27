@@ -115,11 +115,11 @@ abstract class RescueLocalizations {
   /// **'Try again'**
   String get tryAgain;
 
-  /// Used on several screens
+  /// Button on the page of a saved SOS or report. It ends nothing
   ///
   /// In en, this message translates to:
-  /// **'Return home'**
-  String get returnHome;
+  /// **'Close this page'**
+  String get closePage;
 
   /// Used on several screens
   ///
@@ -150,18 +150,6 @@ abstract class RescueLocalizations {
   /// In en, this message translates to:
   /// **'This is marked as an exercise, not as a real emergency.'**
   String get practiceNote;
-
-  /// Used on several screens
-  ///
-  /// In en, this message translates to:
-  /// **'Report code'**
-  String get reportCode;
-
-  /// Used on several screens
-  ///
-  /// In en, this message translates to:
-  /// **'Say this code to help others find your report.'**
-  String get reportCodeHint;
 
   /// Used on several screens
   ///
@@ -199,11 +187,11 @@ abstract class RescueLocalizations {
   /// **'Safety'**
   String get navSafety;
 
-  /// Name of a page at the bottom of the screen
+  /// Name of a page in the bar at the bottom
   ///
   /// In en, this message translates to:
-  /// **'Assignments'**
-  String get navAssignments;
+  /// **'Tasks'**
+  String get navTasks;
 
   /// Name of a page at the bottom of the screen
   ///
@@ -217,29 +205,17 @@ abstract class RescueLocalizations {
   /// **'Alerts'**
   String get navAlerts;
 
-  /// Name of a page at the bottom of the screen
+  /// Name of a page in the bar at the bottom
   ///
   /// In en, this message translates to:
-  /// **'Mesh'**
-  String get navMesh;
+  /// **'Network'**
+  String get navNetwork;
 
   /// Name of a page at the bottom of the screen
   ///
   /// In en, this message translates to:
   /// **'More'**
   String get navMore;
-
-  /// Name of a page at the bottom of the screen
-  ///
-  /// In en, this message translates to:
-  /// **'Field map'**
-  String get navFieldMap;
-
-  /// Name of a page at the bottom of the screen
-  ///
-  /// In en, this message translates to:
-  /// **'Incidents'**
-  String get navIncidents;
 
   /// Name of a page at the bottom of the screen
   ///
@@ -310,7 +286,7 @@ abstract class RescueLocalizations {
   /// Choice of a role, only in development
   ///
   /// In en, this message translates to:
-  /// **'Assignments, field updates, mesh status, and alerts.'**
+  /// **'Tasks, map, alerts, and network.'**
   String get roleResponderNote;
 
   /// Choice of a role, only in development
@@ -322,14 +298,8 @@ abstract class RescueLocalizations {
   /// Choice of a role, only in development
   ///
   /// In en, this message translates to:
-  /// **'Field map, incidents, teams, alerts, and coordination.'**
+  /// **'Reports, map, teams, and alerts.'**
   String get roleCoordinatorNote;
-
-  /// State of the phone at the top of the screen, very short
-  ///
-  /// In en, this message translates to:
-  /// **'Network and sync status'**
-  String get statusLabel;
 
   /// State of the phone at the top of the screen, very short
   ///
@@ -337,101 +307,59 @@ abstract class RescueLocalizations {
   /// **'check if this phone is ready'**
   String get statusHint;
 
-  /// State of the phone at the top of the screen, very short
+  /// Line at the top of the start screens
   ///
   /// In en, this message translates to:
-  /// **'Internet not checked'**
-  String get internetUnknown;
+  /// **'Internet works.'**
+  String get statusInternet;
 
-  /// State of the phone at the top of the screen, very short
+  /// Line at the top of the start screens
   ///
   /// In en, this message translates to:
-  /// **'Internet offline'**
-  String get internetOffline;
+  /// **'No internet.'**
+  String get statusNoInternet;
 
-  /// State of the phone at the top of the screen, very short
+  /// Line at the top of the start screens
   ///
   /// In en, this message translates to:
-  /// **'Internet limited'**
-  String get internetLimited;
+  /// **'The internet may not work.'**
+  String get statusInternetUnsure;
 
-  /// State of the phone at the top of the screen, very short
+  /// Line at the top of the start screens
   ///
   /// In en, this message translates to:
-  /// **'Internet online'**
-  String get internetOnline;
+  /// **'Internet not checked yet.'**
+  String get statusInternetUnknown;
 
-  /// State of the phone at the top of the screen, very short
+  /// Line at the top of the start screens
   ///
   /// In en, this message translates to:
-  /// **'Mesh searching'**
-  String get meshSearching;
+  /// **'{count, plural, =0{No phones nearby.} =1{1 phone nearby.} other{{count} phones nearby.}}'**
+  String statusPhones(int count);
 
-  /// State of the phone at the top of the screen, very short
+  /// Line at the top of the start screens
   ///
   /// In en, this message translates to:
-  /// **'Mesh connected'**
-  String get meshConnected;
+  /// **'{count, plural, =1{1 report waits on this phone.} other{{count} reports wait on this phone.}}'**
+  String statusWaiting(int count);
 
-  /// State of the phone at the top of the screen, very short
+  /// Line at the top of the start screens
   ///
   /// In en, this message translates to:
-  /// **'Mesh unavailable'**
-  String get meshUnavailable;
+  /// **'This phone cannot save an SOS right now.'**
+  String get statusCannotSave;
 
-  /// State of the phone at the top of the screen, very short
+  /// Line at the top of the start screens
   ///
   /// In en, this message translates to:
-  /// **'Reports not checked'**
-  String get syncUnknown;
+  /// **'Older reports may be missing.'**
+  String get statusMissing;
 
-  /// State of the phone at the top of the screen, very short
+  /// Line at the top of the start screens
   ///
   /// In en, this message translates to:
-  /// **'No reports waiting'**
-  String get syncIdle;
-
-  /// State of the phone at the top of the screen, very short
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 report waiting} other{{count} reports waiting}}'**
-  String syncQueued(int count);
-
-  /// State of the phone at the top of the screen, very short
-  ///
-  /// In en, this message translates to:
-  /// **'Sync running'**
-  String get syncRunning;
-
-  /// State of the phone at the top of the screen, very short
-  ///
-  /// In en, this message translates to:
-  /// **'Reports cannot be saved'**
-  String get syncBlocked;
-
-  /// State of the phone at the top of the screen, very short
-  ///
-  /// In en, this message translates to:
-  /// **'Reports may be missing'**
-  String get syncIncomplete;
-
-  /// State of the phone at the top of the screen, very short
-  ///
-  /// In en, this message translates to:
-  /// **'Phone almost full'**
-  String get spaceLow;
-
-  /// First screen
-  ///
-  /// In en, this message translates to:
-  /// **'Works without internet'**
-  String get homeOfflineTitle;
-
-  /// First screen
-  ///
-  /// In en, this message translates to:
-  /// **'An SOS or a report is saved on this phone first.'**
-  String get homeOfflineNote;
+  /// **'This phone is almost full.'**
+  String get statusSpaceLow;
 
   /// First screen
   ///
@@ -451,6 +379,18 @@ abstract class RescueLocalizations {
   /// **'Save SOS now'**
   String get homeSos;
 
+  /// Below "Save SOS now" in the red field
+  ///
+  /// In en, this message translates to:
+  /// **'It is saved on this phone first.'**
+  String get sosNote;
+
+  /// Below "Save SOS now" in the red field, while the phone cannot save an SOS
+  ///
+  /// In en, this message translates to:
+  /// **'Saving may fail. Call an official emergency number if you can.'**
+  String get sosNoteCannotSave;
+
   /// First screen
   ///
   /// In en, this message translates to:
@@ -466,36 +406,6 @@ abstract class RescueLocalizations {
   /// First screen
   ///
   /// In en, this message translates to:
-  /// **'People using offline mesh phones during an emergency exercise'**
-  String get homePicture;
-
-  /// First screen
-  ///
-  /// In en, this message translates to:
-  /// **'Safety instructions'**
-  String get homeSafety;
-
-  /// First screen
-  ///
-  /// In en, this message translates to:
-  /// **'Flood, fire, and medical basics available offline'**
-  String get homeSafetyNote;
-
-  /// First screen
-  ///
-  /// In en, this message translates to:
-  /// **'Guest privacy'**
-  String get homePrivacy;
-
-  /// First screen
-  ///
-  /// In en, this message translates to:
-  /// **'Only emergency report details are prepared from this screen'**
-  String get homePrivacyNote;
-
-  /// First screen
-  ///
-  /// In en, this message translates to:
   /// **'RescueMesh does not replace official emergency telephone services. A saved SOS is not an authority acknowledgement.'**
   String get homeNoReplacement;
 
@@ -504,6 +414,12 @@ abstract class RescueLocalizations {
   /// In en, this message translates to:
   /// **'SOS'**
   String get sosTitle;
+
+  /// Closes the red field without saving an SOS
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get sosNotNow;
 
   /// SOS
   ///
@@ -570,12 +486,6 @@ abstract class RescueLocalizations {
   /// In en, this message translates to:
   /// **'Not included. This version cannot read the position of the phone.'**
   String get sosNoPlace;
-
-  /// SOS
-  ///
-  /// In en, this message translates to:
-  /// **'Battery'**
-  String get sosBattery;
 
   /// SOS
   ///
@@ -682,20 +592,8 @@ abstract class RescueLocalizations {
   /// Steps of a new report
   ///
   /// In en, this message translates to:
-  /// **'Save emergency report'**
+  /// **'Save report'**
   String get reportSave;
-
-  /// Steps of a new report
-  ///
-  /// In en, this message translates to:
-  /// **'Saved on this phone first'**
-  String get typeSavedFirst;
-
-  /// Steps of a new report
-  ///
-  /// In en, this message translates to:
-  /// **'You can fill in a report without internet.'**
-  String get typeSavedFirstNote;
 
   /// Steps of a new report
   ///
@@ -708,12 +606,6 @@ abstract class RescueLocalizations {
   /// In en, this message translates to:
   /// **'Choose the closest match. You can add details on the next screen.'**
   String get typeIntro;
-
-  /// Steps of a new report
-  ///
-  /// In en, this message translates to:
-  /// **'Tap to continue'**
-  String get typeTap;
 
   /// Steps of a new report
   ///
@@ -1447,23 +1339,89 @@ abstract class RescueLocalizations {
   /// **'It will not be handled.'**
   String get stateRejectedNote;
 
+  /// Step on the way of an SOS or report, from hand to hand
+  ///
+  /// In en, this message translates to:
+  /// **'This phone'**
+  String get relayPhone;
+
+  /// Below "This phone"
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get relaySaved;
+
+  /// Step on the way of an SOS or report, from hand to hand
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Phones nearby} =1{1 phone nearby} other{{count} phones nearby}}'**
+  String relayPhones(int count);
+
+  /// Below the number of phones nearby. They signed that they have it
+  ///
+  /// In en, this message translates to:
+  /// **'Carrying it for you'**
+  String get relayCarrying;
+
+  /// Step on the way of an SOS or report, from hand to hand
+  ///
+  /// In en, this message translates to:
+  /// **'A phone with internet'**
+  String get relayInternet;
+
+  /// Below "A phone with internet"
+  ///
+  /// In en, this message translates to:
+  /// **'Uploaded for you'**
+  String get relayUploaded;
+
+  /// Step on the way of an SOS or report, from hand to hand
+  ///
+  /// In en, this message translates to:
+  /// **'Coordination centre'**
+  String get relayCentre;
+
+  /// Below "Coordination centre", which signed that it has the report
+  ///
+  /// In en, this message translates to:
+  /// **'Has received it'**
+  String get relayReceived;
+
+  /// Step on the way of an SOS or report, from hand to hand
+  ///
+  /// In en, this message translates to:
+  /// **'A coordinator'**
+  String get relayCoordinator;
+
+  /// Below "A coordinator". It does not mean that help is on the way
+  ///
+  /// In en, this message translates to:
+  /// **'Has seen it'**
+  String get relaySeen;
+
+  /// Below "A coordinator". It does not mean that help is on the way
+  ///
+  /// In en, this message translates to:
+  /// **'Checked and confirmed it'**
+  String get relayVerified;
+
+  /// Below "A coordinator", followed by the reason
+  ///
+  /// In en, this message translates to:
+  /// **'Refused it'**
+  String get relayRefused;
+
+  /// Below a step that nobody has proven
+  ///
+  /// In en, this message translates to:
+  /// **'Not yet'**
+  String get relayNotYet;
+
   /// What is proven about the way of a report. Never say sent, delivered or received unless the English text does
   ///
   /// In en, this message translates to:
   /// **'Not passed on yet'**
   String get missingRelay;
-
-  /// What is proven about the way of a report. Never say sent, delivered or received unless the English text does
-  ///
-  /// In en, this message translates to:
-  /// **'Not confirmed by the coordination centre yet'**
-  String get missingReceipt;
-
-  /// What is proven about the way of a report. Never say sent, delivered or received unless the English text does
-  ///
-  /// In en, this message translates to:
-  /// **'Not seen by a coordinator yet'**
-  String get missingAcknowledgement;
 
   /// What is proven about the way of a report. Never say sent, delivered or received unless the English text does
   ///
@@ -1602,6 +1560,30 @@ abstract class RescueLocalizations {
   /// In en, this message translates to:
   /// **'This report is not on this phone any more.'**
   String get reportGone;
+
+  /// Title above the way of an SOS or report
+  ///
+  /// In en, this message translates to:
+  /// **'Where it is'**
+  String get reportWhere;
+
+  /// Below a short code. People say it to each other to find the report
+  ///
+  /// In en, this message translates to:
+  /// **'say this code'**
+  String get factCode;
+
+  /// Below the battery level, such as 41 %
+  ///
+  /// In en, this message translates to:
+  /// **'battery'**
+  String get factBattery;
+
+  /// Below a number
+  ///
+  /// In en, this message translates to:
+  /// **'people affected'**
+  String get factPeople;
 
   /// My reports, and the page of one report
   ///
@@ -2290,12 +2272,6 @@ abstract class RescueLocalizations {
   /// Unlock, and preparation of an account
   ///
   /// In en, this message translates to:
-  /// **'Pending'**
-  String get accountPending;
-
-  /// Unlock, and preparation of an account
-  ///
-  /// In en, this message translates to:
   /// **'Ready'**
   String get accountReady;
 
@@ -2328,12 +2304,6 @@ abstract class RescueLocalizations {
   /// In en, this message translates to:
   /// **'Guest emergency mode'**
   String get accountGuestOnly;
-
-  /// Unlock, and preparation of an account
-  ///
-  /// In en, this message translates to:
-  /// **'Guest only'**
-  String get accountGuestOnlyShort;
 
   /// Unlock, and preparation of an account
   ///
@@ -2412,36 +2382,6 @@ abstract class RescueLocalizations {
   /// In en, this message translates to:
   /// **'Authorisation revoked'**
   String get offlineRevoked;
-
-  /// Unlock, and preparation of an account
-  ///
-  /// In en, this message translates to:
-  /// **'None'**
-  String get offlineNoneShort;
-
-  /// Unlock, and preparation of an account
-  ///
-  /// In en, this message translates to:
-  /// **'Active'**
-  String get offlineActiveShort;
-
-  /// Unlock, and preparation of an account
-  ///
-  /// In en, this message translates to:
-  /// **'Grace'**
-  String get offlineGraceShort;
-
-  /// Unlock, and preparation of an account
-  ///
-  /// In en, this message translates to:
-  /// **'Expired'**
-  String get offlineExpiredShort;
-
-  /// Unlock, and preparation of an account
-  ///
-  /// In en, this message translates to:
-  /// **'Revoked'**
-  String get offlineRevokedShort;
 
   /// Unlock, and preparation of an account
   ///

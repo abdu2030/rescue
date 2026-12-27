@@ -35,6 +35,7 @@ void main() {
       MaterialApp(
         localizationsDelegates: RescueLocalizations.localizationsDelegates,
         home: ReportFlowScreen(
+          onSos: () {},
           openServices: () async => IncidentReportingServices(
             drafts: drafts,
             evidence: withEvidence
@@ -92,7 +93,7 @@ void main() {
     expect(find.text('Evidence was not added'), findsOneWidget);
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
-    expect(find.text('Save emergency report'), findsOneWidget);
+    expect(find.text('Save report'), findsOneWidget);
   });
 
   testWidgets('leaving the step keeps the voice note', (tester) async {
@@ -165,7 +166,7 @@ void main() {
       await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
     }
-    await tester.tap(find.text('Save emergency report'));
+    await tester.tap(find.text('Save report'));
     await tester.pumpAndSettle();
 
     final report = drafts.completed.single;
@@ -179,13 +180,13 @@ void main() {
     await openWizard(tester, step: 4);
     drafts.failWrites = true;
 
-    await tester.tap(find.text('Save emergency report'));
+    await tester.tap(find.text('Save report'));
     await tester.pumpAndSettle();
     expect(find.byType(OfflineConfirmationScreen), findsNothing);
     expect(find.text('Not saved on this phone'), findsOneWidget);
 
     drafts.failWrites = false;
-    await tester.tap(find.text('Save emergency report'));
+    await tester.tap(find.text('Save report'));
     await tester.pumpAndSettle();
     expect(find.byType(OfflineConfirmationScreen), findsOneWidget);
     expect(find.text(shortCodeFor('inc_report')), findsOneWidget);

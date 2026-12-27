@@ -3,6 +3,12 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:rescue/app/app.dart';
+import 'package:rescue/app/config/app_environment.dart';
+import 'package:rescue/app/router/user_role.dart';
+import 'package:rescue/design_system/components/sos_key.dart';
+
+import '../support/english_texts.dart';
 import '../support/guest_app.dart';
 import '../support/screen_walk.dart';
 
@@ -23,10 +29,15 @@ const _guestPages = {
   'Authentication',
 };
 
+/// The question before an SOS, and dialogs, have no title.
+const _withoutTitle = '';
+
 /// A small phone, as most people have.
 const _smallPhone = Size(360, 640);
 
 void main() {
+  setUpAll(() => WidgetController.hitTestWarningShouldBeFatal = true);
+
   setUp(() {
     // The account page opens the storage and the lock of the phone itself.
     FlutterSecureStorage.setMockInitialValues({});
@@ -44,6 +55,17 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
   }
 
+  /// The large field, or the key in the corner at the bottom.
+  void expectSosInReach(WidgetTester tester, String way) {
+    if (find.byType(SosField).evaluate().isNotEmpty) return;
+    expect(
+      tester.getBottomRight(find.byType(SosKey)),
+      tester.view.physicalSize.bottomRight(Offset.zero),
+      reason: way,
+    );
+    expect(tester.getSize(find.byType(SosKey)).height, greaterThan(48));
+  }
+
   testWidgets(
     'a guest can use every page, also with double text, and no other page',
     (tester) async {
@@ -54,7 +76,8 @@ void main() {
         tester,
         start: guestApp,
         onScreen: (title, way) async {
-          pages.add(title);
+          if (title != _withoutTitle) pages.add(title);
+          if (title != 'SOS') expectSosInReach(tester, way);
           for (final textScale in [2.0, 1.0]) {
             tester.platformDispatcher.textScaleFactorTestValue = textScale;
             await tester.pump();
@@ -86,24 +109,47 @@ void main() {
     timeout: const Timeout(Duration(minutes: 3)),
   );
 
-  testWidgets('one thumb reaches the SOS button at every text size', (
-    tester,
-  ) async {
+  testWidgets('every role has the SOS key in the same corner', (tester) async {
     usePhone(tester);
-    await tester.pumpWidget(guestApp());
-    for (final textScale in [1.0, 1.3, 2.0]) {
-      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    await tester.pumpWidget(
+      RescueMeshApp(
+        config: AppEnvironmentConfig(
+          environment: AppEnvironment.development,
+          apiBaseUri: Uri.parse('https://example.invalid'),
+        ),
+        services: guestServices(),
+      ),
+    );
+    for (final role in UserRole.values) {
       await tester.pumpAndSettle();
+      // Everybody starts as a guest.
+      if (role != UserRole.guest) {
+        await tester.tap(find.byTooltip('Change role'));
+        await tester.pumpAndSettle();
+        final choice = find.widgetWithText(
+          RadioListTile<UserRole>,
+          role.label(englishTexts),
+        );
+        await tester.ensureVisible(choice);
+        await tester.tap(choice);
+        await tester.pumpAndSettle();
+      }
 
-      final button = tester.getRect(
-        find.widgetWithText(FilledButton, 'Save SOS now'),
-      );
-      expect(button.top, greaterThan(_smallPhone.height / 2));
-      expect(button.height, greaterThanOrEqualTo(48));
-      expect(
-        button.bottom,
-        lessThanOrEqualTo(tester.getTopLeft(find.byType(NavigationBar)).dy),
-      );
+      final places = find.byType(NavigationDestination);
+      for (var i = 0; i < places.evaluate().length; i++) {
+        await tester.tap(places.at(i));
+        await tester.pumpAndSettle();
+        expectSosInReach(tester, '${role.name} $i');
+        expect(tester.takeException(), isNull);
+      }
+      if (role == UserRole.guest) continue;
+      await tester.tap(find.byTooltip('More'));
+      await tester.pumpAndSettle();
+      expect(find.text('Settings and privacy'), findsOneWidget);
+      expectSosInReach(tester, '${role.name} more');
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Settings and privacy'), findsNothing);
     }
   });
 }

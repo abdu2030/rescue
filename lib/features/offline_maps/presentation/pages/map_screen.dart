@@ -4,8 +4,7 @@ import '../../../../design_system/components/info_band.dart';
 import '../../../../design_system/components/map_preview.dart';
 import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/components/section_title.dart';
-import '../../../../design_system/components/status_strip.dart';
-import '../../../../design_system/components/tag.dart';
+import '../../../../design_system/components/sign_row.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
 
@@ -18,12 +17,13 @@ class MapScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return RescuePageScaffold(
       children: [
-        const StatusStrip(
+        const InfoBand(
           icon: RescueIcons.map,
-          label: 'Offline map ready',
-          message: 'Addis Ababa v2026.08 loaded. Updated today at 09:40.',
+          title: 'Offline map ready',
+          body: 'Addis Ababa v2026.08 loaded. Updated today at 09:40.',
           tone: RescueTone.safe,
         ),
+        const SizedBox(height: 16),
         const MapPreview(height: 260),
         const SizedBox(height: 16),
         const InfoBand(
@@ -35,36 +35,17 @@ class MapScreen extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         const SectionTitle('Visible layers'),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        SignRows(
           children: [
-            const StateTag(
-              icon: RescueIcons.emergency,
-              label: 'Incidents',
-              tone: RescueTone.critical,
-            ),
-            const StateTag(
-              icon: RescueIcons.hospital,
-              label: 'Hospitals',
-              tone: RescueTone.safe,
-            ),
-            const StateTag(
-              icon: RescueIcons.safePlace,
-              label: 'Safe points',
-              tone: RescueTone.info,
-            ),
-            const StateTag(
-              icon: RescueIcons.refused,
-              label: 'Blocked roads',
-              tone: RescueTone.warning,
-            ),
-            if (showTeams)
-              const StateTag(
-                icon: RescueIcons.people,
-                label: 'Authorised teams',
-                tone: RescueTone.info,
-              ),
+            for (final (icon, title, tone) in [
+              (RescueIcons.emergency, 'Incidents', RescueTone.critical),
+              (RescueIcons.hospital, 'Hospitals', RescueTone.safe),
+              (RescueIcons.safePlace, 'Safe points', RescueTone.safe),
+              (RescueIcons.refused, 'Blocked roads', RescueTone.warning),
+              if (showTeams)
+                (RescueIcons.people, 'Authorised teams', RescueTone.info),
+            ])
+              SignRow(icon: icon, title: title, tone: tone),
           ],
         ),
         const SizedBox(height: 16),

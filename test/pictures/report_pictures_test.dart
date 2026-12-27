@@ -25,6 +25,7 @@ void main() {
           reportedAt: now,
         );
       return ReportFlowScreen(
+        onSos: () {},
         openServices: () async => IncidentReportingServices(
           drafts: drafts,
           evidence: EvidenceServices(

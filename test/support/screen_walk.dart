@@ -78,18 +78,36 @@ List<Element> _buttons() => find
       (widget) => widget is InkResponse && widget.onTap != null,
     )
     .evaluate()
+    .where(_isOnTop)
     .toList();
+
+/// False for a page below a question or a sheet. Pages can be inside pages.
+bool _isOnTop(Element element) {
+  var route = ModalRoute.of(element);
+  while (route != null) {
+    if (!route.isCurrent) return false;
+    route = ModalRoute.of(route.navigator!.context);
+  }
+  return true;
+}
 
 List<String> _labels() => _buttons().map(_labelOf).toList();
 
+/// The title of the page, or the name of the place in the bar at the bottom.
 String _title() {
   final titles = find
       .descendant(
         of: find.byWidgetPredicate((widget) => widget is AppBar),
         matching: find.byType(Text),
       )
-      .evaluate();
-  return titles.isEmpty ? '' : (titles.first.widget as Text).data ?? '';
+      .evaluate()
+      .where(_isOnTop);
+  if (titles.isNotEmpty) return (titles.first.widget as Text).data ?? '';
+
+  final bars = find.byType(NavigationBar).evaluate().where(_isOnTop);
+  if (bars.isEmpty) return '';
+  final bar = bars.single.widget as NavigationBar;
+  return (bar.destinations[bar.selectedIndex] as NavigationDestination).label;
 }
 
 /// Without numbers, which change with the time.

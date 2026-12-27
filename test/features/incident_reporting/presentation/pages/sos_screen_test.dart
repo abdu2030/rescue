@@ -59,6 +59,7 @@ void main() {
     expect(find.text('SOS saved on this phone'), findsOneWidget);
     expect(find.text(shortCodeFor('inc_sos_1')), findsOneWidget);
     expect(find.text('Not passed on yet'), findsOneWidget);
+    expect(find.text('Not yet'), findsNWidgets(4));
     expect(find.text('37 %'), findsOneWidget);
     for (final claim in ['Sent', 'Delivered', 'Received']) {
       expect(find.textContaining(claim), findsNothing);
@@ -74,7 +75,7 @@ void main() {
 
     await tester.pump(const Duration(seconds: 7));
     expect(find.textContaining('seconds to cancel'), findsNothing);
-    expect(find.text('Return home'), findsOneWidget);
+    expect(find.text('Close this page'), findsOneWidget);
     expect(sos.saved, hasLength(1));
   });
 

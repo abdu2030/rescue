@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rescue/app/foundation/foundation_status.dart';
 import 'package:rescue/app/foundation/foundation_status_bar.dart';
+import 'package:rescue/design_system/tokens/rescue_icons.dart';
 import 'package:rescue/l10n/texts.dart';
 import 'package:rescue/features/diagnostics/diagnostics.dart';
 import 'package:rescue_device/device_reading.dart';
@@ -16,7 +17,7 @@ void main() {
     addTearDown(controller.dispose);
 
     expect(controller.snapshot.internet, InternetReachability.unknown);
-    expect(controller.snapshot.mesh, MeshReachability.unavailable);
+    expect(controller.snapshot.phonesNearby, isNull);
     expect(controller.snapshot.sync, SyncActivity.unknown);
     expect(controller.snapshot.queuedOutboundCount, 0);
     expect(controller.hasAnyRoute, isFalse);
@@ -30,7 +31,7 @@ void main() {
     expect(controller.snapshot.internet, InternetReachability.online);
     expect(controller.snapshot.sync, SyncActivity.idle);
     expect(controller.snapshot.isSpaceLow, isFalse);
-    expect(controller.snapshot.mesh, MeshReachability.unavailable);
+    expect(controller.snapshot.phonesNearby, isNull);
 
     controller.showPhone(
       phoneStatus(
@@ -68,65 +69,145 @@ void main() {
     expect(controller.snapshot.sync, SyncActivity.incomplete);
   });
 
-  test('controller reports a route when internet or mesh is connected', () {
-    final controller = FoundationStatusController(
-      clock: () => DateTime.utc(2026, 8, 6, 9),
-    );
-    addTearDown(controller.dispose);
+  test(
+    'controller reports a route when there is internet or a phone nearby',
+    () {
+      final controller = FoundationStatusController(
+        clock: () => DateTime.utc(2026, 8, 6, 9),
+      );
+      addTearDown(controller.dispose);
 
-    controller.update(mesh: MeshReachability.connected);
+      controller.update(phonesNearby: 0);
+      expect(controller.hasAnyRoute, isFalse);
+      controller.update(phonesNearby: 1);
 
-    expect(controller.hasAnyRoute, isTrue);
-    expect(controller.snapshot.lastUpdatedAt, DateTime.utc(2026, 8, 6, 9));
-  });
+      expect(controller.hasAnyRoute, isTrue);
+      expect(controller.snapshot.lastUpdatedAt, DateTime.utc(2026, 8, 6, 9));
+    },
+  );
 
-  testWidgets('status bar exposes internet mesh and sync states', (
-    tester,
-  ) async {
-    final controller = FoundationStatusController(
-      initialSnapshot: FoundationStatusSnapshot(
-        internet: InternetReachability.limited,
-        mesh: MeshReachability.connected,
-        sync: SyncActivity.queued,
-        queuedOutboundCount: 2,
-        lastUpdatedAt: DateTime.utc(2026, 8, 6, 9),
-        isSpaceLow: true,
-      ),
-    );
-    addTearDown(controller.dispose);
-    var taps = 0;
+  group('the line at the top', () {
+    late FoundationStatusController controller;
+    late int taps;
 
-    await tester.pumpWidget(
-      MaterialApp(
-        supportedLocales: RescueLocalizations.supportedLocales,
-        localizationsDelegates: RescueLocalizations.localizationsDelegates,
-        home: Scaffold(
-          body: Column(
-            children: [
-              FoundationStatusBar(controller: controller, onTap: () => taps++),
-            ],
+    Future<void> show(
+      WidgetTester tester, {
+      InternetReachability internet = InternetReachability.offline,
+      int? phonesNearby,
+      SyncActivity sync = SyncActivity.idle,
+      int waiting = 0,
+      bool isSpaceLow = false,
+    }) async {
+      taps = 0;
+      controller = FoundationStatusController(
+        initialSnapshot: FoundationStatusSnapshot(
+          internet: internet,
+          phonesNearby: phonesNearby,
+          sync: sync,
+          queuedOutboundCount: waiting,
+          lastUpdatedAt: DateTime.utc(2026, 8, 6, 9),
+          isSpaceLow: isSpaceLow,
+        ),
+      );
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          supportedLocales: RescueLocalizations.supportedLocales,
+          localizationsDelegates: RescueLocalizations.localizationsDelegates,
+          home: Scaffold(
+            body: Column(
+              children: [
+                FoundationStatusBar(
+                  controller: controller,
+                  onTap: () => taps++,
+                ),
+              ],
+            ),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
+    }
 
-    expect(find.text('Internet limited'), findsOneWidget);
-    expect(find.text('Mesh connected'), findsOneWidget);
-    expect(find.text('2 reports waiting'), findsOneWidget);
-    expect(find.text('Phone almost full'), findsOneWidget);
-    controller.update(sync: SyncActivity.blocked);
-    tester.view.physicalSize = const Size(320, 640);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    tester.platformDispatcher.textScaleFactorTestValue = 2;
-    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
+    final warning = find.byIcon(RescueIcons.warning);
 
-    final bar = find.byType(FoundationStatusBar);
-    expect(tester.getSize(bar).height, greaterThanOrEqualTo(48));
-    await tester.tap(bar);
-    expect(taps, 1);
+    testWidgets('is calm without internet', (tester) async {
+      await show(tester);
+      // Nothing about other phones, because this version cannot find them.
+      expect(find.text('No internet.'), findsOneWidget);
+      expect(warning, findsNothing);
+    });
+
+    testWidgets('counts phones nearby and waiting reports', (tester) async {
+      await show(
+        tester,
+        phonesNearby: 2,
+        sync: SyncActivity.queued,
+        waiting: 1,
+      );
+      expect(
+        find.text(
+          'No internet. 2 phones nearby. 1 report waits on this phone.',
+        ),
+        findsOneWidget,
+      );
+      expect(warning, findsNothing);
+    });
+
+    testWidgets('says the worst problem first', (tester) async {
+      await show(tester, isSpaceLow: true);
+      expect(
+        find.text('This phone is almost full. No internet.'),
+        findsOneWidget,
+      );
+      expect(warning, findsOneWidget);
+
+      controller.update(sync: SyncActivity.incomplete);
+      await tester.pump();
+      expect(
+        find.text('Older reports may be missing. No internet.'),
+        findsOneWidget,
+      );
+
+      controller.update(sync: SyncActivity.blocked);
+      await tester.pump();
+      expect(
+        find.text('This phone cannot save an SOS right now. No internet.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('is one button that announces changes', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await show(tester);
+      expect(
+        tester.getSemantics(find.text('No internet.')),
+        matchesSemantics(
+          label: 'No internet.',
+          isButton: true,
+          isLiveRegion: true,
+          isFocusable: true,
+          hasTapAction: true,
+          hasFocusAction: true,
+          onTapHint: 'check if this phone is ready',
+        ),
+      );
+      semantics.dispose();
+    });
+
+    testWidgets('fits a small phone with large text', (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await show(tester, sync: SyncActivity.blocked);
+      expect(tester.takeException(), isNull);
+
+      final bar = find.byType(FoundationStatusBar);
+      expect(tester.getSize(bar).height, greaterThanOrEqualTo(48));
+      await tester.tap(bar);
+      expect(taps, 1);
+    });
   });
 }

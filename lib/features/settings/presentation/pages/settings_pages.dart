@@ -5,9 +5,8 @@ import '../../../../design_system/components/info_band.dart';
 import '../../../../design_system/components/labelled_field.dart';
 import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/components/section_title.dart';
-import '../../../../design_system/components/settings_tile.dart';
-import '../../../../design_system/components/tag.dart';
 import '../../../../design_system/components/screen_heading.dart';
+import '../../../../design_system/components/sign_row.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
 import '../../../onboarding/onboarding.dart';
@@ -31,43 +30,51 @@ class MoreScreen extends StatelessWidget {
     return RescuePageScaffold(
       children: [
         const SectionTitle('Settings and privacy'),
-        SettingTile(
-          RescueIcons.privacy,
-          'Privacy controls',
-          'Location precision, identity sharing, data retention',
-          () => open(const PrivacyScreen()),
-        ),
-        SettingTile(
-          RescueIcons.otherPhones,
-          'Trusted devices',
-          'Review and revoke devices',
-          () => open(const TrustedDevicesScreen()),
-        ),
-        SettingTile(
-          RescueIcons.trusted,
-          'Authentication and device',
-          'Device key, app lock, registration, offline grace',
-          () => open(const AuthenticationShellScreen()),
-        ),
-        SettingTile(
-          RescueIcons.download,
-          'Offline map downloads',
-          'Manage regions, versions, expiry, and storage',
-          () => open(const MapDownloadsScreen()),
-        ),
-        SettingTile(
-          RescueIcons.readiness,
-          'Is this phone ready?',
-          'Space, battery, internet, permissions, and diagnostic report',
-          onReadiness,
-        ),
-        SettingTile(
-          RescueIcons.identity,
-          'Organisation invitation',
-          isGuest
-              ? 'Sign in before joining an organisation'
-              : 'Pending invitation from Red Cross field exercise',
-          () => open(const InviteScreen()),
+        SignRows(
+          children: [
+            SignRow(
+              icon: RescueIcons.privacy,
+              title: 'Privacy controls',
+              details: ['Location precision, identity sharing, data retention'],
+              onTap: () => open(const PrivacyScreen()),
+            ),
+            SignRow(
+              icon: RescueIcons.otherPhones,
+              title: 'Trusted devices',
+              details: ['Review and revoke devices'],
+              onTap: () => open(const TrustedDevicesScreen()),
+            ),
+            SignRow(
+              icon: RescueIcons.trusted,
+              title: 'Authentication and device',
+              details: ['Device key, app lock, registration, offline grace'],
+              onTap: () => open(const AuthenticationShellScreen()),
+            ),
+            SignRow(
+              icon: RescueIcons.download,
+              title: 'Offline map downloads',
+              details: ['Manage regions, versions, expiry, and storage'],
+              onTap: () => open(const MapDownloadsScreen()),
+            ),
+            SignRow(
+              icon: RescueIcons.readiness,
+              title: 'Is this phone ready?',
+              details: [
+                'Space, battery, internet, permissions, and diagnostic report',
+              ],
+              onTap: onReadiness,
+            ),
+            SignRow(
+              icon: RescueIcons.identity,
+              title: 'Organisation invitation',
+              details: [
+                isGuest
+                    ? 'Sign in before joining an organisation'
+                    : 'Pending invitation from Red Cross field exercise',
+              ],
+              onTap: () => open(const InviteScreen()),
+            ),
+          ],
         ),
         const SizedBox(height: 16),
         const SectionTitle('Display mode'),
@@ -257,25 +264,19 @@ class MapDownloadTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        border: Border.all(color: Theme.of(context).colorScheme.outline),
-      ),
-      child: Column(
+    return SignRow(
+      icon: RescueIcons.map,
+      title: region,
+      details: [state, '$size - $version - expires 30 Sep 2026'],
+      tone: tone,
+      action: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 12,
         children: [
-          Text(region, style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
-          StateTag(icon: RescueIcons.verified, label: state, tone: tone),
-          const SizedBox(height: 8),
-          Text('$size - $version - expires 30 Sep 2026'),
-          const SizedBox(height: 8),
           LinearProgressIndicator(value: progress),
-          const SizedBox(height: 8),
           Wrap(
             spacing: 8,
+            runSpacing: 8,
             children: [
               OutlinedButton.icon(
                 onPressed: () {},
