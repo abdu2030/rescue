@@ -33,14 +33,22 @@ class PictureComparator extends LocalFileComparator {
       imageBytes,
       expected,
     );
-    final message = await generateFailureOutput(result, golden, basedir);
-    throw FlutterError(
-      difference == null
-          ? 'The picture has another size.\n'
-          : '$difference squares of the picture differ.\n'
-                '$message\n'
-                'If the change is wanted, look at the new pictures and store them with:\n'
-                'flutter test test/pictures --update-goldens',
+    // The four styles of a screen have the same file name.
+    final name = golden.pathSegments.skip(1).join('_');
+    final message = await generateFailureOutput(
+      result,
+      Uri(path: name),
+      basedir,
+    );
+    final what = difference == null
+        ? 'The picture has another size.'
+        : '$difference squares of the picture differ.';
+    // Another kind of error would show up only at the next picture.
+    throw TestFailure(
+      '$what\n'
+      '$message\n'
+      'If the change is wanted, look at the new pictures and store them with:\n'
+      'flutter test test/pictures --update-goldens',
     );
   }
 

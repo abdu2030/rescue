@@ -39,6 +39,7 @@ Future<void> takePictures(
 }) async {
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+  final differences = <String>[];
 
   for (final style in PictureStyle.values) {
     tester.view.physicalSize = _phone;
@@ -79,13 +80,19 @@ Future<void> takePictures(
     final reason = '$name, ${style.name}';
     expect(tester.takeException(), isNull, reason: reason);
     expect(cutOffTexts(), isEmpty, reason: reason);
-    await expectLater(
-      find.byType(MaterialApp),
-      matchesGoldenFile('screens/${style.name}/$name.png'),
-    );
+    // Compares every style before it fails, to show the whole difference.
+    try {
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('screens/${style.name}/$name.png'),
+      );
+    } on TestFailure catch (difference) {
+      differences.add('$reason: ${difference.message}');
+    }
   }
   // Ends the timers of the last screen.
   await tester.pumpWidget(const SizedBox());
+  if (differences.isNotEmpty) fail(differences.join('\n'));
 }
 
 /// Texts that end too early, or that break in the middle of a word. The id of a

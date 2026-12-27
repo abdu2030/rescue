@@ -34,6 +34,17 @@ jobs:
       - name: Test
         run: flutter test
 
+      # Linux draws letters a little differently, so a difference may not show up
+      # on the computer of the author.
+      - name: Keep the pictures that differ
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: differing-pictures
+          path: test/pictures/failures
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Architecture check
         run: dart run tool/check_architecture.dart
 
