@@ -17,14 +17,16 @@ String timeText(BuildContext context, DateTime time, DateTime now) {
   return texts.timeDaysAgo(age.inDays, clock);
 }
 
-/// The clock, and also the day when it is not today.
+/// The clock, and also the day when it is not today. "6:14 PM" stays on one line.
 String clockText(BuildContext context, DateTime time, DateTime now) {
   final formats = MaterialLocalizations.of(context);
   final local = time.toLocal();
-  final clock = formats.formatTimeOfDay(
-    TimeOfDay.fromDateTime(local),
-    alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
-  );
+  final clock = formats
+      .formatTimeOfDay(
+        TimeOfDay.fromDateTime(local),
+        alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+      )
+      .replaceAll(' ', '\u00a0');
   return DateUtils.isSameDay(local, now.toLocal())
       ? clock
       : context.texts.timeOnDay(formats.formatMediumDate(local), clock);

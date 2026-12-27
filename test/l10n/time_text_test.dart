@@ -4,15 +4,16 @@ import 'package:rescue/l10n/texts.dart';
 import 'package:rescue/l10n/time_text.dart';
 
 void main() {
-  testWidgets('says how long ago first, and never invents an age', (
-    tester,
-  ) async {
+  Future<BuildContext> phoneWith(
+    WidgetTester tester, {
+    required bool uses24Hours,
+  }) async {
     late BuildContext context;
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: RescueLocalizations.localizationsDelegates,
         home: MediaQuery(
-          data: const MediaQueryData(alwaysUse24HourFormat: true),
+          data: MediaQueryData(alwaysUse24HourFormat: uses24Hours),
           child: Builder(
             builder: (inner) {
               context = inner;
@@ -22,7 +23,27 @@ void main() {
         ),
       ),
     );
-    final now = DateTime(2026, 8, 7, 14, 18, 30);
+    return context;
+  }
+
+  final now = DateTime(2026, 8, 7, 14, 18, 30);
+
+  testWidgets('a time with AM or PM stays on one line', (tester) async {
+    final context = await phoneWith(tester, uses24Hours: false);
+    expect(
+      timeText(context, DateTime(2026, 8, 7, 14, 6), now),
+      '12 min ago (2:06\u00a0PM)',
+    );
+    expect(
+      timeText(context, DateTime(2026, 8, 6, 9), now),
+      '1 day ago (Thu, Aug 6, 9:00\u00a0AM)',
+    );
+  });
+
+  testWidgets('says how long ago first, and never invents an age', (
+    tester,
+  ) async {
+    final context = await phoneWith(tester, uses24Hours: true);
     for (final (time, text) in [
       (DateTime(2026, 8, 7, 14, 18), 'Just now (14:18)'),
       (DateTime(2026, 8, 7, 14, 6), '12 min ago (14:06)'),
