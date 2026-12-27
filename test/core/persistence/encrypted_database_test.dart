@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:rescue/core/persistence/battery_log.dart';
 import 'package:rescue/core/persistence/evidence_store.dart';
 import 'package:rescue/core/persistence/local_database.dart';
 import 'package:rescue/core/persistence/repositories.dart';
@@ -60,8 +61,15 @@ void main() {
     await wrong.close();
   });
 
+  /// Turns the open database back into the version 4 layout.
+  Future<void> removeVersion5(RescueMeshDatabase database) async {
+    await database.customStatement('DROP TABLE battery_samples');
+    await database.customStatement('PRAGMA user_version = 4');
+  }
+
   /// Turns the open database back into the version 3 layout.
   Future<void> removeVersion4(RescueMeshDatabase database) async {
+    await removeVersion5(database);
     for (final statement in [
       'DROP TRIGGER outbound_state_proof_insert',
       'DROP TRIGGER outbound_state_proof_update',
@@ -90,6 +98,19 @@ void main() {
       await database.customStatement(statement);
     }
   }
+
+  test('upgrades version 4', () async {
+    final original = open();
+    await DriftRescueMeshLocalStore(original).enqueueOutbound(_message, now);
+    await removeVersion5(original);
+    await original.close();
+
+    final upgraded = open();
+    await BatteryLog(upgraded).record(percent: 50, isCharging: false, now: now);
+    final queued = await DriftRescueMeshLocalStore(upgraded).dueOutbound(now);
+    expect(queued.single.envelopeId, 'env_1');
+    await upgraded.close();
+  });
 
   test('upgrades version 3, also when an upgrade was interrupted', () async {
     final original = open();

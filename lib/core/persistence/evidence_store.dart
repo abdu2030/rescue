@@ -2,6 +2,8 @@ import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show QueryRow, TableUpdate, Variable;
 
+import '../protocol/message_envelope.dart';
+import '../protocol/receipt_state.dart';
 import 'local_database.dart';
 
 class IncidentDraftRecord {
@@ -122,6 +124,12 @@ abstract interface class EvidenceAttachmentRepository {
   Future<EvidenceUsage> usage(String draftId);
 
   Future<Set<String>> allFileNames();
+
+  /// Reports with evidence that were cancelled or refused before [cutoff].
+  Future<List<String>> closedIncidentsWithEvidence(DateTime cutoff);
+
+  /// Deletes the evidence and its keys. The report itself stays.
+  Future<void> deleteEvidenceOfIncident(String incidentId);
 }
 
 class DriftEvidenceStore
@@ -349,6 +357,45 @@ class DriftEvidenceStore
         .customSelect('SELECT file_name FROM evidence_variants')
         .get();
     return _fileNames(rows).toSet();
+  }
+
+  @override
+  Future<List<String>> closedIncidentsWithEvidence(DateTime cutoff) async {
+    // A refused correction does not close a report.
+    final rows = await database
+        .customSelect(
+          '''
+        SELECT DISTINCT d.incident_id FROM incident_drafts d
+        JOIN evidence_attachments a ON a.draft_id = d.draft_id
+        JOIN outbound_messages m ON m.incident_id = d.incident_id
+        WHERE (m.payload_type = ?1 AND m.queued_at < ?2)
+          OR (m.payload_type = ?3 AND m.receipt_state = ?4 AND EXISTS (
+            SELECT 1 FROM message_receipts r
+            WHERE r.message_id = m.message_id AND r.state = ?4
+              AND r.received_at < ?2
+          ))
+      ''',
+          variables: [
+            Variable.withString(PayloadType.incidentCancelled),
+            Variable.withString(_encodeDate(cutoff)),
+            Variable.withString(PayloadType.reportCreated),
+            Variable.withString(ReceiptState.rejected.name),
+          ],
+        )
+        .get();
+    return [for (final row in rows) row.read<String>('incident_id')];
+  }
+
+  @override
+  Future<void> deleteEvidenceOfIncident(String incidentId) {
+    return database.customUpdate(
+      '''
+        DELETE FROM evidence_attachments WHERE draft_id IN (
+          SELECT draft_id FROM incident_drafts WHERE incident_id = ?
+        )
+      ''',
+      variables: [Variable.withString(incidentId)],
+    );
   }
 
   Future<List<EvidenceAttachmentRecord>> _attachmentsWhere(

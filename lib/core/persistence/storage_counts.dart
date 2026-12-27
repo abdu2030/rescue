@@ -1,0 +1,68 @@
+import 'package:drift/drift.dart';
+
+import '../protocol/receipt_state.dart';
+import 'local_database.dart';
+
+/// How much is stored on this phone, never what it says.
+class StorageCounts {
+  const StorageCounts({
+    required this.schemaVersion,
+    required this.waitingReports,
+    required this.unfinishedDrafts,
+    required this.messages,
+    required this.refusedReceipts,
+    required this.evidenceFiles,
+    required this.evidenceBytes,
+  });
+
+  final int schemaVersion;
+
+  /// Reports with a message that is still only on this phone and not expired.
+  final int waitingReports;
+  final int unfinishedDrafts;
+  final Map<ReceiptState, int> messages;
+  final int refusedReceipts;
+  final int evidenceFiles;
+  final int evidenceBytes;
+}
+
+Future<StorageCounts> readStorageCounts(
+  RescueMeshDatabase database,
+  DateTime now,
+) async {
+  final totals = await database
+      .customSelect(
+        '''
+        SELECT
+          (SELECT count(DISTINCT incident_id) FROM outbound_messages
+            WHERE receipt_state IN ('queued', 'failed') AND expires_at > ?)
+            AS waiting,
+          (SELECT count(*) FROM incident_drafts WHERE status = 'editing')
+            AS drafts,
+          (SELECT count(*) FROM audit_events
+            WHERE event_type = 'receipt.refused') AS refused,
+          (SELECT count(*) FROM evidence_attachments) AS files,
+          (SELECT coalesce(sum(stored_length), 0) FROM evidence_variants)
+            AS bytes
+      ''',
+        variables: [Variable.withString(now.toUtc().toIso8601String())],
+      )
+      .getSingle();
+  final states = await database.customSelect('''
+    SELECT receipt_state, count(*) AS n FROM outbound_messages
+    GROUP BY receipt_state
+  ''').get();
+  final names = ReceiptState.values.asNameMap();
+  return StorageCounts(
+    schemaVersion: database.schemaVersion,
+    waitingReports: totals.read<int>('waiting'),
+    unfinishedDrafts: totals.read<int>('drafts'),
+    messages: {
+      for (final row in states)
+        ?names[row.read<String>('receipt_state')]: row.read<int>('n'),
+    },
+    refusedReceipts: totals.read<int>('refused'),
+    evidenceFiles: totals.read<int>('files'),
+    evidenceBytes: totals.read<int>('bytes'),
+  );
+}
