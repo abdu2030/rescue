@@ -1,5 +1,6 @@
 import 'package:rescue_device/device_reading.dart';
 
+import '../../../../core/protocol/incident_payload.dart';
 import '../../../../core/protocol/receipt_state.dart';
 
 /// Below this, photos and videos may soon be refused.
@@ -34,6 +35,13 @@ class PhoneStatus {
   bool get canSave => stored != null;
   int get waitingReports => stored?.waitingReports ?? 0;
 
+  /// True while a report that was lost with damaged storage could still have
+  /// been waiting. Later it would have expired anyway.
+  bool get mayMissReports => switch (stored?.damagedAt) {
+    final damagedAt? => checkedAt.difference(damagedAt) < incidentLifetime,
+    null => false,
+  };
+
   bool get isSpaceLow => switch (device.freeBytes) {
     final free? => free < lowSpaceBytes,
     null => false,
@@ -48,7 +56,10 @@ class PhoneStatus {
     (topic: ReadinessTopic.battery, isReady: _isBatteryReady),
     (
       topic: ReadinessTopic.waiting,
-      isReady: canSave ? waitingReports == 0 : null,
+      isReady: switch (waitingReports) {
+        > 0 => false,
+        _ => canSave && !mayMissReports ? true : null,
+      },
     ),
     (
       topic: ReadinessTopic.internet,
@@ -79,6 +90,7 @@ class StoredStatus {
     required this.evidenceFiles,
     required this.evidenceBytes,
     this.batteryUse,
+    this.damagedAt,
   });
 
   final int schemaVersion;
@@ -95,4 +107,7 @@ class StoredStatus {
   /// Battery use of the whole phone while the app was open. Null until it was
   /// measured for long enough.
   final ({double percentPerHour, Duration measured})? batteryUse;
+
+  /// When the storage was found damaged. Older reports may be missing then.
+  final DateTime? damagedAt;
 }

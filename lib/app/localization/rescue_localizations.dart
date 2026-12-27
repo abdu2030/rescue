@@ -22,11 +22,13 @@ class RescueLocalizations {
   String get meshSearching => 'Mesh searching';
   String get meshConnected => 'Mesh connected';
   String get meshUnavailable => 'Mesh unavailable';
+  String get syncUnknown => 'Reports not checked';
   String get syncIdle => 'No reports waiting';
   String reportsWaiting(int count) =>
       count == 1 ? '1 report waiting' : '$count reports waiting';
   String get syncRunning => 'Sync running';
   String get syncBlocked => 'Reports cannot be saved';
+  String get syncIncomplete => 'Reports may be missing';
   String get spaceLow => 'Phone almost full';
   String get readinessHint => 'check if this phone is ready';
   String get foundationStatusLabel => 'Network and sync status';

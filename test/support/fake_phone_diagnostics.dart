@@ -14,7 +14,7 @@ const readyDevice = DeviceReading(
 );
 
 const emptyStorage = StoredStatus(
-  schemaVersion: 5,
+  schemaVersion: 6,
   hasReserve: true,
   waitingReports: 0,
   unfinishedDrafts: 0,

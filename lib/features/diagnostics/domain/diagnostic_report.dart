@@ -30,6 +30,10 @@ String diagnosticReport(PhoneStatus status) {
     if (stored != null) ...{
       'Space kept for an SOS': _yesNo(stored.hasReserve),
       'Database version': stored.schemaVersion,
+      'Storage damage found': switch (stored.damagedAt) {
+        final damagedAt? => _minute(damagedAt),
+        null => 'no',
+      },
       'Unfinished reports': stored.unfinishedDrafts,
       'Reports waiting': stored.waitingReports,
       for (final MapEntry(:key, :value) in stored.messages.entries)

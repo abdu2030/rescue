@@ -49,6 +49,28 @@ void main() {
     }
   });
 
+  test('does not call it "no reports" when some may be lost', () {
+    PhoneStatus status(Duration age) => phoneStatus(
+      stored: StoredStatus(
+        schemaVersion: 6,
+        hasReserve: true,
+        waitingReports: 0,
+        unfinishedDrafts: 0,
+        messages: const {},
+        refusedReceipts: 0,
+        evidenceFiles: 0,
+        evidenceBytes: 0,
+        damagedAt: phoneStatus().checkedAt.subtract(age),
+      ),
+    );
+    final recent = status(const Duration(hours: 71));
+    expect(answer(ReadinessTopic.waiting, recent), isNull);
+    expect(answer(ReadinessTopic.saving, recent), isTrue);
+    // A report that was lost before would have expired by now.
+    final old = status(const Duration(hours: 72));
+    expect(answer(ReadinessTopic.waiting, old), isTrue);
+  });
+
   test('a network without internet does not count', () {
     for (final internet in InternetAccess.values) {
       final status = phoneStatus(device: DeviceReading(internet: internet));

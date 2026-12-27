@@ -44,6 +44,7 @@ class FakeIncidentTracking implements IncidentTracking {
 
   List<TrackedIncident> incidents;
   UnfinishedReport? unfinished;
+  DateTime? damagedAt;
   bool failWrites = false;
 
   /// True when the report is handed to another phone while the question is open.
@@ -58,8 +59,11 @@ class FakeIncidentTracking implements IncidentTracking {
   Stream<void> get changes => _changes.stream;
 
   @override
-  Future<TrackedReports> load() async =>
-      (unfinished: unfinished, incidents: List.of(incidents));
+  Future<TrackedReports> load() async => (
+    unfinished: unfinished,
+    incidents: List.of(incidents),
+    damagedAt: damagedAt,
+  );
 
   @override
   Future<void> correct(
