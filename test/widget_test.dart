@@ -4,8 +4,14 @@ import 'package:rescue/l10n/texts.dart';
 import 'package:rescue/app/app.dart';
 import 'package:rescue/app/app_services.dart';
 import 'package:rescue/core/protocol/incident_payload.dart';
+import 'package:rescue/design_system/components/info_band.dart';
 import 'package:rescue/design_system/components/sos_band.dart';
 import 'package:rescue/design_system/components/sos_key.dart';
+import 'package:rescue/design_system/components/touch_pause.dart';
+import 'package:rescue/design_system/tokens/rescue_colors.dart';
+import 'package:rescue/design_system/tokens/rescue_tone.dart';
+import 'package:rescue/features/diagnostics/diagnostics.dart';
+import 'package:rescue/features/emergency_home/emergency_home.dart';
 import 'package:rescue/features/incident_reporting/domain/incident_reporting_services.dart';
 import 'package:rescue/features/incident_reporting/incident_reporting.dart';
 import 'package:rescue_device/device_reading.dart';
@@ -110,6 +116,45 @@ void main() {
     expect(diagnostics.reads, greaterThan(reads));
   });
 
+  testWidgets('the number of waiting reports is never an old one', (
+    tester,
+  ) async {
+    PhoneStatus waiting(int reports) => phoneStatus(
+      stored: StoredStatus(
+        schemaVersion: emptyStorage.schemaVersion,
+        hasReserve: true,
+        waitingReports: reports,
+        unfinishedDrafts: 0,
+        messages: const {},
+        refusedReceipts: 0,
+        evidenceFiles: 0,
+        evidenceBytes: 0,
+      ),
+    );
+    diagnostics.status = waiting(2);
+    await openApp(tester);
+    expect(find.textContaining('2 reports wait'), findsOneWidget);
+
+    diagnostics.status = waiting(1);
+    diagnostics.announce();
+    // Without waiting for the next measurement after 15 seconds.
+    await tester.pumpAndSettle();
+    expect(find.textContaining('1 report waits'), findsOneWidget);
+  });
+
+  testWidgets('nobody can take the example for a real alert', (tester) async {
+    await openApp(tester);
+    final example = tester.widget<InfoBand>(
+      find.descendant(
+        of: find.byType(EmergencyHomeScreen),
+        matching: find.byType(InfoBand),
+      ),
+    );
+    expect(example.title, startsWith('Example'));
+    expect(example.body, contains('example'));
+    expect(example.tone, RescueTone.exercise);
+  });
+
   testWidgets('a guest can check if the phone is ready', (tester) async {
     await openApp(tester);
 
@@ -118,6 +163,12 @@ void main() {
     expect(find.text('Is this phone ready?'), findsOneWidget);
     expect(find.text('This phone is ready'), findsOneWidget);
   });
+
+  Color? groundOf(WidgetTester tester, Finder parent) => tester
+      .widget<Material>(
+        find.descendant(of: parent, matching: find.byType(Material)),
+      )
+      .color;
 
   Future<void> leaveSos(WidgetTester tester) async {
     await tester.pump(const Duration(seconds: 11));
@@ -135,6 +186,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(sos.saved, isEmpty, reason: 'too short');
+    expect(groundOf(tester, find.byType(SosField)), RescueColors.red);
     // Letting go early is the first tap. It is forgotten after a while.
     await tester.pump(sosSecondTapTime);
 
@@ -144,6 +196,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 700));
     expect(find.text('Keep holding to save SOS'), findsOneWidget);
+    expect(groundOf(tester, find.byType(SosField)), RescueColors.redHeld);
     // Somebody in panic does not let go at once.
     await tester.pump(const Duration(seconds: 3));
     await finger.up();
@@ -346,6 +399,7 @@ void main() {
     await tester.tap(find.byType(SosKey));
     await tester.pumpAndSettle();
     expect(sos.saved, isEmpty);
+    await tester.pump(TouchPause.time);
     await tester.tap(find.text('Not now'));
     await tester.pumpAndSettle();
     expect(find.byType(SosField), findsNothing);
@@ -396,6 +450,7 @@ void main() {
 
     await tester.tap(find.byType(SosKey));
     await tester.pumpAndSettle();
+    await tester.pump(TouchPause.time);
     await tester.tap(find.text('Not now'));
     await tester.pumpAndSettle();
     expect(find.text('Behind the school'), findsOneWidget);

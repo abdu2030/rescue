@@ -154,6 +154,7 @@ class _SosFieldState extends State<SosField> {
         top: false,
         left: false,
         child: Stack(
+          clipBehavior: Clip.none,
           children: [
             _words(
               context,
@@ -164,10 +165,11 @@ class _SosFieldState extends State<SosField> {
                   : words.action,
             ),
             if (progress != null)
+              // Above the field, because the words fill it.
               Positioned(
                 left: 0,
                 right: 0,
-                top: 0,
+                top: -_ProgressBar.height,
                 child: _ProgressBar(progress),
               ),
           ],
@@ -319,14 +321,18 @@ class _HoldableState extends State<_Holdable>
         onPointerMove: _onMove,
         onPointerUp: _onEnd,
         onPointerCancel: _onEnd,
-        child: Material(
-          color: RescueColors.red,
-          child: InkWell(
-            enableFeedback: false,
-            onTap: _onTap,
-            child: AnimatedBuilder(
-              animation: _hold,
-              builder: (context, _) => widget.builder(
+        child: AnimatedBuilder(
+          animation: _hold,
+          builder: (context, _) => Material(
+            color: _hold.value == 0 ? RescueColors.red : RescueColors.redHeld,
+            child: InkWell(
+              enableFeedback: false,
+              // The ground itself answers the finger. The usual effect would
+              // make it pale.
+              splashFactory: NoSplash.splashFactory,
+              highlightColor: Colors.transparent,
+              onTap: _onTap,
+              child: widget.builder(
                 context,
                 _hold.value < _tapPart ? null : _hold.value,
               ),
@@ -382,7 +388,7 @@ class _HoldLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: RescueColors.red,
+    color: RescueColors.redHeld,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -401,23 +407,28 @@ class _HoldLine extends StatelessWidget {
   );
 }
 
+/// A white line that grows in a dark frame. Without the frame, nobody would see
+/// it above a white page.
 class _ProgressBar extends StatelessWidget {
   const _ProgressBar(this.progress);
 
+  static const height = 18.0;
   static const _steps = 3;
 
   final double progress;
 
   @override
-  Widget build(BuildContext context) => FractionallySizedBox(
-    alignment: AlignmentDirectional.centerStart,
-    // Without movement, it grows in a few steps.
-    widthFactor: MediaQuery.disableAnimationsOf(context)
-        ? (progress * _steps).ceil() / _steps
-        : progress,
-    child: const ColoredBox(
-      color: RescueColors.paper,
-      child: SizedBox(height: 10),
+  Widget build(BuildContext context) => Container(
+    height: height,
+    color: RescueColors.ink,
+    padding: const EdgeInsets.all(RescueSpace.xs),
+    child: FractionallySizedBox(
+      alignment: AlignmentDirectional.centerStart,
+      // Without movement, it grows in a few steps.
+      widthFactor: MediaQuery.disableAnimationsOf(context)
+          ? (progress * _steps).ceil() / _steps
+          : progress,
+      child: const ColoredBox(color: RescueColors.paper),
     ),
   );
 }

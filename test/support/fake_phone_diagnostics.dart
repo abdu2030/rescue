@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:rescue/features/diagnostics/diagnostics.dart';
 import 'package:rescue_device/device_reading.dart';
 
@@ -43,6 +45,12 @@ class FakePhoneDiagnostics implements PhoneDiagnostics {
   bool canOpenSettings = true;
   final opened = <SettingsPage>[];
   final shared = <String>[];
+  final _changes = StreamController<void>.broadcast();
+
+  void announce() => _changes.add(null);
+
+  @override
+  Stream<void> get changes => _changes.stream;
 
   @override
   Future<PhoneStatus> read() async {

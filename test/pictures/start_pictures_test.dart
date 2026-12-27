@@ -71,6 +71,27 @@ void main() {
     );
 
     testWidgets(
+      'home while somebody holds the field',
+      (tester) => takePictures(
+        tester,
+        'home_holding',
+        shell,
+        held: find.byType(SosField),
+      ),
+    );
+
+    testWidgets(
+      'safety while somebody holds the key',
+      (tester) => takePictures(
+        tester,
+        'safety_holding',
+        shell,
+        act: () => tester.tap(find.byType(NavigationDestination).last),
+        held: find.byType(SosKey),
+      ),
+    );
+
+    testWidgets(
       'safety',
       (tester) => takePictures(
         tester,

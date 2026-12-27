@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../../domain/entities/phone_status.dart';
@@ -10,24 +12,44 @@ class PhoneStatusController extends ChangeNotifier {
   final PhoneDiagnostics diagnostics;
   PhoneStatus? _status;
   Future<void>? _reading;
+  StreamSubscription<void>? _changes;
+  bool _isStale = false;
   bool _isDisposed = false;
 
   /// Null until the first measurement is complete.
   PhoneStatus? get status => _status;
 
-  Future<void> refresh() =>
-      _reading ??= _read().whenComplete(() => _reading = null);
+  Future<void> refresh() => _reading ??= _read();
 
   Future<void> _read() async {
-    final status = await diagnostics.read();
-    if (_isDisposed) return;
-    _status = status;
-    notifyListeners();
+    try {
+      do {
+        _isStale = false;
+        final status = await diagnostics.read();
+        if (_isDisposed) return;
+        if (status.stored != null) {
+          _changes ??= diagnostics.changes.listen((_) => _onChange());
+        }
+        _status = status;
+        notifyListeners();
+      } while (_isStale);
+    } finally {
+      // In the same step as the last check, so that no change is missed.
+      _reading = null;
+    }
+  }
+
+  /// The number of waiting reports must never be an old one. What changes during
+  /// a measurement leads to one more.
+  void _onChange() {
+    _isStale = true;
+    unawaited(refresh());
   }
 
   @override
   void dispose() {
     _isDisposed = true;
+    unawaited(_changes?.cancel());
     super.dispose();
   }
 }

@@ -151,6 +151,35 @@ void main() {
     }
   });
 
+  test('announces a deleted report, and never its own measurement', () async {
+    final services = await openEncryptedIncidentReporting(
+      storage,
+      temporaryDirectory: Directory(p.join(directory.path, 'temporary')),
+      readDevice: () async => readyDevice,
+      clock: () => now,
+    );
+    final sos = await services.sos!.save(languageCode: 'am');
+    await pumpEventQueue();
+
+    var changes = 0;
+    final listening = diagnostics().changes.listen((_) => changes++);
+    addTearDown(listening.cancel);
+    await pumpEventQueue();
+    // Stores a new level of the battery each time. Announcing that would lead to
+    // measurements without end.
+    for (var i = 0; i < 3; i++) {
+      now = now.add(const Duration(minutes: 11));
+      expect((await diagnostics().read()).stored!.waitingReports, 1);
+    }
+    await pumpEventQueue();
+    expect(changes, 0);
+
+    await StoredIncidentTracking(storage).remove(sos.incidentId);
+    await pumpEventQueue();
+    expect(changes, greaterThan(0));
+    expect((await diagnostics().read()).stored!.waitingReports, 0);
+  });
+
   test('has the same few lines for every phone', () {
     final lines = diagnosticReport(phoneStatus()).split('\n');
     expect(

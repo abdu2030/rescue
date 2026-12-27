@@ -36,12 +36,14 @@ enum PictureStyle {
 const _phone = Size(360, 640);
 
 /// Draws [screen] in each style, checks that no text is cut off, and compares it
-/// with the stored picture. [act] brings the screen into the right state.
+/// with the stored picture. [act] brings the screen into the right state. A
+/// finger is on [held] while the picture is taken.
 Future<void> takePictures(
   WidgetTester tester,
   String name,
   Widget Function() screen, {
   Future<void> Function()? act,
+  Finder? held,
 }) async {
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -82,10 +84,19 @@ Future<void> takePictures(
     }
     await _loadImages(tester);
     await _settle(tester);
+    TestGesture? finger;
+    if (held != null) {
+      finger = await tester.startGesture(tester.getCenter(held));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 900));
+    }
 
     final reason = '$name, ${style.name}';
     expect(tester.takeException(), isNull, reason: reason);
-    if (!style.isStored) continue;
+    if (!style.isStored) {
+      await finger?.cancel();
+      continue;
+    }
     expect(cutOffTexts(), isEmpty, reason: reason);
     // Compares every style before it fails, to show the whole difference.
     try {
@@ -96,6 +107,7 @@ Future<void> takePictures(
     } on TestFailure catch (difference) {
       differences.add('$reason: ${difference.message}');
     }
+    await finger?.cancel();
   }
   // Ends the timers of the last screen.
   await tester.pumpWidget(const SizedBox());

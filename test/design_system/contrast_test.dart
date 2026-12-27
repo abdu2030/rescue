@@ -31,6 +31,7 @@ void main() {
         'status line at night': (RescueColors.paper, RescueColors.nightField),
         'problem on the status line': (RescueColors.yellow, RescueColors.ink),
         'SOS': (RescueColors.paper, RescueColors.red),
+        'SOS while held': (RescueColors.paper, RescueColors.redHeld),
         for (final tone in RescueTone.values)
           tone.name: (tone.onGround(colors), tone.ground(colors)),
       };
