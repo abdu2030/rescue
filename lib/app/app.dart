@@ -9,6 +9,7 @@ import 'app_services.dart';
 import 'config/app_environment.dart';
 import 'foundation/foundation_status.dart';
 import 'router/rescue_shell.dart';
+import 'silent_mode.dart';
 import 'theme/rescue_theme.dart';
 
 class RescueMeshApp extends StatefulWidget {
@@ -30,6 +31,7 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
   late final _config = widget.config ?? AppEnvironmentConfig.current;
   late final AppServices _services =
       widget.services ?? AppServices.onDevice(_config);
+  late final _silentMode = SilentMode(_services.device);
   late final _phoneStatus = PhoneStatusController(_services.diagnostics)
     ..addListener(_showPhoneStatus);
   late final AppLifecycleListener _lifecycle;
@@ -82,16 +84,23 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
     _lifecycle.dispose();
     _measuring?.cancel();
     _phoneStatus.dispose();
+    _silentMode.dispose();
     _foundationStatusController.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: _silentMode,
+    builder: (context, isSilent, _) => _app(isSilent: isSilent),
+  );
+
+  Widget _app({required bool isSilent}) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: _config.appTitle,
-      themeMode: _themeMode,
+      // A bright screen gives away somebody who hides.
+      themeMode: isSilent ? ThemeMode.dark : _themeMode,
       theme: RescueTheme.light(),
       darkTheme: RescueTheme.night(),
       supportedLocales: RescueLocalizations.supportedLocales,
@@ -100,6 +109,7 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
         foundationStatusController: _foundationStatusController,
         phoneStatus: _phoneStatus,
         services: _services,
+        silentMode: _silentMode,
         showsExamples: _config.showsExamples,
         onThemeChanged: (mode) => setState(() => _themeMode = mode),
       ),

@@ -1,9 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/protocol/incident_payload.dart';
 import '../../design_system/components/action_bar.dart';
 import '../../design_system/components/rescue_app_bar.dart';
 import '../../design_system/components/sos_key.dart';
 import '../../design_system/components/status_line.dart';
+import '../../design_system/components/switch_band.dart';
+import '../../design_system/components/touch_pause.dart';
 import '../../design_system/tokens/rescue_icons.dart';
 import '../../design_system/tokens/rescue_space.dart';
 import '../../l10n/texts.dart';
@@ -12,6 +15,7 @@ import '../../features/assignments/assignments.dart';
 import '../../features/delivery_tracking/delivery_tracking.dart';
 import '../../features/diagnostics/diagnostics.dart';
 import '../../features/emergency_home/emergency_home.dart';
+import '../../features/emergency_numbers/emergency_numbers.dart';
 import '../../features/incident_reporting/incident_reporting.dart';
 import '../../features/mesh_status/mesh_status.dart';
 import '../../features/offline_maps/offline_maps.dart';
@@ -20,6 +24,7 @@ import '../../features/settings/settings.dart';
 import '../app_services.dart';
 import '../foundation/foundation_status.dart';
 import '../foundation/foundation_status_bar.dart';
+import '../silent_mode.dart';
 import 'user_role.dart';
 
 class RescueShell extends StatefulWidget {
@@ -28,6 +33,7 @@ class RescueShell extends StatefulWidget {
     required this.foundationStatusController,
     required this.phoneStatus,
     required this.services,
+    required this.silentMode,
     required this.showsExamples,
     required this.onThemeChanged,
   });
@@ -35,6 +41,7 @@ class RescueShell extends StatefulWidget {
   final FoundationStatusController foundationStatusController;
   final PhoneStatusController phoneStatus;
   final AppServices services;
+  final SilentMode silentMode;
 
   /// Until registration exists, everybody outside development is a guest.
   final bool showsExamples;
@@ -54,7 +61,7 @@ class _RescueShellState extends State<RescueShell> {
   List<_NavItem> _items(RescueLocalizations texts) => switch (_role) {
     UserRole.guest => [
       _NavItem(texts.navHome, RescueIcons.home),
-      _NavItem(texts.navReport, RescueIcons.emergency),
+      _NavItem(texts.navReports, RescueIcons.reports),
       _NavItem(texts.navSafety, RescueIcons.safety),
     ],
     UserRole.responder => [
@@ -105,8 +112,7 @@ class _RescueShellState extends State<RescueShell> {
           ),
         ),
         bottomNavigationBar: CornerKeyBar(
-          sosLabel: texts.sosTitle,
-          onSos: showsSosField ? null : _askForSos,
+          sosKey: showsSosField ? null : _sosKey(),
           child: NavigationBar(
             selectedIndex: selected,
             onDestinationSelected: _select,
@@ -160,6 +166,18 @@ class _RescueShellState extends State<RescueShell> {
                 ),
             ],
           ),
+          ValueListenableBuilder(
+            valueListenable: widget.silentMode,
+            builder: (context, isSilent, _) => isSilent
+                ? SwitchBand(
+                    icon: RescueIcons.silent,
+                    title: texts.silentTitle,
+                    note: texts.silentOnNote,
+                    value: true,
+                    onChanged: (on) => widget.silentMode.turn(on: on),
+                  )
+                : const SizedBox.shrink(),
+          ),
           Expanded(
             child: IndexedStack(index: selected, children: screens),
           ),
@@ -174,11 +192,7 @@ class _RescueShellState extends State<RescueShell> {
   }
 
   List<Widget> _screens() => switch (_role) {
-    UserRole.guest => [
-      _home(),
-      EmergencyTypeStep(onSelected: (_) => _openReportFlow()),
-      const SafetyScreen(),
-    ],
+    UserRole.guest => [_home(), _reports(), const SafetyScreen()],
     UserRole.responder => [
       const AssignmentInboxScreen(),
       const MapScreen(showTeams: true),
@@ -201,10 +215,19 @@ class _RescueShellState extends State<RescueShell> {
 
   Widget _home() => EmergencyHomeScreen(
     showsExamples: widget.showsExamples,
+    activeSos: ActiveSosBand(
+      openTracking: widget.services.openTracking,
+      phone: widget.phoneStatus,
+    ),
+    callRow: _callRow(_open),
     sosField: _sosField(_openSos),
     onReport: _openReportFlow,
-    onMyReports: _openMyReports,
-    onReadiness: _openReadiness,
+  );
+
+  Widget _callRow(Future<void> Function(Widget page) open) => CallRow(
+    list: bundledEmergencyNumbers,
+    openDialer: widget.services.device.openDialer,
+    onAbout: () => open(EmergencyNumbersPage(list: bundledEmergencyNumbers)),
   );
 
   Widget _reports() => ReportsScreen(
@@ -243,26 +266,53 @@ class _RescueShellState extends State<RescueShell> {
     ),
   );
 
-  void _openSos() =>
-      _openTask(SosScreen(openServices: widget.services.reportingStorage.open));
-
-  Widget _sosField(VoidCallback onPressed) => ListenableBuilder(
-    listenable: widget.foundationStatusController,
-    builder: (context, _) {
-      final texts = context.texts;
-      final status = widget.foundationStatusController.snapshot;
-      return SosField(
-        label: texts.sosTitle,
-        action: texts.homeSos,
-        note: status.sync == SyncActivity.blocked
-            ? texts.sosNoteCannotSave
-            : texts.sosNote,
-        onPressed: onPressed,
-      );
-    },
+  void _openSos() => _openTask(
+    ValueListenableBuilder(
+      valueListenable: widget.silentMode,
+      builder: (context, isSilent, _) => SosScreen(
+        openServices: widget.services.reportingStorage.open,
+        callRow: _callRow(_openTask),
+        isSilent: isSilent,
+        onSilent: (on) => widget.silentMode.turn(on: on),
+      ),
+    ),
   );
 
-  /// The key is easy to touch by accident, so it only opens the large field.
+  Widget _sosKey() => SosKey(_sosWords(), onTap: _askForSos, onSos: _openSos);
+
+  Widget _sosField(VoidCallback onSos, {bool needsSecondTap = true}) =>
+      ListenableBuilder(
+        listenable: widget.foundationStatusController,
+        builder: (context, _) => SosField(
+          _sosWords(fieldNeedsSecondTap: needsSecondTap),
+          onSos: onSos,
+          needsSecondTap: needsSecondTap,
+        ),
+      );
+
+  /// [fieldNeedsSecondTap] is null for the key.
+  SosWords _sosWords({bool? fieldNeedsSecondTap}) {
+    final texts = context.texts;
+    final status = widget.foundationStatusController.snapshot;
+    return SosWords(
+      name: texts.sosTitle,
+      action: fieldNeedsSecondTap ?? true ? texts.sosHold : texts.sosTapOrHold,
+      note: status.sync == SyncActivity.blocked
+          ? texts.sosNoteCannotSave
+          : texts.sosNote,
+      keepHolding: texts.sosKeepHolding,
+      tapAgain: texts.sosTapAgain,
+      tapHint: switch (fieldNeedsSecondTap) {
+        null => texts.sosKeyHint,
+        true => texts.sosTapHint,
+        false => texts.sosTapOnceHint,
+      },
+      holdHint: texts.sosHoldHint,
+    );
+  }
+
+  /// For people who tap the key instead of holding it. It is easy to touch by
+  /// accident, so a tap only opens the large field.
   Future<void> _askForSos() async {
     final texts = context.texts;
     final isWanted = await showModalBottomSheet<bool>(
@@ -271,6 +321,8 @@ class _RescueShellState extends State<RescueShell> {
       useSafeArea: true,
       // The second of two quick taps would close it again.
       isDismissible: false,
+      // Holding the field must not move it.
+      enableDrag: false,
       sheetAnimationStyle: const AnimationStyle(
         duration: Duration(milliseconds: 150),
       ),
@@ -280,22 +332,26 @@ class _RescueShellState extends State<RescueShell> {
         children: [
           Padding(
             padding: const EdgeInsets.all(RescueSpace.edge),
-            child: OutlinedButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(texts.sosNotNow),
+            // It moves past the key while the field opens.
+            child: TouchPause(
+              child: OutlinedButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(texts.sosNotNow),
+              ),
             ),
           ),
-          _sosField(() => Navigator.pop(context, true)),
+          _sosField(() => Navigator.pop(context, true), needsSecondTap: false),
         ],
       ),
     );
     if (mounted && (isWanted ?? false)) _openSos();
   }
 
-  void _openReportFlow() => _openTask(
+  void _openReportFlow([IncidentType? type]) => _openTask(
     ReportFlowScreen(
       openServices: widget.services.reportingStorage.open,
-      onSos: _askForSos,
+      sosKey: _sosKey(),
+      type: type,
     ),
   );
 

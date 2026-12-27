@@ -12,6 +12,7 @@ class AppServices {
     required this.reportingStorage,
     required this.openTracking,
     required this.diagnostics,
+    this.device = const RescueDevice(),
   });
 
   factory AppServices.onDevice(AppEnvironmentConfig config) {
@@ -38,4 +39,5 @@ class AppServices {
   /// Throws while the encrypted storage cannot be opened.
   final Future<IncidentTracking> Function() openTracking;
   final PhoneDiagnostics diagnostics;
+  final RescueDevice device;
 }
