@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../design_system/components/info_band.dart';
 import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/components/tag.dart';
+import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
 
 class AlertsScreen extends StatelessWidget {
@@ -13,7 +14,7 @@ class AlertsScreen extends StatelessWidget {
     return const RescuePageScaffold(
       children: [
         InfoBand(
-          icon: Icons.priority_high_outlined,
+          icon: RescueIcons.urgent,
           title: 'Critical alert',
           body:
               'Flash flooding reported near low crossings in Bole. Move to higher ground if safe.',
@@ -69,18 +70,12 @@ class AlertTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        border: Border.all(color: tone.color.withAlpha(120)),
-        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Theme.of(context).colorScheme.outline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          StateTag(
-            icon: Icons.warning_amber_outlined,
-            label: severity,
-            tone: tone,
-          ),
+          StateTag(icon: RescueIcons.warning, label: severity, tone: tone),
           const SizedBox(height: 10),
           Text(title, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 6),
@@ -91,8 +86,8 @@ class AlertTile extends StatelessWidget {
             const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: null,
-              icon: Icon(Icons.check_circle_outline),
-              label: Text('Acknowledge alert'),
+              icon: const Icon(RescueIcons.done),
+              label: const Text('Acknowledge alert'),
             ),
           ],
         ],

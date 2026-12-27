@@ -6,6 +6,7 @@ import 'package:rescue_device/device_reading.dart';
 import '../../../../design_system/components/info_band.dart';
 import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/components/status_strip.dart';
+import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
 import '../../domain/entities/phone_status.dart';
 import '../controllers/phone_status_controller.dart';
@@ -64,7 +65,7 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
         onFix: () => _fix(check.topic),
       ),
     const InfoBand(
-      icon: Icons.hub_outlined,
+      icon: RescueIcons.network,
       title: 'Nearby phones',
       body:
           'Passing reports from phone to phone is not in this version yet. Reports stay on this phone.',
@@ -80,7 +81,7 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
           ),
         ),
       ),
-      icon: const Icon(Icons.description_outlined),
+      icon: const Icon(RescueIcons.document),
       label: const Text('Create a diagnostic report'),
     ),
   ];
@@ -89,7 +90,7 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
     final open = status.checks.where((check) => check.isReady == false).length;
     if (!status.canSave) {
       return const StatusStrip(
-        icon: Icons.error_outline,
+        icon: RescueIcons.problem,
         label: 'This phone cannot save an SOS right now',
         message: 'Call an official emergency number if you need help.',
         tone: RescueTone.critical,
@@ -97,7 +98,7 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
     }
     if (status.checks.any((check) => check.isReady == null) && open == 0) {
       return const StatusStrip(
-        icon: Icons.help_outline,
+        icon: RescueIcons.unknown,
         label: 'Not everything could be checked',
         message: 'You can save an SOS or a report.',
         tone: RescueTone.info,
@@ -105,14 +106,14 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
     }
     if (open == 0) {
       return const StatusStrip(
-        icon: Icons.check_circle_outline,
+        icon: RescueIcons.done,
         label: 'This phone is ready',
         message: 'You can save an SOS or a report.',
         tone: RescueTone.safe,
       );
     }
     return StatusStrip(
-      icon: Icons.info_outline,
+      icon: RescueIcons.info,
       label: open == 1 ? '1 thing to look at' : '$open things to look at',
       message: 'You can still save an SOS or a report.',
       tone: RescueTone.warning,

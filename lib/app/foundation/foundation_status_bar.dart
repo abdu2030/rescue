@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../design_system/components/tag.dart';
+import '../../design_system/tokens/rescue_icons.dart';
+import '../../design_system/tokens/rescue_space.dart';
 import '../../design_system/tokens/rescue_tone.dart';
 import '../localization/rescue_localizations.dart';
 import 'foundation_status.dart';
@@ -30,7 +32,10 @@ class FoundationStatusBar extends StatelessWidget {
           label: localizations.foundationStatusLabel,
           child: Material(
             shape: Border(
-              bottom: BorderSide(color: Theme.of(context).dividerColor),
+              bottom: BorderSide(
+                color: Theme.of(context).colorScheme.outline,
+                width: RescueRule.part,
+              ),
             ),
             color: Theme.of(context).colorScheme.surface,
             child: InkWell(
@@ -45,7 +50,7 @@ class FoundationStatusBar extends StatelessWidget {
                 child: Row(
                   children: [
                     Expanded(child: _tags(snapshot, localizations)),
-                    const Icon(Icons.chevron_right_outlined),
+                    const Icon(RescueIcons.next),
                   ],
                 ),
               ),
@@ -83,7 +88,7 @@ class FoundationStatusBar extends StatelessWidget {
         if (snapshot.isSpaceLow)
           _StatusTag(
             label: localizations.spaceLow,
-            icon: Icons.storage_outlined,
+            icon: RescueIcons.storage,
             tone: RescueTone.warning,
           ),
       ],
@@ -104,10 +109,10 @@ class FoundationStatusBar extends StatelessWidget {
 
   IconData _internetIcon(InternetReachability reachability) {
     return switch (reachability) {
-      InternetReachability.unknown => Icons.help_outline,
-      InternetReachability.offline => Icons.wifi_off_outlined,
-      InternetReachability.limited => Icons.signal_wifi_bad_outlined,
-      InternetReachability.online => Icons.wifi_outlined,
+      InternetReachability.unknown => RescueIcons.unknown,
+      InternetReachability.offline => RescueIcons.noInternet,
+      InternetReachability.limited => RescueIcons.weakInternet,
+      InternetReachability.online => RescueIcons.internet,
     };
   }
 
@@ -133,9 +138,9 @@ class FoundationStatusBar extends StatelessWidget {
 
   IconData _meshIcon(MeshReachability reachability) {
     return switch (reachability) {
-      MeshReachability.unavailable => Icons.hub_outlined,
-      MeshReachability.searching => Icons.travel_explore_outlined,
-      MeshReachability.connected => Icons.hub_outlined,
+      MeshReachability.unavailable => RescueIcons.network,
+      MeshReachability.searching => RescueIcons.searching,
+      MeshReachability.connected => RescueIcons.network,
     };
   }
 
@@ -165,12 +170,12 @@ class FoundationStatusBar extends StatelessWidget {
 
   IconData _syncIcon(SyncActivity activity) {
     return switch (activity) {
-      SyncActivity.unknown => Icons.help_outline,
-      SyncActivity.idle => Icons.check_circle_outline,
-      SyncActivity.queued => Icons.schedule_send_outlined,
-      SyncActivity.running => Icons.sync_outlined,
+      SyncActivity.unknown => RescueIcons.unknown,
+      SyncActivity.idle => RescueIcons.done,
+      SyncActivity.queued => RescueIcons.waiting,
+      SyncActivity.running => RescueIcons.sync,
       SyncActivity.blocked ||
-      SyncActivity.incomplete => Icons.sync_problem_outlined,
+      SyncActivity.incomplete => RescueIcons.syncProblem,
     };
   }
 

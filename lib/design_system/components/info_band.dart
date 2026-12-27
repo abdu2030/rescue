@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../tokens/rescue_space.dart';
 import '../tokens/rescue_tone.dart';
+import 'tone_sign.dart';
 
 class InfoBand extends StatelessWidget {
   const InfoBand({
@@ -18,26 +20,29 @@ class InfoBand extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = tone.color;
+    final theme = Theme.of(context);
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.symmetric(vertical: RescueSpace.m),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        border: Border(left: BorderSide(color: color, width: 5)),
-        borderRadius: BorderRadius.circular(8),
+        border: Border.symmetric(
+          horizontal: BorderSide(
+            color: theme.colorScheme.outline,
+            width: RescueRule.part,
+          ),
+        ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: RescueSpace.m,
         children: [
-          Icon(icon, color: color, size: 24),
-          const SizedBox(width: 12),
+          ToneSign(icon: icon, tone: tone),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: RescueSpace.xs,
               children: [
-                Text(title, style: Theme.of(context).textTheme.titleMedium),
-                const SizedBox(height: 4),
+                Text(title, style: theme.textTheme.titleMedium),
                 Text(body),
               ],
             ),

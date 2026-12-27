@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../tokens/rescue_icons.dart';
+import '../tokens/rescue_space.dart';
 import '../tokens/rescue_tone.dart';
+import 'tone_sign.dart';
 
 class ReportTile extends StatelessWidget {
   const ReportTile({
@@ -22,48 +25,34 @@ class ReportTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final tile = Ink(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.symmetric(vertical: RescueSpace.m),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        border: Border.all(color: Theme.of(context).colorScheme.outline),
-        borderRadius: BorderRadius.circular(8),
+        border: Border(
+          bottom: BorderSide(color: theme.colorScheme.outlineVariant),
+        ),
       ),
       child: Row(
+        spacing: RescueSpace.m,
         children: [
-          Icon(icon, color: tone.color, size: 28),
-          const SizedBox(width: 12),
+          ToneSign(icon: icon, tone: tone),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: Theme.of(context).textTheme.titleMedium),
-                const SizedBox(height: 4),
-                Text(
-                  status,
-                  style: TextStyle(
-                    color: tone.color,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(time),
+                Text(title, style: theme.textTheme.titleMedium),
+                Text(status),
+                Text(time, style: theme.textTheme.bodySmall),
               ],
             ),
           ),
-          if (onTap != null) const Icon(Icons.chevron_right_outlined),
+          if (onTap != null) const Icon(RescueIcons.next),
         ],
       ),
     );
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: MergeSemantics(
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(8),
-          child: tile,
-        ),
-      ),
+    return MergeSemantics(
+      child: InkWell(onTap: onTap, child: tile),
     );
   }
 }

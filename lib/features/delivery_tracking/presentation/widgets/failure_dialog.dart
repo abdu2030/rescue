@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../design_system/tokens/rescue_icons.dart';
+
 /// Says that nothing was stored. A dialog, because a message on the page could
 /// be outside the visible part.
 Future<void> showFailure(
@@ -9,7 +11,7 @@ Future<void> showFailure(
 }) => showDialog<void>(
   context: context,
   builder: (context) => AlertDialog(
-    icon: const Icon(Icons.warning_amber_outlined),
+    icon: const Icon(RescueIcons.warning),
     title: Text(title),
     content: Text(message),
     actions: [

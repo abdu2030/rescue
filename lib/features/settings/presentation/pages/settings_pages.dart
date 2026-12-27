@@ -6,6 +6,8 @@ import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/components/section_title.dart';
 import '../../../../design_system/components/settings_tile.dart';
 import '../../../../design_system/components/tag.dart';
+import '../../../../design_system/components/screen_heading.dart';
+import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
 import '../../../onboarding/onboarding.dart';
 
@@ -29,37 +31,37 @@ class MoreScreen extends StatelessWidget {
       children: [
         const SectionTitle('Settings and privacy'),
         SettingTile(
-          Icons.privacy_tip_outlined,
+          RescueIcons.privacy,
           'Privacy controls',
           'Location precision, identity sharing, data retention',
           () => open(const PrivacyScreen()),
         ),
         SettingTile(
-          Icons.devices_other_outlined,
+          RescueIcons.otherPhones,
           'Trusted devices',
           'Review and revoke devices',
           () => open(const TrustedDevicesScreen()),
         ),
         SettingTile(
-          Icons.verified_user_outlined,
+          RescueIcons.trusted,
           'Authentication and device',
           'Device key, app lock, registration, offline grace',
           () => open(const AuthenticationShellScreen()),
         ),
         SettingTile(
-          Icons.download_for_offline_outlined,
+          RescueIcons.download,
           'Offline map downloads',
           'Manage regions, versions, expiry, and storage',
           () => open(const MapDownloadsScreen()),
         ),
         SettingTile(
-          Icons.phonelink_setup_outlined,
+          RescueIcons.readiness,
           'Is this phone ready?',
           'Space, battery, internet, permissions, and diagnostic report',
           onReadiness,
         ),
         SettingTile(
-          Icons.badge_outlined,
+          RescueIcons.identity,
           'Organisation invitation',
           isGuest
               ? 'Sign in before joining an organisation'
@@ -73,17 +75,17 @@ class MoreScreen extends StatelessWidget {
             ButtonSegment(
               value: ThemeMode.light,
               label: Text('Light'),
-              icon: Icon(Icons.light_mode_outlined),
+              icon: Icon(RescueIcons.day),
             ),
             ButtonSegment(
               value: ThemeMode.dark,
               label: Text('Night'),
-              icon: Icon(Icons.dark_mode_outlined),
+              icon: Icon(RescueIcons.night),
             ),
             ButtonSegment(
               value: ThemeMode.system,
               label: Text('System'),
-              icon: Icon(Icons.settings_suggest_outlined),
+              icon: Icon(RescueIcons.system),
             ),
           ],
           selected: const {ThemeMode.light},
@@ -141,7 +143,7 @@ class TrustedDevicesScreen extends StatelessWidget {
       title: 'Trusted devices',
       children: [
         InfoBand(
-          icon: Icons.phone_android_outlined,
+          icon: RescueIcons.phone,
           title: 'This phone',
           body:
               'Pixel 6a field exercise device. Last trusted sync today at 14:12.',
@@ -149,7 +151,7 @@ class TrustedDevicesScreen extends StatelessWidget {
         ),
         SizedBox(height: 12),
         InfoBand(
-          icon: Icons.block_outlined,
+          icon: RescueIcons.refused,
           title: 'Lost device revoked',
           body:
               'Galaxy A12 was revoked by organisation admin. It cannot receive new authorised sync data.',
@@ -205,10 +207,7 @@ class InviteScreen extends StatelessWidget {
     return RescueDetailPage(
       title: 'Organisation invitation',
       children: [
-        Text(
-          'Join a field organisation',
-          style: Theme.of(context).textTheme.headlineMedium,
-        ),
+        const ScreenHeading('Join a field organisation'),
         const SizedBox(height: 8),
         const Text(
           'Invitation codes are checked online and then saved for authorised offline use.',
@@ -223,13 +222,13 @@ class InviteScreen extends StatelessWidget {
         const SizedBox(height: 16),
         FilledButton.icon(
           onPressed: () {},
-          icon: const Icon(Icons.login_outlined),
+          icon: const Icon(RescueIcons.signIn),
           label: const Text('Verify invitation'),
         ),
         const SizedBox(height: 12),
         OutlinedButton.icon(
           onPressed: () {},
-          icon: const Icon(Icons.person_outline),
+          icon: const Icon(RescueIcons.person),
           label: const Text('Continue as guest for emergency report'),
         ),
       ],
@@ -261,16 +260,14 @@ class MapDownloadTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
         border: Border.all(color: Theme.of(context).colorScheme.outline),
-        borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(region, style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
-          StateTag(icon: Icons.verified_outlined, label: state, tone: tone),
+          StateTag(icon: RescueIcons.verified, label: state, tone: tone),
           const SizedBox(height: 8),
           Text('$size - $version - expires 30 Sep 2026'),
           const SizedBox(height: 8),
@@ -281,12 +278,12 @@ class MapDownloadTile extends StatelessWidget {
             children: [
               OutlinedButton.icon(
                 onPressed: () {},
-                icon: const Icon(Icons.pause_outlined),
+                icon: const Icon(RescueIcons.pause),
                 label: const Text('Pause'),
               ),
               OutlinedButton.icon(
                 onPressed: () {},
-                icon: const Icon(Icons.delete_outline),
+                icon: const Icon(RescueIcons.delete),
                 label: const Text('Delete'),
               ),
             ],

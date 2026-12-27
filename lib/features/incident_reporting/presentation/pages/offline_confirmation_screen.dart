@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../design_system/components/rescue_app_bar.dart';
 import '../../../../design_system/components/page_scaffold.dart';
+import '../../../../design_system/components/screen_heading.dart';
+import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../domain/entities/saved_incident.dart';
 import '../widgets/saved_incident_summary.dart';
 
@@ -12,13 +15,10 @@ class OfflineConfirmationScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Report saved')),
+      appBar: RescueAppBar('Report saved'),
       body: RescuePageScaffold(
         children: [
-          Text(
-            'Saved securely on this phone.',
-            style: Theme.of(context).textTheme.headlineMedium,
-          ),
+          const ScreenHeading('Saved securely on this phone.'),
           const SizedBox(height: 20),
           SavedIncidentSummary(incident: incident),
           const SizedBox(height: 4),
@@ -26,7 +26,7 @@ class OfflineConfirmationScreen extends StatelessWidget {
             width: double.infinity,
             child: FilledButton.icon(
               onPressed: () => Navigator.pop(context),
-              icon: const Icon(Icons.check_outlined),
+              icon: const Icon(RescueIcons.confirm),
               label: const Text('Return home'),
             ),
           ),

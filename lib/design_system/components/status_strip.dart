@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../tokens/rescue_space.dart';
 import '../tokens/rescue_tone.dart';
+import 'tone_sign.dart';
 
 class StatusStrip extends StatelessWidget {
   const StatusStrip({
@@ -18,31 +20,23 @@ class StatusStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = tone.color;
+    final theme = Theme.of(context);
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(12),
-      constraints: const BoxConstraints(minHeight: 56),
-      decoration: BoxDecoration(
-        color: color.withAlpha(18),
-        border: Border.all(color: color.withAlpha(90)),
-        borderRadius: BorderRadius.circular(8),
-      ),
+      margin: const EdgeInsets.only(bottom: RescueSpace.edge),
+      padding: const EdgeInsets.all(RescueSpace.m),
+      color: theme.colorScheme.surfaceContainerHighest,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: RescueSpace.m,
         children: [
-          Icon(icon, color: color, size: 24),
-          const SizedBox(width: 10),
+          ToneSign(icon: icon, tone: tone),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: RescueSpace.xs,
               children: [
-                Text(
-                  label,
-                  style: TextStyle(color: color, fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 2),
+                Text(label, style: theme.textTheme.titleMedium),
                 Text(message),
               ],
             ),

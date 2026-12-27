@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../design_system/components/info_band.dart';
 import '../../../../design_system/components/page_scaffold.dart';
+import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
 import '../../domain/diagnostic_report.dart';
 import '../../domain/entities/phone_status.dart';
@@ -25,7 +26,7 @@ class DiagnosticExportScreen extends StatelessWidget {
       title: 'Diagnostic report',
       children: [
         const InfoBand(
-          icon: Icons.privacy_tip_outlined,
+          icon: RescueIcons.privacy,
           title: 'Nothing is sent by itself',
           body:
               'This is the whole report. It has no names, places, keys, or texts from your reports.',
@@ -44,7 +45,7 @@ class DiagnosticExportScreen extends StatelessWidget {
                 () => diagnostics.share(report),
                 failure: 'There is no app to share with.',
               ),
-              icon: const Icon(Icons.share_outlined),
+              icon: const Icon(RescueIcons.share),
               label: const Text('Share'),
             ),
             OutlinedButton.icon(
@@ -53,7 +54,7 @@ class DiagnosticExportScreen extends StatelessWidget {
                 () => diagnostics.saveFile(report),
                 success: 'The report is saved as a file.',
               ),
-              icon: const Icon(Icons.save_alt_outlined),
+              icon: const Icon(RescueIcons.saveFile),
               label: const Text('Save as file'),
             ),
           ],

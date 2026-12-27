@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../design_system/components/info_band.dart';
 import '../../../../design_system/components/page_scaffold.dart';
+import '../../../../design_system/components/screen_heading.dart';
+import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
 
 class LocationStep extends StatelessWidget {
@@ -18,10 +20,10 @@ class LocationStep extends StatelessWidget {
   Widget build(BuildContext context) {
     return RescuePageScaffold(
       children: [
-        Text('Where is it?', style: Theme.of(context).textTheme.headlineMedium),
+        const ScreenHeading('Where is it?'),
         const SizedBox(height: 16),
         const InfoBand(
-          icon: Icons.location_disabled_outlined,
+          icon: RescueIcons.noPosition,
           title: 'The phone does not add its position',
           body:
               'This version cannot read it yet. Describe the place so that people can find it.',

@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../design_system/components/form_tiles.dart';
 import '../../../../design_system/components/info_band.dart';
 import '../../../../design_system/components/page_scaffold.dart';
+import '../../../../design_system/components/screen_heading.dart';
+import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
 import '../../domain/entities/evidence_attachment.dart';
 import '../../domain/entities/incident_report_draft.dart';
@@ -18,69 +20,62 @@ class ReviewStep extends StatelessWidget {
   Widget build(BuildContext context) {
     return RescuePageScaffold(
       children: [
-        Text(
-          'Review and submit',
-          style: Theme.of(context).textTheme.headlineMedium,
-        ),
+        const ScreenHeading('Review and submit'),
         const SizedBox(height: 8),
         const InfoBand(
-          icon: Icons.privacy_tip_outlined,
+          icon: RescueIcons.privacy,
           title: 'Privacy notice',
           body:
               'Your report is saved securely on this phone and shared only through authorised RescueMesh delivery paths.',
           tone: RescueTone.info,
         ),
         const SizedBox(height: 16),
-        ReviewRow('Incident type', draft.type, Icons.emergency_outlined),
+        ReviewRow('Incident type', draft.type, RescueIcons.emergency),
         ReviewRow(
           'Description',
           draft.description.isEmpty
               ? 'No description added'
               : draft.description,
-          Icons.notes_outlined,
+          RescueIcons.text,
         ),
-        ReviewRow('Urgency', draft.urgency, Icons.priority_high_outlined),
-        ReviewRow(
-          'Timestamp',
-          draft.formattedReportedAt,
-          Icons.schedule_outlined,
-        ),
+        ReviewRow('Urgency', draft.urgency, RescueIcons.urgent),
+        ReviewRow('Timestamp', draft.formattedReportedAt, RescueIcons.time),
         ReviewRow(
           'Place',
           draft.placeDescription.isEmpty ? 'Not known' : draft.placeDescription,
-          Icons.place_outlined,
+          RescueIcons.place,
         ),
         ReviewRow(
           'People affected',
           '${draft.peopleAffected}, injured or trapped: ${draft.hasInjuredOrTrapped ? "yes" : "no"}',
-          Icons.groups_outlined,
+          RescueIcons.people,
         ),
         ReviewRow(
           'Accessibility needs',
           draft.hasAccessibilityNeeds ? 'Yes' : 'No',
-          Icons.accessible_forward_outlined,
+          RescueIcons.accessibility,
         ),
         ReviewRow(
           'Immediate hazard',
           draft.hasImmediateHazard ? 'Yes' : 'No',
-          Icons.warning_amber_outlined,
+          RescueIcons.warning,
         ),
         ReviewRow(
           'Visibility preference',
           draft.visibilityPreference,
-          Icons.visibility_outlined,
+          RescueIcons.seen,
         ),
         const ReviewRow(
           'Identity sharing',
           'Share minimal identity until authorised help responds',
-          Icons.badge_outlined,
+          RescueIcons.identity,
         ),
         ReviewRow(
           'Attachments',
           attachments.isEmpty
               ? 'None'
               : attachments.map(evidenceSummary).join('\n'),
-          Icons.attach_file_outlined,
+          RescueIcons.attachment,
         ),
       ],
     );

@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../tokens/rescue_colors.dart';
+import '../tokens/rescue_space.dart';
 
 class ReviewRow extends StatelessWidget {
   const ReviewRow(this.label, this.value, this.icon, {super.key});
@@ -12,23 +12,24 @@ class ReviewRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12),
+      padding: const EdgeInsets.symmetric(vertical: RescueSpace.m),
       decoration: BoxDecoration(
         border: Border(
-          bottom: BorderSide(color: Theme.of(context).colorScheme.outline),
+          bottom: BorderSide(
+            color: Theme.of(context).colorScheme.outlineVariant,
+          ),
         ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: RescueSpace.m,
         children: [
-          Icon(icon, color: RescueColors.blue),
-          const SizedBox(width: 12),
+          Icon(icon),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: Theme.of(context).textTheme.bodyMedium),
-                const SizedBox(height: 2),
+                Text(label, style: Theme.of(context).textTheme.bodySmall),
                 Text(value),
               ],
             ),

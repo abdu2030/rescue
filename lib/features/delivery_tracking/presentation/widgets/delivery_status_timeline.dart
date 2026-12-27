@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/protocol/receipt_state.dart';
+import '../../../../design_system/tokens/rescue_icons.dart';
+import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
 import '../../domain/entities/tracked_incident.dart';
 import '../../domain/incident_timeline.dart';
@@ -27,7 +29,7 @@ class DeliveryStatusTimeline extends StatelessWidget {
         for (final (i, entry) in entries.indexed)
           _TimelineRow(
             icon: _icon(entry),
-            color: stateTone(entry.state).color,
+            tone: stateTone(entry.state),
             title: _title(entry),
             details: [timeText(context, entry.at, now), ..._notes(entry)],
             line: i < entries.length - 1
@@ -38,8 +40,8 @@ class DeliveryStatusTimeline extends StatelessWidget {
           ),
         if (next != null)
           _TimelineRow(
-            icon: Icons.more_horiz_outlined,
-            color: null,
+            icon: RescueIcons.notYet,
+            tone: null,
             title: missingText(next),
             details: const [],
             line: _Line.none,
@@ -52,7 +54,7 @@ class DeliveryStatusTimeline extends StatelessWidget {
       entry.update?.kind == IncidentUpdateKind.corrected;
 
   IconData _icon(TimelineEntry entry) =>
-      _isCorrection(entry) ? Icons.edit_outlined : stateIcon(entry.state);
+      _isCorrection(entry) ? RescueIcons.edit : stateIcon(entry.state);
 
   String _title(TimelineEntry entry) => switch (entry.state) {
     ReceiptState.draft => 'You began to write it',
@@ -94,7 +96,7 @@ enum _Line { solid, dashed, none }
 class _TimelineRow extends StatelessWidget {
   const _TimelineRow({
     required this.icon,
-    required this.color,
+    required this.tone,
     required this.title,
     required this.details,
     required this.line,
@@ -103,15 +105,15 @@ class _TimelineRow extends StatelessWidget {
   final IconData icon;
 
   /// Null for something that has not happened.
-  final Color? color;
+  final RescueTone? tone;
   final String title;
   final List<String> details;
   final _Line line;
 
   @override
   Widget build(BuildContext context) {
-    final outline = Theme.of(context).colorScheme.outline;
-    final color = this.color;
+    final colors = Theme.of(context).colorScheme;
+    final tone = this.tone;
     return MergeSemantics(
       child: IntrinsicHeight(
         child: Row(
@@ -123,24 +125,21 @@ class _TimelineRow extends StatelessWidget {
                   width: 36,
                   height: 36,
                   decoration: BoxDecoration(
-                    color: color,
-                    border: color == null ? Border.all(color: outline) : null,
+                    color: tone?.ground(colors),
+                    border: Border.all(
+                      color: colors.outline,
+                      width: RescueRule.part,
+                    ),
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(
-                    icon,
-                    color: color == null ? null : Colors.white,
-                    size: 20,
-                  ),
+                  child: Icon(icon, color: tone?.onGround(colors), size: 20),
                 ),
                 if (line != _Line.none)
                   Expanded(
                     child: CustomPaint(
                       size: const Size(3, double.infinity),
                       painter: _LinePainter(
-                        color: line == _Line.solid
-                            ? RescueTone.info.color
-                            : outline,
+                        color: colors.outline,
                         isDashed: line == _Line.dashed,
                       ),
                     ),

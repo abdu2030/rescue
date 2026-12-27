@@ -1,4 +1,15 @@
-import 'package:flutter/widgets.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    show GlobalWidgetsLocalizations;
+import 'package:material_ui/material_ui.dart';
+
+/// The texts of the app, and those of the widgets that it is built from.
+const rescueLocalizationsDelegates = <LocalizationsDelegate<Object?>>[
+  RescueLocalizations.delegate,
+  GlobalMaterialLocalizations.delegate,
+  GlobalWidgetsLocalizations.delegate,
+  GlobalCupertinoLocalizations.delegate,
+];
 
 class RescueLocalizations {
   const RescueLocalizations(this.locale);

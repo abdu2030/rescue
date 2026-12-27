@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../tokens/rescue_space.dart';
 import '../tokens/rescue_tone.dart';
 
 class StateTag extends StatelessWidget {
@@ -16,22 +17,23 @@ class StateTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = tone.onGround(theme.colorScheme);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-      decoration: BoxDecoration(
-        color: tone.color.withAlpha(24),
-        border: Border.all(color: tone.color.withAlpha(110)),
-        borderRadius: BorderRadius.circular(6),
+      padding: const EdgeInsets.symmetric(
+        horizontal: RescueSpace.s,
+        vertical: RescueSpace.xs,
       ),
+      color: tone.ground(theme.colorScheme),
       child: Row(
         mainAxisSize: MainAxisSize.min,
+        spacing: RescueSpace.xs,
         children: [
-          Icon(icon, size: 16, color: tone.color),
-          const SizedBox(width: 4),
+          Icon(icon, size: 18, color: color),
           Flexible(
             child: Text(
               label,
-              style: TextStyle(color: tone.color, fontWeight: FontWeight.w800),
+              style: theme.textTheme.titleSmall?.copyWith(color: color),
             ),
           ),
         ],

@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../design_system/components/info_band.dart';
 import '../../../../design_system/components/page_scaffold.dart';
+import '../../../../design_system/components/screen_heading.dart';
+import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
 
 class DetailsStep extends StatelessWidget {
@@ -46,10 +48,7 @@ class DetailsStep extends StatelessWidget {
   Widget build(BuildContext context) {
     return RescuePageScaffold(
       children: [
-        Text(
-          'Essential details',
-          style: Theme.of(context).textTheme.headlineMedium,
-        ),
+        const ScreenHeading('Essential details'),
         const SizedBox(height: 8),
         const Text(
           'Capture the minimum useful report first. Extra sharing choices stay available below.',
@@ -133,7 +132,7 @@ class DetailsStep extends StatelessWidget {
           subtitle: const Text('Optional controls for review before saving'),
           children: [
             InfoBand(
-              icon: Icons.schedule_outlined,
+              icon: RescueIcons.time,
               title: 'Report timestamp',
               body: 'Captured at $reportedAtLabel',
               tone: RescueTone.info,
@@ -143,7 +142,7 @@ class DetailsStep extends StatelessWidget {
               width: double.infinity,
               child: OutlinedButton.icon(
                 onPressed: onRefreshTimestamp,
-                icon: const Icon(Icons.update_outlined),
+                icon: const Icon(RescueIcons.now),
                 label: const Text('Use current time'),
               ),
             ),

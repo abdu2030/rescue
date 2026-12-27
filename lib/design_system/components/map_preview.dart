@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../tokens/rescue_colors.dart';
+import '../tokens/rescue_icons.dart';
+import '../tokens/rescue_space.dart';
 import '../tokens/rescue_tone.dart';
-import 'tag.dart';
 
 class MapPreview extends StatelessWidget {
   const MapPreview({super.key, this.height = 210});
@@ -15,48 +16,35 @@ class MapPreview extends StatelessWidget {
       height: height,
       width: double.infinity,
       decoration: BoxDecoration(
-        color: const Color(0xFFE5ECEF),
+        color: RescueColors.field,
         border: Border.all(color: Theme.of(context).colorScheme.outline),
-        borderRadius: BorderRadius.circular(8),
       ),
-      child: Stack(
-        children: const [
+      child: const Stack(
+        children: [
           Positioned.fill(child: CustomPaint(painter: MapPreviewPainter())),
-          Positioned(
-            left: 16,
-            top: 16,
-            child: StateTag(
-              icon: Icons.wifi_off_outlined,
-              label: 'Offline map',
-              tone: RescueTone.info,
-            ),
-          ),
           Positioned(
             right: 16,
             top: 16,
-            child: Icon(Icons.explore_outlined, color: RescueColors.navy),
+            child: Icon(RescueIcons.compass, color: RescueColors.ink),
           ),
           Positioned(
             left: 92,
             top: 86,
             child: MapMarker(
-              icon: Icons.emergency_outlined,
+              icon: RescueIcons.emergency,
               tone: RescueTone.critical,
             ),
           ),
           Positioned(
             right: 96,
             bottom: 78,
-            child: MapMarker(
-              icon: Icons.local_hospital_outlined,
-              tone: RescueTone.safe,
-            ),
+            child: MapMarker(icon: RescueIcons.hospital, tone: RescueTone.safe),
           ),
           Positioned(
             left: 148,
             bottom: 48,
             child: MapMarker(
-              icon: Icons.shield_outlined,
+              icon: RescueIcons.safePlace,
               tone: RescueTone.info,
             ),
           ),
@@ -76,11 +64,11 @@ class MapPreviewPainter extends CustomPainter {
       ..strokeWidth = 10
       ..strokeCap = StrokeCap.round;
     final minor = Paint()
-      ..color = const Color(0xFFC6D3DA)
+      ..color = RescueColors.hairline
       ..strokeWidth = 3
       ..strokeCap = StrokeCap.round;
     final water = Paint()
-      ..color = const Color(0xFFAED0DD)
+      ..color = RescueColors.nightQuiet
       ..strokeWidth = 18
       ..strokeCap = StrokeCap.round;
 
@@ -123,15 +111,16 @@ class MapMarker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       width: 42,
       height: 42,
       decoration: BoxDecoration(
-        color: tone.color,
-        border: Border.all(color: Colors.white, width: 3),
+        color: tone.ground(colors),
+        border: Border.all(color: RescueColors.ink, width: RescueRule.part),
         shape: BoxShape.circle,
       ),
-      child: Icon(icon, color: Colors.white, size: 22),
+      child: Icon(icon, color: tone.onGround(colors), size: 22),
     );
   }
 }

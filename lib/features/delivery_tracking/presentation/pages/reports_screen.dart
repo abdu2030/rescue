@@ -7,6 +7,8 @@ import '../../../../design_system/components/info_band.dart';
 import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/components/report_tile.dart';
 import '../../../../design_system/components/status_strip.dart';
+import '../../../../design_system/tokens/rescue_icons.dart';
+import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
 import '../../domain/entities/tracked_incident.dart';
 import '../../domain/incident_tracking.dart';
@@ -69,15 +71,15 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
   List<Widget> _failure() => [
     const InfoBand(
-      icon: Icons.warning_amber_outlined,
+      icon: RescueIcons.warning,
       title: 'Your reports cannot be read right now',
       body: 'What you saved is still on this phone.',
-      tone: RescueTone.critical,
+      tone: RescueTone.warning,
     ),
     const SizedBox(height: 12),
     OutlinedButton.icon(
       onPressed: _controller.load,
-      icon: const Icon(Icons.refresh_outlined),
+      icon: const Icon(RescueIcons.retry),
       label: const Text('Try again'),
     ),
     const SizedBox(height: 16),
@@ -90,14 +92,16 @@ class _ReportsScreenState extends State<ReportsScreen> {
         .where((incident) => incident.stateAt(now) == ReceiptState.queued)
         .length;
     return [
-      if (reports.damagedAt case final damagedAt?)
+      if (reports.damagedAt case final damagedAt?) ...[
         InfoBand(
-          icon: Icons.warning_amber_outlined,
+          icon: RescueIcons.warning,
           title: 'Older reports may be missing',
           body:
-              'The storage of this phone was damaged. This was found on ${timeText(context, damagedAt, now)}. Everything that could still be read is listed here. If a report is missing and you still need help, save it again.',
+              'The storage of this phone was damaged. Everything that could still be read is listed here. If a report is missing and you still need help, save it again. Found: ${timeText(context, damagedAt, now)}.',
           tone: RescueTone.warning,
         ),
+        const SizedBox(height: RescueSpace.edge),
+      ],
       if (onlyHere > 0)
         StatusStrip(
           icon: stateIcon(ReceiptState.queued),

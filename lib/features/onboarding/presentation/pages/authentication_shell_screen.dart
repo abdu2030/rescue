@@ -7,6 +7,8 @@ import '../../../../design_system/components/info_band.dart';
 import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/components/section_title.dart';
 import '../../../../design_system/components/tag.dart';
+import '../../../../design_system/tokens/rescue_icons.dart';
+import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
 import '../controllers/authentication_shell_controller.dart';
 
@@ -64,7 +66,7 @@ class _AuthenticationShellScreenState extends State<AuthenticationShellScreen> {
       title: 'Authentication',
       children: [
         const InfoBand(
-          icon: Icons.verified_user_outlined,
+          icon: RescueIcons.trusted,
           title: 'Device registration shell',
           body:
               'Registration can be prepared offline, but organisation approval must be checked online before protected sync data is trusted.',
@@ -73,13 +75,13 @@ class _AuthenticationShellScreenState extends State<AuthenticationShellScreen> {
         const SizedBox(height: 16),
         const SectionTitle('Device identity'),
         _StatusRow(
-          icon: Icons.phone_android_outlined,
+          icon: RescueIcons.phone,
           title: identity?.deviceId ?? 'Preparing device identity',
           subtitle: identity == null
               ? 'Generating a local device key in secure storage.'
               : 'Key ${identity.keyId}',
-          trailing: StateTag(
-            icon: Icons.circle_outlined,
+          state: StateTag(
+            icon: RescueIcons.dot,
             label: _shortStatus(identity == null ? 'pending' : 'ready'),
             tone: identity == null ? RescueTone.warning : RescueTone.safe,
           ),
@@ -87,12 +89,12 @@ class _AuthenticationShellScreenState extends State<AuthenticationShellScreen> {
         const SizedBox(height: 16),
         const SectionTitle('Local app lock'),
         _StatusRow(
-          icon: Icons.lock_outline,
+          icon: RescueIcons.lock,
           title: _lockTitle(state.appLockState),
           subtitle:
               'Protected reports and organisation data require device unlock.',
-          trailing: StateTag(
-            icon: Icons.lock_outline,
+          state: StateTag(
+            icon: RescueIcons.lock,
             label: _shortStatus(state.appLockState.name),
             tone: state.appLockState == AppLockState.unlocked
                 ? RescueTone.safe
@@ -108,17 +110,17 @@ class _AuthenticationShellScreenState extends State<AuthenticationShellScreen> {
               onPressed: state.isLoading
                   ? null
                   : _controller.unlockProtectedData,
-              icon: const Icon(Icons.fingerprint_outlined),
+              icon: const Icon(RescueIcons.unlock),
               label: const Text('Unlock'),
             ),
             OutlinedButton.icon(
               onPressed: state.isLoading ? null : _controller.lockNow,
-              icon: const Icon(Icons.lock_outline),
+              icon: const Icon(RescueIcons.lock),
               label: const Text('Lock'),
             ),
             OutlinedButton.icon(
               onPressed: state.isLoading ? null : _controller.continueAsGuest,
-              icon: const Icon(Icons.emergency_outlined),
+              icon: const Icon(RescueIcons.emergency),
               label: const Text('Guest mode'),
             ),
           ],
@@ -130,7 +132,7 @@ class _AuthenticationShellScreenState extends State<AuthenticationShellScreen> {
           textCapitalization: TextCapitalization.characters,
           decoration: const InputDecoration(
             labelText: 'Invitation code',
-            prefixIcon: Icon(Icons.badge_outlined),
+            prefixIcon: Icon(RescueIcons.identity),
           ),
         ),
         const SizedBox(height: 8),
@@ -142,7 +144,7 @@ class _AuthenticationShellScreenState extends State<AuthenticationShellScreen> {
                 : () => _controller.createPendingRegistration(
                     _invitationController.text,
                   ),
-            icon: const Icon(Icons.cloud_sync_outlined),
+            icon: const Icon(RescueIcons.register),
             label: const Text('Prepare registration'),
           ),
         ),
@@ -157,7 +159,7 @@ class _AuthenticationShellScreenState extends State<AuthenticationShellScreen> {
                       organisationId: 'org_addis_field_exercise',
                       role: 'responder',
                     ),
-              icon: const Icon(Icons.download_done_outlined),
+              icon: const Icon(RescueIcons.downloaded),
               label: const Text('Load exercise snapshot'),
             ),
           ),
@@ -165,11 +167,11 @@ class _AuthenticationShellScreenState extends State<AuthenticationShellScreen> {
         const SizedBox(height: 16),
         const SectionTitle('Offline authorisation'),
         _StatusRow(
-          icon: Icons.offline_bolt_outlined,
+          icon: RescueIcons.offlineAccess,
           title: _offlineTitle(_controller.offlineStatus),
           subtitle: _offlineSubtitle(state.authorisationSnapshot),
-          trailing: StateTag(
-            icon: Icons.offline_bolt_outlined,
+          state: StateTag(
+            icon: RescueIcons.offlineAccess,
             label: _shortStatus(_controller.offlineStatus.name),
             tone: _controller.offlineStatus == OfflineAuthorisationStatus.active
                 ? RescueTone.safe
@@ -179,7 +181,7 @@ class _AuthenticationShellScreenState extends State<AuthenticationShellScreen> {
         if (state.lastMessage != null) ...[
           const SizedBox(height: 16),
           InfoBand(
-            icon: Icons.info_outline,
+            icon: RescueIcons.info,
             title: 'Status',
             body: state.lastMessage!,
             tone: RescueTone.info,
@@ -199,13 +201,13 @@ class _StatusRow extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
-    required this.trailing,
+    required this.state,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
-  final Widget trailing;
+  final Widget state;
 
   @override
   Widget build(BuildContext context) {
@@ -213,8 +215,11 @@ class _StatusRow extends StatelessWidget {
       contentPadding: EdgeInsets.zero,
       leading: Icon(icon),
       title: Text(title),
-      subtitle: Text(subtitle),
-      trailing: trailing,
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: RescueSpace.s,
+        children: [Text(subtitle), state],
+      ),
     );
   }
 }

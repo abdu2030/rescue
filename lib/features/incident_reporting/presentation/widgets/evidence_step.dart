@@ -7,7 +7,9 @@ import '../../../../design_system/components/action_tile.dart';
 import '../../../../design_system/components/info_band.dart';
 import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/components/section_title.dart';
-import '../../../../design_system/tokens/rescue_colors.dart';
+import '../../../../design_system/components/screen_heading.dart';
+import '../../../../design_system/tokens/rescue_icons.dart';
+import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
 import '../../domain/entities/evidence_attachment.dart';
 import '../controllers/evidence_controller.dart';
@@ -27,7 +29,7 @@ class EvidenceStep extends StatelessWidget {
         children: [
           _Heading(),
           InfoBand(
-            icon: Icons.lock_outline,
+            icon: RescueIcons.lock,
             title: 'Evidence is unavailable',
             body:
                 'This phone cannot store files securely right now. Continue with the report details.',
@@ -43,7 +45,7 @@ class EvidenceStep extends StatelessWidget {
         children: [
           const _Heading(),
           const InfoBand(
-            icon: Icons.info_outline,
+            icon: RescueIcons.info,
             title: 'Emergency details go first',
             body:
                 'You can continue without evidence. Files are encrypted on this phone, and wait until after the report details.',
@@ -75,44 +77,44 @@ class EvidenceStep extends StatelessWidget {
     final actions = <(IconData, String, String, VoidCallback)>[
       if (controller.hasCamera) ...[
         (
-          Icons.photo_camera_outlined,
+          RescueIcons.camera,
           'Take a photo',
           'Uses the camera',
           controller.takePhoto,
         ),
         (
-          Icons.videocam_outlined,
+          RescueIcons.video,
           'Record a short video',
           'Up to ${policy.maxVideoDuration.inSeconds} seconds',
           controller.recordVideo,
         ),
       ],
       (
-        Icons.mic_none_outlined,
+        RescueIcons.microphone,
         'Record a voice note',
         'Up to ${policy.maxVoiceNoteDuration.inMinutes} minutes',
         controller.startVoiceNote,
       ),
       (
-        Icons.photo_library_outlined,
+        RescueIcons.photoLibrary,
         'Choose a photo',
         'Up to ${formatByteSize(policy.maxPhotoBytes)}',
         controller.choosePhoto,
       ),
       (
-        Icons.video_library_outlined,
+        RescueIcons.videoLibrary,
         'Choose a video',
         'Up to ${formatByteSize(policy.maxVideoBytes)}, or compressed to fit',
         controller.chooseVideo,
       ),
       (
-        Icons.audio_file_outlined,
+        RescueIcons.audio,
         'Choose an audio file',
         'Up to ${formatByteSize(policy.maxAudioBytes)}',
         controller.chooseAudio,
       ),
       (
-        Icons.attach_file_outlined,
+        RescueIcons.attachment,
         'Choose a document',
         'PDF, text, Word, or spreadsheet up to ${formatByteSize(policy.maxDocumentBytes)}',
         controller.chooseDocument,
@@ -141,10 +143,7 @@ class _Heading extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: Text(
-        'Optional evidence',
-        style: Theme.of(context).textTheme.headlineMedium,
-      ),
+      child: const ScreenHeading('Optional evidence'),
     );
   }
 }
@@ -160,19 +159,19 @@ class _EvidenceStatus extends StatelessWidget {
     final Widget? status = switch (controller.activity) {
       EvidenceActivity.recording => _RecordingPanel(controller: controller),
       EvidenceActivity.securing => const InfoBand(
-        icon: Icons.enhanced_encryption_outlined,
+        icon: RescueIcons.encrypting,
         title: 'Encrypting the file',
         body: 'It is not saved yet. Keep the app open.',
         tone: RescueTone.info,
       ),
       _ when failure != null => InfoBand(
-        icon: Icons.error_outline,
+        icon: RescueIcons.problem,
         title: 'Evidence was not added',
         body: evidenceFailureMessage(failure, controller.policy),
         tone: RescueTone.warning,
       ),
       _ when controller.isFull => InfoBand(
-        icon: Icons.inventory_2_outlined,
+        icon: RescueIcons.full,
         title: 'This report is full',
         body:
             'A report can have up to ${controller.policy.maxFilesPerReport} files. Remove one to add another.',
@@ -205,21 +204,21 @@ class _RecordingPanel extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         InfoBand(
-          icon: Icons.mic_outlined,
+          icon: RescueIcons.microphone,
           title: 'Recording voice note',
           body: '${formatRecordingTime(controller.recorded)} of $limit',
-          tone: RescueTone.critical,
+          tone: RescueTone.warning,
         ),
         const SizedBox(height: 12),
         FilledButton.icon(
           onPressed: controller.finishVoiceNote,
-          icon: const Icon(Icons.stop_outlined),
+          icon: const Icon(RescueIcons.stop),
           label: const Text('Stop and add'),
         ),
         const SizedBox(height: 8),
         OutlinedButton.icon(
           onPressed: controller.discardVoiceNote,
-          icon: const Icon(Icons.delete_outline),
+          icon: const Icon(RescueIcons.delete),
           label: const Text('Discard recording'),
         ),
       ],
@@ -246,7 +245,7 @@ class _EvidenceTile extends StatelessWidget {
         dimension: 56,
         child: attachment.hasThumbnail
             ? _Thumbnail(attachment: attachment, controller: controller)
-            : Icon(_iconFor(attachment.kind), color: RescueColors.navy),
+            : Icon(_iconFor(attachment.kind)),
       ),
       title: Text(
         attachment.displayName,
@@ -260,7 +259,7 @@ class _EvidenceTile extends StatelessWidget {
       ),
       trailing: IconButton(
         tooltip: 'Remove ${kind.toLowerCase()}',
-        icon: const Icon(Icons.delete_outline),
+        icon: const Icon(RescueIcons.delete),
         onPressed: () => _confirmRemoval(context, kind.toLowerCase()),
       ),
     );
@@ -290,11 +289,11 @@ class _EvidenceTile extends StatelessWidget {
   }
 
   static IconData _iconFor(EvidenceKind kind) => switch (kind) {
-    EvidenceKind.photo => Icons.photo_outlined,
-    EvidenceKind.video => Icons.videocam_outlined,
-    EvidenceKind.voiceNote => Icons.mic_none_outlined,
-    EvidenceKind.audio => Icons.audio_file_outlined,
-    EvidenceKind.document => Icons.description_outlined,
+    EvidenceKind.photo => RescueIcons.photo,
+    EvidenceKind.video => RescueIcons.video,
+    EvidenceKind.voiceNote => RescueIcons.microphone,
+    EvidenceKind.audio => RescueIcons.audio,
+    EvidenceKind.document => RescueIcons.document,
   };
 }
 
@@ -306,17 +305,14 @@ class _Thumbnail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final placeholder = Icon(
-      _EvidenceTile._iconFor(attachment.kind),
-      color: RescueColors.navy,
-    );
+    final placeholder = Icon(_EvidenceTile._iconFor(attachment.kind));
     return FutureBuilder<Uint8List?>(
       future: controller.thumbnail(attachment.attachmentId),
       builder: (context, snapshot) {
         final bytes = snapshot.data;
         if (bytes == null) return placeholder;
         return ClipRRect(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: RescueCorner.pressable,
           child: Image.memory(
             bytes,
             fit: BoxFit.cover,

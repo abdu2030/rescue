@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/protocol/delivery_receipt.dart';
 import '../../../core/protocol/incident_payload.dart';
 import '../../../core/protocol/receipt_state.dart';
+import '../../../design_system/tokens/rescue_icons.dart';
 import '../../../design_system/tokens/rescue_tone.dart';
 import '../domain/entities/tracked_incident.dart';
 
@@ -55,8 +56,8 @@ RescueTone stateTone(ReceiptState state) => switch (state) {
   ReceiptState.verified => RescueTone.safe,
   ReceiptState.queued ||
   ReceiptState.failed ||
-  ReceiptState.expired => RescueTone.warning,
-  ReceiptState.rejected => RescueTone.critical,
+  ReceiptState.expired ||
+  ReceiptState.rejected => RescueTone.warning,
   ReceiptState.draft ||
   ReceiptState.relayed ||
   ReceiptState.uploaded ||
@@ -64,17 +65,17 @@ RescueTone stateTone(ReceiptState state) => switch (state) {
 };
 
 IconData stateIcon(ReceiptState state) => switch (state) {
-  ReceiptState.draft => Icons.edit_note_outlined,
-  ReceiptState.queued => Icons.phonelink_lock_outlined,
-  ReceiptState.relayed => Icons.devices_other_outlined,
-  ReceiptState.uploaded => Icons.cloud_upload_outlined,
-  ReceiptState.received => Icons.domain_outlined,
-  ReceiptState.acknowledged => Icons.visibility_outlined,
-  ReceiptState.verified => Icons.verified_outlined,
-  ReceiptState.failed => Icons.sync_problem_outlined,
-  ReceiptState.expired => Icons.timer_off_outlined,
-  ReceiptState.cancelled => Icons.close_outlined,
-  ReceiptState.rejected => Icons.block_outlined,
+  ReceiptState.draft => RescueIcons.write,
+  ReceiptState.queued => RescueIcons.savedHere,
+  ReceiptState.relayed => RescueIcons.otherPhones,
+  ReceiptState.uploaded => RescueIcons.uploaded,
+  ReceiptState.received => RescueIcons.coordinationCentre,
+  ReceiptState.acknowledged => RescueIcons.seen,
+  ReceiptState.verified => RescueIcons.verified,
+  ReceiptState.failed => RescueIcons.syncProblem,
+  ReceiptState.expired => RescueIcons.expired,
+  ReceiptState.cancelled => RescueIcons.close,
+  ReceiptState.rejected => RescueIcons.refused,
 };
 
 String refusalText(RefusalReason reason) => switch (reason) {
@@ -121,16 +122,16 @@ String incidentTitle(TrackedIncident incident) => incident.isSos
       };
 
 IconData incidentIcon(TrackedIncident incident) => incident.isSos
-    ? Icons.sos_outlined
+    ? RescueIcons.sos
     : switch (incident.typeCode) {
-        'medical' => Icons.medical_services_outlined,
-        'fire' => Icons.local_fire_department_outlined,
-        'flood' => Icons.water_damage_outlined,
-        'buildingCollapse' => Icons.domain_disabled_outlined,
-        'violence' => Icons.shield_outlined,
-        'missingOrTrapped' => Icons.person_search_outlined,
-        'road' => Icons.car_crash_outlined,
-        _ => Icons.emergency_outlined,
+        'medical' => RescueIcons.medical,
+        'fire' => RescueIcons.fire,
+        'flood' => RescueIcons.flood,
+        'buildingCollapse' => RescueIcons.collapse,
+        'violence' => RescueIcons.safePlace,
+        'missingOrTrapped' => RescueIcons.missingPerson,
+        'road' => RescueIcons.roadCrash,
+        _ => RescueIcons.emergency,
       };
 
 /// The state in the words of the list and the report page.

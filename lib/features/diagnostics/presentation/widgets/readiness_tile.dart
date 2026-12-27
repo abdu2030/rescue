@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../design_system/components/tag.dart';
+import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
 
 /// One question with yes or no, and a button when the answer is no.
@@ -25,18 +26,16 @@ class ReadinessTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (answer, icon, tone) = switch (isReady) {
-      true => ('Yes', Icons.check_circle_outline, RescueTone.safe),
-      false => ('No', Icons.error_outline, RescueTone.warning),
-      null => ('Not known', Icons.help_outline, RescueTone.info),
+      true => ('Yes', RescueIcons.done, RescueTone.safe),
+      false => ('No', RescueIcons.problem, RescueTone.warning),
+      null => ('Not known', RescueIcons.unknown, RescueTone.info),
     };
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
         border: Border.all(color: Theme.of(context).colorScheme.outline),
-        borderRadius: BorderRadius.circular(8),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

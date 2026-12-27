@@ -8,6 +8,7 @@ import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/components/report_code.dart';
 import '../../../../design_system/components/section_title.dart';
 import '../../../../design_system/components/status_strip.dart';
+import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
 import '../../domain/entities/tracked_incident.dart';
 import '../controllers/reports_controller.dart';
@@ -65,14 +66,18 @@ class _ReportPageState extends State<ReportPage> {
         ),
       ),
       const SizedBox(height: 16),
-      ReportCode(incident.shortCode),
+      ReportCode(
+        incident.shortCode,
+        label: 'Report code',
+        hint: 'Say this code to help others find your report.',
+      ),
       const SizedBox(height: 16),
       if (incident.isExercise)
         const StatusStrip(
-          icon: Icons.school_outlined,
+          icon: RescueIcons.practice,
           label: 'Practice version',
           message: 'This is marked as an exercise, not as a real emergency.',
-          tone: RescueTone.info,
+          tone: RescueTone.exercise,
         ),
       const SectionTitle('What happened to it'),
       DeliveryStatusTimeline(incident: incident, now: now),
@@ -115,33 +120,33 @@ class _ReportPageState extends State<ReportPage> {
       ReviewRow(
         'Place',
         details.place.isEmpty ? 'Not known' : details.place,
-        Icons.place_outlined,
+        RescueIcons.place,
       ),
       if (details.description.isNotEmpty || !incident.isSos)
         ReviewRow(
           'What happened',
           details.description.isEmpty ? 'Not described' : details.description,
-          Icons.notes_outlined,
+          RescueIcons.text,
         ),
       if (details.peopleAffected case final people?)
-        ReviewRow('People affected', '$people', Icons.groups_outlined),
+        ReviewRow('People affected', '$people', RescueIcons.people),
       if (details.hasInjuredOrTrapped case final value?)
         ReviewRow(
           'Someone is injured or trapped',
           yesOrNo(value),
-          Icons.personal_injury_outlined,
+          RescueIcons.injured,
         ),
       if (details.hasAccessibilityNeeds case final value?)
         ReviewRow(
           'Accessibility or medical needs',
           yesOrNo(value),
-          Icons.accessible_outlined,
+          RescueIcons.accessibility,
         ),
       if (details.hasImmediateHazard case final value?)
         ReviewRow(
           'Immediate hazard nearby',
           yesOrNo(value),
-          Icons.dangerous_outlined,
+          RescueIcons.hazard,
         ),
     ];
   }
@@ -153,7 +158,7 @@ class _ReportPageState extends State<ReportPage> {
         width: double.infinity,
         child: FilledButton.icon(
           onPressed: _isCancelling ? null : () => _correct(incident),
-          icon: const Icon(Icons.edit_outlined),
+          icon: const Icon(RescueIcons.edit),
           label: Text('Correct this $name'),
         ),
       ),
@@ -162,7 +167,7 @@ class _ReportPageState extends State<ReportPage> {
         width: double.infinity,
         child: OutlinedButton.icon(
           onPressed: _isCancelling ? null : () => _cancel(incident),
-          icon: const Icon(Icons.close_outlined),
+          icon: const Icon(RescueIcons.close),
           label: Text('Cancel this $name'),
         ),
       ),

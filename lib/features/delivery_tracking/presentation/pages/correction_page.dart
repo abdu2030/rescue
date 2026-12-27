@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../design_system/components/rescue_app_bar.dart';
 import '../../../../design_system/components/page_scaffold.dart';
+import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../domain/entities/tracked_incident.dart';
 import '../widgets/failure_dialog.dart';
 
@@ -33,8 +35,8 @@ class _CorrectionPageState extends State<CorrectionPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.incident.isSos ? 'Correct SOS' : 'Correct report'),
+      appBar: RescueAppBar(
+        widget.incident.isSos ? 'Correct SOS' : 'Correct report',
       ),
       // The button is part of the body, so that the keyboard cannot cover it.
       body: SafeArea(
@@ -47,7 +49,7 @@ class _CorrectionPageState extends State<CorrectionPage> {
                 width: double.infinity,
                 child: FilledButton.icon(
                   onPressed: _hasChanges && !_isSaving ? _save : null,
-                  icon: const Icon(Icons.save_outlined),
+                  icon: const Icon(RescueIcons.save),
                   label: const Text('Save correction'),
                 ),
               ),
@@ -98,7 +100,7 @@ class _CorrectionPageState extends State<CorrectionPage> {
               onPressed: people == null || people <= 1
                   ? null
                   : () => _set(_details.copyWith(peopleAffected: people - 1)),
-              icon: const Icon(Icons.remove_outlined),
+              icon: const Icon(RescueIcons.fewer),
             ),
             const SizedBox(width: 12),
             IconButton.outlined(
@@ -109,7 +111,7 @@ class _CorrectionPageState extends State<CorrectionPage> {
                   : () => _set(
                       _details.copyWith(peopleAffected: (people ?? 0) + 1),
                     ),
-              icon: const Icon(Icons.add_outlined),
+              icon: const Icon(RescueIcons.more),
             ),
           ],
         ),
