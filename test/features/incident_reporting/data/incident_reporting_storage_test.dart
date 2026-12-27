@@ -183,6 +183,9 @@ void main() {
       placeDescription: ' Behind the school ',
       reportedAt: DateTime.utc(2026, 8, 7, 11, 30),
       peopleAffected: 4,
+      hasInjuredOrTrapped: true,
+      hasAccessibilityNeeds: false,
+      hasImmediateHazard: true,
     );
     services.drafts.saveDraft(draft);
     await services.drafts.flush();
@@ -232,13 +235,46 @@ void main() {
     });
   });
 
-  test('says that the place is unknown instead of inventing one', () async {
+  test('leaves out what the person did not say, and guesses nothing', () async {
     final services = await open();
-    services.drafts.saveDraft(IncidentReportDraft());
+    services.drafts.saveDraft(
+      IncidentReportDraft(
+        type: IncidentType.fire,
+        reportedAt: DateTime.utc(2026, 8, 7, 11, 30),
+      ),
+    );
+    final saved = await services.drafts.completeDraft();
+
+    final message = (await dueMessages()).single;
+    expect(decode(message.payloadJson), {
+      'incidentId': saved.incidentId,
+      'revisionId': startsWith('rev_'),
+      'revisionNumber': 1,
+      'reporterScope': 'guest',
+      'incidentType': 'fire',
+      'capturedAt': '2026-08-07T11:30:00.000Z',
+      'location': {'source': 'unknown'},
+      'visibility': 'authorisedResponders',
+      'evidence': isEmpty,
+    });
+    // It must not wait because nobody said how urgent it is.
+    expect(message.priority, 'urgent');
+  });
+
+  test('says when there can be more people', () async {
+    final services = await open();
+    services.drafts.saveDraft(
+      IncidentReportDraft(
+        type: IncidentType.road,
+        peopleAffected: 6,
+        isPeopleMinimum: true,
+      ),
+    );
     await services.drafts.completeDraft();
 
     final payload = decode((await dueMessages()).single.payloadJson);
-    expect(payload['location'], {'source': 'unknown'});
+    expect(payload['peopleAffected'], 6);
+    expect(payload['peopleAffectedIsMinimum'], isTrue);
   });
 
   test('an SOS is on disk as soon as saving completes', () async {

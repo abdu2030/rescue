@@ -21,7 +21,9 @@ void main() {
     final code = Directory('lib')
         .listSync(recursive: true)
         .whereType<File>()
-        .where((f) => f.path.endsWith('.dart') && !f.path.contains('l10n'))
+        .where((f) => f.path.endsWith('.dart'))
+        // Not the generated files, which name every text.
+        .where((f) => !f.path.contains('rescue_localizations'))
         .map((file) => file.readAsStringSync())
         .join();
     final used = {

@@ -134,7 +134,7 @@ class EncryptedIncidentDraftStore implements IncidentDraftAutosaveStore {
     final evidence = await _records.attachmentsForDraft(draft.draftId);
     return _outbox.queue(
       payloadType: PayloadType.reportCreated,
-      priority: draft.urgency.priority,
+      priority: reportPriority(draft),
       details: reportDetails(draft, evidence),
       alsoStore: (incidentId, now) => _records.markDraftSaved(
         draft.draftId,

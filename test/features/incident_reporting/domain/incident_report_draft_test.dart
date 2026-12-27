@@ -63,10 +63,41 @@ void main() {
     }
   });
 
-  test('an unknown choice is never less urgent or more public', () {
+  test('nothing is said that the person did not say', () {
+    for (final draft in [
+      IncidentReportDraft(),
+      IncidentReportDraft.fromJson(IncidentReportDraft().toJson()),
+      IncidentReportDraft.fromJson(const {}),
+    ]) {
+      expect(draft.type, isNull);
+      expect(draft.urgency, isNull);
+      expect(draft.peopleAffected, isNull);
+      expect(draft.hasInjuredOrTrapped, isNull);
+      expect(draft.hasAccessibilityNeeds, isNull);
+      expect(draft.hasImmediateHazard, isNull);
+    }
+  });
+
+  test('an answer can be taken back', () {
+    final answered = IncidentReportDraft(
+      peopleAffected: 6,
+      isPeopleMinimum: true,
+      hasInjuredOrTrapped: false,
+    );
+    final restored = IncidentReportDraft.fromJson(answered.toJson());
+    expect(restored.peopleAffected, 6);
+    expect(restored.isPeopleMinimum, isTrue);
+    expect(restored.hasInjuredOrTrapped, isFalse);
+
+    final open = restored.copyWith(hasInjuredOrTrapped: () => null);
+    expect(open.hasInjuredOrTrapped, isNull);
+    expect(open.peopleAffected, 6);
+  });
+
+  test('an unknown choice is never taken for an answer or more public', () {
     final draft = read('Volcano', 'Whenever', 'Everybody');
-    expect(draft.type, IncidentType.other);
-    expect(draft.urgency, IncidentUrgency.lifeThreatening);
+    expect(draft.type, isNull);
+    expect(draft.urgency, isNull);
     expect(draft.visibilityPreference, IncidentVisibility.authorisedResponders);
   });
 }
