@@ -51,17 +51,23 @@ class RescueDetailPage extends StatelessWidget {
   const RescueDetailPage({
     super.key,
     required this.title,
+    this.titleSemantics,
+    this.band,
     required this.children,
   });
 
   final String title;
+
+  /// How a screen reader says the title.
+  final String? titleSemantics;
+  final Widget? band;
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: RescueAppBar(title),
-      body: RescuePageScaffold(children: children),
+      appBar: RescueAppBar(title, semanticsLabel: titleSemantics),
+      body: RescuePageScaffold(band: band, children: children),
     );
   }
 }

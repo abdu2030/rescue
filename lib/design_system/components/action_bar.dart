@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../tokens/rescue_space.dart';
+import 'key_side.dart';
 import 'sos_key.dart';
 
 /// The buttons of a task, with the SOS key in its corner.
@@ -13,17 +14,21 @@ class ActionBar extends StatelessWidget {
   final Widget sosKey;
 
   @override
-  Widget build(BuildContext context) => CornerKeyBar(
-    sosKey: sosKey,
-    child: SafeArea(
-      top: false,
-      right: false,
-      child: Padding(
-        padding: const EdgeInsets.all(RescueSpace.m),
-        child: child,
+  Widget build(BuildContext context) {
+    final isKeyLeft = KeySide.isLeftOf(context);
+    return CornerKeyBar(
+      sosKey: sosKey,
+      child: SafeArea(
+        top: false,
+        left: !isKeyLeft,
+        right: isKeyLeft,
+        child: Padding(
+          padding: const EdgeInsets.all(RescueSpace.m),
+          child: child,
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// A bar at the bottom below a thick line. The SOS key fills the corner from
@@ -52,10 +57,9 @@ class CornerKeyBar extends StatelessWidget {
       child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(child: child),
-            ?sosKey,
-          ],
+          children: KeySide.isLeftOf(context)
+              ? [?sosKey, Expanded(child: child)]
+              : [Expanded(child: child), ?sosKey],
         ),
       ),
     ),

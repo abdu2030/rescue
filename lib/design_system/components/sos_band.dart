@@ -4,6 +4,7 @@ import '../tokens/rescue_colors.dart';
 import '../tokens/rescue_icons.dart';
 import '../tokens/rescue_space.dart';
 import '../tokens/rescue_type.dart';
+import 'side_by_side.dart';
 import 'status_line.dart';
 
 /// Red from edge to edge for as long as an SOS is active.
@@ -54,7 +55,7 @@ class SosBand extends StatelessWidget {
                   const Icon(RescueIcons.next, color: RescueColors.paper),
               ],
             ),
-            if (actions.isNotEmpty) _buttons(context),
+            if (actions.isNotEmpty) _buttons(),
           ],
         ),
       ),
@@ -90,8 +91,9 @@ class SosBand extends StatelessWidget {
     );
   }
 
-  Widget _buttons(BuildContext context) {
-    final buttons = [
+  Widget _buttons() => SideBySide(
+    words: [for (final action in actions) action.label],
+    children: [
       for (final action in actions)
         OutlinedButton(
           style: OutlinedButton.styleFrom(
@@ -106,19 +108,8 @@ class SosBand extends StatelessWidget {
           onPressed: action.onPressed,
           child: Text(action.label),
         ),
-    ];
-    if (MediaQuery.textScalerOf(context).scale(10) > 13) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: RescueSpace.s,
-        children: buttons,
-      );
-    }
-    return Row(
-      spacing: RescueSpace.s,
-      children: [for (final button in buttons) Expanded(child: button)],
-    );
-  }
+    ],
+  );
 }
 
 class SosBandAction {

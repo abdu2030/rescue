@@ -53,11 +53,13 @@ Every screen is made of these. They are in `lib/design_system/components`, know 
 | --- | --- | --- |
 | `StatusLine` | The dark line at the top of the start screens. It says how things are, such as "No internet." | The yellow sign appears only for a problem. No internet is not a problem, because the app works without it |
 | `RelayLine` | The way of a report from hand to hand | Solid leads to what a signed receipt proves, dashed to what has not happened yet. The words of each step say the same |
-| `SosKey`, `SosField`, `SosBand` | The red key in the bottom corner, the large field it grows into, and the band of an SOS that is active | The key is on every screen, in every role, in the same corner. Only the SOS page, and what it opens, has none |
+| `SosKey`, `SosField`, `SosBand` | The red key in the bottom corner, the large field it grows into, and the band of an SOS that is active | The key is on every screen, in every role, in the same corner. The person chooses the left or the right one in the menu (`KeySide`). Only the SOS page, and what it opens, has none |
 | `SignRow` in `SignRows` | Something to choose or to know: a sign, a word, and a few details | The arrow appears only when the row can be pressed |
 | `FactStrip` | One to three facts next to each other, such as the short code and the battery level | Words below a fact are labels, never a warning. With large text, the facts stand below each other |
 
-`InfoBand` is for a message that needs a sentence. It has a thick line above and below. `Choices` are the large answers to one question, `SignKeys` are signs next to each other that begin something, and `SwitchBand` is one switch from edge to edge.
+`InfoBand` is for a message that needs a sentence. It has a thick line above and below. `Choices` are the large answers to one question, `SignKeys` are signs next to each other that begin something, and `SwitchBand` is one switch from edge to edge. `SignGrid` asks for the kind of emergency with one large sign for each. `SideBySide` puts two buttons next to each other, and below each other with large text.
+
+`AlertBand` is the top of an alert. Yellow and the stripes are only for one that is proven to be official. An example has the blue of an exercise. `NumberedSteps` says what to do, before who says so.
 
 There are no cards, coloured labels, chips, or decorative pictures. If something seems to need a box, use a row or a band.
 
@@ -83,6 +85,13 @@ The rules behind it, each with a test:
 - What appears under the finger ignores touches for its first half second (`TouchPause`). Otherwise the last of several quick taps would answer the first question, or press "Not now".
 - "Cancel SOS" stays in view while the questions move, because there are only 10 seconds for it. With large text or an open keyboard it moves too, because nothing else would fit.
 
+### Questions
+
+- A screen asks one question. The answers are large, and one tap answers and goes on.
+- Only the kind of emergency and the place are asked before the review. "I do not know where" is an answer too. Everything else is offered on the review, and nothing there stops the person from saving.
+- An answer that nobody gave is never shown as chosen, and "I do not know" takes an answer back.
+- Going back leads to the step before. "Finish later" leaves, and the report stays.
+
 Pages open above the bar at the bottom, so the key stays where it is. A task that covers the bar, such as a new report, has the key in its own `ActionBar`.
 
 ### Silent Mode
@@ -96,6 +105,8 @@ It covers this app only. Calls, alarms, other apps, and a screen reader can stil
 All texts are in `lib/l10n/app_en.arb`. Each one has a description for translators. `"x-safety": true` marks texts that a person may act on in danger.
 
 To change a text, edit the file and run `flutter gen-l10n`. In a widget, use `context.texts`.
+
+A time says how long ago first, then the time: "12 min ago (14:18)". Use `timeText`, inside an `AgeBuilder`, which keeps it true while the page is open. A time in the future, from a phone with a wrong clock, gets no age.
 
 To add a language:
 
