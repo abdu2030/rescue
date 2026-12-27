@@ -14,6 +14,7 @@ lib/
   design_system/
     tokens/
     components/
+  l10n/
   features/
     alerts/
     assignments/
@@ -36,6 +37,7 @@ packages/
 - `main.dart` depends only on `app/app.dart`.
 - `app` composes feature entry points through feature barrel exports and owns global navigation.
 - `design_system` owns reusable visual primitives and contains no incident, assignment, alert, map, or mesh business rules.
+- `l10n` holds every text that people read. `presentation` and `app` use it, `domain` does not. See `docs/design/design-system.md`.
 - `features/*/presentation` renders UI and forwards intent to controllers.
 - `features/*/domain` is pure Dart and owns feature concepts. It cannot import Flutter or infrastructure packages.
 - `features/*/data` implements domain contracts and owns persistence, API, and native adapters. `incident_reporting/data` is the first: it owns encrypted drafts, the evidence vault, and camera, microphone, and file access.
