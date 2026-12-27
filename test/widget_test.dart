@@ -10,6 +10,7 @@ import 'package:rescue/design_system/components/sos_key.dart';
 import 'package:rescue/design_system/components/touch_pause.dart';
 import 'package:rescue/design_system/tokens/rescue_colors.dart';
 import 'package:rescue/design_system/tokens/rescue_tone.dart';
+import 'package:rescue/features/diagnostics/diagnostics.dart';
 import 'package:rescue/features/emergency_home/emergency_home.dart';
 import 'package:rescue/features/incident_reporting/domain/incident_reporting_services.dart';
 import 'package:rescue/features/incident_reporting/incident_reporting.dart';
@@ -113,6 +114,32 @@ void main() {
     }
     await tester.pump();
     expect(diagnostics.reads, greaterThan(reads));
+  });
+
+  testWidgets('the number of waiting reports is never an old one', (
+    tester,
+  ) async {
+    PhoneStatus waiting(int reports) => phoneStatus(
+      stored: StoredStatus(
+        schemaVersion: emptyStorage.schemaVersion,
+        hasReserve: true,
+        waitingReports: reports,
+        unfinishedDrafts: 0,
+        messages: const {},
+        refusedReceipts: 0,
+        evidenceFiles: 0,
+        evidenceBytes: 0,
+      ),
+    );
+    diagnostics.status = waiting(2);
+    await openApp(tester);
+    expect(find.textContaining('2 reports wait'), findsOneWidget);
+
+    diagnostics.status = waiting(1);
+    diagnostics.announce();
+    // Without waiting for the next measurement after 15 seconds.
+    await tester.pumpAndSettle();
+    expect(find.textContaining('1 report waits'), findsOneWidget);
   });
 
   testWidgets('nobody can take the example for a real alert', (tester) async {

@@ -45,6 +45,10 @@ class DevicePhoneDiagnostics implements PhoneDiagnostics {
     );
   }
 
+  @override
+  Stream<void> get changes =>
+      Stream.fromFuture(_openStorage()).asyncExpand((it) => it.changes);
+
   Future<StoredStatus> _readStored(
     DeviceStorage storage,
     DeviceReading device,
