@@ -4,6 +4,7 @@ import '../../../../design_system/components/info_band.dart';
 import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
+import '../../../../l10n/texts.dart';
 import '../../domain/diagnostic_report.dart';
 import '../../domain/entities/phone_status.dart';
 import '../../domain/phone_diagnostics.dart';
@@ -21,15 +22,15 @@ class DiagnosticExportScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.texts;
     final report = diagnosticReport(status);
     return RescueDetailPage(
-      title: 'Diagnostic report',
+      title: texts.diagnosticTitle,
       children: [
-        const InfoBand(
+        InfoBand(
           icon: RescueIcons.privacy,
-          title: 'Nothing is sent by itself',
-          body:
-              'This is the whole report. It has no names, places, keys, or texts from your reports.',
+          title: texts.diagnosticNotSent,
+          body: texts.diagnosticNotSentNote,
           tone: RescueTone.info,
         ),
         const SizedBox(height: 16),
@@ -43,19 +44,19 @@ class DiagnosticExportScreen extends StatelessWidget {
               onPressed: () => _run(
                 context,
                 () => diagnostics.share(report),
-                failure: 'There is no app to share with.',
+                failure: texts.diagnosticNoApp,
               ),
               icon: const Icon(RescueIcons.share),
-              label: const Text('Share'),
+              label: Text(texts.diagnosticShare),
             ),
             OutlinedButton.icon(
               onPressed: () => _run(
                 context,
                 () => diagnostics.saveFile(report),
-                success: 'The report is saved as a file.',
+                success: texts.diagnosticSaved,
               ),
               icon: const Icon(RescueIcons.saveFile),
-              label: const Text('Save as file'),
+              label: Text(texts.diagnosticSave),
             ),
           ],
         ),
@@ -69,11 +70,12 @@ class DiagnosticExportScreen extends StatelessWidget {
     String? success,
     String? failure,
   }) async {
+    final texts = context.texts;
     String? message;
     try {
       message = await action() ? success : failure;
     } on Object {
-      message = 'That did not work. Nothing was saved.';
+      message = texts.diagnosticFailed;
     }
     if (message == null || !context.mounted) return;
     ScaffoldMessenger.of(

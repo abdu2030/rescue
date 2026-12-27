@@ -1,5 +1,16 @@
 import 'dart:io';
 
+/// Pages with invented content. Only development builds show them, and each one
+/// gets real content and texts together with its feature.
+const _examples = {
+  'lib/app/config/app_environment.dart',
+  'lib/features/alerts/presentation/pages/alerts_screen.dart',
+  'lib/features/assignments/presentation/pages/assignment_inbox_screen.dart',
+  'lib/features/emergency_home/presentation/widgets/example_alert.dart',
+  'lib/features/offline_maps/presentation/pages/map_screen.dart',
+  'lib/features/settings/presentation/pages/settings_pages.dart',
+};
+
 void main() {
   final lib = Directory('lib');
   if (!lib.existsSync()) {
@@ -21,8 +32,9 @@ void main() {
         (content.contains('package:flutter/') ||
             content.contains('package:material_ui/') ||
             content.contains('package:cupertino_ui/') ||
+            content.contains('l10n/') ||
             content.contains('dart:ui'))) {
-      failures.add('$normalized imports Flutter from domain code.');
+      failures.add('$normalized imports Flutter or texts from domain code.');
     }
 
     if (normalized.contains('/presentation/') &&
@@ -36,6 +48,17 @@ void main() {
         (content.contains('MethodChannel') ||
             content.contains('package:flutter/services.dart'))) {
       failures.add('$normalized directly references platform-channel APIs.');
+    }
+
+    if (!normalized.endsWith('tokens/rescue_icons.dart') &&
+        RegExp(r'\bIcons\.').hasMatch(content)) {
+      failures.add('$normalized uses an icon that is not in RescueIcons.');
+    }
+
+    if (_isSeenByPeople(normalized)) {
+      for (final text in _fixedTexts(content)) {
+        failures.add('$normalized has the fixed text "$text".');
+      }
     }
 
     final featureMatch = RegExp(
@@ -66,4 +89,24 @@ void main() {
   }
 
   stdout.writeln('Architecture check passed.');
+}
+
+/// Everything that people read belongs into the language files.
+bool _isSeenByPeople(String path) =>
+    !_examples.contains(path) &&
+    (path.startsWith('lib/app/') ||
+        path.startsWith('lib/design_system/') ||
+        path.contains('/presentation/'));
+
+/// Words with a space between them, or one word with a capital letter.
+Iterable<String> _fixedTexts(String content) sync* {
+  const fonts = {'Barlow', 'Noto Sans Ethiopic'};
+  final words = RegExp(r'[A-Za-z]{2,}[,.:]? [A-Za-z]{2,}|^[A-Z][a-z]+\W?$');
+  for (final line in content.split('\n')) {
+    if (RegExp(r'^\s*(//|import |export )|Error\(').hasMatch(line)) continue;
+    for (final match in RegExp(r"'((?:[^'\\]|\\.)*)'").allMatches(line)) {
+      final text = match[1]!.replaceAll(RegExp(r'\$\{[^}]*\}'), '');
+      if (!fonts.contains(text) && words.hasMatch(text)) yield text;
+    }
+  }
 }

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../design_system/tokens/rescue_icons.dart';
+import '../../../../l10n/texts.dart';
 
 /// Says that nothing was stored. A dialog, because a message on the page could
 /// be outside the visible part.
@@ -17,7 +18,7 @@ Future<void> showFailure(
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('OK'),
+        child: Text(context.texts.ok),
       ),
     ],
   ),

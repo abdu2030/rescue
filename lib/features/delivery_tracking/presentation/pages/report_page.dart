@@ -10,6 +10,7 @@ import '../../../../design_system/components/section_title.dart';
 import '../../../../design_system/components/status_strip.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
+import '../../../../l10n/texts.dart';
 import '../../domain/entities/tracked_incident.dart';
 import '../controllers/reports_controller.dart';
 import '../delivery_texts.dart';
@@ -39,14 +40,17 @@ class _ReportPageState extends State<ReportPage> {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.texts;
     return ListenableBuilder(
       listenable: widget.controller,
       builder: (context, _) {
         final incident = widget.controller.incident(widget.incidentId);
         return RescueDetailPage(
-          title: incident == null ? 'Report' : incidentTitle(incident),
+          title: incident == null
+              ? texts.reportPageTitle
+              : incidentTitle(texts, incident),
           children: incident == null
-              ? const [Text('This report is not on this phone any more.')]
+              ? [Text(texts.reportGone)]
               : _content(incident, widget.clock()),
         );
       },
@@ -54,13 +58,14 @@ class _ReportPageState extends State<ReportPage> {
   }
 
   List<Widget> _content(TrackedIncident incident, DateTime now) {
+    final texts = context.texts;
     final state = incident.stateAt(now);
     return [
       Semantics(
         liveRegion: true,
         child: InfoBand(
           icon: stateIcon(state),
-          title: currentStateText(incident, now),
+          title: currentStateText(texts, incident, now),
           body: _note(incident, state, now),
           tone: stateTone(state),
         ),
@@ -68,21 +73,21 @@ class _ReportPageState extends State<ReportPage> {
       const SizedBox(height: 16),
       ReportCode(
         incident.shortCode,
-        label: 'Report code',
-        hint: 'Say this code to help others find your report.',
+        label: texts.reportCode,
+        hint: texts.reportCodeHint,
       ),
       const SizedBox(height: 16),
       if (incident.isExercise)
-        const StatusStrip(
+        StatusStrip(
           icon: RescueIcons.practice,
-          label: 'Practice version',
-          message: 'This is marked as an exercise, not as a real emergency.',
+          label: texts.practiceTitle,
+          message: texts.practiceNote,
           tone: RescueTone.exercise,
         ),
-      const SectionTitle('What happened to it'),
+      SectionTitle(texts.reportHistory),
       DeliveryStatusTimeline(incident: incident, now: now),
       const SizedBox(height: 8),
-      const SectionTitle('What it says'),
+      SectionTitle(texts.reportContent),
       ..._details(incident),
       if (incident.canBeChanged(now)) ...[
         const SizedBox(height: 24),
@@ -92,74 +97,73 @@ class _ReportPageState extends State<ReportPage> {
   }
 
   String _note(TrackedIncident incident, ReceiptState state, DateTime now) {
+    final texts = context.texts;
     if (state == ReceiptState.cancelled) {
       final cancellation = incident.cancellation!;
       return switch (cancellation.stateAt(now)) {
-        ReceiptState.queued =>
-          'A signed cancellation is saved on this phone. It has not been passed on yet, so other phones may still show the report.',
-        final way =>
-          'The cancellation: ${stateText(way, phoneCount: cancellation.carrierCount)}',
+        ReceiptState.queued => texts.reportCancellationWaits,
+        final way => texts.cancellationState(
+          stateText(texts, way, phoneCount: cancellation.carrierCount),
+        ),
       };
     }
     if (state == ReceiptState.rejected) {
       for (final receipt in incident.updates.first.receipts) {
-        if (receipt.reason case final reason?) return refusalText(reason);
+        if (receipt.reason case final reason?) {
+          return refusalText(texts, reason);
+        }
       }
     }
     return [
-      stateNote(state),
-      if (incident.isCorrectionBehind(now))
-        'Your correction has not come as far yet.',
+      stateNote(texts, state),
+      if (incident.isCorrectionBehind(now)) texts.reportCorrectionBehind,
     ].join(' ');
   }
 
   List<Widget> _details(TrackedIncident incident) {
+    final texts = context.texts;
     final details = incident.details;
-    String yesOrNo(bool value) => value ? 'Yes' : 'No';
+    String yesOrNo(bool value) => value ? texts.yes : texts.no;
     return [
       ReviewRow(
-        'Place',
-        details.place.isEmpty ? 'Not known' : details.place,
+        texts.place,
+        details.place.isEmpty ? texts.placeUnknown : details.place,
         RescueIcons.place,
       ),
       if (details.description.isNotEmpty || !incident.isSos)
         ReviewRow(
-          'What happened',
-          details.description.isEmpty ? 'Not described' : details.description,
+          texts.reportDescription,
+          details.description.isEmpty
+              ? texts.reportNotDescribed
+              : details.description,
           RescueIcons.text,
         ),
       if (details.peopleAffected case final people?)
-        ReviewRow('People affected', '$people', RescueIcons.people),
+        ReviewRow(texts.peopleAffected, '$people', RescueIcons.people),
       if (details.hasInjuredOrTrapped case final value?)
-        ReviewRow(
-          'Someone is injured or trapped',
-          yesOrNo(value),
-          RescueIcons.injured,
-        ),
+        ReviewRow(texts.injuredOrTrapped, yesOrNo(value), RescueIcons.injured),
       if (details.hasAccessibilityNeeds case final value?)
         ReviewRow(
-          'Accessibility or medical needs',
+          texts.accessibilityNeeds,
           yesOrNo(value),
           RescueIcons.accessibility,
         ),
       if (details.hasImmediateHazard case final value?)
-        ReviewRow(
-          'Immediate hazard nearby',
-          yesOrNo(value),
-          RescueIcons.hazard,
-        ),
+        ReviewRow(texts.immediateHazard, yesOrNo(value), RescueIcons.hazard),
     ];
   }
 
   List<Widget> _actions(TrackedIncident incident) {
-    final name = incident.isSos ? 'SOS' : 'report';
+    final texts = context.texts;
     return [
       SizedBox(
         width: double.infinity,
         child: FilledButton.icon(
           onPressed: _isCancelling ? null : () => _correct(incident),
           icon: const Icon(RescueIcons.edit),
-          label: Text('Correct this $name'),
+          label: Text(
+            incident.isSos ? texts.reportCorrectSos : texts.reportCorrect,
+          ),
         ),
       ),
       const SizedBox(height: 12),
@@ -168,7 +172,9 @@ class _ReportPageState extends State<ReportPage> {
         child: OutlinedButton.icon(
           onPressed: _isCancelling ? null : () => _cancel(incident),
           icon: const Icon(RescueIcons.close),
-          label: Text('Cancel this $name'),
+          label: Text(
+            incident.isSos ? texts.reportCancelSos : texts.reportCancel,
+          ),
         ),
       ),
     ];
@@ -186,6 +192,7 @@ class _ReportPageState extends State<ReportPage> {
   }
 
   Future<void> _cancel(TrackedIncident incident) async {
+    final texts = context.texts;
     setState(() => _isCancelling = true);
     var isRemoved = false;
     var hasFailed = false;
@@ -199,15 +206,13 @@ class _ReportPageState extends State<ReportPage> {
     if (hasFailed) {
       await showFailure(
         context,
-        title: 'It was not cancelled',
-        message: 'Nothing changed. Try again.',
+        title: texts.reportNotCancelled,
+        message: texts.reportNotCancelledNote,
       );
     } else if (isRemoved) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Removed from this phone. No other phone has it.'),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(texts.reportRemoved)));
       Navigator.of(context).pop();
     }
   }
@@ -230,50 +235,51 @@ class _ReportPageState extends State<ReportPage> {
   Future<bool?> _confirmRemoval(TrackedIncident incident) => showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
-      title: Text('Delete this ${incident.isSos ? 'SOS' : 'report'}?'),
+      title: Text(
+        incident.isSos
+            ? context.texts.reportDeleteSosQuestion
+            : context.texts.reportDeleteQuestion,
+      ),
       content: Text(
         incident.isSos
-            ? 'Only this phone has it. It cannot be restored.'
-            : 'Only this phone has it. The report and its photos and recordings cannot be restored.',
+            ? context.texts.reportDeleteSosNote
+            : context.texts.reportDeleteNote,
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),
-          child: const Text('Keep it'),
+          child: Text(context.texts.reportKeep),
         ),
         TextButton(
           onPressed: () => Navigator.pop(context, true),
-          child: const Text('Delete'),
+          child: Text(context.texts.reportDelete),
         ),
       ],
     ),
   );
 
-  Future<CancellationReason?> _askReason(
-    TrackedIncident incident,
-  ) => showDialog<CancellationReason>(
-    context: context,
-    builder: (context) => SimpleDialog(
-      title: const Text('Why do you cancel it?'),
-      children: [
-        const Padding(
-          padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
-          child: Text(
-            'Another phone may already have it. A signed cancellation follows it. This cannot be undone.',
-          ),
+  Future<CancellationReason?> _askReason(TrackedIncident incident) =>
+      showDialog<CancellationReason>(
+        context: context,
+        builder: (context) => SimpleDialog(
+          title: Text(context.texts.reportCancelReason),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+              child: Text(context.texts.reportCancelReasonNote),
+            ),
+            for (final reason in CancellationReason.values)
+              _DialogOption(
+                cancellationText(context.texts, reason, isSos: incident.isSos),
+                onPressed: () => Navigator.pop(context, reason),
+              ),
+            _DialogOption(
+              context.texts.reportDoNotCancel,
+              onPressed: () => Navigator.pop(context),
+            ),
+          ],
         ),
-        for (final reason in CancellationReason.values)
-          _DialogOption(
-            cancellationText(reason, isSos: incident.isSos),
-            onPressed: () => Navigator.pop(context, reason),
-          ),
-        _DialogOption(
-          'Do not cancel it',
-          onPressed: () => Navigator.pop(context),
-        ),
-      ],
-    ),
-  );
+      );
 }
 
 class _DialogOption extends StatelessWidget {

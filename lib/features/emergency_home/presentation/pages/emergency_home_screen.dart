@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../design_system/components/action_tile.dart';
-import '../../../../design_system/components/info_band.dart';
 import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/components/status_strip.dart';
 import '../../../../design_system/components/screen_heading.dart';
@@ -10,6 +9,8 @@ import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
 import '../../../../design_system/tokens/rescue_type.dart';
+import '../../../../l10n/texts.dart';
+import '../widgets/example_alert.dart';
 
 class EmergencyHomeScreen extends StatelessWidget {
   const EmergencyHomeScreen({
@@ -69,23 +70,22 @@ class EmergencyHomeScreen extends StatelessWidget {
     ),
     onPressed: onSos,
     icon: const Icon(RescueIcons.sos, size: 28),
-    label: const Text('Save SOS now'),
+    label: Text(context.texts.homeSos),
   );
 
   Widget _content(BuildContext context) {
+    final texts = context.texts;
     return RescuePageScaffold(
       children: [
-        const StatusStrip(
+        StatusStrip(
           icon: RescueIcons.phone,
-          label: 'Works without internet',
-          message: 'An SOS or a report is saved on this phone first.',
+          label: texts.homeOfflineTitle,
+          message: texts.homeOfflineNote,
           tone: RescueTone.info,
         ),
-        const ScreenHeading('Emergency help'),
+        ScreenHeading(texts.homeHeading),
         const SizedBox(height: 8),
-        const Text(
-          'Use SOS when you cannot safely fill in details. Call official emergency numbers when phone service is available.',
-        ),
+        Text(texts.homeIntro),
         const SizedBox(height: 20),
         SizedBox(
           width: double.infinity,
@@ -95,21 +95,21 @@ class EmergencyHomeScreen extends StatelessWidget {
             ),
             onPressed: onReport,
             icon: const Icon(RescueIcons.write),
-            label: const Text('Report an emergency'),
+            label: Text(texts.homeReport),
           ),
         ),
         const SizedBox(height: 12),
         ActionTile(
           icon: RescueIcons.reports,
-          title: 'My reports',
-          subtitle: 'See what happened to your SOS and reports',
+          title: texts.myReports,
+          subtitle: texts.homeMyReportsNote,
           onTap: onMyReports,
         ),
         const SizedBox(height: 8),
         ActionTile(
           icon: RescueIcons.readiness,
-          title: 'Is this phone ready?',
-          subtitle: 'Check space, battery, internet, and permissions',
+          title: texts.readinessTitle,
+          subtitle: texts.readinessSubtitle,
           onTap: onReadiness,
         ),
         const SizedBox(height: 16),
@@ -124,11 +124,10 @@ class EmergencyHomeScreen extends StatelessWidget {
               child: SizedBox(
                 width: double.infinity,
                 height: imageHeight,
-                child: const Image(
-                  image: AssetImage('assets/images/home_rescue_mesh.png'),
+                child: Image(
+                  image: const AssetImage('assets/images/home_rescue_mesh.png'),
                   fit: BoxFit.cover,
-                  semanticLabel:
-                      'People using offline mesh phones during an emergency exercise',
+                  semanticLabel: texts.homePicture,
                 ),
               ),
             );
@@ -136,31 +135,22 @@ class EmergencyHomeScreen extends StatelessWidget {
         ),
         if (showsExamples) ...[
           const SizedBox(height: 16),
-          const InfoBand(
-            icon: RescueIcons.urgent,
-            title: 'Public safety alert',
-            body:
-                'Heavy rain warning for Bole and nearby areas. Avoid low crossings.',
-            tone: RescueTone.critical,
-          ),
+          const ExampleAlert(),
         ],
         const SizedBox(height: 16),
-        const ActionTile(
+        ActionTile(
           icon: RescueIcons.safety,
-          title: 'Safety instructions',
-          subtitle: 'Flood, fire, and medical basics available offline',
+          title: texts.homeSafety,
+          subtitle: texts.homeSafetyNote,
         ),
         const SizedBox(height: 8),
-        const ActionTile(
+        ActionTile(
           icon: RescueIcons.privacy,
-          title: 'Guest privacy',
-          subtitle:
-              'Only emergency report details are prepared from this screen',
+          title: texts.homePrivacy,
+          subtitle: texts.homePrivacyNote,
         ),
         const SizedBox(height: 16),
-        const Text(
-          'RescueMesh does not replace official emergency telephone services. A saved SOS is not an authority acknowledgement.',
-        ),
+        Text(texts.homeNoReplacement),
       ],
     );
   }

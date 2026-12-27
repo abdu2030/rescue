@@ -5,6 +5,7 @@ import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/components/status_strip.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
+import '../../../../l10n/texts.dart';
 
 class MeshScreen extends StatelessWidget {
   const MeshScreen({super.key, required this.onReadiness});
@@ -13,19 +14,19 @@ class MeshScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.texts;
     return RescuePageScaffold(
       children: [
-        const StatusStrip(
+        StatusStrip(
           icon: RescueIcons.network,
-          label: 'No nearby phones',
-          message:
-              'Passing reports from phone to phone is not in this version yet. Reports stay on this phone.',
+          label: texts.nearbyNone,
+          message: texts.nearbyNote,
           tone: RescueTone.warning,
         ),
         ActionTile(
           icon: RescueIcons.readiness,
-          title: 'Is this phone ready?',
-          subtitle: 'Check space, battery, internet, and permissions',
+          title: texts.readinessTitle,
+          subtitle: texts.readinessSubtitle,
           onTap: onReadiness,
         ),
       ],

@@ -4,7 +4,7 @@ import '../../design_system/components/tag.dart';
 import '../../design_system/tokens/rescue_icons.dart';
 import '../../design_system/tokens/rescue_space.dart';
 import '../../design_system/tokens/rescue_tone.dart';
-import '../localization/rescue_localizations.dart';
+import '../../l10n/texts.dart';
 import 'foundation_status.dart';
 
 class FoundationStatusBar extends StatelessWidget {
@@ -23,13 +23,13 @@ class FoundationStatusBar extends StatelessWidget {
       listenable: controller,
       builder: (context, _) {
         final snapshot = controller.snapshot;
-        final localizations = RescueLocalizations.of(context);
+        final texts = context.texts;
         return Semantics(
           container: true,
           liveRegion: true,
           button: true,
-          onTapHint: localizations.readinessHint,
-          label: localizations.foundationStatusLabel,
+          onTapHint: texts.statusHint,
+          label: texts.statusLabel,
           child: Material(
             shape: Border(
               bottom: BorderSide(
@@ -49,7 +49,7 @@ class FoundationStatusBar extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    Expanded(child: _tags(snapshot, localizations)),
+                    Expanded(child: _tags(snapshot, texts)),
                     const Icon(RescueIcons.next),
                   ],
                 ),
@@ -61,33 +61,30 @@ class FoundationStatusBar extends StatelessWidget {
     );
   }
 
-  Widget _tags(
-    FoundationStatusSnapshot snapshot,
-    RescueLocalizations localizations,
-  ) {
+  Widget _tags(FoundationStatusSnapshot snapshot, RescueLocalizations texts) {
     return Wrap(
       spacing: 8,
       runSpacing: 8,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         _StatusTag(
-          label: _internetLabel(snapshot.internet, localizations),
+          label: _internetLabel(snapshot.internet, texts),
           icon: _internetIcon(snapshot.internet),
           tone: _internetTone(snapshot.internet),
         ),
         _StatusTag(
-          label: _meshLabel(snapshot.mesh, localizations),
+          label: _meshLabel(snapshot.mesh, texts),
           icon: _meshIcon(snapshot.mesh),
           tone: _meshTone(snapshot.mesh),
         ),
         _StatusTag(
-          label: _syncLabel(snapshot, localizations),
+          label: _syncLabel(snapshot, texts),
           icon: _syncIcon(snapshot.sync),
           tone: _syncTone(snapshot.sync),
         ),
         if (snapshot.isSpaceLow)
           _StatusTag(
-            label: localizations.spaceLow,
+            label: texts.spaceLow,
             icon: RescueIcons.storage,
             tone: RescueTone.warning,
           ),
@@ -97,13 +94,13 @@ class FoundationStatusBar extends StatelessWidget {
 
   String _internetLabel(
     InternetReachability reachability,
-    RescueLocalizations localizations,
+    RescueLocalizations texts,
   ) {
     return switch (reachability) {
-      InternetReachability.unknown => localizations.internetUnknown,
-      InternetReachability.offline => localizations.internetOffline,
-      InternetReachability.limited => localizations.internetLimited,
-      InternetReachability.online => localizations.internetOnline,
+      InternetReachability.unknown => texts.internetUnknown,
+      InternetReachability.offline => texts.internetOffline,
+      InternetReachability.limited => texts.internetLimited,
+      InternetReachability.online => texts.internetOnline,
     };
   }
 
@@ -125,14 +122,11 @@ class FoundationStatusBar extends StatelessWidget {
     };
   }
 
-  String _meshLabel(
-    MeshReachability reachability,
-    RescueLocalizations localizations,
-  ) {
+  String _meshLabel(MeshReachability reachability, RescueLocalizations texts) {
     return switch (reachability) {
-      MeshReachability.unavailable => localizations.meshUnavailable,
-      MeshReachability.searching => localizations.meshSearching,
-      MeshReachability.connected => localizations.meshConnected,
+      MeshReachability.unavailable => texts.meshUnavailable,
+      MeshReachability.searching => texts.meshSearching,
+      MeshReachability.connected => texts.meshConnected,
     };
   }
 
@@ -154,17 +148,15 @@ class FoundationStatusBar extends StatelessWidget {
 
   String _syncLabel(
     FoundationStatusSnapshot snapshot,
-    RescueLocalizations localizations,
+    RescueLocalizations texts,
   ) {
     return switch (snapshot.sync) {
-      SyncActivity.unknown => localizations.syncUnknown,
-      SyncActivity.idle => localizations.syncIdle,
-      SyncActivity.queued => localizations.reportsWaiting(
-        snapshot.queuedOutboundCount,
-      ),
-      SyncActivity.running => localizations.syncRunning,
-      SyncActivity.blocked => localizations.syncBlocked,
-      SyncActivity.incomplete => localizations.syncIncomplete,
+      SyncActivity.unknown => texts.syncUnknown,
+      SyncActivity.idle => texts.syncIdle,
+      SyncActivity.queued => texts.syncQueued(snapshot.queuedOutboundCount),
+      SyncActivity.running => texts.syncRunning,
+      SyncActivity.blocked => texts.syncBlocked,
+      SyncActivity.incomplete => texts.syncIncomplete,
     };
   }
 

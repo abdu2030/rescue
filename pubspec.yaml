@@ -49,6 +49,7 @@ dependencies:
   v_video_compressor: ^4.0.0
   flutter_localizations:
     sdk: flutter
+  intl: any
   material_ui: ^1.14.0
   cupertino_ui: ^1.1.8
   rescue_device:
@@ -77,6 +78,9 @@ hooks:
 
 # The following section is specific to Flutter packages.
 flutter:
+  # Makes the texts of lib/l10n available to the code.
+  generate: true
+
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in

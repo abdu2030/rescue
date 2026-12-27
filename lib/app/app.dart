@@ -4,10 +4,10 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/diagnostics/diagnostics.dart';
+import '../l10n/texts.dart';
 import 'app_services.dart';
 import 'config/app_environment.dart';
 import 'foundation/foundation_status.dart';
-import 'localization/rescue_localizations.dart';
 import 'router/rescue_shell.dart';
 import 'theme/rescue_theme.dart';
 
@@ -95,7 +95,7 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
       theme: RescueTheme.light(),
       darkTheme: RescueTheme.night(),
       supportedLocales: RescueLocalizations.supportedLocales,
-      localizationsDelegates: rescueLocalizationsDelegates,
+      localizationsDelegates: RescueLocalizations.localizationsDelegates,
       home: RescueShell(
         foundationStatusController: _foundationStatusController,
         phoneStatus: _phoneStatus,

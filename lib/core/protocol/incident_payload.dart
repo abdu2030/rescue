@@ -1,5 +1,34 @@
+import 'message_envelope.dart';
+
 /// How long a report may travel before phones stop passing it on.
 const incidentLifetime = Duration(hours: 72);
+
+/// What happened. The names are the codes in a report.
+enum IncidentType {
+  medical,
+  fire,
+  flood,
+  buildingCollapse,
+  violence,
+  missingOrTrapped,
+  road,
+  other,
+}
+
+/// How fast help is needed. The names are the codes in a report.
+enum IncidentUrgency {
+  lifeThreatening(MessagePriority.critical),
+  high(MessagePriority.urgent),
+  soon(MessagePriority.normal),
+  information(MessagePriority.low);
+
+  const IncidentUrgency(this.priority);
+
+  final MessagePriority priority;
+}
+
+/// Who may see a report. The names are the codes in a report.
+enum IncidentVisibility { authorisedResponders, relayDevices, publicIfApproved }
 
 /// Why the sender withdrew an incident that other phones may already have.
 enum CancellationReason { mistake, noLongerNeeded, duplicate }

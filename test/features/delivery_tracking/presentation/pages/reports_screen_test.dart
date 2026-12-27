@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rescue/l10n/texts.dart';
 import 'package:rescue/app/theme/rescue_theme.dart';
 import 'package:rescue/core/protocol/incident_payload.dart';
 import 'package:rescue/core/protocol/receipt_state.dart';
@@ -19,6 +20,7 @@ void main() {
     continued = 0;
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: RescueLocalizations.localizationsDelegates,
         theme: RescueTheme.light(),
         home: Scaffold(
           body: ReportsScreen(

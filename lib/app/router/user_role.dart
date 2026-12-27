@@ -1,21 +1,21 @@
+import '../../l10n/texts.dart';
+
 enum UserRole { guest, citizen, volunteer, responder, coordinator }
 
 extension UserRoleText on UserRole {
-  String get label => switch (this) {
-    UserRole.guest => 'Guest reporter',
-    UserRole.citizen => 'Citizen',
-    UserRole.volunteer => 'Volunteer',
-    UserRole.responder => 'Responder',
-    UserRole.coordinator => 'Field coordinator',
+  String label(RescueLocalizations texts) => switch (this) {
+    UserRole.guest => texts.roleGuest,
+    UserRole.citizen => texts.roleCitizen,
+    UserRole.volunteer => texts.roleVolunteer,
+    UserRole.responder => texts.roleResponder,
+    UserRole.coordinator => texts.roleCoordinator,
   };
 
-  String get note => switch (this) {
-    UserRole.guest => 'Emergency reporting and safety instructions only.',
-    UserRole.citizen => 'Report emergencies and follow public alerts.',
-    UserRole.volunteer => 'Citizen tools with volunteer assistance context.',
-    UserRole.responder =>
-      'Assignments, field updates, mesh status, and alerts.',
-    UserRole.coordinator =>
-      'Field map, incidents, teams, alerts, and coordination.',
+  String note(RescueLocalizations texts) => switch (this) {
+    UserRole.guest => texts.roleGuestNote,
+    UserRole.citizen => texts.roleCitizenNote,
+    UserRole.volunteer => texts.roleVolunteerNote,
+    UserRole.responder => texts.roleResponderNote,
+    UserRole.coordinator => texts.roleCoordinatorNote,
   };
 }

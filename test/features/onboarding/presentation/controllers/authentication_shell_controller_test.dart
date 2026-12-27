@@ -84,7 +84,7 @@ void main() {
       controller.state.registrationState,
       DeviceRegistrationState.unregistered,
     );
-    expect(controller.state.lastMessage, 'Invitation code is too short.');
+    expect(controller.state.lastMessage, AuthenticationMessage.codeTooShort);
   });
 }
 

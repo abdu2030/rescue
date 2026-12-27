@@ -4,6 +4,7 @@ import '../../../../core/protocol/receipt_state.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
+import '../../../../l10n/texts.dart';
 import '../../domain/entities/tracked_incident.dart';
 import '../../domain/incident_timeline.dart';
 import '../delivery_texts.dart';
@@ -22,6 +23,7 @@ class DeliveryStatusTimeline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.texts;
     final entries = timelineOf(incident, now);
     final next = nextProof(incident, now);
     return Column(
@@ -30,8 +32,11 @@ class DeliveryStatusTimeline extends StatelessWidget {
           _TimelineRow(
             icon: _icon(entry),
             tone: stateTone(entry.state),
-            title: _title(entry),
-            details: [timeText(context, entry.at, now), ..._notes(entry)],
+            title: _title(texts, entry),
+            details: [
+              timeText(context, entry.at, now),
+              ..._notes(texts, entry),
+            ],
             line: i < entries.length - 1
                 ? _Line.solid
                 : next == null
@@ -42,7 +47,7 @@ class DeliveryStatusTimeline extends StatelessWidget {
           _TimelineRow(
             icon: RescueIcons.notYet,
             tone: null,
-            title: missingText(next),
+            title: missingText(texts, next),
             details: const [],
             line: _Line.none,
           ),
@@ -56,37 +61,46 @@ class DeliveryStatusTimeline extends StatelessWidget {
   IconData _icon(TimelineEntry entry) =>
       _isCorrection(entry) ? RescueIcons.edit : stateIcon(entry.state);
 
-  String _title(TimelineEntry entry) => switch (entry.state) {
-    ReceiptState.draft => 'You began to write it',
-    _ when _isCorrection(entry) => 'You corrected it',
-    final state => stateText(state, phoneCount: entry.phoneCount),
-  };
+  String _title(RescueLocalizations texts, TimelineEntry entry) =>
+      switch (entry.state) {
+        ReceiptState.draft => texts.timelineBegan,
+        _ when _isCorrection(entry) => texts.timelineCorrected,
+        final state => stateText(texts, state, phoneCount: entry.phoneCount),
+      };
 
-  List<String> _notes(TimelineEntry entry) {
+  List<String> _notes(RescueLocalizations texts, TimelineEntry entry) {
     final update = entry.update;
     return [
-      if (entry.refusalReason case final reason?) refusalText(reason),
-      if (entry.failure case final failure?) failureText(failure),
+      if (entry.refusalReason case final reason?) refusalText(texts, reason),
+      if (entry.failure case final failure?) failureText(texts, failure),
       if (update != null) ...[
         if (update.cancellationReason case final reason?)
-          '${cancellationText(reason, isSos: incident.isSos)}.',
+          texts.timelineReason(
+            cancellationText(texts, reason, isSos: incident.isSos),
+          ),
         if (update.changedFields.isNotEmpty)
-          'Changed: ${update.changedFields.map(fieldText).join(', ')}.',
-        _wayOf(update),
+          texts.timelineChanged(
+            [
+              for (final field in update.changedFields) fieldText(texts, field),
+            ].join(', '),
+          ),
+        _wayOf(texts, update),
       ],
     ];
   }
 
   /// A correction or cancellation travels by itself, so it can be behind.
-  String _wayOf(IncidentUpdate update) {
-    final name = update.kind == IncidentUpdateKind.cancelled
-        ? 'cancellation'
-        : 'correction';
-    return switch (update.stateAt(now)) {
-      ReceiptState.queued => 'The $name has not been passed on yet.',
-      ReceiptState.cancelled => 'The $name was not needed any more.',
-      final state =>
-        'The $name: ${stateText(state, phoneCount: update.carrierCount)}',
+  String _wayOf(RescueLocalizations texts, IncidentUpdate update) {
+    final isCancellation = update.kind == IncidentUpdateKind.cancelled;
+    final state = update.stateAt(now);
+    final way = stateText(texts, state, phoneCount: update.carrierCount);
+    return switch (state) {
+      ReceiptState.queued when isCancellation => texts.cancellationQueued,
+      ReceiptState.queued => texts.correctionQueued,
+      ReceiptState.cancelled when isCancellation => texts.cancellationNotNeeded,
+      ReceiptState.cancelled => texts.correctionNotNeeded,
+      _ when isCancellation => texts.cancellationState(way),
+      _ => texts.correctionState(way),
     };
   }
 }

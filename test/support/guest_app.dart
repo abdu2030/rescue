@@ -17,20 +17,22 @@ RescueMeshApp guestApp() => RescueMeshApp(
     environment: AppEnvironment.production,
     apiBaseUri: Uri.parse('https://example.invalid'),
   ),
-  services: AppServices(
-    reportingStorage: IncidentReportingStorage(
-      openEncrypted: () async => IncidentReportingServices(
-        drafts: FakeDraftStore(),
-        sos: FakeSosOutbox(),
-        evidence: EvidenceServices(
-          repository: FakeEvidenceRepository(),
-          capture: FakeCaptureSource()..photo = null,
-        ),
+  services: guestServices(),
+);
+
+AppServices guestServices() => AppServices(
+  reportingStorage: IncidentReportingStorage(
+    openEncrypted: () async => IncidentReportingServices(
+      drafts: FakeDraftStore(),
+      sos: FakeSosOutbox(),
+      evidence: EvidenceServices(
+        repository: FakeEvidenceRepository(),
+        capture: FakeCaptureSource()..photo = null,
       ),
     ),
-    openTracking: () async => FakeIncidentTracking([
-      trackedSos(updates: [trackedUpdate(savedAt: DateTime.now())]),
-    ]),
-    diagnostics: FakePhoneDiagnostics(),
   ),
+  openTracking: () async => FakeIncidentTracking([
+    trackedSos(updates: [trackedUpdate(savedAt: DateTime.now())]),
+  ]),
+  diagnostics: FakePhoneDiagnostics(),
 );

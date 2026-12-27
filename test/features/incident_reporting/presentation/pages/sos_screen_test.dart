@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rescue/l10n/texts.dart';
 import 'package:rescue/app/theme/rescue_theme.dart';
 import 'package:rescue/core/identifiers/short_code.dart';
 import 'package:rescue/features/incident_reporting/domain/incident_reporting_services.dart';
@@ -24,6 +25,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: RescueLocalizations.localizationsDelegates,
         theme: RescueTheme.light(),
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(

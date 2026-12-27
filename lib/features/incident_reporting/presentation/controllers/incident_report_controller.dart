@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../../core/protocol/incident_payload.dart';
 import '../../domain/entities/incident_report_draft.dart';
 import '../../domain/entities/saved_incident.dart';
 import '../../domain/incident_reporting_services.dart';
@@ -35,7 +36,7 @@ class IncidentReportController extends ChangeNotifier {
   /// True when the latest details are not stored on this phone.
   bool get isUnsaved => _saveFailed || !_autosaveStore.isDurable;
 
-  void selectType(String type) {
+  void selectType(IncidentType type) {
     _update(_draft.copyWith(type: type), nextStep: 1);
   }
 
@@ -45,9 +46,10 @@ class IncidentReportController extends ChangeNotifier {
       _update(_draft.copyWith(placeDescription: value));
   void refreshTimestamp() =>
       _update(_draft.copyWith(reportedAt: _clock().toUtc()));
-  void updateVisibilityPreference(String value) =>
+  void updateVisibilityPreference(IncidentVisibility value) =>
       _update(_draft.copyWith(visibilityPreference: value));
-  void updateUrgency(String value) => _update(_draft.copyWith(urgency: value));
+  void updateUrgency(IncidentUrgency value) =>
+      _update(_draft.copyWith(urgency: value));
   void updatePeopleAffected(int value) =>
       _update(_draft.copyWith(peopleAffected: value));
   void updateInjured(bool value) =>

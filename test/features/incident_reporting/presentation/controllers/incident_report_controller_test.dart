@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rescue/core/protocol/incident_payload.dart';
 import 'package:rescue/features/incident_reporting/presentation/controllers/incident_report_controller.dart';
 
 import '../../../../support/evidence_fakes.dart';
@@ -10,10 +11,10 @@ void main() {
       clock: () => DateTime.utc(2026, 8, 7, 10),
     );
 
-    controller.selectType('Flood');
+    controller.selectType(IncidentType.flood);
 
     expect(controller.step, 1);
-    expect(controller.draft.type, 'Flood');
+    expect(controller.draft.type, IncidentType.flood);
   });
 
   test('queued draft state survives controller listener rebuilds', () {
@@ -40,11 +41,11 @@ void main() {
     );
 
     first.updateDescription('Water is entering homes near the bridge.');
-    first.updateUrgency('High urgency');
+    first.updateUrgency(IncidentUrgency.high);
     first.updatePeopleAffected(7);
     first.updateAccessibilityNeeds(true);
     first.updatePlaceDescription('Behind the school');
-    first.updateVisibilityPreference('Share with nearby relay devices');
+    first.updateVisibilityPreference(IncidentVisibility.relayDevices);
 
     final restored = IncidentReportController(
       autosaveStore: store,
@@ -56,13 +57,13 @@ void main() {
       restored.draft.description,
       'Water is entering homes near the bridge.',
     );
-    expect(restored.draft.urgency, 'High urgency');
+    expect(restored.draft.urgency, IncidentUrgency.high);
     expect(restored.draft.peopleAffected, 7);
     expect(restored.draft.hasAccessibilityNeeds, isTrue);
     expect(restored.draft.placeDescription, 'Behind the school');
     expect(
       restored.draft.visibilityPreference,
-      'Share with nearby relay devices',
+      IncidentVisibility.relayDevices,
     );
   });
 

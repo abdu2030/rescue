@@ -5,6 +5,7 @@ import '../../../../design_system/components/info_band.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
+import '../../../../l10n/texts.dart';
 import '../../domain/incident_reporting_services.dart';
 import '../controllers/evidence_controller.dart';
 import '../controllers/incident_report_controller.dart';
@@ -51,10 +52,11 @@ class _ReportFlowScreenState extends State<ReportFlowScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.texts;
     final controller = _controller;
     if (controller == null) {
       return Scaffold(
-        appBar: RescueAppBar('Emergency report'),
+        appBar: RescueAppBar(texts.reportTitle),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
@@ -92,11 +94,11 @@ class _ReportFlowScreenState extends State<ReportFlowScreen> {
 
     return Scaffold(
       appBar: RescueAppBar(
-        'Emergency report',
+        texts.reportTitle,
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(texts.reportLeave),
           ),
         ],
       ),
@@ -107,7 +109,9 @@ class _ReportFlowScreenState extends State<ReportFlowScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Step ${controller.step + 1} of ${controller.totalSteps}'),
+                Text(
+                  texts.reportStep(controller.step + 1, controller.totalSteps),
+                ),
                 const SizedBox(height: 8),
                 LinearProgressIndicator(
                   value: (controller.step + 1) / controller.totalSteps,
@@ -123,13 +127,12 @@ class _ReportFlowScreenState extends State<ReportFlowScreen> {
                   SliverToBoxAdapter(
                     child: Semantics(
                       liveRegion: true,
-                      child: const Padding(
-                        padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                         child: InfoBand(
                           icon: RescueIcons.warning,
-                          title: 'Not saved on this phone',
-                          body:
-                              'The report could not be stored securely. Keep the app open, and call official emergency numbers if you can.',
+                          title: texts.reportUnsaved,
+                          body: texts.reportUnsavedNote,
                           tone: RescueTone.critical,
                         ),
                       ),
@@ -148,7 +151,7 @@ class _ReportFlowScreenState extends State<ReportFlowScreen> {
                     ? null
                     : OutlinedButton(
                         onPressed: () => _changeStep(controller.back),
-                        child: const Text('Back'),
+                        child: Text(texts.reportBack),
                       ),
                 next: FilledButton(
                   onPressed: !controller.isReviewStep
@@ -158,10 +161,10 @@ class _ReportFlowScreenState extends State<ReportFlowScreen> {
                       : null,
                   child: Text(
                     !controller.isReviewStep
-                        ? 'Continue'
+                        ? texts.reportNext
                         : isSecuring
-                        ? 'Encrypting evidence'
-                        : 'Save emergency report',
+                        ? texts.reportEncrypting
+                        : texts.reportSave,
                   ),
                 ),
               ),

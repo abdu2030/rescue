@@ -5,6 +5,7 @@ import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/components/screen_heading.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
+import '../../../../l10n/texts.dart';
 
 class LocationStep extends StatelessWidget {
   const LocationStep({
@@ -18,15 +19,15 @@ class LocationStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.texts;
     return RescuePageScaffold(
       children: [
-        const ScreenHeading('Where is it?'),
+        ScreenHeading(texts.placeHeading),
         const SizedBox(height: 16),
-        const InfoBand(
+        InfoBand(
           icon: RescueIcons.noPosition,
-          title: 'The phone does not add its position',
-          body:
-              'This version cannot read it yet. Describe the place so that people can find it.',
+          title: texts.placeNoPosition,
+          body: texts.placeNoPositionNote,
           tone: RescueTone.warning,
         ),
         const SizedBox(height: 16),
@@ -35,10 +36,10 @@ class LocationStep extends StatelessWidget {
           minLines: 2,
           maxLines: 4,
           maxLength: 300,
-          decoration: const InputDecoration(
-            labelText: 'Place or landmark',
-            hintText: 'Example: Low crossing behind the school',
-            helperText: 'Leave it empty if you do not know.',
+          decoration: InputDecoration(
+            labelText: texts.placeLabel,
+            hintText: texts.placeExample,
+            helperText: texts.placeHelp,
           ),
           textInputAction: TextInputAction.newline,
           onChanged: onPlaceDescription,

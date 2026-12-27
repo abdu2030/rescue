@@ -6,9 +6,11 @@ import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/components/screen_heading.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
+import '../../../../l10n/texts.dart';
 import '../../domain/entities/evidence_attachment.dart';
 import '../../domain/entities/incident_report_draft.dart';
 import '../evidence_text.dart';
+import '../report_texts.dart';
 
 class ReviewStep extends StatelessWidget {
   const ReviewStep({super.key, required this.draft, required this.attachments});
@@ -18,63 +20,83 @@ class ReviewStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final texts = context.texts;
     return RescuePageScaffold(
       children: [
-        const ScreenHeading('Review and submit'),
+        ScreenHeading(texts.reviewHeading),
         const SizedBox(height: 8),
-        const InfoBand(
+        InfoBand(
           icon: RescueIcons.privacy,
-          title: 'Privacy notice',
-          body:
-              'Your report is saved securely on this phone and shared only through authorised RescueMesh delivery paths.',
+          title: texts.reviewPrivacy,
+          body: texts.reviewPrivacyNote,
           tone: RescueTone.info,
         ),
         const SizedBox(height: 16),
-        ReviewRow('Incident type', draft.type, RescueIcons.emergency),
         ReviewRow(
-          'Description',
+          texts.reviewType,
+          texts.incidentType(draft.type.name),
+          RescueIcons.emergency,
+        ),
+        ReviewRow(
+          texts.reviewDescription,
           draft.description.isEmpty
-              ? 'No description added'
+              ? texts.reviewNoDescription
               : draft.description,
           RescueIcons.text,
         ),
-        ReviewRow('Urgency', draft.urgency, RescueIcons.urgent),
-        ReviewRow('Timestamp', draft.formattedReportedAt, RescueIcons.time),
         ReviewRow(
-          'Place',
-          draft.placeDescription.isEmpty ? 'Not known' : draft.placeDescription,
+          texts.reviewUrgency,
+          urgencyText(texts, draft.urgency),
+          RescueIcons.urgent,
+        ),
+        ReviewRow(
+          texts.reviewTime,
+          draft.formattedReportedAt,
+          RescueIcons.time,
+        ),
+        ReviewRow(
+          texts.place,
+          draft.placeDescription.isEmpty
+              ? texts.placeUnknown
+              : draft.placeDescription,
           RescueIcons.place,
         ),
         ReviewRow(
-          'People affected',
-          '${draft.peopleAffected}, injured or trapped: ${draft.hasInjuredOrTrapped ? "yes" : "no"}',
+          texts.peopleAffected,
+          texts.reviewPeople(
+            draft.peopleAffected,
+            '${draft.hasInjuredOrTrapped}',
+          ),
           RescueIcons.people,
         ),
         ReviewRow(
-          'Accessibility needs',
-          draft.hasAccessibilityNeeds ? 'Yes' : 'No',
+          texts.reviewAccessibility,
+          draft.hasAccessibilityNeeds ? texts.yes : texts.no,
           RescueIcons.accessibility,
         ),
         ReviewRow(
-          'Immediate hazard',
-          draft.hasImmediateHazard ? 'Yes' : 'No',
+          texts.reviewHazard,
+          draft.hasImmediateHazard ? texts.yes : texts.no,
           RescueIcons.warning,
         ),
         ReviewRow(
-          'Visibility preference',
-          draft.visibilityPreference,
+          texts.visibilityLabel,
+          visibilityText(texts, draft.visibilityPreference),
           RescueIcons.seen,
         ),
-        const ReviewRow(
-          'Identity sharing',
-          'Share minimal identity until authorised help responds',
+        ReviewRow(
+          texts.reviewIdentity,
+          texts.reviewIdentityNote,
           RescueIcons.identity,
         ),
         ReviewRow(
-          'Attachments',
+          texts.reviewAttachments,
           attachments.isEmpty
-              ? 'None'
-              : attachments.map(evidenceSummary).join('\n'),
+              ? texts.reviewNoAttachments
+              : [
+                  for (final attachment in attachments)
+                    evidenceSummary(texts, attachment),
+                ].join('\n'),
           RescueIcons.attachment,
         ),
       ],

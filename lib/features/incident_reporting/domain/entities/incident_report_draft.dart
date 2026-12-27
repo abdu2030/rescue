@@ -1,13 +1,14 @@
 import '../../../../core/identifiers/opaque_id.dart';
+import '../../../../core/protocol/incident_payload.dart';
 
 class IncidentReportDraft {
   IncidentReportDraft({
     String? draftId,
-    this.type = 'Medical emergency',
+    this.type = IncidentType.medical,
     this.description = '',
-    this.urgency = 'Life-threatening',
+    this.urgency = IncidentUrgency.lifeThreatening,
     this.placeDescription = '',
-    this.visibilityPreference = 'Share with authorised responders only',
+    this.visibilityPreference = IncidentVisibility.authorisedResponders,
     DateTime? reportedAt,
     this.peopleAffected = 2,
     this.hasInjuredOrTrapped = true,
@@ -20,13 +21,18 @@ class IncidentReportDraft {
     final draftId = json['draftId'];
     return IncidentReportDraft(
       draftId: draftId is String && draftId.isNotEmpty ? draftId : null,
-      type: _stringValue(json['type'], 'Medical emergency'),
+      type: _choice(json['type'], IncidentType.values, IncidentType.other),
       description: _stringValue(json['description'], ''),
-      urgency: _stringValue(json['urgency'], 'Life-threatening'),
+      urgency: _choice(
+        json['urgency'],
+        IncidentUrgency.values,
+        IncidentUrgency.lifeThreatening,
+      ),
       placeDescription: _stringValue(json['placeDescription'], ''),
-      visibilityPreference: _stringValue(
+      visibilityPreference: _choice(
         json['visibilityPreference'],
-        'Share with authorised responders only',
+        IncidentVisibility.values,
+        IncidentVisibility.authorisedResponders,
       ),
       reportedAt: _dateTimeValue(json['reportedAt']),
       peopleAffected: _intValue(json['peopleAffected'], 2),
@@ -38,13 +44,13 @@ class IncidentReportDraft {
 
   /// Links evidence to this draft. Opaque and never shown to the user.
   final String draftId;
-  final String type;
+  final IncidentType type;
   final String description;
-  final String urgency;
+  final IncidentUrgency urgency;
 
   /// Where it happened in the reporter's own words. Empty when not known.
   final String placeDescription;
-  final String visibilityPreference;
+  final IncidentVisibility visibilityPreference;
   final DateTime reportedAt;
   final int peopleAffected;
   final bool hasInjuredOrTrapped;
@@ -64,11 +70,11 @@ class IncidentReportDraft {
   Map<String, Object?> toJson() {
     return {
       'draftId': draftId,
-      'type': type,
+      'type': type.name,
       'description': description,
-      'urgency': urgency,
+      'urgency': urgency.name,
       'placeDescription': placeDescription,
-      'visibilityPreference': visibilityPreference,
+      'visibilityPreference': visibilityPreference.name,
       'reportedAt': reportedAt.toUtc().toIso8601String(),
       'peopleAffected': peopleAffected,
       'hasInjuredOrTrapped': hasInjuredOrTrapped,
@@ -78,11 +84,11 @@ class IncidentReportDraft {
   }
 
   IncidentReportDraft copyWith({
-    String? type,
+    IncidentType? type,
     String? description,
-    String? urgency,
+    IncidentUrgency? urgency,
     String? placeDescription,
-    String? visibilityPreference,
+    IncidentVisibility? visibilityPreference,
     DateTime? reportedAt,
     int? peopleAffected,
     bool? hasInjuredOrTrapped,
@@ -104,6 +110,32 @@ class IncidentReportDraft {
       hasImmediateHazard: hasImmediateHazard ?? this.hasImmediateHazard,
     );
   }
+
+  static T _choice<T extends Enum>(Object? value, List<T> choices, T fallback) {
+    final name = _earlierNames[value] ?? value;
+    return choices.firstWhere(
+      (choice) => choice.name == name,
+      orElse: () => fallback,
+    );
+  }
+
+  /// Drafts of earlier versions contain these texts instead of names.
+  static const _earlierNames = {
+    'Medical emergency': 'medical',
+    'Fire': 'fire',
+    'Flood': 'flood',
+    'Building collapse': 'buildingCollapse',
+    'Violence or security threat': 'violence',
+    'Missing or trapped person': 'missingOrTrapped',
+    'Road incident': 'road',
+    'Life-threatening': 'lifeThreatening',
+    'High urgency': 'high',
+    'Needs help soon': 'soon',
+    'Information only': 'information',
+    'Share with authorised responders only': 'authorisedResponders',
+    'Share with nearby relay devices': 'relayDevices',
+    'Public safety alert if approved': 'publicIfApproved',
+  };
 
   static String _stringValue(Object? value, String fallback) {
     return value is String && value.isNotEmpty ? value : fallback;

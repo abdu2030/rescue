@@ -57,7 +57,6 @@ abstract final class RescueIcons {
   static const notYet = Icons.more_horiz;
   static const now = Icons.update;
   static const offlineAccess = Icons.offline_bolt;
-  static const otherEmergency = Icons.report_problem;
   static const otherPhones = Icons.devices_other;
   static const ownPosition = Icons.my_location;
   static const pause = Icons.pause;
@@ -109,4 +108,16 @@ abstract final class RescueIcons {
   static const warning = Icons.warning;
   static const weakInternet = Icons.signal_wifi_bad;
   static const write = Icons.edit_note;
+
+  /// The sign of an emergency, by its code in a report.
+  static IconData forIncident(String? type) => switch (type) {
+    'medical' => medical,
+    'fire' => fire,
+    'flood' => flood,
+    'buildingCollapse' => collapse,
+    'violence' => violence,
+    'missingOrTrapped' => missingPerson,
+    'road' => roadCrash,
+    _ => emergency,
+  };
 }

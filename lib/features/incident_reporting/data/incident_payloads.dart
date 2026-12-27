@@ -13,24 +13,23 @@ Map<String, Object?> sosDetails({
   'location': describedLocation(''),
 };
 
-/// Everything the person entered. Stable codes replace the English labels, so
-/// that receivers can show the report in their own language.
+/// Everything the person entered. Choices are codes, so that receivers can show
+/// the report in their own language.
 Map<String, Object?> reportDetails(
   IncidentReportDraft draft,
   List<EvidenceAttachmentRecord> evidence,
 ) {
   return {
     'capturedAt': protocolTimestamp(draft.reportedAt),
-    'incidentType': _incidentTypes[draft.type] ?? 'other',
-    'urgency': _urgencies[draft.urgency]?.code ?? 'lifeThreatening',
+    'incidentType': draft.type.name,
+    'urgency': draft.urgency.name,
     'location': describedLocation(draft.placeDescription),
     'description': draft.description.trim(),
     'peopleAffected': draft.peopleAffected,
     'hasInjuredOrTrapped': draft.hasInjuredOrTrapped,
     'hasAccessibilityNeeds': draft.hasAccessibilityNeeds,
     'hasImmediateHazard': draft.hasImmediateHazard,
-    'visibility':
-        _visibilities[draft.visibilityPreference] ?? 'authorisedResponders',
+    'visibility': draft.visibilityPreference.name,
     'evidence': [
       for (final attachment in evidence)
         {
@@ -51,33 +50,3 @@ Map<String, Object?> reportDetails(
     ],
   };
 }
-
-MessagePriority reportPriority(IncidentReportDraft draft) =>
-    _urgencies[draft.urgency]?.priority ?? MessagePriority.critical;
-
-const _incidentTypes = {
-  'Medical emergency': 'medical',
-  'Fire': 'fire',
-  'Flood': 'flood',
-  'Building collapse': 'buildingCollapse',
-  'Violence or security threat': 'violence',
-  'Missing or trapped person': 'missingOrTrapped',
-  'Road incident': 'road',
-  'Other emergency': 'other',
-};
-
-const _urgencies = <String, ({String code, MessagePriority priority})>{
-  'Life-threatening': (
-    code: 'lifeThreatening',
-    priority: MessagePriority.critical,
-  ),
-  'High urgency': (code: 'high', priority: MessagePriority.urgent),
-  'Needs help soon': (code: 'soon', priority: MessagePriority.normal),
-  'Information only': (code: 'information', priority: MessagePriority.low),
-};
-
-const _visibilities = {
-  'Share with authorised responders only': 'authorisedResponders',
-  'Share with nearby relay devices': 'relayDevices',
-  'Public safety alert if approved': 'publicIfApproved',
-};

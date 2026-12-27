@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rescue/core/protocol/incident_payload.dart';
+import 'package:rescue/l10n/texts.dart';
 import 'package:rescue/core/identifiers/short_code.dart';
 import 'package:rescue/features/incident_reporting/domain/entities/evidence_policy.dart';
 import 'package:rescue/features/incident_reporting/domain/incident_reporting_services.dart';
@@ -31,6 +33,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: RescueLocalizations.localizationsDelegates,
         home: ReportFlowScreen(
           openServices: () async => IncidentReportingServices(
             drafts: drafts,
@@ -166,7 +169,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final report = drafts.completed.single;
-    expect(report.urgency, 'High urgency');
+    expect(report.urgency, IncidentUrgency.high);
     expect(report.hasInjuredOrTrapped, isFalse);
     expect(report.hasAccessibilityNeeds, isTrue);
     expect(report.hasImmediateHazard, isFalse);
@@ -188,6 +191,6 @@ void main() {
     expect(find.text(shortCodeFor('inc_report')), findsOneWidget);
     expect(find.text('Not passed on yet'), findsOneWidget);
     expect(find.text('Practice version'), findsOneWidget);
-    expect(drafts.completed.single.type, 'Flood');
+    expect(drafts.completed.single.type, IncidentType.flood);
   });
 }
