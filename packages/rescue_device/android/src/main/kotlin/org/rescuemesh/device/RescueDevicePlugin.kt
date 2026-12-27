@@ -1,6 +1,7 @@
 package org.rescuemesh.device
 
 import android.Manifest
+import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -14,13 +15,24 @@ import android.os.Build
 import android.os.StatFs
 import android.os.storage.StorageManager
 import android.provider.Settings
+import android.view.WindowManager
 import io.flutter.embedding.engine.plugins.FlutterPlugin
+import io.flutter.embedding.engine.plugins.activity.ActivityAware
+import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 
-class RescueDevicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
+/** Dark enough for a hiding place, and still readable there. */
+private const val SILENT_BRIGHTNESS = 0.05f
+
+class RescueDevicePlugin :
+    FlutterPlugin,
+    ActivityAware,
+    MethodChannel.MethodCallHandler {
     private lateinit var channel: MethodChannel
     private lateinit var context: Context
+    private var activity: Activity? = null
+    private var isSilent = false
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         context = binding.applicationContext
@@ -32,13 +44,50 @@ class RescueDevicePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
         channel.setMethodCallHandler(null)
     }
 
+    override fun onAttachedToActivity(binding: ActivityPluginBinding) {
+        activity = binding.activity
+        applySilence()
+    }
+
+    override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) =
+        onAttachedToActivity(binding)
+
+    override fun onDetachedFromActivityForConfigChanges() = onDetachedFromActivity()
+
+    override fun onDetachedFromActivity() {
+        activity = null
+    }
+
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "read" -> result.success(read())
             "openSettings" -> result.success(open(settingsPage(call.arguments as String)))
             "shareText" -> result.success(open(shareSheet(call.arguments as String)))
+            // Only shows the number. Calling by itself would need a permission.
+            "openDialer" -> result.success(
+                open(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", call.arguments as String, null))),
+            )
+            "setSilent" -> {
+                isSilent = call.arguments as Boolean
+                result.success(applySilence())
+            }
             else -> result.notImplemented()
         }
+    }
+
+    /** Flutter plays its clicks and vibrations through this one view. */
+    private fun applySilence(): Boolean {
+        val window = activity?.window ?: return false
+        window.decorView.isSoundEffectsEnabled = !isSilent
+        window.decorView.isHapticFeedbackEnabled = !isSilent
+        window.attributes = window.attributes.apply {
+            screenBrightness = if (isSilent) {
+                SILENT_BRIGHTNESS
+            } else {
+                WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+            }
+        }
+        return true
     }
 
     private fun read(): Map<String, Any?> {

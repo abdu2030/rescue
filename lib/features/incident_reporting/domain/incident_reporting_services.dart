@@ -4,6 +4,7 @@ import 'entities/evidence_attachment.dart';
 import 'entities/evidence_policy.dart';
 import 'entities/incident_report_draft.dart';
 import 'entities/saved_incident.dart';
+import 'entities/sos_answer.dart';
 
 /// An SOS stays on the phone this long, so that a mistake can be cancelled.
 const sosCancelWindow = Duration(seconds: 10);
@@ -36,6 +37,13 @@ enum SosCancellation {
 abstract interface class SosOutbox {
   /// Completes when the SOS is stored on this phone. Throws if it is not.
   Future<SavedIncident> save({required String languageCode});
+
+  /// Adds a signed update with [answer]. Throws if it was not stored.
+  Future<void> add(String incidentId, SosAnswer answer);
+
+  /// Signs that the person is safe, which ends the SOS. Throws if it was not
+  /// stored.
+  Future<void> end(String incidentId);
 
   /// Removes the SOS, or signs a cancellation when another phone may already
   /// have it. Throws if neither was stored.

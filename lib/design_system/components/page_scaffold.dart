@@ -4,8 +4,10 @@ import '../tokens/rescue_space.dart';
 import 'rescue_app_bar.dart';
 
 class RescuePageScaffold extends StatelessWidget {
-  const RescuePageScaffold({super.key, required this.children});
+  const RescuePageScaffold({super.key, this.band, required this.children});
 
+  /// Goes from edge to edge above the rest, and moves with it.
+  final Widget? band;
   final List<Widget> children;
 
   @override
@@ -17,19 +19,23 @@ class RescuePageScaffold extends StatelessWidget {
               ? RescueSpace.edge * 2
               : RescueSpace.edge;
           return ListView(
-            padding: EdgeInsets.fromLTRB(
-              horizontal,
-              RescueSpace.edge,
-              horizontal,
-              RescueSpace.l,
-            ),
+            padding: EdgeInsets.zero,
             children: [
-              Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 760),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: children,
+              ?band,
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  horizontal,
+                  RescueSpace.edge,
+                  horizontal,
+                  RescueSpace.l,
+                ),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 760),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: children,
+                    ),
                   ),
                 ),
               ),

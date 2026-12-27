@@ -72,6 +72,45 @@ void main() {
     expect(event.at, minutes(10));
   });
 
+  test('the answers after an SOS are one event until one is ahead', () {
+    IncidentUpdate answer(
+      IncidentField field,
+      int minute, {
+      List<(ReceiptState, DateTime)> receipts = const [],
+    }) => trackedUpdate(
+      kind: IncidentUpdateKind.added,
+      changedFields: {field},
+      savedAt: minutes(minute),
+      state: receipts.isEmpty ? ReceiptState.queued : ReceiptState.relayed,
+      receipts: receipts,
+    );
+    final events = reportEventsOf(
+      trackedSos(
+        updates: [
+          trackedUpdate(),
+          answer(IncidentField.type, 1),
+          answer(IncidentField.mobility, 2),
+          answer(
+            IncidentField.place,
+            3,
+            receipts: [(ReceiptState.relayed, minutes(4))],
+          ),
+        ],
+      ),
+      now,
+    );
+    expect(events.map((event) => event.kind), [
+      ReportEventKind.added,
+      ReportEventKind.added,
+    ]);
+    expect(events.first.changedFields, {
+      IncidentField.type,
+      IncidentField.mobility,
+    });
+    expect(events.first.at, minutes(2));
+    expect(events.last.changedFields, {IncidentField.place});
+  });
+
   test('leaves out a stop without a proof before one with a proof', () {
     final incident = trackedSos(
       updates: [

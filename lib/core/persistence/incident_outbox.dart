@@ -242,6 +242,7 @@ class IncidentOutbox {
       jsonDecode(report.envelopeJson) as Map<String, Object?>,
     );
     final latest = revisions.last;
+    final now = _clock().toUtc();
 
     // Two changes at the same time get the same number. The database accepts
     // only one of them.
@@ -254,10 +255,22 @@ class IncidentOutbox {
         priority: MessagePriority.values.byName(report.priority),
         isExercise: original.isExercise,
         details: details,
+        holdFor: _remainingHold(report, now),
         auditType: auditType,
         alsoStore: alsoStore,
       ),
     );
+  }
+
+  /// A change never leaves before the report that it belongs to.
+  Duration _remainingHold(StoredMessage report, DateTime now) {
+    final waitsUntil = report.nextAttemptAt;
+    if (waitsUntil == null || report.attemptCount > 0) return Duration.zero;
+    final rest = waitsUntil.difference(now);
+    if (rest.isNegative) return Duration.zero;
+    // Longer than the whole waiting time means that the clock was set back.
+    final whole = waitsUntil.difference(report.createdAt);
+    return rest > whole ? Duration.zero : rest;
   }
 
   Future<void> _save({

@@ -21,7 +21,7 @@ RescueMesh targets Android first because mesh and offline field use need broad l
 
 ## Required Smoke Tests
 
-- App launches into the Home tab.
+- App launches into the Help tab. On a phone of 360 x 640 dp, everything on it is visible without scrolling.
 - Report flow can be opened without internet.
 - Offline report wording never claims delivery without an acknowledgement.
 - Bottom navigation remains reachable on compact screens.
@@ -47,7 +47,12 @@ Use a profile build, because signing is much slower in a development build. Swit
 - Save an SOS and force stop the app at once. After a start it is still waiting. Repeat this 50 times.
 - Type in a report and force stop the app at once. The text comes back.
 - Restart the phone with waiting reports and a draft. All of them are still there.
-- Set the text size to 200 %. "Save SOS now" stays visible on the home screen.
+- Set the text size to 200 %. The red field stays visible on Help.
+- Hold the red field and the red key for 1.5 seconds, also while walking and with a wet finger. Each saves one SOS. Let go after one second: nothing is saved.
 - Tap the red key in the corner on "Safety", in a report that is being written, and with TalkBack. It opens the red field and saves nothing. "Not now" leads back, and the report still has its text.
+- With TalkBack, save an SOS on Help with two activations and with one long press.
+- Save an SOS, answer two questions, and force stop the app. After a start, the report page shows both answers.
+- Turn on silent mode with loud touch sounds and vibration in the phone settings. No press makes a sound or vibration, and the screen is dark but readable. Turn it off: the brightness is as before.
+- Tap each emergency number. The dialler shows it and does not call. Do not press the call button.
 - Tap the key twice as fast as you can. There is one SOS or an open red field, never two SOS.
 - Open "Is this phone ready?" and use the back gesture. The start screen returns, and the app stays open.

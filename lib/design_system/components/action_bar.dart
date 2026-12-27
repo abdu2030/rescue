@@ -5,21 +5,16 @@ import 'sos_key.dart';
 
 /// The buttons of a task, with the SOS key in its corner.
 class ActionBar extends StatelessWidget {
-  const ActionBar({
-    super.key,
-    required this.child,
-    required this.sosLabel,
-    required this.onSos,
-  });
+  const ActionBar({super.key, required this.child, required this.sosKey});
 
   final Widget child;
-  final String sosLabel;
-  final VoidCallback onSos;
+
+  /// A [SosKey]. The app decides what it does.
+  final Widget sosKey;
 
   @override
   Widget build(BuildContext context) => CornerKeyBar(
-    sosLabel: sosLabel,
-    onSos: onSos,
+    sosKey: sosKey,
     child: SafeArea(
       top: false,
       right: false,
@@ -34,18 +29,12 @@ class ActionBar extends StatelessWidget {
 /// A bar at the bottom below a thick line. The SOS key fills the corner from
 /// edge to edge, so that it cannot be missed.
 class CornerKeyBar extends StatelessWidget {
-  const CornerKeyBar({
-    super.key,
-    required this.child,
-    required this.sosLabel,
-    required this.onSos,
-  });
+  const CornerKeyBar({super.key, required this.child, required this.sosKey});
 
   final Widget child;
-  final String sosLabel;
 
   /// Null where the large field is on the screen already.
-  final VoidCallback? onSos;
+  final Widget? sosKey;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
@@ -65,7 +54,7 @@ class CornerKeyBar extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(child: child),
-            if (onSos case final onSos?) SosKey(sosLabel, onPressed: onSos),
+            ?sosKey,
           ],
         ),
       ),

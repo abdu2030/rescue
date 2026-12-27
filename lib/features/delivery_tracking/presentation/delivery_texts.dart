@@ -123,6 +123,8 @@ String cancellationText(
 
 String fieldText(RescueLocalizations texts, IncidentField field) =>
     switch (field) {
+      IncidentField.type => texts.fieldType,
+      IncidentField.mobility => texts.fieldMobility,
       IncidentField.place => texts.fieldPlace,
       IncidentField.description => texts.fieldDescription,
       IncidentField.peopleAffected => texts.fieldPeople,

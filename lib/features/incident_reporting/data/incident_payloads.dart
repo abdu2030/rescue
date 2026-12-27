@@ -2,6 +2,7 @@ import '../../../core/persistence/evidence_store.dart';
 import '../../../core/protocol/incident_payload.dart';
 import '../../../core/protocol/message_envelope.dart';
 import '../domain/entities/incident_report_draft.dart';
+import '../domain/entities/sos_answer.dart';
 
 /// The first message of an SOS. Extra questions follow later as revisions.
 Map<String, Object?> sosDetails({
@@ -11,6 +12,19 @@ Map<String, Object?> sosDetails({
   'capturedAt': protocolTimestamp(capturedAt),
   'language': languageCode,
   'location': describedLocation(''),
+};
+
+/// What an answer changes in an SOS. Nothing is derived from it, so that a
+/// coordinator can tell an answer from a guess.
+Map<String, Object?> answerChanges(SosAnswer answer) => switch (answer) {
+  WhatHappened(:final type) => {'incidentType': type.name},
+  CanYouMove(:final mobility) => {'mobility': mobility.name},
+  HowManyPeople(:final count, :final orMore) => {
+    'peopleAffected': count,
+    'peopleAffectedIsMinimum': orMore,
+  },
+  IsDangerNear(:final isNear) => {'hasImmediateHazard': isNear},
+  WhereYouAre(:final place) => {'location': describedLocation(place)},
 };
 
 /// Everything the person entered. Choices are codes, so that receivers can show

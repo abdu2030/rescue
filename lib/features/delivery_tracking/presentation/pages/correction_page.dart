@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/protocol/incident_payload.dart';
 import '../../../../design_system/components/rescue_app_bar.dart';
 import '../../../../design_system/components/labelled_field.dart';
 import '../../../../design_system/components/page_scaffold.dart';
+import '../../../../design_system/components/section_title.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../l10n/texts.dart';
@@ -73,6 +75,27 @@ class _CorrectionPageState extends State<CorrectionPage> {
       children: [
         Text(texts.correctionIntro),
         const SizedBox(height: 16),
+        if (widget.incident.isSos) ...[
+          _choices(
+            title: texts.questionWhat,
+            value: _details.typeCode,
+            choices: {
+              for (final type in IncidentType.values)
+                type.name: texts.incidentType(type.name),
+            },
+            onChanged: (type) => _set(_details.copyWith(typeCode: type)),
+          ),
+          _choices(
+            title: texts.questionMove,
+            value: _details.mobility,
+            choices: {
+              for (final mobility in PersonMobility.values)
+                mobility: texts.mobility(mobility.name),
+            },
+            onChanged: (mobility) =>
+                _set(_details.copyWith(mobility: mobility)),
+          ),
+        ],
         LabelledField(
           label: texts.placeLabel,
           field: TextFormField(
@@ -111,7 +134,12 @@ class _CorrectionPageState extends State<CorrectionPage> {
               tooltip: texts.correctionFewer,
               onPressed: people == null || people <= 1
                   ? null
-                  : () => _set(_details.copyWith(peopleAffected: people - 1)),
+                  : () => _set(
+                      _details.copyWith(
+                        peopleAffected: people - 1,
+                        isPeopleMinimum: false,
+                      ),
+                    ),
               icon: const Icon(RescueIcons.fewer),
             ),
             IconButton.outlined(
@@ -120,7 +148,10 @@ class _CorrectionPageState extends State<CorrectionPage> {
               onPressed: people == _maxPeople
                   ? null
                   : () => _set(
-                      _details.copyWith(peopleAffected: (people ?? 0) + 1),
+                      _details.copyWith(
+                        peopleAffected: (people ?? 0) + 1,
+                        isPeopleMinimum: false,
+                      ),
                     ),
               icon: const Icon(RescueIcons.more),
             ),
@@ -151,6 +182,31 @@ class _CorrectionPageState extends State<CorrectionPage> {
       ],
     );
   }
+
+  Widget _choices<T>({
+    required String title,
+    required T? value,
+    required Map<T, String> choices,
+    required ValueChanged<T?> onChanged,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: RescueSpace.edge),
+    child: RadioGroup<T>(
+      groupValue: value,
+      onChanged: onChanged,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionTitle(title),
+          for (final MapEntry(key: choice, value: label) in choices.entries)
+            RadioListTile<T>(
+              contentPadding: EdgeInsets.zero,
+              value: choice,
+              title: Text(label),
+            ),
+        ],
+      ),
+    ),
+  );
 
   void _set(IncidentDetails details) => setState(() => _details = details);
 

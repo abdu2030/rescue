@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rescue/l10n/texts.dart';
 import 'package:rescue/app/app.dart';
 import 'package:rescue/app/app_services.dart';
+import 'package:rescue/core/protocol/incident_payload.dart';
+import 'package:rescue/design_system/components/sos_band.dart';
 import 'package:rescue/design_system/components/sos_key.dart';
 import 'package:rescue/features/incident_reporting/domain/incident_reporting_services.dart';
 import 'package:rescue/features/incident_reporting/incident_reporting.dart';
@@ -10,12 +12,21 @@ import 'package:rescue_device/device_reading.dart';
 
 import 'support/evidence_fakes.dart';
 import 'support/fake_phone_diagnostics.dart';
+import 'support/rescue_fonts.dart';
+import 'support/sos_presses.dart';
 import 'support/tracking_fakes.dart';
 
 void main() {
   late FakeSosOutbox sos;
   late FakePhoneDiagnostics diagnostics;
+  late FakeDraftStore drafts;
+  late FakeIncidentTracking tracking;
+  setUpAll(loadRescueFonts);
   setUp(() {
+    drafts = FakeDraftStore();
+    tracking = FakeIncidentTracking([
+      trackedSos(updates: [trackedUpdate(savedAt: DateTime.now())]),
+    ]);
     sos = FakeSosOutbox();
     diagnostics = FakePhoneDiagnostics();
   });
@@ -25,27 +36,39 @@ void main() {
     services: AppServices(
       reportingStorage: IncidentReportingStorage(
         openEncrypted: () async =>
-            IncidentReportingServices(drafts: FakeDraftStore(), sos: sos),
+            IncidentReportingServices(drafts: drafts, sos: sos),
       ),
-      openTracking: () async => FakeIncidentTracking([
-        trackedSos(updates: [trackedUpdate(savedAt: DateTime.now())]),
-      ]),
+      openTracking: () async => tracking,
       diagnostics: diagnostics,
     ),
   );
 
+  Future<void> openApp(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(createApp());
+    await tester.pumpAndSettle();
+  }
+
+  /// The number for the fire service has the word "Fire" too, and comes first.
+  Future<void> tapSign(WidgetTester tester, String label) async {
+    await tester.ensureVisible(find.text(label).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(label).last);
+  }
+
   testWidgets('shows guest emergency home without protected tabs', (
     tester,
   ) async {
-    await tester.pumpWidget(createApp());
-    await tester.pumpAndSettle();
+    await openApp(tester);
 
-    expect(find.text('Emergency help'), findsOneWidget);
-    expect(find.text('Save SOS now'), findsOneWidget);
-    expect(find.text('Report an emergency'), findsOneWidget);
+    expect(find.text('Phone working? Call first.'), findsOneWidget);
+    expect(find.text('Press and hold'), findsOneWidget);
+    expect(find.text('Report what you see'), findsOneWidget);
     expect(find.text('Internet works.'), findsOneWidget);
-    expect(find.text('Home'), findsWidgets);
-    expect(find.text('Report'), findsWidgets);
+    expect(find.text('Help'), findsWidgets);
+    expect(find.text('Reports'), findsWidgets);
     expect(find.text('Safety'), findsWidgets);
     for (final protected in ['Tasks', 'Map', 'Teams', 'Alerts', 'Network']) {
       expect(find.text(protected), findsNothing);
@@ -55,8 +78,7 @@ void main() {
   testWidgets('measures the phone only while the app is visible', (
     tester,
   ) async {
-    await tester.pumpWidget(createApp());
-    await tester.pumpAndSettle();
+    await openApp(tester);
     expect(diagnostics.reads, 1);
 
     diagnostics.status = phoneStatus(
@@ -89,8 +111,7 @@ void main() {
   });
 
   testWidgets('a guest can check if the phone is ready', (tester) async {
-    await tester.pumpWidget(createApp());
-    await tester.pumpAndSettle();
+    await openApp(tester);
 
     await tester.tap(find.text('Internet works.'));
     await tester.pumpAndSettle();
@@ -98,26 +119,196 @@ void main() {
     expect(find.text('This phone is ready'), findsOneWidget);
   });
 
-  testWidgets('one tap saves exactly one SOS', (tester) async {
-    await tester.pumpWidget(createApp());
+  Future<void> leaveSos(WidgetTester tester) async {
+    await tester.pump(const Duration(seconds: 11));
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
+  }
 
-    // Stressed people tap more than once. The screen saves as it opens.
-    await tester.tap(find.text('Save SOS now'));
-    await tester.tap(find.text('Save SOS now'), warnIfMissed: false);
-    await tester.pump(const Duration(milliseconds: 50));
-    await tester.tap(find.text('Save SOS now'), warnIfMissed: false);
+  testWidgets('holding the field saves exactly one SOS', (tester) async {
+    await openApp(tester);
+
+    await holdSos(
+      tester,
+      find.byType(SosField),
+      time: const Duration(milliseconds: 1400),
+    );
+    await tester.pumpAndSettle();
+    expect(sos.saved, isEmpty, reason: 'too short');
+    // Letting go early is the first tap. It is forgotten after a while.
+    await tester.pump(sosSecondTapTime);
+
+    final finger = await tester.startGesture(
+      tester.getCenter(find.byType(SosField)),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+    expect(find.text('Keep holding to save SOS'), findsOneWidget);
+    // Somebody in panic does not let go at once.
+    await tester.pump(const Duration(seconds: 3));
+    await finger.up();
     await tester.pumpAndSettle();
 
     expect(sos.saved, hasLength(1));
     expect(find.text('SOS saved on this phone'), findsOneWidget);
+    expect(find.text('What happened?'), findsOneWidget);
+    expect(sos.answers, isEmpty);
 
-    await tester.pump(const Duration(seconds: 11));
-    await tester.tap(find.text('Close this page'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Save SOS now'));
+    await leaveSos(tester);
+    await holdSos(tester, find.byType(SosField));
     await tester.pumpAndSettle();
     expect(sos.saved, hasLength(2));
+    await leaveSos(tester);
+  });
+
+  for (final pause in [0, 50, 200, 1000]) {
+    testWidgets('many taps with $pause ms between them save one SOS', (
+      tester,
+    ) async {
+      await openApp(tester);
+
+      final field = tester.getCenter(find.byType(SosField));
+      await tester.tapAt(field);
+      await tester.pump();
+      expect(sos.saved, isEmpty);
+      expect(find.text('Tap again to save SOS'), findsOneWidget);
+      // The third and fourth tap must not answer the first question.
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(Duration(milliseconds: pause));
+        await tester.tapAt(field);
+        if (i == 0 && pause == 1000) break;
+      }
+      await tester.pumpAndSettle();
+
+      expect(sos.saved, hasLength(1));
+      expect(sos.answers, isEmpty);
+      expect(find.text('What happened?'), findsOneWidget);
+      await leaveSos(tester);
+    });
+  }
+
+  testWidgets('holding the key saves without another question', (tester) async {
+    await openApp(tester);
+    await tester.tap(find.text('Safety'));
+    await tester.pumpAndSettle();
+
+    final key = tester.getRect(find.byType(SosKey));
+    final finger = await tester.startGesture(key.center);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 700));
+    // The thumb covers the key, so the words are above it.
+    final words = tester.getRect(find.text('Keep holding to save SOS'));
+    expect(words.bottom, lessThanOrEqualTo(key.top));
+    await finger.moveBy(const Offset(-6, 20));
+    await tester.pump(const Duration(milliseconds: 816));
+    await finger.up();
+    await tester.pumpAndSettle();
+
+    expect(sos.saved, hasLength(1));
+    expect(find.byType(SosField), findsNothing);
+    expect(find.text('SOS saved on this phone'), findsOneWidget);
+    await leaveSos(tester);
+    expect(find.text('Keep holding to save SOS'), findsNothing);
+  });
+
+  testWidgets('an SOS that goes on is shown until it ends', (tester) async {
+    await openApp(tester);
+    await tester.tap(find.text('SOS is active'));
+    await tester.pumpAndSettle();
+    final safe = find.text('I am safe now');
+    await tester.ensureVisible(safe);
+    await tester.pumpAndSettle();
+
+    await tester.tap(safe);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('No, keep my SOS'));
+    await tester.pumpAndSettle();
+    expect(tracking.cancelled, isEmpty);
+
+    await tester.tap(safe);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Yes, I am safe'));
+    await tester.pumpAndSettle();
+    expect(tracking.cancelled, [
+      ('inc_sos', CancellationReason.noLongerNeeded),
+    ]);
+
+    tracking
+      ..incidents = []
+      ..announce();
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('SOS is active'), findsNothing);
+  });
+
+  testWidgets('a number opens the dialler and never calls', (tester) async {
+    var canDial = true;
+    final calls = recordDeviceCalls(tester, answer: () => canDial);
+    await openApp(tester);
+
+    await tester.tap(find.text('907'));
+    await tester.pumpAndSettle();
+    expect(calls.map((call) => (call.method, call.arguments)), [
+      ('openDialer', '907'),
+    ]);
+    expect(find.byType(SnackBar), findsNothing);
+
+    canDial = false;
+    await tester.tap(find.text('939'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'This phone cannot open the dialler. Call 939 from another phone.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('silent mode stays on until somebody turns it off', (
+    tester,
+  ) async {
+    final calls = recordDeviceCalls(tester);
+    List<Object?> silent() => [
+      for (final call in calls)
+        if (call.method == 'setSilent') call.arguments,
+    ];
+    Brightness brightness() =>
+        Theme.of(tester.element(find.text('Silent mode'))).brightness;
+    await openApp(tester);
+    expect(find.byType(Switch), findsNothing);
+
+    await holdSos(tester, find.byType(SosField));
+    await tester.pumpAndSettle();
+    expect(brightness(), Brightness.light);
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect(silent(), [true]);
+    expect(brightness(), Brightness.dark);
+    expect(tester.widget<SosBand>(find.byType(SosBand)).isActive, isFalse);
+
+    await leaveSos(tester);
+    expect(brightness(), Brightness.dark);
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect(silent(), [true, false]);
+    expect(find.text('Silent mode'), findsNothing);
+  });
+
+  testWidgets('a sign begins a report of its kind', (tester) async {
+    await openApp(tester);
+    await tapSign(tester, 'Injury');
+    await tester.pumpAndSettle();
+    expect(find.text('Step 2 of 5'), findsOneWidget);
+    expect(drafts.draft!.type, IncidentType.medical);
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    // Another sign must not change what the person began.
+    await tapSign(tester, 'Fire');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('the report you began earlier'), findsOneWidget);
+    expect(drafts.draft!.type, IncidentType.medical);
   });
 
   testWidgets('the red field promises nothing the phone cannot do', (
@@ -125,8 +316,7 @@ void main() {
   ) async {
     const promise = 'It is saved on this phone first.';
     diagnostics.status = phoneStatus(stored: null);
-    await tester.pumpWidget(createApp());
-    await tester.pumpAndSettle();
+    await openApp(tester);
     expect(
       find.text('This phone cannot save an SOS right now. Internet works.'),
       findsOneWidget,
@@ -148,8 +338,7 @@ void main() {
   });
 
   testWidgets('the SOS key asks before it saves', (tester) async {
-    await tester.pumpWidget(createApp());
-    await tester.pumpAndSettle();
+    await openApp(tester);
     expect(find.byType(SosKey), findsNothing, reason: 'the field is enough');
     await tester.tap(find.text('Safety'));
     await tester.pumpAndSettle();
@@ -172,17 +361,14 @@ void main() {
     expect(sos.saved, hasLength(1));
     expect(find.text('SOS saved on this phone'), findsOneWidget);
 
-    await tester.pump(const Duration(seconds: 11));
-    await tester.tap(find.text('Close this page'));
-    await tester.pumpAndSettle();
+    await leaveSos(tester);
     expect(find.text('Flood water'), findsOneWidget);
   });
 
   for (final pause in [0, 20, 80, 150, 300]) {
     testWidgets('a second tap on the key after $pause ms never closes the '
         'field', (tester) async {
-      await tester.pumpWidget(createApp());
-      await tester.pumpAndSettle();
+      await openApp(tester);
       await tester.tap(find.text('Safety'));
       await tester.pumpAndSettle();
 
@@ -203,11 +389,8 @@ void main() {
   testWidgets('an SOS in the middle of a report keeps the report', (
     tester,
   ) async {
-    await tester.pumpWidget(createApp());
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Report an emergency'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Flood'));
+    await openApp(tester);
+    await tapSign(tester, 'Flood');
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Behind the school');
 
@@ -222,27 +405,21 @@ void main() {
     await tester.tap(find.byType(SosField));
     await tester.pumpAndSettle();
     expect(sos.saved, hasLength(1));
-    await tester.pump(const Duration(seconds: 11));
-    await tester.tap(find.text('Close this page'));
-    await tester.pumpAndSettle();
-
+    await leaveSos(tester);
     expect(find.text('Step 2 of 5'), findsOneWidget);
+    expect(find.text('Behind the school'), findsOneWidget);
+
+    await holdSos(tester, find.byType(SosKey));
+    await tester.pumpAndSettle();
+    expect(sos.saved, hasLength(2));
+    await leaveSos(tester);
     expect(find.text('Behind the school'), findsOneWidget);
   });
 
   testWidgets('a guest can follow the reports of this phone', (tester) async {
-    await tester.pumpWidget(createApp());
-    await tester.pumpAndSettle();
+    await openApp(tester);
 
-    final myReports = find.text('See what happened to your SOS and reports');
-    await tester.scrollUntilVisible(
-      myReports,
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.ensureVisible(myReports);
-    await tester.pumpAndSettle();
-    await tester.tap(myReports);
+    await tester.tap(find.text('Reports'));
     await tester.pumpAndSettle();
 
     expect(find.text('1 report is only on this phone'), findsOneWidget);
@@ -254,7 +431,7 @@ void main() {
       MaterialApp(
         localizationsDelegates: RescueLocalizations.localizationsDelegates,
         home: ReportFlowScreen(
-          onSos: () {},
+          sosKey: SosKey(testSosWords, onTap: () {}, onSos: () {}),
           openServices: () async =>
               IncidentReportingServices(drafts: FakeDraftStore()),
         ),
@@ -265,7 +442,7 @@ void main() {
     expect(find.text('Emergency report'), findsOneWidget);
     expect(find.text('Select the emergency'), findsOneWidget);
 
-    await tester.tap(find.text('Flood'));
+    await tapSign(tester, 'Flood');
     await tester.pumpAndSettle();
 
     expect(find.text('Where is it?'), findsOneWidget);

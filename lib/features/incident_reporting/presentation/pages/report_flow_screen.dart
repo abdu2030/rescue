@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/protocol/incident_payload.dart';
 import '../../../../design_system/components/action_bar.dart';
 import '../../../../design_system/components/rescue_app_bar.dart';
 import '../../../../design_system/components/info_band.dart';
@@ -21,14 +22,18 @@ class ReportFlowScreen extends StatefulWidget {
   const ReportFlowScreen({
     super.key,
     required this.openServices,
-    required this.onSos,
+    required this.sosKey,
+    this.type,
   });
 
   /// Opens the storage and capture services shared by the whole app.
   final Future<IncidentReportingServices> Function() openServices;
 
   /// An SOS is possible at every step. The report stays as it is.
-  final VoidCallback onSos;
+  final Widget sosKey;
+
+  /// Chosen before the report was opened. An unfinished report keeps its own.
+  final IncidentType? type;
 
   @override
   State<ReportFlowScreen> createState() => _ReportFlowScreenState();
@@ -71,7 +76,10 @@ class _ReportFlowScreenState extends State<ReportFlowScreen> {
 
     final draft = controller.draft;
     final pages = [
-      EmergencyTypeStep(onSelected: controller.selectType),
+      EmergencyTypeStep(
+        isUnfinished: controller.isRestored,
+        onSelected: controller.selectType,
+      ),
       LocationStep(
         placeDescription: draft.placeDescription,
         onPlaceDescription: controller.updatePlaceDescription,
@@ -151,8 +159,7 @@ class _ReportFlowScreenState extends State<ReportFlowScreen> {
             ),
           ),
           ActionBar(
-            sosLabel: texts.sosTitle,
-            onSos: widget.onSos,
+            sosKey: widget.sosKey,
             child: _buttons(
               back: controller.step == 0
                   ? null
@@ -204,6 +211,9 @@ class _ReportFlowScreenState extends State<ReportFlowScreen> {
     if (!mounted) return;
 
     final controller = IncidentReportController(autosaveStore: services.drafts);
+    if (widget.type case final type? when !controller.isRestored) {
+      controller.selectType(type);
+    }
     controller.addListener(_onChanged);
     final evidenceServices = services.evidence;
     final evidence = evidenceServices == null
@@ -234,8 +244,10 @@ class _ReportFlowScreenState extends State<ReportFlowScreen> {
     if (!mounted || incident == null) return;
     await Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(
-        builder: (_) =>
-            OfflineConfirmationScreen(incident: incident, onSos: widget.onSos),
+        builder: (_) => OfflineConfirmationScreen(
+          incident: incident,
+          sosKey: widget.sosKey,
+        ),
       ),
     );
   }

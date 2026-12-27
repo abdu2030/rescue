@@ -36,9 +36,9 @@ void main() {
     }) => TrackedIncident(
       incidentId: id,
       isSos: type == null,
-      typeCode: type,
       isExercise: true,
-      details: const IncidentDetails(
+      details: IncidentDetails(
+        typeCode: type,
         place: 'Low crossing behind the school',
         description: 'The water rises fast.',
         peopleAffected: 3,
@@ -84,7 +84,10 @@ void main() {
     );
 
     Future<void> open(WidgetTester tester) async {
-      await tester.tap(find.byType(InkWell).first);
+      final first = find.byType(InkWell, skipOffstage: false).first;
+      await tester.ensureVisible(first);
+      await tester.pump();
+      await tester.tap(first);
       await tester.pumpAndSettle();
     }
 

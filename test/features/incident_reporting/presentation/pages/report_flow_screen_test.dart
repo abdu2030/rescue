@@ -3,12 +3,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rescue/core/protocol/incident_payload.dart';
 import 'package:rescue/l10n/texts.dart';
 import 'package:rescue/core/identifiers/short_code.dart';
+import 'package:rescue/design_system/components/sos_key.dart';
 import 'package:rescue/features/incident_reporting/domain/entities/evidence_policy.dart';
 import 'package:rescue/features/incident_reporting/domain/incident_reporting_services.dart';
 import 'package:rescue/features/incident_reporting/presentation/pages/offline_confirmation_screen.dart';
 import 'package:rescue/features/incident_reporting/presentation/pages/report_flow_screen.dart';
 
 import '../../../../support/evidence_fakes.dart';
+import '../../../../support/sos_presses.dart';
 
 void main() {
   late FakeDraftStore drafts;
@@ -35,7 +37,7 @@ void main() {
       MaterialApp(
         localizationsDelegates: RescueLocalizations.localizationsDelegates,
         home: ReportFlowScreen(
-          onSos: () {},
+          sosKey: SosKey(testSosWords, onTap: () {}, onSos: () {}),
           openServices: () async => IncidentReportingServices(
             drafts: drafts,
             evidence: withEvidence

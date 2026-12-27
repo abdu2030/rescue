@@ -28,6 +28,7 @@ interface ProtocolFixture {
 const fixtureDir = join(__dirname, "..", "..", "docs", "protocol", "fixtures");
 const incidentFile = "incident-report-envelope.v1.1.json";
 const sosFile = "sos-envelope.v1.1.json";
+const sosAnswerFile = "sos-answer-envelope.v1.1.json";
 const alertFile = "public-alert-envelope.v1.1.json";
 const receiptFile = "delivery-receipt-envelope.v1.1.json";
 const correctionFile = "incident-correction-envelope.v1.1.json";
@@ -45,6 +46,7 @@ describe("message envelope fixtures", () => {
     correctionFile,
     cancellationFile,
     sosFile,
+    sosAnswerFile,
     receiptFile,
     alertFile,
   ])("%s matches the v1.1 protocol contract", (fileName) => {

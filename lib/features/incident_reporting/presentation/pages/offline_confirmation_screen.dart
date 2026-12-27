@@ -12,11 +12,11 @@ class OfflineConfirmationScreen extends StatelessWidget {
   const OfflineConfirmationScreen({
     super.key,
     required this.incident,
-    required this.onSos,
+    required this.sosKey,
   });
 
   final SavedIncident incident;
-  final VoidCallback onSos;
+  final Widget sosKey;
 
   @override
   Widget build(BuildContext context) {
@@ -31,8 +31,7 @@ class OfflineConfirmationScreen extends StatelessWidget {
         ],
       ),
       bottomNavigationBar: ActionBar(
-        sosLabel: texts.sosTitle,
-        onSos: onSos,
+        sosKey: sosKey,
         child: FilledButton(
           onPressed: () => Navigator.pop(context),
           child: Text(texts.closePage),

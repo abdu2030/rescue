@@ -62,6 +62,7 @@ class ReportEventRows extends StatelessWidget {
           SignRow(
             icon: switch (event.kind) {
               ReportEventKind.begun => RescueIcons.write,
+              ReportEventKind.added => RescueIcons.more,
               ReportEventKind.corrected => RescueIcons.edit,
               ReportEventKind.cancelled => stateIcon(ReceiptState.cancelled),
               ReportEventKind.expired => stateIcon(ReceiptState.expired),
@@ -71,12 +72,14 @@ class ReportEventRows extends StatelessWidget {
                 : RescueTone.info,
             title: switch (event.kind) {
               ReportEventKind.begun => texts.timelineBegan,
+              ReportEventKind.added => texts.timelineAdded,
               ReportEventKind.corrected => texts.timelineCorrected,
               ReportEventKind.cancelled => texts.stateCancelled,
               ReportEventKind.expired => texts.stateExpired,
             },
             details: [
-              if (event.update case final update?) ..._details(texts, update),
+              if (event.update case final update?)
+                ..._details(texts, event, update),
             ],
             note: timeText(context, event.at, now),
           ),
@@ -84,15 +87,21 @@ class ReportEventRows extends StatelessWidget {
     );
   }
 
-  List<String> _details(RescueLocalizations texts, IncidentUpdate update) => [
+  List<String> _details(
+    RescueLocalizations texts,
+    ReportEvent event,
+    IncidentUpdate update,
+  ) => [
     if (update.cancellationReason case final reason?)
       texts.timelineReason(
         cancellationText(texts, reason, isSos: incident.isSos),
       ),
-    if (update.changedFields.isNotEmpty)
-      texts.timelineChanged(
+    if (event.changedFields.isNotEmpty)
+      (event.kind == ReportEventKind.added
+          ? texts.timelineAddedFields
+          : texts.timelineChanged)(
         [
-          for (final field in update.changedFields) fieldText(texts, field),
+          for (final field in event.changedFields) fieldText(texts, field),
         ].join(', '),
       ),
     _wayOf(texts, update),

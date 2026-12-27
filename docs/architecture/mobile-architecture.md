@@ -21,6 +21,7 @@ lib/
     delivery_tracking/
     diagnostics/
     emergency_home/
+    emergency_numbers/
     incident_reporting/
     mesh_status/
     offline_maps/
@@ -30,7 +31,7 @@ packages/
   rescue_device/
 ```
 
-`packages/rescue_device` is a Flutter plugin of this project. It is the only place that talks to Android about free space, battery, network, and permissions, and that opens settings pages and the share sheet. `device_reading.dart` is pure Dart, so `domain` code may use it.
+`packages/rescue_device` is a Flutter plugin of this project. It is the only place that talks to Android about free space, battery, network, and permissions, that opens settings pages, the dialler, and the share sheet, and that turns silent mode on and off. `device_reading.dart` is pure Dart, so `domain` code may use it.
 
 ## Dependency Direction
 
@@ -43,6 +44,7 @@ packages/
 - `features/*/data` implements domain contracts and owns persistence, API, and native adapters. `incident_reporting/data` is the first: it owns encrypted drafts, the evidence vault, and camera, microphone, and file access.
 - `diagnostics` answers "Is this phone ready?" and builds the diagnostic report. `app` measures the phone every 15 seconds while the app is visible, and shows the same result in the status line.
 - `RescueShell` in `app` has a navigator of its own above the bar at the bottom, so pages keep the bar and the SOS key. An SOS and a new report cover the bar, because nobody should leave them by accident.
+- `app` puts features together on one page: Help gets the emergency numbers and the band of an active SOS as widgets, and the SOS page gets the numbers and the state of silent mode. So no feature imports the pages of another one.
 - `app` creates `IncidentReportingStorage` once and passes it to the report flow, so presentation code never imports `data`.
 
 ## Current Refactor Decisions

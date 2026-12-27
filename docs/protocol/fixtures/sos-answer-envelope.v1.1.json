@@ -1,0 +1,60 @@
+{
+  "name": "signed answers that were added to the guest SOS",
+  "testKeyLabel": "rescuemesh test phone",
+  "payload": {
+    "incidentId": "inc_0b7e4a1d93c25f6880e4d7b1a2c93f56",
+    "revisionId": "rev_b85d20f7c3164a9e8f02d5a7e61c94b3",
+    "parentRevisionId": "rev_64a1f8c02b7d4e39950de1c7b8a3f412",
+    "revisionNumber": 2,
+    "reporterScope": "guest",
+    "changes": {
+      "incidentType": "buildingCollapse",
+      "mobility": "trapped",
+      "peopleAffected": 6,
+      "peopleAffectedIsMinimum": true
+    }
+  },
+  "envelope": {
+    "schemaVersion": "rescuemesh.message-envelope.v1.1",
+    "envelopeId": "env_5b02d9c7e81f4a63b6d40e9a7f3c1258",
+    "messageId": "msg_a94f07e3b6d1425c80e2f59b1c7d3a06",
+    "createdAt": "2026-08-05T08:45:00.000Z",
+    "expiresAt": "2026-08-08T08:45:00.000Z",
+    "logicalClock": {
+      "nodeId": "dev_63a872ee399ccefe66fd91c7",
+      "counter": 46
+    },
+    "priority": "critical",
+    "trustLevel": 0,
+    "exercise": true,
+    "audience": {
+      "type": "incident",
+      "incidentId": "inc_0b7e4a1d93c25f6880e4d7b1a2c93f56"
+    },
+    "hopLimit": 7,
+    "payloadType": "incident.corrected.v1",
+    "encryption": {
+      "mode": "xchacha20-poly1305",
+      "keyId": "key_org_addis_field_exercise_2026_08",
+      "nonce": "bm9uY2VfMjAyNjA4MDVfMDAx",
+      "recipients": [
+        {
+          "type": "organisation",
+          "id": "org_addis_field_exercise"
+        }
+      ]
+    },
+    "payloadHash": {
+      "algorithm": "sha-256",
+      "canonicalization": "json-c14n-v1",
+      "value": "-XNQqC4nXyYLdS0zyCS-B5A6V2NsIsSG-FEor-ZIDfE"
+    },
+    "signature": {
+      "algorithm": "ed25519",
+      "keyId": "key_dev_63a872ee399ccefe66fd91c7_ed25519_3e6526d7c36753e7",
+      "publicKey": "128ViHVjri0W4wBCRVOr4imXQLVFyuBvTEeR0IgBehY",
+      "value": "_DlS7vmczOZaJt_Dxg2X1be-QXUeWcAu8wvJHJjHssCXwMvih9BYatZVM2UbBDsdrxHJ7Ji1pR0N65-RA-siDg"
+    },
+    "hopsMade": 0
+  }
+}

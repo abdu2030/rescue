@@ -41,7 +41,8 @@ The app says that something is saved only after this transaction.
 
 An SOS is safe before that. Signing takes up to seconds on a slow phone, so `storeUnsigned` first writes what is needed to `unsigned_incidents`, in one small step. The transaction above removes that row again. If the app is closed in between, the next start signs and queues the SOS with its original time. If signing fails while the app is open, the row is deleted and the app says that nothing was saved.
 
-- An SOS may not leave the phone for 10 seconds after it was signed. The end of that time is stored in `next_attempt_at`, so it also ends when the app is closed.
+- An SOS may not leave the phone for 10 seconds after it was signed. The end of that time is stored in `next_attempt_at`, so it also ends when the app is closed. An answer or correction that is added in this time waits for the same moment. Cancelling in this time removes the SOS and its answers, and no other phone ever had them.
+- The answers after an SOS are saved one after the other, each as its own signed revision. The next question does not wait for that. When an answer cannot be stored, the page says so and keeps it for another try, but only while the page is open.
 - The outbox hands out messages by priority, then expiry, message number, and envelope id.
 - Messages are stored with `encryption_mode` `unsealed` until a key for the recipients exists. They cannot be passed on in that state. See `docs/protocol/message-envelope-v1.md`.
 - Queueing the same envelope again changes nothing.

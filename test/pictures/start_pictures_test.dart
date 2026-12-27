@@ -4,15 +4,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rescue/app/foundation/foundation_status.dart';
 import 'package:rescue/app/router/rescue_shell.dart';
+import 'package:rescue/app/silent_mode.dart';
 import 'package:rescue/core/security/app_lock.dart';
 import 'package:rescue/core/security/device_identity.dart';
+import 'package:rescue/design_system/components/choices.dart';
 import 'package:rescue/design_system/components/sos_key.dart';
 import 'package:rescue/features/diagnostics/diagnostics.dart';
+import 'package:rescue/features/emergency_numbers/emergency_numbers.dart';
 import 'package:rescue/features/incident_reporting/domain/incident_reporting_services.dart';
 import 'package:rescue/features/incident_reporting/incident_reporting.dart';
 import 'package:rescue/features/onboarding/onboarding.dart';
 import 'package:rescue/features/onboarding/presentation/controllers/authentication_shell_controller.dart';
-import 'package:rescue_device/device_reading.dart';
+import 'package:rescue_device/rescue_device.dart';
 
 import '../support/evidence_fakes.dart';
 import '../support/fake_phone_diagnostics.dart';
@@ -26,7 +29,7 @@ import '../support/screen_picture.dart';
 /// After a wanted change, look at the new pictures and store them with
 /// `flutter test test/pictures --update-goldens`.
 void main() {
-  Widget shell({StoredStatus? stored = emptyStorage}) {
+  Widget shell({StoredStatus? stored = emptyStorage, bool hasSos = false}) {
     final status = phoneStatus(
       device: const DeviceReading(internet: InternetAccess.none),
       stored: stored,
@@ -35,7 +38,8 @@ void main() {
       foundationStatusController: FoundationStatusController()
         ..showPhone(status),
       phoneStatus: PhoneStatusController(FakePhoneDiagnostics(status)),
-      services: guestServices(),
+      services: guestServices(hasSos: hasSos),
+      silentMode: SilentMode(const RescueDevice()),
       showsExamples: false,
       onThemeChanged: (_) {},
     );
@@ -50,18 +54,40 @@ void main() {
           takePictures(tester, 'home_cannot_save', () => shell(stored: null)),
     );
 
-    for (final (index, name) in ['report', 'safety'].indexed) {
-      testWidgets(
-        name,
-        (tester) => takePictures(
-          tester,
-          name,
-          shell,
-          act: () =>
-              tester.tap(find.byType(NavigationDestination).at(index + 1)),
-        ),
-      );
-    }
+    testWidgets(
+      'home with an active SOS',
+      (tester) =>
+          takePictures(tester, 'home_active_sos', () => shell(hasSos: true)),
+    );
+
+    testWidgets(
+      'home after one tap on the field',
+      (tester) => takePictures(
+        tester,
+        'home_tapped',
+        shell,
+        act: () => tester.tap(find.byType(SosField)),
+      ),
+    );
+
+    testWidgets(
+      'safety',
+      (tester) => takePictures(
+        tester,
+        'safety',
+        shell,
+        act: () => tester.tap(find.byType(NavigationDestination).last),
+      ),
+    );
+
+    testWidgets(
+      'emergency numbers',
+      (tester) => takePictures(
+        tester,
+        'emergency_numbers',
+        () => EmergencyNumbersPage(list: bundledEmergencyNumbers),
+      ),
+    );
   });
 
   testWidgets(
@@ -79,12 +105,38 @@ void main() {
   );
 
   group('SOS', () {
-    Widget sos(FutureOr<SosOutbox?> outbox) => SosScreen(
-      openServices: () async => IncidentReportingServices(
-        drafts: FakeDraftStore(),
-        sos: await outbox,
-      ),
-    );
+    Widget sos(FutureOr<SosOutbox?> outbox, {bool isSilent = false}) =>
+        SosScreen(
+          openServices: () async => IncidentReportingServices(
+            drafts: FakeDraftStore(),
+            sos: await outbox,
+          ),
+          callRow: CallRow(
+            list: bundledEmergencyNumbers,
+            openDialer: (_) async => true,
+            onAbout: () {},
+          ),
+          isSilent: isSilent,
+          onSilent: (_) {},
+        );
+
+    /// Answers the first questions with their last answer.
+    Future<void> answer(WidgetTester tester, int count) async {
+      for (var i = 0; i < count; i++) {
+        final last = find
+            .descendant(
+              of: find.byType(Choices, skipOffstage: false),
+              matching: find.byType(OutlinedButton, skipOffstage: false),
+              skipOffstage: false,
+            )
+            .last;
+        await tester.ensureVisible(last);
+        await tester.pump();
+        await tester.tap(last);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600));
+      }
+    }
 
     testWidgets(
       'saving',
@@ -95,10 +147,69 @@ void main() {
       ),
     );
 
+    for (var count = 0; count < 4; count++) {
+      testWidgets(
+        'question ${count + 1}',
+        (tester) => takePictures(
+          tester,
+          'sos_question_${count + 1}',
+          () => sos(FakeSosOutbox()),
+          act: () => answer(tester, count),
+        ),
+      );
+    }
+
     testWidgets(
-      'waiting',
-      (tester) =>
-          takePictures(tester, 'sos_waiting', () => sos(FakeSosOutbox())),
+      'active, with all answers',
+      (tester) => takePictures(
+        tester,
+        'sos_active',
+        () => sos(FakeSosOutbox()),
+        act: () async {
+          await answer(tester, 4);
+          await tester.pump(const Duration(seconds: 11));
+        },
+      ),
+    );
+
+    testWidgets(
+      'silent, with an answer that was not saved',
+      (tester) => takePictures(
+        tester,
+        'sos_silent',
+        () => sos(FakeSosOutbox()..failAnswers = true, isSilent: true),
+        act: () => answer(tester, 1),
+      ),
+    );
+
+    Future<void> askIfSafe(WidgetTester tester) async {
+      await tester.pump(const Duration(seconds: 11));
+      await tester.tap(find.byType(OutlinedButton).first);
+      await tester.pump();
+    }
+
+    testWidgets(
+      'question before it ends',
+      (tester) => takePictures(
+        tester,
+        'sos_safe_question',
+        () => sos(FakeSosOutbox()),
+        act: () => askIfSafe(tester),
+      ),
+    );
+
+    testWidgets(
+      'ended',
+      (tester) => takePictures(
+        tester,
+        'sos_ended',
+        () => sos(FakeSosOutbox()),
+        act: () async {
+          await askIfSafe(tester);
+          await tester.pump(const Duration(milliseconds: 400));
+          await tester.tap(find.byType(SimpleDialogOption).first);
+        },
+      ),
     );
 
     testWidgets(
@@ -116,7 +227,7 @@ void main() {
         tester,
         'sos_cancelled',
         () => sos(FakeSosOutbox()..wasPassedOn = true),
-        act: () => tester.tap(find.byType(OutlinedButton)),
+        act: () => tester.tap(find.byType(OutlinedButton).first),
       ),
     );
   });

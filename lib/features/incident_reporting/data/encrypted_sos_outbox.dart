@@ -4,6 +4,7 @@ import '../../../core/persistence/incident_outbox.dart';
 import '../../../core/protocol/incident_payload.dart';
 import '../../../core/protocol/message_envelope.dart';
 import '../domain/entities/saved_incident.dart';
+import '../domain/entities/sos_answer.dart';
 import '../domain/incident_reporting_services.dart';
 import 'incident_payloads.dart';
 
@@ -44,6 +45,14 @@ class EncryptedSosOutbox implements SosOutbox {
       batteryPercent: device.batteryPercent,
     );
   }
+
+  @override
+  Future<void> add(String incidentId, SosAnswer answer) =>
+      _outbox.correct(incidentId, changes: answerChanges(answer));
+
+  @override
+  Future<void> end(String incidentId) =>
+      _outbox.cancel(incidentId, reason: CancellationReason.noLongerNeeded);
 
   @override
   Future<SosCancellation> cancel(String incidentId) async {

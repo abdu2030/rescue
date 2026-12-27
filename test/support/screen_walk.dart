@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rescue/features/incident_reporting/incident_reporting.dart';
 
 /// Presses everything that can be pressed, on every screen that can be reached.
 ///
@@ -103,6 +104,9 @@ String _title() {
       .evaluate()
       .where(_isOnTop);
   if (titles.isNotEmpty) return (titles.first.widget as Text).data ?? '';
+  if (find.byType(SosScreen).evaluate().where(_isOnTop).isNotEmpty) {
+    return 'SOS';
+  }
 
   final bars = find.byType(NavigationBar).evaluate().where(_isOnTop);
   if (bars.isEmpty) return '';

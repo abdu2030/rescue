@@ -71,12 +71,8 @@
   "@readinessSubtitle": {
     "description": "Used on several screens"
   },
-  "navHome": "Home",
+  "navHome": "Help",
   "@navHome": {
-    "description": "Name of a page at the bottom of the screen"
-  },
-  "navReport": "Report",
-  "@navReport": {
     "description": "Name of a page at the bottom of the screen"
   },
   "navSafety": "Safety",
@@ -219,19 +215,122 @@
     "description": "Line at the top of the start screens",
     "x-safety": true
   },
-  "homeHeading": "Emergency help",
-  "@homeHeading": {
-    "description": "First screen",
+  "callFirst": "Phone working? Call first.",
+  "@callFirst": {
+    "description": "Above the emergency numbers",
     "x-safety": true
   },
-  "homeIntro": "Use SOS when you cannot safely fill in details. Call official emergency numbers when phone service is available.",
-  "@homeIntro": {
-    "description": "First screen",
+  "serviceAmbulance": "Ambulance",
+  "@serviceAmbulance": {
+    "description": "Below an emergency number",
     "x-safety": true
   },
-  "homeSos": "Save SOS now",
-  "@homeSos": {
-    "description": "First screen",
+  "serviceFire": "Fire",
+  "@serviceFire": {
+    "description": "Below an emergency number. The fire service",
+    "x-safety": true
+  },
+  "servicePolice": "Police",
+  "@servicePolice": {
+    "description": "Below an emergency number",
+    "x-safety": true
+  },
+  "callNumber": "Call {service}, {number}",
+  "@callNumber": {
+    "description": "Read out for an emergency number",
+    "x-safety": true,
+    "placeholders": {
+      "service": {
+        "type": "String"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "callNotPossible": "This phone cannot open the dialler. Call {number} from another phone.",
+  "@callNotPossible": {
+    "description": "After a tap on an emergency number",
+    "x-safety": true,
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "numbersFor": "Numbers for {region}",
+  "@numbersFor": {
+    "description": "Below the emergency numbers. Shows where they come from",
+    "x-safety": true,
+    "placeholders": {
+      "region": {
+        "type": "String"
+      }
+    }
+  },
+  "numbersTitle": "Emergency numbers",
+  "@numbersTitle": {
+    "description": "Page about the emergency numbers",
+    "x-safety": true
+  },
+  "numbersIntro": "These numbers are for {region}. In other places they can be different.",
+  "@numbersIntro": {
+    "description": "Page about the emergency numbers",
+    "x-safety": true,
+    "placeholders": {
+      "region": {
+        "type": "String"
+      }
+    }
+  },
+  "numberConfirmed": "The service itself publishes this number.",
+  "@numberConfirmed": {
+    "description": "Page about the emergency numbers",
+    "x-safety": true
+  },
+  "numberNotConfirmed": "The service itself has not confirmed this number.",
+  "@numberNotConfirmed": {
+    "description": "Page about the emergency numbers",
+    "x-safety": true
+  },
+  "numberSource": "Source: {source}",
+  "@numberSource": {
+    "description": "Page about the emergency numbers",
+    "x-safety": true,
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "numberChecked": "Checked on {date}",
+  "@numberChecked": {
+    "description": "Page about the emergency numbers",
+    "x-safety": true,
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "numbersNoCall": "The app never calls by itself. A saved SOS is not an answer from an authority.",
+  "@numbersNoCall": {
+    "description": "Page about the emergency numbers",
+    "x-safety": true
+  },
+  "reportSeen": "Report what you see",
+  "@reportSeen": {
+    "description": "First screen, above four signs that begin a report",
+    "x-safety": true
+  },
+  "reportInjury": "Injury",
+  "@reportInjury": {
+    "description": "First screen, below the sign for a medical emergency",
+    "x-safety": true
+  },
+  "reportOther": "Other",
+  "@reportOther": {
+    "description": "First screen, below the sign for every other emergency",
     "x-safety": true
   },
   "sosNote": "It is saved on this phone first.",
@@ -244,17 +343,7 @@
     "description": "Below \"Save SOS now\" in the red field, while the phone cannot save an SOS",
     "x-safety": true
   },
-  "homeReport": "Report an emergency",
-  "@homeReport": {
-    "description": "First screen",
-    "x-safety": true
-  },
-  "homeMyReportsNote": "See what happened to your SOS and reports",
-  "@homeMyReportsNote": {
-    "description": "First screen",
-    "x-safety": true
-  },
-  "homeNoReplacement": "RescueMesh does not replace official emergency telephone services. A saved SOS is not an authority acknowledgement.",
+  "homeNoReplacement": "RescueMesh does not replace the emergency services.",
   "@homeNoReplacement": {
     "description": "First screen",
     "x-safety": true
@@ -262,6 +351,46 @@
   "sosTitle": "SOS",
   "@sosTitle": {
     "description": "SOS",
+    "x-safety": true
+  },
+  "sosHold": "Press and hold",
+  "@sosHold": {
+    "description": "In the red field: how to save an SOS",
+    "x-safety": true
+  },
+  "sosKeepHolding": "Keep holding to save SOS",
+  "@sosKeepHolding": {
+    "description": "While somebody holds the red key or field",
+    "x-safety": true
+  },
+  "sosTapAgain": "Tap again to save SOS",
+  "@sosTapAgain": {
+    "description": "In the red field after the first tap, for people who cannot hold",
+    "x-safety": true
+  },
+  "sosTapOrHold": "Tap or hold to save SOS",
+  "@sosTapOrHold": {
+    "description": "In the red field after a tap on the key",
+    "x-safety": true
+  },
+  "sosTapHint": "save an SOS with a second tap",
+  "@sosTapHint": {
+    "description": "Read out after \"double tap to\"",
+    "x-safety": true
+  },
+  "sosTapOnceHint": "save an SOS",
+  "@sosTapOnceHint": {
+    "description": "Read out after \"double tap to\"",
+    "x-safety": true
+  },
+  "sosKeyHint": "open the SOS field",
+  "@sosKeyHint": {
+    "description": "Read out after \"double tap to\"",
+    "x-safety": true
+  },
+  "sosHoldHint": "save an SOS at once",
+  "@sosHoldHint": {
+    "description": "Read out after \"double tap and hold to\"",
     "x-safety": true
   },
   "sosNotNow": "Not now",
@@ -284,18 +413,63 @@
     "description": "SOS",
     "x-safety": true
   },
+  "sosActive": "SOS is active",
+  "@sosActive": {
+    "description": "SOS, after the 10 seconds in which it can be cancelled",
+    "x-safety": true
+  },
+  "sosActiveNote": "Nobody has confirmed it yet. Keep this phone on.",
+  "@sosActiveNote": {
+    "description": "SOS",
+    "x-safety": true
+  },
+  "sosEnded": "Your SOS has ended",
+  "@sosEnded": {
+    "description": "SOS, after the person said that they are safe",
+    "x-safety": true
+  },
+  "sosEndedNote": "Your message that you are safe is saved on this phone. It will follow your SOS.",
+  "@sosEndedNote": {
+    "description": "SOS",
+    "x-safety": true
+  },
+  "sosChangeFailed": "Your SOS did not change",
+  "@sosChangeFailed": {
+    "description": "SOS, when ending or cancelling it was not stored",
+    "x-safety": true
+  },
+  "sosChangeFailedNote": "It is still saved on this phone. Try again.",
+  "@sosChangeFailedNote": {
+    "description": "SOS",
+    "x-safety": true
+  },
+  "safeQuestion": "Are you safe now?",
+  "@safeQuestion": {
+    "description": "Before an SOS ends",
+    "x-safety": true
+  },
+  "safeQuestionNote": "This ends your SOS. You cannot undo it.",
+  "@safeQuestionNote": {
+    "description": "Before an SOS ends",
+    "x-safety": true
+  },
+  "safeYes": "Yes, I am safe",
+  "@safeYes": {
+    "description": "Before an SOS ends",
+    "x-safety": true
+  },
+  "safeKeep": "No, keep my SOS",
+  "@safeKeep": {
+    "description": "Before an SOS ends",
+    "x-safety": true
+  },
   "sosCancelled": "SOS cancelled",
   "@sosCancelled": {
     "description": "SOS",
     "x-safety": true
   },
-  "sosNothingStored": "Nothing was stored",
+  "sosNothingStored": "Nothing was stored. Call an emergency number, or try again.",
   "@sosNothingStored": {
-    "description": "SOS",
-    "x-safety": true
-  },
-  "sosNothingStoredNote": "Call an official emergency number if you can, or try again.",
-  "@sosNothingStoredNote": {
     "description": "SOS",
     "x-safety": true
   },
@@ -309,37 +483,12 @@
     "description": "SOS",
     "x-safety": true
   },
-  "sosCancelFailed": "The SOS was not cancelled",
-  "@sosCancelFailed": {
-    "description": "SOS",
-    "x-safety": true
-  },
-  "sosCancelFailedNote": "It is still saved on this phone. Try again.",
-  "@sosCancelFailedNote": {
-    "description": "SOS",
-    "x-safety": true
-  },
-  "sosNoPlace": "Not included. This version cannot read the position of the phone.",
-  "@sosNoPlace": {
-    "description": "SOS",
-    "x-safety": true
-  },
-  "sosSender": "Sender",
-  "@sosSender": {
-    "description": "SOS",
-    "x-safety": true
-  },
-  "sosUnverified": "Unverified sender",
-  "@sosUnverified": {
-    "description": "SOS",
-    "x-safety": true
-  },
   "sosCancel": "Cancel SOS",
   "@sosCancel": {
     "description": "SOS",
     "x-safety": true
   },
-  "sosSecondsLeft": "{count, plural, =1{You have 1 second to cancel before it may leave this phone.} other{You have {count} seconds to cancel before it may leave this phone.}}",
+  "sosSecondsLeft": "{count, plural, =1{It may leave this phone in 1 second.} other{It may leave this phone in {count} seconds.}}",
   "@sosSecondsLeft": {
     "description": "SOS",
     "x-safety": true,
@@ -357,6 +506,124 @@
   "sosSaveNew": "Save a new SOS",
   "@sosSaveNew": {
     "description": "SOS",
+    "x-safety": true
+  },
+  "silentTitle": "Silent mode",
+  "@silentTitle": {
+    "description": "Switch on the SOS screen for people who hide",
+    "x-safety": true
+  },
+  "silentOffNote": "No sound, dark screen.",
+  "@silentOffNote": {
+    "description": "Below the switch while it is off",
+    "x-safety": true
+  },
+  "silentOnNote": "Calls and other apps can still make a sound.",
+  "@silentOnNote": {
+    "description": "Below the switch while it is on",
+    "x-safety": true
+  },
+  "questionWhat": "What happened?",
+  "@questionWhat": {
+    "description": "First question after an SOS",
+    "x-safety": true
+  },
+  "questionMove": "Can you move?",
+  "@questionMove": {
+    "description": "Second question after an SOS",
+    "x-safety": true
+  },
+  "questionPeople": "How many people need help?",
+  "@questionPeople": {
+    "description": "Third question after an SOS",
+    "x-safety": true
+  },
+  "questionDanger": "Is the danger still there?",
+  "@questionDanger": {
+    "description": "Fourth question after an SOS",
+    "x-safety": true
+  },
+  "mobility": "{answer, select, canMove{Yes} canMoveHurt{Yes, but I am hurt} cannotMoveHurt{No, I am hurt} trapped{No, I am trapped} other{Not known}}",
+  "@mobility": {
+    "description": "Answers to \"Can you move?\"",
+    "x-safety": true,
+    "placeholders": {
+      "answer": {
+        "type": "String"
+      }
+    }
+  },
+  "peopleOrMore": "{count} or more",
+  "@peopleOrMore": {
+    "description": "A number of people that can be higher",
+    "x-safety": true,
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "questionNumber": "Question {number} of {total}. Each answer is added to your SOS.",
+  "@questionNumber": {
+    "description": "Below a question after an SOS",
+    "x-safety": true,
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "questionSkip": "Skip",
+  "@questionSkip": {
+    "description": "Leaves a question without an answer",
+    "x-safety": true
+  },
+  "questionSkipped": "Not answered",
+  "@questionSkipped": {
+    "description": "What the SOS says about a question that was skipped",
+    "x-safety": true
+  },
+  "questionsAgain": "Change my answers",
+  "@questionsAgain": {
+    "description": "Asks the four questions again",
+    "x-safety": true
+  },
+  "answerNotSaved": "Your answer was not saved",
+  "@answerNotSaved": {
+    "description": "SOS",
+    "x-safety": true
+  },
+  "answerNotSavedNote": "Your SOS is still saved. Try again.",
+  "@answerNotSavedNote": {
+    "description": "SOS",
+    "x-safety": true
+  },
+  "sosWhere": "Where are you?",
+  "@sosWhere": {
+    "description": "SOS, above a field for the place",
+    "x-safety": true
+  },
+  "sosPlaceHelp": "This version cannot read the position of your phone.",
+  "@sosPlaceHelp": {
+    "description": "SOS, below the field for the place",
+    "x-safety": true
+  },
+  "sosPlaceAdd": "Add to my SOS",
+  "@sosPlaceAdd": {
+    "description": "Saves the place in the SOS",
+    "x-safety": true
+  },
+  "sosPlaceAdded": "Added to your SOS",
+  "@sosPlaceAdded": {
+    "description": "Replaces \"Add to my SOS\" after it was saved",
+    "x-safety": true
+  },
+  "sosSays": "What your SOS says",
+  "@sosSays": {
+    "description": "SOS, above the answers of the person",
     "x-safety": true
   },
   "savedTitle": "Report saved",
@@ -435,6 +702,11 @@
   "typeIntro": "Choose the closest match. You can add details on the next screen.",
   "@typeIntro": {
     "description": "Steps of a new report",
+    "x-safety": true
+  },
+  "typeUnfinished": "This is the report you began earlier. Choose what happened.",
+  "@typeUnfinished": {
+    "description": "First step of a report that was not finished",
     "x-safety": true
   },
   "incidentType": "{type, select, medical{Medical emergency} fire{Fire} flood{Flood} buildingCollapse{Building collapse} violence{Violence or security threat} missingOrTrapped{Missing or trapped person} road{Road incident} other{Other emergency}}",
@@ -1016,7 +1288,7 @@
     "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
     "x-safety": true
   },
-  "stateQueuedNote": "Only this phone has it. This version cannot pass reports on yet, so call an official emergency number if you can.",
+  "stateQueuedNote": "Only this phone has it. This version cannot pass reports on yet. Call an official emergency number if you can.",
   "@stateQueuedNote": {
     "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
     "x-safety": true
@@ -1276,7 +1548,7 @@
       }
     }
   },
-  "reportsOnlyHereNote": "This version cannot pass reports on yet, so call an official emergency number if you can.",
+  "reportsOnlyHereNote": "This version cannot pass reports on yet. Call an official emergency number if you can.",
   "@reportsOnlyHereNote": {
     "description": "My reports, and the page of one report",
     "x-safety": true
@@ -1354,6 +1626,11 @@
   "reportDescription": "What happened",
   "@reportDescription": {
     "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "reportKind": "Kind of emergency",
+  "@reportKind": {
+    "description": "Report page",
     "x-safety": true
   },
   "reportNotDescribed": "Not described",
@@ -1461,6 +1738,11 @@
     "description": "My reports, and the page of one report",
     "x-safety": true
   },
+  "timelineAdded": "You added something",
+  "@timelineAdded": {
+    "description": "History of a report",
+    "x-safety": true
+  },
   "timelineReason": "{reason}.",
   "@timelineReason": {
     "description": "My reports, and the page of one report",
@@ -1481,9 +1763,29 @@
       }
     }
   },
+  "timelineAddedFields": "Added: {fields}.",
+  "@timelineAddedFields": {
+    "description": "History of a report",
+    "x-safety": true,
+    "placeholders": {
+      "fields": {
+        "type": "String"
+      }
+    }
+  },
   "fieldPlace": "place",
   "@fieldPlace": {
     "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "fieldType": "kind of emergency",
+  "@fieldType": {
+    "description": "Part of a list of changes",
+    "x-safety": true
+  },
+  "fieldMobility": "if you can move",
+  "@fieldMobility": {
+    "description": "Part of a list of changes",
     "x-safety": true
   },
   "fieldDescription": "what happened",
@@ -1531,17 +1833,17 @@
       }
     }
   },
-  "correctionQueued": "The correction has not been passed on yet.",
+  "correctionQueued": "This change has not been passed on yet.",
   "@correctionQueued": {
     "description": "My reports, and the page of one report",
     "x-safety": true
   },
-  "correctionNotNeeded": "The correction was not needed any more.",
+  "correctionNotNeeded": "This change was not needed any more.",
   "@correctionNotNeeded": {
     "description": "My reports, and the page of one report",
     "x-safety": true
   },
-  "correctionState": "The correction: {state}",
+  "correctionState": "This change: {state}",
   "@correctionState": {
     "description": "My reports, and the page of one report",
     "x-safety": true,

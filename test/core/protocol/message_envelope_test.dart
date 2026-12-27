@@ -47,6 +47,7 @@ void main() {
     'incident-correction',
     'incident-cancellation',
     'sos',
+    'sos-answer',
     'delivery-receipt',
     'public-alert',
   ]) {

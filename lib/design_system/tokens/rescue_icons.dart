@@ -9,8 +9,10 @@ abstract final class RescueIcons {
   static const attachment = Icons.attach_file;
   static const audio = Icons.audio_file;
   static const camera = Icons.photo_camera;
+  static const cannotMove = Icons.airline_seat_flat;
   static const changeRole = Icons.switch_account;
   static const close = Icons.close;
+  static const canMove = Icons.directions_walk;
   static const collapse = Icons.domain_disabled;
   static const compass = Icons.explore;
   static const confirm = Icons.check;
@@ -77,7 +79,7 @@ abstract final class RescueIcons {
   static const seen = Icons.visibility;
   static const share = Icons.share;
   static const signIn = Icons.login;
-  static const skipWait = Icons.fast_forward;
+  static const silent = Icons.volume_off;
   static const sos = Icons.sos;
   static const stop = Icons.stop;
   static const syncProblem = Icons.sync_problem;

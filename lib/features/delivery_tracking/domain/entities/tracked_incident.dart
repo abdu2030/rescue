@@ -7,39 +7,70 @@ import '../../../../core/protocol/receipt_state.dart';
 /// person never said it.
 class IncidentDetails {
   const IncidentDetails({
+    this.typeCode,
+    this.mobility,
     this.place = '',
     this.description = '',
     this.peopleAffected,
+    this.isPeopleMinimum = false,
     this.hasInjuredOrTrapped,
     this.hasAccessibilityNeeds,
     this.hasImmediateHazard,
   });
 
+  /// The kind of emergency, as in the protocol. An SOS begins without one.
+  final String? typeCode;
+
+  /// Only an SOS asks for it.
+  final PersonMobility? mobility;
   final String place;
   final String description;
   final int? peopleAffected;
+
+  /// True when there can be more people than [peopleAffected].
+  final bool isPeopleMinimum;
   final bool? hasInjuredOrTrapped;
   final bool? hasAccessibilityNeeds;
   final bool? hasImmediateHazard;
 
   IncidentDetails copyWith({
+    String? typeCode,
+    PersonMobility? mobility,
     String? place,
     String? description,
     int? peopleAffected,
+    bool? isPeopleMinimum,
     bool? hasInjuredOrTrapped,
     bool? hasAccessibilityNeeds,
     bool? hasImmediateHazard,
   }) => IncidentDetails(
+    typeCode: typeCode ?? this.typeCode,
+    mobility: mobility ?? this.mobility,
     place: place ?? this.place,
     description: description ?? this.description,
     peopleAffected: peopleAffected ?? this.peopleAffected,
+    isPeopleMinimum: isPeopleMinimum ?? this.isPeopleMinimum,
     hasInjuredOrTrapped: hasInjuredOrTrapped ?? this.hasInjuredOrTrapped,
     hasAccessibilityNeeds: hasAccessibilityNeeds ?? this.hasAccessibilityNeeds,
     hasImmediateHazard: hasImmediateHazard ?? this.hasImmediateHazard,
   );
 
+  /// True when the person has said nothing about [field].
+  bool isUnsaid(IncidentField field) => switch (field) {
+    IncidentField.type => typeCode == null,
+    IncidentField.mobility => mobility == null,
+    IncidentField.place => place.isEmpty,
+    IncidentField.description => description.isEmpty,
+    IncidentField.peopleAffected => peopleAffected == null,
+    IncidentField.injuredOrTrapped => hasInjuredOrTrapped == null,
+    IncidentField.accessibilityNeeds => hasAccessibilityNeeds == null,
+    IncidentField.immediateHazard => hasImmediateHazard == null,
+  };
+
   /// The fields in which [other] differs.
   Set<IncidentField> differences(IncidentDetails other) => {
+    if (typeCode != other.typeCode) IncidentField.type,
+    if (mobility != other.mobility) IncidentField.mobility,
     if (place.trim() != other.place.trim()) IncidentField.place,
     if (description.trim() != other.description.trim())
       IncidentField.description,
@@ -54,6 +85,8 @@ class IncidentDetails {
 }
 
 enum IncidentField {
+  type,
+  mobility,
   place,
   description,
   peopleAffected,
@@ -89,7 +122,14 @@ class CheckedReceipt {
   }
 }
 
-enum IncidentUpdateKind { created, corrected, cancelled }
+enum IncidentUpdateKind {
+  created,
+
+  /// Says something that the report did not say before.
+  added,
+  corrected,
+  cancelled,
+}
 
 /// One signed message about an incident, and what is proven about its way.
 class IncidentUpdate {
@@ -113,7 +153,7 @@ class IncidentUpdate {
   final DateTime? failedAt;
   final PassOnFailure? failure;
 
-  /// What a correction changed.
+  /// What an addition or a correction changed.
   final Set<IncidentField> changedFields;
   final CancellationReason? cancellationReason;
 
@@ -140,15 +180,12 @@ class TrackedIncident {
     required this.details,
     required this.updates,
     required this.canBeRemoved,
-    this.typeCode,
     this.startedAt,
   });
 
   final String incidentId;
   final bool isSos;
 
-  /// The kind of emergency, as in the protocol. Null for an SOS.
-  final String? typeCode;
   final bool isExercise;
 
   /// When the person began to write it. An SOS has no draft.
@@ -163,6 +200,7 @@ class TrackedIncident {
   final bool canBeRemoved;
 
   String get shortCode => shortCodeFor(incidentId);
+  String? get typeCode => details.typeCode;
 
   DateTime get savedAt => updates.first.savedAt;
 
@@ -183,7 +221,8 @@ class TrackedIncident {
     final reached = _distance(updates.first.stateAt(now));
     return updates.any(
       (update) =>
-          update.kind == IncidentUpdateKind.corrected &&
+          (update.kind == IncidentUpdateKind.corrected ||
+              update.kind == IncidentUpdateKind.added) &&
           _distance(update.stateAt(now)) < reached,
     );
   }
@@ -196,6 +235,10 @@ class TrackedIncident {
     ReceiptState.rejected => 2,
     _ => 0,
   };
+
+  /// An SOS that nobody ended, and that is not too old.
+  bool isActiveSos(DateTime now) =>
+      isSos && canBeChanged(now) && stateAt(now) != ReceiptState.expired;
 
   bool canBeChanged(DateTime now) => switch (stateAt(now)) {
     ReceiptState.cancelled || ReceiptState.rejected => false,

@@ -27,6 +27,9 @@ enum IncidentUrgency {
   final MessagePriority priority;
 }
 
+/// Whether the person who needs help can move. The names are the codes in an SOS.
+enum PersonMobility { canMove, canMoveHurt, cannotMoveHurt, trapped }
+
 /// Who may see a report. The names are the codes in a report.
 enum IncidentVisibility { authorisedResponders, relayDevices, publicIfApproved }
 

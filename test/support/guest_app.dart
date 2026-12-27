@@ -20,7 +20,7 @@ RescueMeshApp guestApp() => RescueMeshApp(
   services: guestServices(),
 );
 
-AppServices guestServices() => AppServices(
+AppServices guestServices({bool hasSos = true}) => AppServices(
   reportingStorage: IncidentReportingStorage(
     openEncrypted: () async => IncidentReportingServices(
       drafts: FakeDraftStore(),
@@ -32,7 +32,7 @@ AppServices guestServices() => AppServices(
     ),
   ),
   openTracking: () async => FakeIncidentTracking([
-    trackedSos(updates: [trackedUpdate(savedAt: DateTime.now())]),
+    if (hasSos) trackedSos(updates: [trackedUpdate(savedAt: DateTime.now())]),
   ]),
   diagnostics: FakePhoneDiagnostics(),
 );

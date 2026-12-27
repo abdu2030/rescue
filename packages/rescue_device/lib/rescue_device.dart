@@ -37,10 +37,19 @@ class RescueDevice {
   Future<bool> openSettings(SettingsPage page) =>
       _open('openSettings', page.name);
 
+  /// Shows [number] in the phone app. The person makes the call. Returns false
+  /// when this phone has no phone app.
+  Future<bool> openDialer(String number) => _open('openDialer', number);
+
+  /// Turns off the sound and vibration of presses in this app, and makes the
+  /// screen dark. Other apps and calls can still make a sound.
+  Future<bool> setSilent({required bool isSilent}) =>
+      _open('setSilent', isSilent);
+
   /// Lets the person choose an app for [text]. Returns false when there is none.
   Future<bool> shareText(String text) => _open('shareText', text);
 
-  Future<bool> _open(String method, String argument) async {
+  Future<bool> _open(String method, Object argument) async {
     try {
       return await _channel.invokeMethod<bool>(method, argument) ?? false;
     } on PlatformException {

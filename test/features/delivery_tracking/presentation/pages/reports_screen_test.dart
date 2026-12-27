@@ -165,7 +165,9 @@ void main() {
 
     expect(find.text('Why do you cancel it?'), findsOneWidget);
     expect(find.textContaining('No other phone has it'), findsNothing);
-    await tapText(tester, 'I am safe now');
+    // The page below the question has a button with these words too.
+    await tester.tap(find.text('I am safe now').last);
+    await tester.pumpAndSettle();
     expect(tracking.cancelled, [
       ('inc_sos', CancellationReason.noLongerNeeded),
     ]);
