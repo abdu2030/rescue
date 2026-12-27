@@ -101,17 +101,23 @@ ReportStep? _proven(IncidentUpdate report, ReportStop stop) {
   );
 }
 
-enum ReportEventKind { begun, corrected, cancelled, expired }
+enum ReportEventKind { begun, added, corrected, cancelled, expired }
 
 /// Something that happened to the report on this phone.
 class ReportEvent {
-  const ReportEvent(this.kind, {required this.at, this.update});
+  const ReportEvent(
+    this.kind, {
+    required this.at,
+    this.update,
+    this.changedFields = const {},
+  });
 
   final ReportEventKind kind;
   final DateTime at;
 
-  /// Set for a correction or cancellation, which travels as its own message.
+  /// Set for an addition, a correction or a cancellation, which travels as its own message.
   final IncidentUpdate? update;
+  final Set<IncidentField> changedFields;
 }
 
 /// What the person did, and when the report became too old. Oldest first.
@@ -125,11 +131,14 @@ List<ReportEvent> reportEventsOf(TrackedIncident incident, DateTime now) {
       ),
     for (final update in incident.updates.skip(1))
       ReportEvent(
-        update.kind == IncidentUpdateKind.cancelled
-            ? ReportEventKind.cancelled
-            : ReportEventKind.corrected,
+        switch (update.kind) {
+          IncidentUpdateKind.cancelled => ReportEventKind.cancelled,
+          IncidentUpdateKind.added => ReportEventKind.added,
+          _ => ReportEventKind.corrected,
+        },
         at: update.savedAt,
         update: update,
+        changedFields: update.changedFields,
       ),
     if (report.stateAt(now) == ReceiptState.expired)
       ReportEvent(ReportEventKind.expired, at: report.expiresAt),
@@ -137,8 +146,33 @@ List<ReportEvent> reportEventsOf(TrackedIncident incident, DateTime now) {
 
   // Dart's sort may swap events with the same time.
   final order = {for (final (i, event) in events.indexed) event: i};
-  return events..sort((a, b) {
+  events.sort((a, b) {
     final byTime = a.at.compareTo(b.at);
     return byTime != 0 ? byTime : order[a]!.compareTo(order[b]!);
   });
+  return _joinAdditions(events, now);
+}
+
+/// The answers to the questions after an SOS are one event, as long as the same
+/// is proven about them.
+List<ReportEvent> _joinAdditions(List<ReportEvent> events, DateTime now) {
+  (ReceiptState, int) way(ReportEvent event) =>
+      (event.update!.stateAt(now), event.update!.carrierCount);
+  final joined = <ReportEvent>[];
+  for (final event in events) {
+    final last = joined.lastOrNull;
+    if (event.kind == ReportEventKind.added &&
+        last?.kind == ReportEventKind.added &&
+        way(event) == way(last!)) {
+      joined.last = ReportEvent(
+        ReportEventKind.added,
+        at: event.at,
+        update: event.update,
+        changedFields: {...last.changedFields, ...event.changedFields},
+      );
+    } else {
+      joined.add(event);
+    }
+  }
+  return joined;
 }

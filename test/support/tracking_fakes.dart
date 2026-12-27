@@ -13,6 +13,7 @@ IncidentUpdate trackedUpdate({
   List<(ReceiptState, DateTime)> receipts = const [],
   CancellationReason? cancellationReason,
   PassOnFailure? failure,
+  Set<IncidentField> changedFields = const {},
 }) {
   final time = savedAt ?? trackingNow.subtract(const Duration(hours: 1));
   return IncidentUpdate(
@@ -26,17 +27,19 @@ IncidentUpdate trackedUpdate({
     ],
     cancellationReason: cancellationReason,
     failure: failure,
+    changedFields: changedFields,
   );
 }
 
 TrackedIncident trackedSos({
   List<IncidentUpdate>? updates,
   bool canBeRemoved = true,
+  IncidentDetails details = const IncidentDetails(),
 }) => TrackedIncident(
   incidentId: 'inc_sos',
   isSos: true,
   isExercise: true,
-  details: const IncidentDetails(),
+  details: details,
   updates: updates ?? [trackedUpdate()],
   canBeRemoved: canBeRemoved,
 );

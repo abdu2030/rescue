@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/protocol/incident_payload.dart';
 import '../../../../core/protocol/receipt_state.dart';
+import '../../../../design_system/components/choice_dialog.dart';
 import '../../../../design_system/components/fact_strip.dart';
 import '../../../../design_system/components/form_tiles.dart';
 import '../../../../design_system/components/info_band.dart';
@@ -78,7 +79,12 @@ class _ReportPageState extends State<ReportPage> {
       FactStrip([
         Fact.code(incident.shortCode, texts.factCode),
         if (incident.details.peopleAffected case final people?)
-          Fact('$people', texts.factPeople),
+          Fact(
+            incident.details.isPeopleMinimum
+                ? texts.peopleOrMore(people)
+                : '$people',
+            texts.factPeople,
+          ),
       ]),
       const SizedBox(height: 16),
       if (events.isNotEmpty) ...[
@@ -97,7 +103,7 @@ class _ReportPageState extends State<ReportPage> {
       ..._details(incident),
       if (incident.canBeChanged(now)) ...[
         const SizedBox(height: 24),
-        ..._actions(incident),
+        ..._actions(incident, now),
       ],
     ];
   }
@@ -131,6 +137,18 @@ class _ReportPageState extends State<ReportPage> {
     final details = incident.details;
     String yesOrNo(bool value) => value ? texts.yes : texts.no;
     return [
+      if (details.typeCode case final type? when incident.isSos)
+        ReviewRow(
+          texts.reportKind,
+          texts.incidentType(type),
+          RescueIcons.forIncident(type),
+        ),
+      if (details.mobility case final mobility?)
+        ReviewRow(
+          texts.questionMove,
+          texts.mobility(mobility.name),
+          RescueIcons.canMove,
+        ),
       ReviewRow(
         texts.place,
         details.place.isEmpty ? texts.placeUnknown : details.place,
@@ -157,24 +175,49 @@ class _ReportPageState extends State<ReportPage> {
     ];
   }
 
-  List<Widget> _actions(TrackedIncident incident) {
+  List<Widget> _actions(TrackedIncident incident, DateTime now) {
     final texts = context.texts;
+    final isActiveSos = incident.isActiveSos(now);
+    final onCorrect = _isCancelling ? null : () => _correct(incident);
+    const edit = Icon(RescueIcons.edit);
+    final correct = Text(
+      incident.isSos ? texts.reportCorrectSos : texts.reportCorrect,
+    );
     return [
-      SizedBox(
-        width: double.infinity,
-        child: FilledButton.icon(
-          onPressed: _isCancelling ? null : () => _correct(incident),
-          icon: const Icon(RescueIcons.edit),
-          label: Text(
-            incident.isSos ? texts.reportCorrectSos : texts.reportCorrect,
+      if (isActiveSos) ...[
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: _isCancelling
+                ? null
+                : () => _change(() => _endIfSafe(incident)),
+            icon: const Icon(RescueIcons.done),
+            label: Text(texts.cancelSafe),
           ),
         ),
+        const SizedBox(height: 12),
+      ],
+      SizedBox(
+        width: double.infinity,
+        child: isActiveSos
+            ? OutlinedButton.icon(
+                onPressed: onCorrect,
+                icon: edit,
+                label: correct,
+              )
+            : FilledButton.icon(
+                onPressed: onCorrect,
+                icon: edit,
+                label: correct,
+              ),
       ),
       const SizedBox(height: 12),
       SizedBox(
         width: double.infinity,
         child: OutlinedButton.icon(
-          onPressed: _isCancelling ? null : () => _cancel(incident),
+          onPressed: _isCancelling
+              ? null
+              : () => _change(() => _removeOrCancel(incident)),
           icon: const Icon(RescueIcons.close),
           label: Text(
             incident.isSos ? texts.reportCancelSos : texts.reportCancel,
@@ -195,13 +238,14 @@ class _ReportPageState extends State<ReportPage> {
     );
   }
 
-  Future<void> _cancel(TrackedIncident incident) async {
+  /// [change] returns true when the report was deleted from this phone.
+  Future<void> _change(Future<bool> Function() change) async {
     final texts = context.texts;
     setState(() => _isCancelling = true);
     var isRemoved = false;
     var hasFailed = false;
     try {
-      isRemoved = await _removeOrCancel(incident);
+      isRemoved = await change();
     } on Object {
       hasFailed = true;
     }
@@ -221,7 +265,24 @@ class _ReportPageState extends State<ReportPage> {
     }
   }
 
-  /// Returns true when the report was deleted from this phone.
+  Future<bool> _endIfSafe(TrackedIncident incident) async {
+    final texts = context.texts;
+    final isSafe = await askToChoose(
+      context,
+      title: texts.safeQuestion,
+      note: texts.safeQuestionNote,
+      choices: {true: texts.safeYes},
+      keepLabel: texts.safeKeep,
+    );
+    if (isSafe ?? false) {
+      await widget.controller.cancel(
+        incident.incidentId,
+        CancellationReason.noLongerNeeded,
+      );
+    }
+    return false;
+  }
+
   Future<bool> _removeOrCancel(TrackedIncident incident) async {
     if (incident.canBeRemoved) {
       if (await _confirmRemoval(incident) != true) return false;
@@ -263,42 +324,18 @@ class _ReportPageState extends State<ReportPage> {
   );
 
   Future<CancellationReason?> _askReason(TrackedIncident incident) =>
-      showDialog<CancellationReason>(
-        context: context,
-        builder: (context) => SimpleDialog(
-          title: Text(context.texts.reportCancelReason),
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-              child: Text(context.texts.reportCancelReasonNote),
+      askToChoose(
+        context,
+        title: context.texts.reportCancelReason,
+        note: context.texts.reportCancelReasonNote,
+        choices: {
+          for (final reason in CancellationReason.values)
+            reason: cancellationText(
+              context.texts,
+              reason,
+              isSos: incident.isSos,
             ),
-            for (final reason in CancellationReason.values)
-              _DialogOption(
-                cancellationText(context.texts, reason, isSos: incident.isSos),
-                onPressed: () => Navigator.pop(context, reason),
-              ),
-            _DialogOption(
-              context.texts.reportDoNotCancel,
-              onPressed: () => Navigator.pop(context),
-            ),
-          ],
-        ),
+        },
+        keepLabel: context.texts.reportDoNotCancel,
       );
-}
-
-class _DialogOption extends StatelessWidget {
-  const _DialogOption(this.label, {required this.onPressed});
-
-  final String label;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) => SimpleDialogOption(
-    onPressed: onPressed,
-    child: Container(
-      constraints: const BoxConstraints(minHeight: 48),
-      alignment: AlignmentDirectional.centerStart,
-      child: Text(label, style: Theme.of(context).textTheme.titleMedium),
-    ),
-  );
 }

@@ -127,6 +127,52 @@ void main() {
     ]);
   });
 
+  test('knows an answer from a correction', () async {
+    final queued = await storage.outbox.queue(
+      payloadType: PayloadType.sosCreated,
+      priority: MessagePriority.critical,
+      details: {'language': 'am', 'location': describedLocation('')},
+    );
+    Future<void> add(Map<String, Object?> changes) =>
+        storage.outbox.correct(queued.incidentId, changes: changes);
+    await add({'incidentType': 'fire'});
+    await add({'mobility': 'canMove'});
+    await add({'peopleAffected': 6, 'peopleAffectedIsMinimum': true});
+
+    var sos = await incident();
+    expect(sos.isActiveSos(now), isTrue);
+    expect(sos.typeCode, 'fire');
+    expect(sos.details.mobility, PersonMobility.canMove);
+    expect(sos.details.peopleAffected, 6);
+    expect(sos.details.isPeopleMinimum, isTrue);
+
+    await tracking.correct(
+      sos,
+      sos.details.copyWith(
+        mobility: PersonMobility.trapped,
+        peopleAffected: 7,
+        isPeopleMinimum: false,
+        place: 'Behind the school',
+      ),
+    );
+    // A later version may have an answer that this one does not know.
+    await add({'mobility': 'inTheWater'});
+    sos = await incident();
+    expect(sos.details.mobility, PersonMobility.trapped);
+    expect(sos.details.isPeopleMinimum, isFalse);
+    expect(sos.updates.map((update) => update.kind), [
+      IncidentUpdateKind.created,
+      IncidentUpdateKind.added,
+      IncidentUpdateKind.added,
+      IncidentUpdateKind.added,
+      IncidentUpdateKind.corrected,
+      IncidentUpdateKind.corrected,
+    ]);
+
+    await tracking.cancel(sos.incidentId, CancellationReason.noLongerNeeded);
+    expect((await incident()).isActiveSos(now), isFalse);
+  });
+
   test('a signed receipt moves the state, a forged one does not', () async {
     await saveReport();
     final report = await firstMessage();

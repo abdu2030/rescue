@@ -56,10 +56,16 @@ class StoredIncidentTracking implements IncidentTracking {
     return _storage.outbox.correct(
       incident.incidentId,
       changes: {
+        // The person entered an exact number.
+        if (fields.contains(IncidentField.peopleAffected) &&
+            incident.details.isPeopleMinimum)
+          'peopleAffectedIsMinimum': false,
         for (final field in fields)
           _fieldNames[field]!: switch (field) {
             IncidentField.place => describedLocation(corrected.place),
             IncidentField.description => corrected.description.trim(),
+            IncidentField.type => corrected.typeCode,
+            IncidentField.mobility => corrected.mobility?.name,
             IncidentField.peopleAffected => corrected.peopleAffected,
             IncidentField.injuredOrTrapped => corrected.hasInjuredOrTrapped,
             IncidentField.accessibilityNeeds => corrected.hasAccessibilityNeeds,
@@ -95,6 +101,8 @@ class StoredIncidentTracking implements IncidentTracking {
 }
 
 const _fieldNames = {
+  IncidentField.type: 'incidentType',
+  IncidentField.mobility: 'mobility',
   IncidentField.place: 'location',
   IncidentField.description: 'description',
   IncidentField.peopleAffected: 'peopleAffected',
@@ -124,14 +132,14 @@ TrackedIncident _incident(
       PayloadType.incidentCancelled => const <String, Object?>{},
       _ => payload,
     };
+    final before = details;
     details = _apply(details, changes);
-    updates.add(_update(message, payload, changes, receipts));
+    updates.add(_update(message, payload, changes, receipts, before));
   }
 
   return TrackedIncident(
     incidentId: incidentId,
     isSos: report.payloadType == PayloadType.sosCreated,
-    typeCode: reported['incidentType'] as String?,
     isExercise: MessageEnvelope.fromJson(
       jsonDecode(report.envelopeJson) as Map<String, Object?>,
     ).isExercise,
@@ -151,9 +159,18 @@ IncidentUpdate _update(
   Map<String, Object?> payload,
   Map<String, Object?> changes,
   Map<String, List<StoredReceipt>> receipts,
+  IncidentDetails before,
 ) {
   final state = ReceiptState.values.byName(message.receiptState);
+  final changedFields = {
+    if (message.payloadType == PayloadType.incidentCorrected)
+      for (final MapEntry(:key, :value) in _fieldNames.entries)
+        if (changes.containsKey(value)) key,
+  };
   final kind = switch (message.payloadType) {
+    PayloadType.incidentCorrected
+        when changedFields.isNotEmpty && changedFields.every(before.isUnsaid) =>
+      IncidentUpdateKind.added,
     PayloadType.incidentCorrected => IncidentUpdateKind.corrected,
     PayloadType.incidentCancelled => IncidentUpdateKind.cancelled,
     _ => IncidentUpdateKind.created,
@@ -174,11 +191,7 @@ IncidentUpdate _update(
     ],
     failedAt: state == ReceiptState.failed ? message.stateChangedAt : null,
     failure: PassOnFailure.values.asNameMap()[message.stateReason],
-    changedFields: {
-      if (kind == IncidentUpdateKind.corrected)
-        for (final MapEntry(:key, :value) in _fieldNames.entries)
-          if (changes.containsKey(value)) key,
-    },
+    changedFields: changedFields,
     cancellationReason: CancellationReason.values
         .asNameMap()[payload['reason']],
   );
@@ -186,6 +199,8 @@ IncidentUpdate _update(
 
 IncidentDetails _apply(IncidentDetails details, Map<String, Object?> changes) =>
     details.copyWith(
+      typeCode: changes['incidentType'] as String?,
+      mobility: PersonMobility.values.asNameMap()[changes['mobility']],
       place: switch (changes['location']) {
         {'source': 'reporterDescription', 'description': final String place} =>
           place,
@@ -194,6 +209,7 @@ IncidentDetails _apply(IncidentDetails details, Map<String, Object?> changes) =>
       },
       description: changes['description'] as String?,
       peopleAffected: changes['peopleAffected'] as int?,
+      isPeopleMinimum: changes['peopleAffectedIsMinimum'] as bool?,
       hasInjuredOrTrapped: changes['hasInjuredOrTrapped'] as bool?,
       hasAccessibilityNeeds: changes['hasAccessibilityNeeds'] as bool?,
       hasImmediateHazard: changes['hasImmediateHazard'] as bool?,
