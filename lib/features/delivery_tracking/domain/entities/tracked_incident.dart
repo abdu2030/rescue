@@ -8,6 +8,7 @@ import '../../../../core/protocol/receipt_state.dart';
 class IncidentDetails {
   const IncidentDetails({
     this.typeCode,
+    this.urgency,
     this.mobility,
     this.place = '',
     this.description = '',
@@ -20,6 +21,9 @@ class IncidentDetails {
 
   /// The kind of emergency, as in the protocol. An SOS begins without one.
   final String? typeCode;
+
+  /// Only a report has it. An SOS is always urgent.
+  final IncidentUrgency? urgency;
 
   /// Only an SOS asks for it.
   final PersonMobility? mobility;
@@ -35,6 +39,7 @@ class IncidentDetails {
 
   IncidentDetails copyWith({
     String? typeCode,
+    IncidentUrgency? urgency,
     PersonMobility? mobility,
     String? place,
     String? description,
@@ -45,6 +50,7 @@ class IncidentDetails {
     bool? hasImmediateHazard,
   }) => IncidentDetails(
     typeCode: typeCode ?? this.typeCode,
+    urgency: urgency ?? this.urgency,
     mobility: mobility ?? this.mobility,
     place: place ?? this.place,
     description: description ?? this.description,
@@ -58,6 +64,7 @@ class IncidentDetails {
   /// True when the person has said nothing about [field].
   bool isUnsaid(IncidentField field) => switch (field) {
     IncidentField.type => typeCode == null,
+    IncidentField.urgency => urgency == null,
     IncidentField.mobility => mobility == null,
     IncidentField.place => place.isEmpty,
     IncidentField.description => description.isEmpty,
@@ -70,6 +77,7 @@ class IncidentDetails {
   /// The fields in which [other] differs.
   Set<IncidentField> differences(IncidentDetails other) => {
     if (typeCode != other.typeCode) IncidentField.type,
+    if (urgency != other.urgency) IncidentField.urgency,
     if (mobility != other.mobility) IncidentField.mobility,
     if (place.trim() != other.place.trim()) IncidentField.place,
     if (description.trim() != other.description.trim())
@@ -86,6 +94,7 @@ class IncidentDetails {
 
 enum IncidentField {
   type,
+  urgency,
   mobility,
   place,
   description,
@@ -198,6 +207,25 @@ class TrackedIncident {
   /// True until the first attempt to pass it on. Then another phone may have it
   /// and only a signed cancellation can follow it.
   final bool canBeRemoved;
+
+  /// What the report does not say yet.
+  List<IncidentField> get unsaidFields => [
+    for (final field in _fields)
+      if (details.isUnsaid(field)) field,
+  ];
+
+  List<IncidentField> get saidFields => [
+    for (final field in _fields)
+      if (!details.isUnsaid(field)) field,
+  ];
+
+  Iterable<IncidentField> get _fields => IncidentField.values.where(
+    (field) => switch (field) {
+      IncidentField.urgency => !isSos,
+      IncidentField.mobility => isSos,
+      _ => true,
+    },
+  );
 
   String get shortCode => shortCodeFor(incidentId);
   String? get typeCode => details.typeCode;

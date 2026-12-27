@@ -2,15 +2,20 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/protocol/incident_payload.dart';
 import '../../../../core/protocol/receipt_state.dart';
+import '../../../../design_system/components/age_builder.dart';
 import '../../../../design_system/components/choice_dialog.dart';
-import '../../../../design_system/components/fact_strip.dart';
 import '../../../../design_system/components/form_tiles.dart';
 import '../../../../design_system/components/info_band.dart';
 import '../../../../design_system/components/page_scaffold.dart';
+import '../../../../design_system/components/screen_heading.dart';
 import '../../../../design_system/components/section_title.dart';
+import '../../../../design_system/components/side_by_side.dart';
+import '../../../../design_system/components/tone_sign.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
+import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
 import '../../../../l10n/texts.dart';
+import '../../../../l10n/time_text.dart';
 import '../../domain/entities/tracked_incident.dart';
 import '../../domain/report_path.dart';
 import '../controllers/reports_controller.dart';
@@ -46,13 +51,19 @@ class _ReportPageState extends State<ReportPage> {
       listenable: widget.controller,
       builder: (context, _) {
         final incident = widget.controller.incident(widget.incidentId);
-        return RescueDetailPage(
-          title: incident == null
-              ? texts.reportPageTitle
-              : incidentTitle(texts, incident),
-          children: incident == null
-              ? [Text(texts.reportGone)]
-              : _content(incident, widget.clock()),
+        if (incident == null) {
+          return RescueDetailPage(
+            title: texts.reportPageTitle,
+            children: [Text(texts.reportGone)],
+          );
+        }
+        final letters = incident.shortCode.replaceAll('-', '').split('');
+        return AgeBuilder(
+          builder: (_) => RescueDetailPage(
+            title: texts.reportCode(incident.shortCode),
+            titleSemantics: texts.reportCode(letters.join(' ')),
+            children: _content(incident, widget.clock()),
+          ),
         );
       },
     );
@@ -62,7 +73,10 @@ class _ReportPageState extends State<ReportPage> {
     final texts = context.texts;
     final state = incident.stateAt(now);
     final events = reportEventsOf(incident, now);
+    final canBeChanged = incident.canBeChanged(now);
     return [
+      _head(incident, now),
+      const SizedBox(height: RescueSpace.edge),
       Semantics(
         liveRegion: true,
         child: InfoBand(
@@ -72,25 +86,13 @@ class _ReportPageState extends State<ReportPage> {
           tone: stateTone(state),
         ),
       ),
-      const SizedBox(height: 16),
-      SectionTitle(texts.reportWhere),
+      const SizedBox(height: RescueSpace.edge),
+      SectionTitle(incident.isSos ? texts.reportWhereSos : texts.reportWhere),
       ReportPathLine(incident: incident, now: now),
-      const SizedBox(height: 16),
-      FactStrip([
-        Fact.code(incident.shortCode, texts.factCode),
-        if (incident.details.peopleAffected case final people?)
-          Fact(
-            incident.details.isPeopleMinimum
-                ? texts.peopleOrMore(people)
-                : '$people',
-            texts.factPeople,
-          ),
-      ]),
-      const SizedBox(height: 16),
-      if (events.isNotEmpty) ...[
-        SectionTitle(texts.reportHistory),
-        ReportEventRows(incident: incident, events: events, now: now),
-        const SizedBox(height: 16),
+      const SizedBox(height: RescueSpace.edge),
+      if (canBeChanged) ...[
+        ..._changes(incident, now),
+        const SizedBox(height: RescueSpace.l),
       ],
       SectionTitle(texts.reportContent),
       if (incident.isExercise)
@@ -101,11 +103,62 @@ class _ReportPageState extends State<ReportPage> {
           tone: RescueTone.exercise,
         ),
       ..._details(incident),
-      if (incident.canBeChanged(now)) ...[
-        const SizedBox(height: 24),
-        ..._actions(incident, now),
+      const SizedBox(height: RescueSpace.l),
+      if (events.isNotEmpty) ...[
+        SectionTitle(texts.reportHistory),
+        ReportEventRows(incident: incident, events: events, now: now),
+        const SizedBox(height: RescueSpace.l),
       ],
+      if (canBeChanged)
+        _wide(
+          OutlinedButton.icon(
+            onPressed: _isCancelling
+                ? null
+                : () => _change(() => _removeOrCancel(incident)),
+            icon: const Icon(RescueIcons.close),
+            label: Text(
+              incident.isSos ? texts.reportCancelSos : texts.reportCancel,
+            ),
+          ),
+        ),
     ];
+  }
+
+  /// What it is about, in a glance.
+  Widget _head(TrackedIncident incident, DateTime now) {
+    final texts = context.texts;
+    final details = incident.details;
+    return MergeSemantics(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: RescueSpace.m,
+        children: [
+          ToneSign(
+            icon: incidentIcon(incident),
+            tone: incident.isActiveSos(now)
+                ? RescueTone.critical
+                : RescueTone.info,
+            extent: ToneSign.largeSize,
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ScreenHeading(incidentTitle(texts, incident)),
+                if (details.place.isNotEmpty) Text(details.place),
+                if (details.peopleAffected case final people?)
+                  Text(
+                    details.isPeopleMinimum
+                        ? texts.peopleNeedHelpOrMore(people)
+                        : texts.peopleNeedHelp(people),
+                  ),
+                Text(timeText(context, incident.savedAt, now)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   String _note(TrackedIncident incident, ReceiptState state, DateTime now) {
@@ -134,60 +187,29 @@ class _ReportPageState extends State<ReportPage> {
 
   List<Widget> _details(TrackedIncident incident) {
     final texts = context.texts;
-    final details = incident.details;
-    String yesOrNo(bool value) => value ? texts.yes : texts.no;
+    final unsaid = incident.unsaidFields;
     return [
-      if (details.typeCode case final type? when incident.isSos)
+      for (final field in incident.saidFields)
         ReviewRow(
-          texts.reportKind,
-          texts.incidentType(type),
-          RescueIcons.forIncident(type),
+          fieldQuestion(texts, field),
+          fieldAnswer(texts, incident.details, field),
+          fieldIcon(incident.details, field),
         ),
-      if (details.mobility case final mobility?)
+      if (unsaid.isNotEmpty)
         ReviewRow(
-          texts.questionMove,
-          texts.mobility(mobility.name),
-          RescueIcons.canMove,
+          texts.reportUnsaid,
+          [for (final field in unsaid) fieldText(texts, field)].join(', '),
+          RescueIcons.unknown,
         ),
-      ReviewRow(
-        texts.place,
-        details.place.isEmpty ? texts.placeUnknown : details.place,
-        RescueIcons.place,
-      ),
-      if (details.description.isNotEmpty || !incident.isSos)
-        ReviewRow(
-          texts.reportDescription,
-          details.description.isEmpty
-              ? texts.reportNotDescribed
-              : details.description,
-          RescueIcons.text,
-        ),
-      if (details.hasInjuredOrTrapped case final value?)
-        ReviewRow(texts.injuredOrTrapped, yesOrNo(value), RescueIcons.injured),
-      if (details.hasAccessibilityNeeds case final value?)
-        ReviewRow(
-          texts.accessibilityNeeds,
-          yesOrNo(value),
-          RescueIcons.accessibility,
-        ),
-      if (details.hasImmediateHazard case final value?)
-        ReviewRow(texts.immediateHazard, yesOrNo(value), RescueIcons.hazard),
     ];
   }
 
-  List<Widget> _actions(TrackedIncident incident, DateTime now) {
+  List<Widget> _changes(TrackedIncident incident, DateTime now) {
     final texts = context.texts;
-    final isActiveSos = incident.isActiveSos(now);
-    final onCorrect = _isCancelling ? null : () => _correct(incident);
-    const edit = Icon(RescueIcons.edit);
-    final correct = Text(
-      incident.isSos ? texts.reportCorrectSos : texts.reportCorrect,
-    );
     return [
-      if (isActiveSos) ...[
-        SizedBox(
-          width: double.infinity,
-          child: FilledButton.icon(
+      if (incident.isActiveSos(now)) ...[
+        _wide(
+          FilledButton.icon(
             onPressed: _isCancelling
                 ? null
                 : () => _change(() => _endIfSafe(incident)),
@@ -195,43 +217,38 @@ class _ReportPageState extends State<ReportPage> {
             label: Text(texts.cancelSafe),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: RescueSpace.s),
       ],
-      SizedBox(
-        width: double.infinity,
-        child: isActiveSos
-            ? OutlinedButton.icon(
-                onPressed: onCorrect,
-                icon: edit,
-                label: correct,
-              )
-            : FilledButton.icon(
-                onPressed: onCorrect,
-                icon: edit,
-                label: correct,
-              ),
-      ),
-      const SizedBox(height: 12),
-      SizedBox(
-        width: double.infinity,
-        child: OutlinedButton.icon(
-          onPressed: _isCancelling
-              ? null
-              : () => _change(() => _removeOrCancel(incident)),
-          icon: const Icon(RescueIcons.close),
-          label: Text(
-            incident.isSos ? texts.reportCancelSos : texts.reportCancel,
+      SideBySide(
+        words: [texts.reportAdd, texts.reportCorrect],
+        children: [
+          OutlinedButton(
+            onPressed: _isCancelling
+                ? null
+                : () => _correct(incident, isAddition: true),
+            child: Text(texts.reportAdd, textAlign: TextAlign.center),
           ),
-        ),
+          if (incident.saidFields.isNotEmpty)
+            OutlinedButton(
+              onPressed: _isCancelling
+                  ? null
+                  : () => _correct(incident, isAddition: false),
+              child: Text(texts.reportCorrect, textAlign: TextAlign.center),
+            ),
+        ],
       ),
     ];
   }
 
-  void _correct(TrackedIncident incident) {
+  Widget _wide(Widget button) =>
+      SizedBox(width: double.infinity, child: button);
+
+  void _correct(TrackedIncident incident, {required bool isAddition}) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => CorrectionPage(
           incident: incident,
+          isAddition: isAddition,
           onSave: (corrected) => widget.controller.correct(incident, corrected),
         ),
       ),
