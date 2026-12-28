@@ -54,6 +54,7 @@ Use a profile build, because signing is much slower in a development build. Swit
 - Hold the red field and the red key for 1.5 seconds, also while walking and with a wet finger. Each saves one SOS. Let go after one second: nothing is saved.
 - Tap the red key in the corner on "Safety", in a report that is being written, and with TalkBack. It opens the red field and saves nothing. "Not now" leads back, and the report still has its text.
 - With TalkBack, save an SOS on Help with two activations and with one long press.
+- With TalkBack, move from the first thing on Help to the next ones. SOS is the first. After saving, the seconds are not said again and again.
 - Save an SOS, answer two questions, and force stop the app. After a start, the report page shows both answers.
 - Turn on silent mode with loud touch sounds and vibration in the phone settings. No press makes a sound or vibration, and the screen is dark but readable. Turn it off: the brightness is as before.
 - Tap each emergency number. The dialler shows it and does not call. Do not press the call button.
