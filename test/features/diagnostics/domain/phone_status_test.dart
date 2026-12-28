@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rescue/core/device/supply_level.dart';
 import 'package:rescue/features/diagnostics/diagnostics.dart';
 import 'package:rescue_device/device_reading.dart';
 

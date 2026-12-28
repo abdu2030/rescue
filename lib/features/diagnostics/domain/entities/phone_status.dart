@@ -1,11 +1,8 @@
 import 'package:rescue_device/device_reading.dart';
 
+import '../../../../core/device/supply_level.dart';
 import '../../../../core/protocol/incident_payload.dart';
 import '../../../../core/protocol/receipt_state.dart';
-
-/// Below this, photos and videos may soon be refused.
-const lowSpaceBytes = 500 * 1024 * 1024;
-const lowBatteryPercent = 20;
 
 enum ReadinessTopic { saving, space, battery, waiting, internet, microphone }
 
@@ -42,18 +39,12 @@ class PhoneStatus {
     null => false,
   };
 
-  bool get isSpaceLow => switch (device.freeBytes) {
-    final free? => free < lowSpaceBytes,
-    null => false,
-  };
+  bool get isSpaceLow => !(_isEnough(spaceLevelOf(device)) ?? true);
 
   List<ReadinessCheck> get checks => [
     (topic: ReadinessTopic.saving, isReady: canSave),
-    (
-      topic: ReadinessTopic.space,
-      isReady: device.freeBytes == null ? null : !isSpaceLow,
-    ),
-    (topic: ReadinessTopic.battery, isReady: _isBatteryReady),
+    (topic: ReadinessTopic.space, isReady: _isEnough(spaceLevelOf(device))),
+    (topic: ReadinessTopic.battery, isReady: _isEnough(batteryLevelOf(device))),
     (
       topic: ReadinessTopic.waiting,
       isReady: switch (waitingReports) {
@@ -71,11 +62,8 @@ class PhoneStatus {
     (topic: ReadinessTopic.microphone, isReady: device.canRecordSound),
   ];
 
-  bool? get _isBatteryReady {
-    if (device.isCharging ?? false) return true;
-    final percent = device.batteryPercent;
-    return percent == null ? null : percent >= lowBatteryPercent;
-  }
+  static bool? _isEnough(SupplyLevel? level) =>
+      level == null ? null : level == SupplyLevel.enough;
 }
 
 /// What the encrypted storage holds, as numbers only.

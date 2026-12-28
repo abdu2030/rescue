@@ -4,6 +4,7 @@ import 'package:rescue/app/foundation/foundation_status.dart';
 import 'package:rescue/app/foundation/foundation_status_bar.dart';
 import 'package:rescue/design_system/tokens/rescue_icons.dart';
 import 'package:rescue/l10n/texts.dart';
+import 'package:rescue/core/device/supply_level.dart';
 import 'package:rescue/features/diagnostics/diagnostics.dart';
 import 'package:rescue_device/device_reading.dart';
 
