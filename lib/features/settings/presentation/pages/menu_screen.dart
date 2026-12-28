@@ -72,14 +72,12 @@ class MenuScreen extends StatelessWidget {
         ),
         const SizedBox(height: RescueSpace.l),
         if (isNotKept) ...[
-          Semantics(
-            liveRegion: true,
-            child: InfoBand(
-              icon: RescueIcons.warning,
-              title: texts.menuNotKept,
-              body: texts.menuNotKeptNote,
-              tone: RescueTone.warning,
-            ),
+          InfoBand(
+            icon: RescueIcons.warning,
+            title: texts.menuNotKept,
+            body: texts.menuNotKeptNote,
+            tone: RescueTone.warning,
+            isLive: true,
           ),
           const SizedBox(height: RescueSpace.l),
         ],

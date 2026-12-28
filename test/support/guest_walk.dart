@@ -6,6 +6,7 @@ import 'package:rescue/design_system/components/sos_key.dart';
 import 'package:rescue/features/incident_reporting/incident_reporting.dart';
 
 import 'guest_app.dart';
+import 'loose_words.dart';
 import 'moving_ink.dart';
 import 'screen_walk.dart';
 
@@ -120,6 +121,7 @@ Future<void> expectGoodPage(WidgetTester tester, String way) async {
     tester.view.physicalSize = Size(smallPhone.width, 4000);
     final semantics = tester.ensureSemantics();
     await tester.pump();
+    expect(looseWords(tester), isEmpty, reason: '$way, $textScale');
     for (final guideline in [
       androidTapTargetGuideline,
       labeledTapTargetGuideline,

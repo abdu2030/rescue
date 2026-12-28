@@ -87,7 +87,9 @@ class _SosScreenState extends State<SosScreen> {
             PinnedHeaderSliver(child: _band())
           else
             SliverToBoxAdapter(child: _band()),
-          SliverToBoxAdapter(child: MovingInk(child: _belowBand())),
+          SliverToBoxAdapter(
+            child: MovingInk(child: OwnPlaces(child: _belowBand())),
+          ),
         ],
       ),
     ),
@@ -232,14 +234,12 @@ class _SosScreenState extends State<SosScreen> {
         ),
       };
 
-  Widget _failure(String title, String note) => Semantics(
-    liveRegion: true,
-    child: InfoBand(
-      icon: RescueIcons.warning,
-      title: title,
-      body: note,
-      tone: RescueTone.critical,
-    ),
+  Widget _failure(String title, String note) => InfoBand(
+    icon: RescueIcons.warning,
+    title: title,
+    body: note,
+    tone: RescueTone.critical,
+    isLive: true,
   );
 
   Widget? _bottom() {

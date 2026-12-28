@@ -21,7 +21,8 @@ class RescuePageScaffold extends StatelessWidget {
           return ListView(
             padding: EdgeInsets.zero,
             children: [
-              if (band case final band?) MovingInk(child: band),
+              if (band case final band?)
+                MovingInk(child: OwnPlaces(child: band)),
               Padding(
                 padding: EdgeInsets.fromLTRB(
                   horizontal,
@@ -33,9 +34,11 @@ class RescuePageScaffold extends StatelessWidget {
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 760),
                     child: MovingInk(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: children,
+                      child: OwnPlaces(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: children,
+                        ),
                       ),
                     ),
                   ),
@@ -47,6 +50,20 @@ class RescuePageScaffold extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Gives each text in [child] its own place for a screen reader.
+///
+/// Otherwise text that is not part of a row or a button belongs to the whole
+/// page. It is then read before everything else, also when it stands at the end.
+class OwnPlaces extends StatelessWidget {
+  const OwnPlaces({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      Semantics(container: true, explicitChildNodes: true, child: child);
 }
 
 /// Keeps lines and grounds that are drawn with [Ink] with their words.

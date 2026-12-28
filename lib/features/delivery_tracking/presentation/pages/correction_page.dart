@@ -226,21 +226,25 @@ class _CorrectionPageState extends State<CorrectionPage> {
     required T? value,
     required Map<T, String> choices,
     required ValueChanged<T?> onChanged,
-  }) => RadioGroup<T>(
-    groupValue: value,
-    onChanged: onChanged,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SectionTitle(fieldQuestion(context.texts, field)),
-        for (final MapEntry(key: choice, value: label) in choices.entries)
-          RadioListTile<T>(
-            contentPadding: EdgeInsets.zero,
-            value: choice,
-            title: Text(label),
-          ),
-      ],
-    ),
+  }) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      SectionTitle(fieldQuestion(context.texts, field)),
+      RadioGroup<T>(
+        groupValue: value,
+        onChanged: onChanged,
+        child: Column(
+          children: [
+            for (final MapEntry(key: choice, value: label) in choices.entries)
+              RadioListTile<T>(
+                contentPadding: EdgeInsets.zero,
+                value: choice,
+                title: Text(label),
+              ),
+          ],
+        ),
+      ),
+    ],
   );
 
   void _set(IncidentDetails details) => setState(() => _details = details);

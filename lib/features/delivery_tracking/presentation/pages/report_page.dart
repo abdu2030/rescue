@@ -77,14 +77,12 @@ class _ReportPageState extends State<ReportPage> {
     return [
       _head(incident, now),
       const SizedBox(height: RescueSpace.edge),
-      Semantics(
-        liveRegion: true,
-        child: InfoBand(
-          icon: stateIcon(state),
-          title: currentStateText(texts, incident, now),
-          body: _note(incident, state, now),
-          tone: stateTone(state),
-        ),
+      InfoBand(
+        icon: stateIcon(state),
+        title: currentStateText(texts, incident, now),
+        body: _note(incident, state, now),
+        tone: stateTone(state),
+        isLive: true,
       ),
       const SizedBox(height: RescueSpace.edge),
       SectionTitle(incident.isSos ? texts.reportWhereSos : texts.reportWhere),

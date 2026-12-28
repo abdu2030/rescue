@@ -168,31 +168,27 @@ class _EvidenceStatus extends StatelessWidget {
         title: texts.evidenceEncrypting,
         body: texts.evidenceEncryptingNote,
         tone: RescueTone.info,
+        isLive: true,
       ),
       _ when failure != null => InfoBand(
         icon: RescueIcons.problem,
         title: texts.evidenceNotAdded,
         body: evidenceFailureMessage(texts, failure, controller.policy),
         tone: RescueTone.warning,
+        isLive: true,
       ),
       _ when controller.isFull => InfoBand(
         icon: RescueIcons.full,
         title: texts.evidenceFull,
         body: texts.evidenceTooMany(controller.policy.maxFilesPerReport),
         tone: RescueTone.info,
+        isLive: true,
       ),
       _ => null,
     };
     if (status == null) return const SizedBox.shrink();
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Semantics(
-        // The running clock would otherwise be announced every second.
-        liveRegion: controller.activity != EvidenceActivity.recording,
-        child: status,
-      ),
-    );
+    return Padding(padding: const EdgeInsets.only(bottom: 16), child: status);
   }
 }
 
@@ -257,15 +253,22 @@ class _EvidenceTile extends StatelessWidget {
             ? _Thumbnail(attachment: attachment, controller: controller)
             : Icon(_iconFor(attachment.kind)),
       ),
-      title: Text(
-        attachment.displayName,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
+      // Two parts, so that they do not belong to the button behind them.
+      title: Semantics(
+        container: true,
+        child: Text(
+          attachment.displayName,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
       ),
-      subtitle: Text(
-        attachment.keepsOriginal
-            ? texts.evidenceStored(summary)
-            : texts.evidenceStoredSmaller(summary),
+      subtitle: Semantics(
+        container: true,
+        child: Text(
+          attachment.keepsOriginal
+              ? texts.evidenceStored(summary)
+              : texts.evidenceStoredSmaller(summary),
+        ),
       ),
       trailing: IconButton(
         tooltip: texts.evidenceRemove(kind),
