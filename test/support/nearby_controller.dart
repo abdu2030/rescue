@@ -3,10 +3,12 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rescue/core/security/session_proof.dart';
 import 'package:rescue/features/mesh_status/mesh_status.dart';
+import 'package:rescue_device/device_reading.dart';
 import 'package:rescue_mesh_transport/mesh_transport.dart';
 
 import 'fake_known_phones.dart';
 import 'fake_mesh_transport.dart';
+import 'fake_phone_diagnostics.dart';
 import 'fake_secure_sessions.dart';
 import 'memory_device_identities.dart';
 
@@ -20,12 +22,14 @@ NearbyPhonesController lookNearby(
   DateTime Function() clock = DateTime.now,
   FakeKnownPhones? known,
   Random? random,
+  Future<DeviceReading> Function()? readDevice,
 }) {
   final nearby = NearbyPhonesController(
     transport: radio,
     sessions: FakeSecureSessions('own'),
     prover: SessionProver(MemoryDeviceIdentities()),
     openKnownPhones: () async => known ??= FakeKnownPhones(),
+    readDevice: readDevice ?? () async => readyDevice,
     random: random,
     network: 'test',
     notice: () => testNotice,

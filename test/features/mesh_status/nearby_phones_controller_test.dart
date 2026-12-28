@@ -1,7 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rescue/core/device/supply_level.dart';
+import 'package:rescue/core/protocol/phone_capabilities.dart';
 import 'package:rescue/features/mesh_status/mesh_status.dart';
+import 'package:rescue_device/device_reading.dart';
 import 'package:rescue_mesh_transport/mesh_transport.dart';
 
 import '../../support/fake_known_phones.dart';
@@ -246,6 +250,40 @@ void main() {
     await tester.pump();
     expect(nearby.connected, isNull);
     expect(nearby.phones, isEmpty);
+  });
+
+  testWidgets('says roughly how much battery and space it has', (tester) async {
+    Future<PhoneCapabilities> hear(DeviceReading device) async {
+      radio = FakeMeshTransport(state: TransportState.ready);
+      nearby = lookNearby(radio, readDevice: () async => device);
+      await tester.pump();
+      return (await NearbyPhone('a').connectTo(radio))!.capabilities;
+    }
+
+    final tired = await hear(
+      const DeviceReading(batteryPercent: 7, freeBytes: 300 * 1024 * 1024),
+    );
+    expect(tired.battery, SupplyLevel.critical);
+    expect(tired.space, SupplyLevel.low);
+    expect(utf8.decode(tired.encode()), isNot(contains('7')));
+    expect((await hear(const DeviceReading())).battery, isNull);
+  });
+
+  testWidgets('does not wait for a phone that does not measure', (
+    tester,
+  ) async {
+    radio = FakeMeshTransport(state: TransportState.ready);
+    nearby = lookNearby(
+      radio,
+      readDevice: () => Completer<DeviceReading>().future,
+    );
+    await tester.pump();
+    final other = NearbyPhone('a').connectTo(radio);
+    await tester.pump();
+    expect(nearby.connected, 0);
+    await tester.pump(const Duration(seconds: 1));
+    expect((await other)!.capabilities.battery, isNull);
+    expect(nearby.connected, 1);
   });
 
   group('known phones:', () {

@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rescue/core/device/supply_level.dart';
+import 'package:rescue/core/protocol/phone_capabilities.dart';
 import 'package:rescue/features/alerts/alerts.dart';
 import 'package:rescue/features/mesh_status/mesh_status.dart';
 import 'package:rescue/features/settings/settings.dart';
@@ -86,7 +88,15 @@ void main() {
             for (var i = 0; i < events; i++) {
               transport.tell(PeerFound('$i', name: '$i'));
               // A fourth phone waits.
-              if (i < 3) await NearbyPhone('$i', seed: i).connectTo(transport);
+              if (i == 3) continue;
+              await NearbyPhone(
+                '$i',
+                seed: i,
+                capabilities: PhoneCapabilities.ofThisVersion(
+                  battery: i == 1 ? SupplyLevel.critical : SupplyLevel.enough,
+                  space: i == 1 ? SupplyLevel.low : SupplyLevel.enough,
+                ),
+              ).connectTo(transport);
             }
           },
         );

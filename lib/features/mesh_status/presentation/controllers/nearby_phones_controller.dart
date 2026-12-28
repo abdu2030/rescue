@@ -2,9 +2,12 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:rescue_device/device_reading.dart';
 import 'package:rescue_mesh_transport/mesh_transport.dart';
 import 'package:rescue_mesh_transport/secure_session.dart';
 
+import '../../../../core/device/supply_level.dart';
+import '../../../../core/protocol/phone_capabilities.dart';
 import '../../../../core/security/session_proof.dart';
 import '../../domain/known_phones.dart';
 import '../../domain/phone_handshake.dart';
@@ -22,6 +25,7 @@ class NearbyPhonesController extends ChangeNotifier {
     required SecureSessions sessions,
     required SessionProver prover,
     required Future<KnownPhones> Function() openKnownPhones,
+    required Future<DeviceReading> Function() readDevice,
     required String network,
     required BackgroundNotice Function() notice,
     SearchProfile profile = SearchProfile.normal,
@@ -29,6 +33,7 @@ class NearbyPhonesController extends ChangeNotifier {
     Random? random,
   }) : _transport = transport,
        _openKnownPhones = openKnownPhones,
+       _readDevice = readDevice,
        _network = network,
        _notice = notice,
        _usualProfile = profile,
@@ -39,6 +44,7 @@ class NearbyPhonesController extends ChangeNotifier {
       prover: prover,
       network: network,
       isBlocked: _isBlocked,
+      readCapabilities: _readCapabilities,
       clock: clock,
       random: _random,
     );
@@ -55,6 +61,7 @@ class NearbyPhonesController extends ChangeNotifier {
 
   final MeshTransport _transport;
   final Future<KnownPhones> Function() _openKnownPhones;
+  final Future<DeviceReading> Function() _readDevice;
   late final PhoneHandshake _handshake;
   final String _network;
   final BackgroundNotice Function() _notice;
@@ -223,6 +230,19 @@ class NearbyPhonesController extends ChangeNotifier {
       PhoneTrust.blocked || PhoneTrust.revoked => true,
       PhoneTrust.compared || null => false,
     };
+  }
+
+  /// Measured for each connection. A new name ends all of them after 15 minutes,
+  /// so no phone holds an older answer.
+  Future<PhoneCapabilities> _readCapabilities() async {
+    final device = await _readDevice().timeout(
+      const Duration(seconds: 1),
+      onTimeout: () => const DeviceReading(),
+    );
+    return PhoneCapabilities.ofThisVersion(
+      battery: batteryLevelOf(device),
+      space: spaceLevelOf(device),
+    );
   }
 
   void _onProven(ProvenPhone phone) {

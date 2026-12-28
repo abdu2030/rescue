@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rescue/core/device/supply_level.dart';
+import 'package:rescue/core/protocol/phone_capabilities.dart';
 import 'package:rescue/features/mesh_status/mesh_status.dart';
 import 'package:rescue/l10n/texts.dart';
 import 'package:rescue_mesh_transport/mesh_transport.dart';
@@ -134,6 +136,38 @@ void main() {
     await tester.pumpAndSettle();
     await press(tester, 'Forget this phone');
     expect(find.text('This phone is not connected'), findsOneWidget);
+  });
+
+  testWidgets('says when a phone nearby would be a bad carrier', (
+    tester,
+  ) async {
+    final transport = FakeMeshTransport(state: TransportState.ready);
+    await open(tester, transport);
+    await NearbyPhone('a').connectTo(transport);
+    await tester.pump();
+    expect(find.textContaining('battery is'), findsNothing);
+    expect(find.text('Its storage is almost full'), findsNothing);
+    transport.tell(const PeerLeft('a'));
+
+    await NearbyPhone(
+      'b',
+      capabilities: const PhoneCapabilities.ofThisVersion(
+        battery: SupplyLevel.critical,
+        space: SupplyLevel.low,
+      ),
+    ).connectTo(transport);
+    await tester.pump();
+    expect(find.text('Its battery is almost empty'), findsOneWidget);
+    expect(find.text('Its storage is almost full'), findsOneWidget);
+
+    await tester.tap(find.text('Numbers not compared yet'));
+    await tester.pumpAndSettle();
+    expect(find.text('What the other phone says'), findsOneWidget);
+    expect(find.text('Almost none'), findsOneWidget);
+    expect(find.text('Low'), findsOneWidget);
+    transport.tell(const PeerLeft('b'));
+    await tester.pumpAndSettle();
+    expect(find.text('What the other phone says'), findsNothing);
   });
 
   testWidgets('a phone with another number is turned away', (tester) async {

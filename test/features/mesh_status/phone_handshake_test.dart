@@ -3,6 +3,9 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rescue/core/device/supply_level.dart';
+import 'package:rescue/core/protocol/message_envelope.dart';
+import 'package:rescue/core/protocol/phone_capabilities.dart';
 import 'package:rescue/core/security/device_identity.dart';
 import 'package:rescue/core/security/session_proof.dart';
 import 'package:rescue/features/mesh_status/domain/known_phones.dart';
@@ -25,12 +28,20 @@ class Phone {
       prover: SessionProver(identities),
       network: network,
       isBlocked: (deviceId) async => blocked.contains(deviceId),
+      readCapabilities: () async {
+        readings++;
+        return capabilities;
+      },
     );
   }
 
   final DeviceIdentityRepository identities;
   final FakeSecureSessions sessions;
   final blocked = <String>{};
+  PhoneCapabilities capabilities = const PhoneCapabilities.ofThisVersion(
+    battery: SupplyLevel.enough,
+  );
+  int readings = 0;
   late final PhoneHandshake handshake;
   final heard = StreamController<Uint8List>();
   final sent = <Uint8List>[];
@@ -152,6 +163,7 @@ void main() {
       prover: stolen,
       network: 'test',
       isBlocked: (_) async => false,
+      readCapabilities: () async => const PhoneCapabilities.ofThisVersion(),
     );
     final first = a.meet(b, isFirst: true);
     unawaited(
@@ -173,6 +185,7 @@ void main() {
       prover: SessionProver(a.identities),
       network: 'test',
       isBlocked: (_) async => false,
+      readCapabilities: () async => const PhoneCapabilities.ofThisVersion(),
     );
     final first = a.meet(mirror, isFirst: true);
     unawaited(
@@ -212,6 +225,7 @@ void main() {
     expect((await meet(a, b)).$1, Refusal.blocked);
     // The first phone did not say who it is.
     expect(a.sent, hasLength(1));
+    expect(a.readings, 0);
   });
 
   test(
@@ -242,6 +256,52 @@ void main() {
     expect(answered.sent, hasLength(1));
   });
 
+  test('both phones say what they can do, but only after the proof', () async {
+    b.capabilities = const PhoneCapabilities(
+      messageVersions: {envelopeSchemaVersion, 'rescuemesh.next.v2'},
+      takes: {PayloadType.sosCreated},
+      maxMessageBytes: 4096,
+      maxChunkBytes: 100000,
+      battery: SupplyLevel.low,
+      space: SupplyLevel.critical,
+    );
+    final (first, second) = await meet(a, b);
+    first as ProvenPhone;
+    expect(first.capabilities.encode(), b.capabilities.encode());
+    second as ProvenPhone;
+    expect(second.capabilities.encode(), a.capabilities.encode());
+    expect((a.sent.length, b.sent.length), (3, PhoneHandshake.messages));
+
+    // Somebody who breaks the proof learns nothing about this phone.
+    final c = Phone('c');
+    await meet(c, Phone('d'), changeSecond: (count, frame) => frame..[40] ^= 1);
+    expect(c.readings, 0);
+  });
+
+  test('phones without a common message version part, and know why', () async {
+    b.capabilities = const PhoneCapabilities(
+      messageVersions: {'rescuemesh.message-envelope.v2'},
+      takes: {},
+      maxMessageBytes: 16384,
+      maxChunkBytes: 0,
+    );
+    expect(await meet(a, b), (Refusal.otherVersion, Refusal.otherVersion));
+    expect((a.sessions.stillOpen, b.sessions.stillOpen), (0, 0));
+  });
+
+  test('a proven phone that says nonsense has another version', () async {
+    for (final nonsense in ['', '{}', '[1]', '{"type":"other.v1"}']) {
+      final c = Phone('c');
+      final d = Phone('d');
+      d.capabilities = _Nonsense(nonsense);
+      final (first, _) = await meet(c, d);
+      expect(first, Refusal.otherVersion, reason: nonsense);
+    }
+    // Refused before it is read.
+    b.capabilities = _Nonsense('x' * 3000);
+    expect((await meet(a, b)).$1, Refusal.notProven);
+  });
+
   test('nonsense is refused before it is unpacked', () async {
     for (final nonsense in [
       Uint8List(0),
@@ -270,6 +330,15 @@ Uint8List _frame(List<int> message) => Uint8List.fromList([1, ...message]);
 Future<Uint8List> _proofOf(Phone phone) async {
   final session = await phone.sessions.open(isFirst: true, binding: _binding);
   return SessionProver(phone.identities).prove(session.ownKey);
+}
+
+class _Nonsense extends PhoneCapabilities {
+  _Nonsense(this._text) : super.ofThisVersion();
+
+  final String _text;
+
+  @override
+  List<int> encode() => utf8.encode(_text);
 }
 
 class _StolenProof implements SessionProver {

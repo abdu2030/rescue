@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rescue/core/protocol/phone_capabilities.dart';
 import 'package:rescue/core/security/device_identity.dart';
 import 'package:rescue/features/mesh_status/domain/known_phones.dart';
 import 'package:rescue/features/mesh_status/domain/phone_handshake.dart';
@@ -33,6 +34,7 @@ void main() {
       createdAt: DateTime(2026),
     ),
     code: '123456',
+    capabilities: const PhoneCapabilities.ofThisVersion(),
     session: await sessions.open(isFirst: true, binding: const []),
   );
 
@@ -326,7 +328,7 @@ void main() {
     // From somebody who is not connected.
     links.handle(PeerWrote('b', Uint8List(5)));
     await settle();
-    expect(heard, 2);
+    expect(heard, 3);
   });
 
   testWidgets('one device has one place, also after it was restarted', (
