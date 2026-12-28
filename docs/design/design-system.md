@@ -98,7 +98,7 @@ Holding the key or the field for 1.5 seconds saves an SOS at once. Two taps do t
 
 - A tap on the key opens the field. A tap on that field saves the SOS.
 - On Help, the first tap changes the words of the field to "Tap again to save SOS" for 8 seconds. The second tap saves.
-- A screen reader has both ways: two activations, or one long press.
+- A screen reader has both ways: two activations, or one long press. TalkBack passes the finger on a little late, so the long press takes about 2.5 seconds. A shorter one counts as the first tap, and TalkBack says "Tap again to save SOS".
 
 The rules behind it, each with a test:
 
@@ -116,6 +116,13 @@ The rules behind it, each with a test:
 - Going back leads to the step before. "Finish later" leaves, and the report stays.
 
 Pages open above the bar at the bottom, so the key stays where it is. A task that covers the bar, such as a new report, has the key in its own `ActionBar`.
+
+### For People Who Cannot See The Screen
+
+- SOS is the first thing a screen reader reads on Help, Reports, and Safety. From top to bottom it would be the 15th thing on Help. `ReadingPlace` holds the order, and every part next to the SOS needs a place too. In a report that is being written, the title stays first and the key last.
+- A message that appears is said by itself: `InfoBand` with `isLive`, and the title of a `SosBand`. Seconds that count and a clock are never part of it, or the screen reader would begin again every second.
+- Each message is one thing to hear. Two messages below each other are never read as one.
+- Every text has its own place. Text that is no part of a row or a button would belong to the whole page, and be read before everything else. `RescuePageScaffold` takes care of it with `OwnPlaces`, and the walk through all pages checks it (`test/support/loose_words.dart`).
 
 ### Silent Mode
 
