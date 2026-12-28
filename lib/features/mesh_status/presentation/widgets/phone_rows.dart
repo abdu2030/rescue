@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/device/supply_level.dart';
 import '../../../../core/identifiers/short_code.dart';
+import '../../../../core/protocol/phone_capabilities.dart';
 import '../../../../design_system/components/section_title.dart';
 import '../../../../design_system/components/sign_row.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
@@ -26,7 +28,10 @@ class ConnectedPhoneRows extends StatelessWidget {
           _PhoneRow(
             controller: controller,
             deviceId: phone.device.deviceId,
-            details: [texts.nearbyNumber(numberText(phone.code))],
+            details: [
+              texts.nearbyNumber(numberText(phone.code)),
+              ..._shortages(texts, phone.capabilities),
+            ],
           ),
         if (controller.lastRefusal case final reason?)
           SignRow(
@@ -46,6 +51,22 @@ class ConnectedPhoneRows extends StatelessWidget {
     );
   }
 }
+
+/// What makes a phone a bad carrier. Nothing when all is well.
+List<String> _shortages(
+  RescueLocalizations texts,
+  PhoneCapabilities capabilities,
+) => [
+  ?switch (capabilities.battery) {
+    SupplyLevel.critical => texts.nearbyBatteryCritical,
+    SupplyLevel.low => texts.nearbyBatteryLow,
+    SupplyLevel.enough || null => null,
+  },
+  ?switch (capabilities.space) {
+    SupplyLevel.critical || SupplyLevel.low => texts.nearbySpaceLow,
+    SupplyLevel.enough || null => null,
+  },
+];
 
 /// Every phone that the person decided about, also when it is far away.
 class KnownPhoneRows extends StatelessWidget {

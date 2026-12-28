@@ -1909,6 +1909,12 @@ abstract class RescueLocalizations {
   /// **'battery'**
   String get factBattery;
 
+  /// Below a word such as "Enough"
+  ///
+  /// In en, this message translates to:
+  /// **'free space'**
+  String get factSpace;
+
   /// My reports, and the page of one report
   ///
   /// In en, this message translates to:
@@ -2605,6 +2611,24 @@ abstract class RescueLocalizations {
   /// **'Numbers not compared yet'**
   String get nearbyNotCompared;
 
+  /// A phone nearby
+  ///
+  /// In en, this message translates to:
+  /// **'Its battery is low'**
+  String get nearbyBatteryLow;
+
+  /// A phone nearby
+  ///
+  /// In en, this message translates to:
+  /// **'Its battery is almost empty'**
+  String get nearbyBatteryCritical;
+
+  /// A phone nearby has little free space
+  ///
+  /// In en, this message translates to:
+  /// **'Its storage is almost full'**
+  String get nearbySpaceLow;
+
   /// Page about phones nearby. State of another phone that must not connect
   ///
   /// In en, this message translates to:
@@ -2779,6 +2803,36 @@ abstract class RescueLocalizations {
   /// **'Your answer was not kept. Try again.'**
   String get compareNotKept;
 
+  /// Above its battery and free space. It is not proven
+  ///
+  /// In en, this message translates to:
+  /// **'What the other phone says'**
+  String get compareSays;
+
+  /// Battery or free space of another phone
+  ///
+  /// In en, this message translates to:
+  /// **'Enough'**
+  String get levelEnough;
+
+  /// Battery or free space of another phone
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get levelLow;
+
+  /// Battery or free space of another phone
+  ///
+  /// In en, this message translates to:
+  /// **'Almost none'**
+  String get levelCritical;
+
+  /// Battery or free space of another phone
+  ///
+  /// In en, this message translates to:
+  /// **'Not known'**
+  String get levelUnknown;
+
   /// Page about phones nearby
   ///
   /// In en, this message translates to:
@@ -2878,7 +2932,7 @@ abstract class RescueLocalizations {
   /// Page about phones nearby
   ///
   /// In en, this message translates to:
-  /// **'They see that somebody uses RescueMesh here, not who. A phone that was connected can recognise this phone again. If you hide, you can turn the search off.'**
+  /// **'They see that somebody uses RescueMesh here, not who. A phone that was connected can recognise this phone again, and knows whether its battery or space is low. If you hide, you can turn the search off.'**
   String get nearbySeenNote;
 
   /// What Google may learn. It never gets a report

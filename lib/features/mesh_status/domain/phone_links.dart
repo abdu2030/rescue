@@ -313,10 +313,10 @@ class _Phone {
     return talk = StreamController<Uint8List>();
   }
 
-  /// Nobody needs more than two messages for a proof. What comes after it has no
-  /// meaning yet. Without a limit it could fill the memory of this phone.
+  /// What comes after the last message of the proof has no meaning yet. Without
+  /// a limit it could fill the memory of this phone.
   void hear(Uint8List data) {
-    if (_heard++ < 2) talk?.add(data);
+    if (_heard++ < PhoneHandshake.messages) talk?.add(data);
   }
 
   void endTalk() {

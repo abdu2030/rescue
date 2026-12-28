@@ -1720,6 +1720,10 @@
     "description": "Below the battery level, such as 41 %",
     "x-safety": true
   },
+  "factSpace": "free space",
+  "@factSpace": {
+    "description": "Below a word such as \"Enough\""
+  },
   "reportHistory": "What happened to it",
   "@reportHistory": {
     "description": "My reports, and the page of one report",
@@ -2377,6 +2381,18 @@
     "description": "Page about phones nearby. State of another phone",
     "x-safety": true
   },
+  "nearbyBatteryLow": "Its battery is low",
+  "@nearbyBatteryLow": {
+    "description": "A phone nearby"
+  },
+  "nearbyBatteryCritical": "Its battery is almost empty",
+  "@nearbyBatteryCritical": {
+    "description": "A phone nearby"
+  },
+  "nearbySpaceLow": "Its storage is almost full",
+  "@nearbySpaceLow": {
+    "description": "A phone nearby has little free space"
+  },
   "nearbyTurnedAway": "Turned away",
   "@nearbyTurnedAway": {
     "description": "Page about phones nearby. State of another phone that must not connect",
@@ -2537,6 +2553,26 @@
     "description": "Page where two people compare the numbers on their phones",
     "x-safety": true
   },
+  "compareSays": "What the other phone says",
+  "@compareSays": {
+    "description": "Above its battery and free space. It is not proven"
+  },
+  "levelEnough": "Enough",
+  "@levelEnough": {
+    "description": "Battery or free space of another phone"
+  },
+  "levelLow": "Low",
+  "@levelLow": {
+    "description": "Battery or free space of another phone"
+  },
+  "levelCritical": "Almost none",
+  "@levelCritical": {
+    "description": "Battery or free space of another phone"
+  },
+  "levelUnknown": "Not known",
+  "@levelUnknown": {
+    "description": "Battery or free space of another phone"
+  },
   "nearbyFailed": "The search did not start",
   "@nearbyFailed": {
     "description": "Page about phones nearby",
@@ -2622,7 +2658,7 @@
     "description": "Page about phones nearby",
     "x-safety": true
   },
-  "nearbySeenNote": "They see that somebody uses RescueMesh here, not who. A phone that was connected can recognise this phone again. If you hide, you can turn the search off.",
+  "nearbySeenNote": "They see that somebody uses RescueMesh here, not who. A phone that was connected can recognise this phone again, and knows whether its battery or space is low. If you hide, you can turn the search off.",
   "@nearbySeenNote": {
     "description": "Page about phones nearby",
     "x-safety": true

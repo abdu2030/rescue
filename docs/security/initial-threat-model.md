@@ -194,7 +194,8 @@ After the person allowed it, the app finds phones nearby and connects to up to 3
 - Google encrypts the connections too, but does not prove who the other phone is. The app does not rely on it. It has a session of its own with forward secrecy inside.
 - A phone that does not prove a device within 10 seconds loses its place, and one device has only one place. A stranger with three real phones, or with an app that invents three devices, can still take every place. An exchange must therefore end by itself, so that others get their turn. That comes with passing reports on.
 - Two people can compare six digits. Only that shows that no phone is in the middle. The page says so, and never calls a phone known without it.
-- Every phone that connects learns the public device key of this one, so a stranger with this app can recognise the phone again. The page says that too. Somebody who only listens cannot.
+- Every phone that connects learns the public device key of this one, so a stranger with this app can recognise the phone again. It also learns whether battery and space are enough, low, or almost none, never the numbers. The page says both. Somebody who only listens learns neither.
+- No phone says a role or an organisation. Before devices are registered, nothing could prove that the other phone may know it.
 - A phone keeps the device keys that its person compared or blocked, encrypted like everything else, until the person removes them. It does not keep strangers. It counts how often a phone was turned away for each reason, without the phone.
 - No independent expert has checked this protection, and the page says so (NFR-019).
 

@@ -46,7 +46,11 @@ class FakeSecureSession implements SecureSession {
   final Uint8List ownKey;
   bool isClosed = false;
 
+  /// What was said until both agreed. After that, each phone has a line of its
+  /// own, because both may speak at the same moment.
   Uint8List _said;
+  late Uint8List _saidByMe = _said;
+  late Uint8List _saidByOther = _said;
   bool _isMyTurn;
   int _messages = 0;
   Uint8List? _otherKey;
@@ -58,6 +62,10 @@ class FakeSecureSession implements SecureSession {
       throw const SessionBrokenException();
     }
     final message = [...ownKey, ...text];
+    if (_messages >= _agreedAfter) {
+      _saidByMe = _hash([..._fingerprint!, ..._saidByMe, ...message]);
+      return Uint8List.fromList([...message, ..._saidByMe]);
+    }
     return Uint8List.fromList([...message, ..._remember(message)]);
   }
 
@@ -65,9 +73,16 @@ class FakeSecureSession implements SecureSession {
   Future<Uint8List> read(Uint8List message) async {
     if (message.length < 64) throw const SessionBrokenException();
     final content = message.sublist(0, message.length - 32);
-    final expected = _hash([..._said, ...content]);
+    final hasAgreed = _messages >= _agreedAfter;
+    final expected = hasAgreed
+        ? _hash([..._fingerprint!, ..._saidByOther, ...content])
+        : _hash([..._said, ...content]);
     if ('$expected' != '${message.sublist(message.length - 32)}') {
       throw const SessionBrokenException();
+    }
+    if (hasAgreed) {
+      _saidByOther = expected;
+      return content.sublist(32);
     }
     _remember(content);
     // Nobody knows the other phone after its first message, as in the real one.
@@ -78,7 +93,9 @@ class FakeSecureSession implements SecureSession {
   Uint8List _remember(List<int> message) {
     _said = _hash([..._said, ...message]);
     _isMyTurn = !_isMyTurn;
-    if (++_messages == _agreedAfter) _fingerprint = _said;
+    if (++_messages == _agreedAfter) {
+      _fingerprint = _saidByMe = _saidByOther = _said;
+    }
     return _said;
   }
 

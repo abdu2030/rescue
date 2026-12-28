@@ -1,0 +1,19 @@
+{
+  "description": "What a phone says after both proved their device. The hash is SHA-256 of the canonical text, in base64url.",
+  "capabilities": {
+    "battery": "low",
+    "maxChunkBytes": 262144,
+    "maxMessageBytes": 16384,
+    "messageVersions": [
+      "rescuemesh.message-envelope.v1.1"
+    ],
+    "space": "enough",
+    "takes": [
+      "incident.report.created.v1",
+      "incident.sos.created.v1",
+      "message.receipt.v1"
+    ],
+    "type": "session.capabilities.v1"
+  },
+  "sha256": "Xo-tDUSWDj6taOoo8OMZHa4ky0lvjT_qXprfvi6cDoc"
+}

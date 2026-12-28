@@ -4,6 +4,7 @@ import 'package:rescue/app/app_services.dart';
 import 'package:rescue/app/config/app_environment.dart';
 import 'package:rescue/features/incident_reporting/domain/incident_reporting_services.dart';
 import 'package:rescue/features/incident_reporting/incident_reporting.dart';
+import 'package:rescue_device/rescue_device.dart';
 
 import 'evidence_fakes.dart';
 import 'fake_known_phones.dart';
@@ -51,6 +52,15 @@ AppServices guestServices({
   settingsStore: settingsStore ?? MemorySecureStore(),
   transport: transport ?? FakeMeshTransport(),
   sessions: FakeSecureSessions('own'),
+  device: const _ReadyDevice(),
   identities: MemoryDeviceIdentities(),
   openKnownPhones: () async => FakeKnownPhones(),
 );
+
+/// Tests have no Android that could answer.
+class _ReadyDevice extends RescueDevice {
+  const _ReadyDevice();
+
+  @override
+  Future<DeviceReading> read() async => readyDevice;
+}

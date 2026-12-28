@@ -1175,6 +1175,9 @@ class RescueLocalizationsEn extends RescueLocalizations {
   String get factBattery => 'battery';
 
   @override
+  String get factSpace => 'free space';
+
+  @override
   String get reportHistory => 'What happened to it';
 
   @override
@@ -1608,6 +1611,15 @@ class RescueLocalizationsEn extends RescueLocalizations {
   String get nearbyNotCompared => 'Numbers not compared yet';
 
   @override
+  String get nearbyBatteryLow => 'Its battery is low';
+
+  @override
+  String get nearbyBatteryCritical => 'Its battery is almost empty';
+
+  @override
+  String get nearbySpaceLow => 'Its storage is almost full';
+
+  @override
   String get nearbyTurnedAway => 'Turned away';
 
   @override
@@ -1711,6 +1723,21 @@ class RescueLocalizationsEn extends RescueLocalizations {
   String get compareNotKept => 'Your answer was not kept. Try again.';
 
   @override
+  String get compareSays => 'What the other phone says';
+
+  @override
+  String get levelEnough => 'Enough';
+
+  @override
+  String get levelLow => 'Low';
+
+  @override
+  String get levelCritical => 'Almost none';
+
+  @override
+  String get levelUnknown => 'Not known';
+
+  @override
   String get nearbyFailed => 'The search did not start';
 
   @override
@@ -1766,7 +1793,7 @@ class RescueLocalizationsEn extends RescueLocalizations {
 
   @override
   String get nearbySeenNote =>
-      'They see that somebody uses RescueMesh here, not who. A phone that was connected can recognise this phone again. If you hide, you can turn the search off.';
+      'They see that somebody uses RescueMesh here, not who. A phone that was connected can recognise this phone again, and knows whether its battery or space is low. If you hide, you can turn the search off.';
 
   @override
   String get nearbyGoogle => 'Google does the radio work';

@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:rescue_mesh_transport/secure_session.dart';
 
 import '../../../core/identifiers/short_code.dart';
+import '../../../core/protocol/phone_capabilities.dart';
 import '../../../core/security/comparison_code.dart';
 import '../../../core/security/device_identity.dart';
 import '../../../core/security/session_proof.dart';
@@ -22,6 +23,7 @@ class ProvenPhone {
   const ProvenPhone({
     required this.device,
     required this.code,
+    required this.capabilities,
     required this.session,
   });
 
@@ -29,14 +31,17 @@ class ProvenPhone {
 
   /// Six digits. The same on both phones, unless somebody is between them.
   final String code;
+
+  /// What the phone said about itself.
+  final PhoneCapabilities capabilities;
   final SecureSession session;
 
   /// Tells phones apart on the screen. It proves nothing.
   String get label => shortCodeFor(device.deviceId);
 }
 
-/// Agrees on secret keys with another phone, and lets both prove which device
-/// they are. Nobody else can read the proofs.
+/// Agrees on secret keys with another phone, lets both prove which device they
+/// are, and then lets them say what they can do. Nobody else can read that.
 ///
 /// Built like the Noise handshake of libp2p, with the number comparison of
 /// Bluetooth inside. `docs/protocol/peer-session-v1.md` describes it.
@@ -46,12 +51,14 @@ class PhoneHandshake {
     required SessionProver prover,
     required String network,
     required Future<bool> Function(String deviceId) isBlocked,
+    required Future<PhoneCapabilities> Function() readCapabilities,
     DateTime Function() clock = DateTime.now,
     Random? random,
   }) : _sessions = sessions,
        _prover = prover,
        _network = network,
        _isBlocked = isBlocked,
+       _readCapabilities = readCapabilities,
        _clock = clock,
        _random = random ?? Random.secure();
 
@@ -61,8 +68,12 @@ class PhoneHandshake {
   static const _numberLength = 32;
   static const _proofLength = SessionProver.length + _numberLength;
 
+  /// The most that another phone needs to say until it is proven.
+  static const messages = 3;
+
   /// More than the longest message. Checked before anything is unpacked.
   static const _longestFrame = 512;
+  static const _longestCapabilities = PhoneCapabilities.maxBytes + 64;
 
   /// The radio needs a moment to pass on the last words.
   static const _farewell = Duration(seconds: 1);
@@ -71,6 +82,7 @@ class PhoneHandshake {
   final SessionProver _prover;
   final String _network;
   final Future<bool> Function(String deviceId) _isBlocked;
+  final Future<PhoneCapabilities> Function() _readCapabilities;
   final DateTime Function() _clock;
   final Random _random;
 
@@ -115,12 +127,12 @@ class PhoneHandshake {
     Future<void> tell(List<int> text) async =>
         send(Uint8List.fromList([version, ...await session.write(text)]));
 
-    Future<Uint8List> hear(int length) async {
+    Future<Uint8List> hearAny({int longest = _longestFrame}) async {
       if (!await frames.moveNext()) {
         throw const RefusedException(Refusal.silent);
       }
       final frame = frames.current;
-      if (frame.isEmpty || frame.length > _longestFrame) {
+      if (frame.isEmpty || frame.length > longest) {
         throw const RefusedException(Refusal.notProven);
       }
       if (frame.first != version) {
@@ -131,7 +143,11 @@ class PhoneHandshake {
         }
         throw const RefusedException(Refusal.otherVersion);
       }
-      final text = await session.read(frame.sublist(1));
+      return session.read(frame.sublist(1));
+    }
+
+    Future<Uint8List> hear(int length) async {
+      final text = await hearAny();
       if (text.length != length) {
         throw const RefusedException(Refusal.notProven);
       }
@@ -174,6 +190,18 @@ class PhoneHandshake {
       (device, theirNumber) = await hearProof();
       await tell(number);
     }
+
+    // Only now, because it says something about this phone (PEER-003).
+    final own = await _readCapabilities();
+    await tell(own.encode());
+    final capabilities = _understand(
+      await hearAny(longest: _longestCapabilities),
+      own,
+    );
+    if (capabilities == null) {
+      await Future<void>.delayed(_farewell);
+      throw const RefusedException(Refusal.otherVersion);
+    }
     return ProvenPhone(
       device: device,
       code: comparisonCodeFor(
@@ -181,8 +209,20 @@ class PhoneHandshake {
         firstNumber: isFirst ? number : theirNumber,
         secondNumber: isFirst ? theirNumber : number,
       ),
+      capabilities: capabilities,
       session: session,
     );
+  }
+
+  /// Null when the phones could not read each other's messages. A proven phone
+  /// that says something else has another version of the app.
+  static PhoneCapabilities? _understand(Uint8List text, PhoneCapabilities own) {
+    try {
+      final other = PhoneCapabilities.decode(text);
+      return other.understands(own) ? other : null;
+    } on FormatException {
+      return null;
+    }
   }
 
   static bool _isSame(List<int> a, List<int> b) =>
