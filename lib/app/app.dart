@@ -47,6 +47,7 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
     sessions: _services.sessions,
     prover: SessionProver(_services.identities),
     openKnownPhones: _services.openKnownPhones,
+    openStock: _services.openMessageStock,
     readDevice: _services.device.read,
     // An exercise must never reach phones that are used for real.
     network: 'org.rescuemesh.${_config.environment.name}',

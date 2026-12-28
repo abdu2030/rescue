@@ -6,14 +6,19 @@ import 'package:rescue_mesh_transport/mesh_transport.dart';
 
 import 'known_phones.dart';
 import 'phone_handshake.dart';
+import 'phone_talk.dart';
 
 /// Lets both phones prove which device they are. [PhoneHandshake.run] does it.
 typedef Prove =
     Future<ProvenPhone> Function({
       required bool isFirst,
-      required Stream<Uint8List> frames,
+      required FrameQueue frames,
       required Future<void> Function(Uint8List frame) send,
     });
+
+/// What proven phones talk about, until the connection ends. Throws a
+/// [RefusedException] when the other phone may not stay.
+typedef Converse = Future<void> Function(ProvenPhone phone);
 
 /// Decides during one search which phones this one is connected to.
 ///
@@ -25,12 +30,14 @@ class PhoneLinks {
     required MeshTransport transport,
     required String name,
     required Prove prove,
+    required Converse converse,
     required void Function(Refusal reason) onRefused,
     required void Function(ProvenPhone phone) onProven,
     required void Function() onChange,
   }) : _transport = transport,
        _name = name,
        _prove = prove,
+       _converse = converse,
        _onRefused = onRefused,
        _onProven = onProven,
        _onChange = onChange;
@@ -55,6 +62,7 @@ class PhoneLinks {
   final MeshTransport _transport;
   final String _name;
   final Prove _prove;
+  final Converse _converse;
   final void Function(Refusal reason) _onRefused;
   final void Function(ProvenPhone phone) _onProven;
   final void Function() _onChange;
@@ -104,7 +112,7 @@ class PhoneLinks {
         }
         unawaited(_proveTo(phone!, peer));
       case PeerWrote(:final data):
-        _linkedAt(peer)?.hear(data);
+        _linkedAt(peer)?.frames?.add(data);
         return;
       case ConnectionFailed():
         // A phone that was turned away for lack of a place keeps its turn.
@@ -140,7 +148,7 @@ class PhoneLinks {
   }
 
   Future<void> _proveTo(_Phone phone, String peer) async {
-    final talk = phone.beginTalk();
+    final frames = phone.frames = FrameQueue();
     phone
       ..link = _Link.connected
       ..timer?.cancel()
@@ -149,16 +157,16 @@ class PhoneLinks {
     try {
       proven = await _prove(
         isFirst: _isFirst(phone.name),
-        frames: talk.stream,
+        frames: frames,
         send: (frame) => _transport.send(peer, frame),
       );
     } on RefusedException catch (error) {
-      if (phone.talk == talk) _refuse(phone, error.reason);
+      if (phone.frames == frames) _refuse(phone, error.reason);
       return;
     }
-    if (phone.talk != talk) {
+    if (phone.frames != frames) {
       // It left, or was too slow.
-      unawaited(proven.session.close());
+      proven.talk.close();
       return;
     }
     // The device was closed and opened again. Nothing told that it left.
@@ -174,6 +182,12 @@ class PhoneLinks {
     _onProven(proven);
     _askNext();
     _onChange();
+    try {
+      await _converse(proven);
+    } on RefusedException catch (error) {
+      // Otherwise it ended because the phone left.
+      if (phone.frames == frames) _refuse(phone, error.reason);
+    }
   }
 
   void _refuse(_Phone phone, Refusal reason) {
@@ -299,30 +313,18 @@ class _Phone {
   /// The next attempt, or the end of the current one.
   Timer? timer;
 
-  /// What the phone writes while it proves which device it is.
-  StreamController<Uint8List>? talk;
-  int _heard = 0;
+  /// What the phone writes. Null while it is not connected.
+  FrameQueue? frames;
   ProvenPhone? proven;
 
   bool get isFound => foundAt != null;
 
   bool isDevice(String deviceId) => proven?.device.deviceId == deviceId;
 
-  StreamController<Uint8List> beginTalk() {
-    _heard = 0;
-    return talk = StreamController<Uint8List>();
-  }
-
-  /// What comes after the last message of the proof has no meaning yet. Without
-  /// a limit it could fill the memory of this phone.
-  void hear(Uint8List data) {
-    if (_heard++ < PhoneHandshake.messages) talk?.add(data);
-  }
-
   void endTalk() {
-    unawaited(talk?.close());
-    unawaited(proven?.session.close());
-    talk = null;
+    frames?.close();
+    proven?.talk.close();
+    frames = null;
     proven = null;
   }
 }

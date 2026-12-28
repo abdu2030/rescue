@@ -19,6 +19,7 @@ class AppServices {
     required this.settingsStore,
     required this.identities,
     required this.openKnownPhones,
+    required this.openMessageStock,
     this.device = const RescueDevice(),
     this.transport = const NearbyTransport(),
     this.sessions = const NoiseSessions(),
@@ -45,6 +46,8 @@ class AppServices {
       identities: SecureStorageDeviceIdentityRepository(store: secureStore),
       openKnownPhones: () async =>
           StoredKnownPhones((await storage.open()).database),
+      openMessageStock: () async =>
+          StoredMessageStock((await storage.open()).database),
     );
   }
 
@@ -62,6 +65,9 @@ class AppServices {
 
   /// Throws while the encrypted storage cannot be opened.
   final Future<KnownPhones> Function() openKnownPhones;
+
+  /// Throws while the encrypted storage cannot be opened.
+  final Future<MessageStock> Function() openMessageStock;
   final RescueDevice device;
 
   /// Reaches phones nearby. Another radio can replace it here.

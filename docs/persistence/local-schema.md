@@ -19,7 +19,7 @@ Day 5 introduces the local-first persistence foundation for RescueMesh.
 | `message_receipts` | Checked receipts for messages of this phone, one per message, signer, and state. They cannot be changed or deleted. |
 | `incident_revisions` | Append-only immutable incident revisions. |
 | `audit_events` | Local audit chain for sensitive operations and delivery evidence. |
-| `peer_checkpoints` | Per-peer relay checkpoint and trust window. |
+| `peer_checkpoints` | Per-peer relay checkpoint and trust window. Not used by phones nearby: they compare their messages without remembering whom they met. |
 | `sync_cursors` | Per-scope backend or mesh sync cursor. |
 | `logical_clocks` | Last message number per device key. A number is never used twice. |
 | `incident_drafts` | Report being edited (`editing`) and reports the user saved (`saved`), linked to the incident made from them. |
@@ -46,7 +46,7 @@ An SOS is safe before that. Signing takes up to seconds on a slow phone, so `sto
 - An SOS may not leave the phone for 10 seconds after it was signed. The end of that time is stored in `next_attempt_at`, so it also ends when the app is closed. An answer or correction that is added in this time waits for the same moment. Cancelling in this time removes the SOS and its answers, and no other phone ever had them.
 - The answers after an SOS are saved one after the other, each as its own signed revision. The next question does not wait for that. When an answer cannot be stored, the page says so and keeps it for another try, but only while the page is open.
 - The outbox hands out messages by priority, then expiry, message number, and envelope id.
-- Messages are stored with `encryption_mode` `unsealed` until a key for the recipients exists. They cannot be passed on in that state. See `docs/protocol/message-envelope-v1.md`.
+- Messages are stored with `encryption_mode` `unsealed` until a key for the recipients exists. They cannot be passed on in that state, and phones nearby do not learn that they exist. See `docs/protocol/message-envelope-v1.md`.
 - Queueing the same envelope again changes nothing.
 - A transport must call `recordAttempt` before the first byte leaves the phone. Cancelling relies on it. When the attempt did not work, it calls `markFailed` with a reason.
 

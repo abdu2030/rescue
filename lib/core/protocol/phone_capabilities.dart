@@ -20,13 +20,15 @@ class PhoneCapabilities {
     this.space,
   });
 
-  /// What this version of the app can do. It takes no messages of other phones
-  /// yet, and says so. Otherwise a newer version would send some for nothing.
-  const PhoneCapabilities.ofThisVersion({this.battery, this.space})
-    : messageVersions = const {envelopeSchemaVersion},
-      takes = const {},
-      maxMessageBytes = maxTextEnvelopeBytes,
-      maxChunkBytes = 0;
+  /// What this version of the app can do. A phone must not say that it [takes]
+  /// more than it stores, or others would send it for nothing.
+  const PhoneCapabilities.ofThisVersion({
+    this.takes = const {},
+    this.battery,
+    this.space,
+  }) : messageVersions = const {envelopeSchemaVersion},
+       maxMessageBytes = maxTextEnvelopeBytes,
+       maxChunkBytes = 0;
 
   /// Reads the text of another phone. Throws a [FormatException] when it is not
   /// what this version expects. Fields that it does not know are ignored.

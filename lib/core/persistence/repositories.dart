@@ -400,11 +400,15 @@ class DriftRescueMeshLocalStore
       database.notifyUpdates({const TableUpdate('outbound_messages')});
 
   @override
-  Future<void> saveInbound(StoredMessageDraft message, DateTime receivedAt) {
-    return database.customStatement(
+  Future<void> saveInbound(
+    StoredMessageDraft message,
+    DateTime receivedAt,
+  ) async {
+    await database.customStatement(
       _insertInboundSql,
       _inboundValues(message, receivedAt),
     );
+    database.notifyUpdates({const TableUpdate('inbound_messages')});
   }
 
   @override

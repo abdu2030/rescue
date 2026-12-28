@@ -10,6 +10,8 @@ import '../../../../core/device/supply_level.dart';
 import '../../../../core/protocol/phone_capabilities.dart';
 import '../../../../core/security/session_proof.dart';
 import '../../domain/known_phones.dart';
+import '../../domain/message_exchange.dart';
+import '../../domain/message_stock.dart';
 import '../../domain/phone_handshake.dart';
 import '../../domain/phone_links.dart';
 import '../../domain/search_profile.dart';
@@ -25,6 +27,7 @@ class NearbyPhonesController extends ChangeNotifier {
     required SecureSessions sessions,
     required SessionProver prover,
     required Future<KnownPhones> Function() openKnownPhones,
+    required Future<MessageStock> Function() openStock,
     required Future<DeviceReading> Function() readDevice,
     required String network,
     required BackgroundNotice Function() notice,
@@ -38,6 +41,7 @@ class NearbyPhonesController extends ChangeNotifier {
        _notice = notice,
        _usualProfile = profile,
        _clock = clock,
+       _exchanges = MessageExchanges(openStock: openStock, clock: clock),
        _random = random ?? Random.secure() {
     _handshake = PhoneHandshake(
       sessions: sessions,
@@ -67,6 +71,7 @@ class NearbyPhonesController extends ChangeNotifier {
   final BackgroundNotice Function() _notice;
   final SearchProfile _usualProfile;
   final DateTime Function() _clock;
+  final MessageExchanges _exchanges;
   final Random _random;
   late final StreamSubscription<TransportEvent> _events;
 
@@ -235,11 +240,13 @@ class NearbyPhonesController extends ChangeNotifier {
   /// Measured for each connection. A new name ends all of them after 15 minutes,
   /// so no phone holds an older answer.
   Future<PhoneCapabilities> _readCapabilities() async {
-    final device = await _readDevice().timeout(
-      const Duration(seconds: 1),
-      onTimeout: () => const DeviceReading(),
-    );
+    const limit = Duration(seconds: 1);
+    final (device, takes) = await (
+      _readDevice().timeout(limit, onTimeout: () => const DeviceReading()),
+      _exchanges.takes().timeout(limit, onTimeout: () => const {}),
+    ).wait;
     return PhoneCapabilities.ofThisVersion(
+      takes: takes,
       battery: batteryLevelOf(device),
       space: spaceLevelOf(device),
     );
@@ -310,6 +317,7 @@ class NearbyPhonesController extends ChangeNotifier {
       transport: _transport,
       name: name,
       prove: _handshake.run,
+      converse: _exchanges.run,
       onProven: _onProven,
       onRefused: _onRefused,
       onChange: notifyListeners,
@@ -382,6 +390,7 @@ class NearbyPhonesController extends ChangeNotifier {
     _isDisposed = true;
     _retry?.cancel();
     _end();
+    _exchanges.dispose();
     unawaited(_events.cancel());
     super.dispose();
   }

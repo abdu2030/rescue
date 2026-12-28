@@ -11,12 +11,7 @@ import '../../../core/security/comparison_code.dart';
 import '../../../core/security/device_identity.dart';
 import '../../../core/security/session_proof.dart';
 import 'known_phones.dart';
-
-class RefusedException implements Exception {
-  const RefusedException(this.reason);
-
-  final Refusal reason;
-}
+import 'phone_talk.dart';
 
 /// A phone that proved which device it is, and the conversation with it.
 class ProvenPhone {
@@ -24,7 +19,7 @@ class ProvenPhone {
     required this.device,
     required this.code,
     required this.capabilities,
-    required this.session,
+    required this.talk,
   });
 
   final DeviceIdentity device;
@@ -34,7 +29,7 @@ class ProvenPhone {
 
   /// What the phone said about itself.
   final PhoneCapabilities capabilities;
-  final SecureSession session;
+  final PhoneTalk talk;
 
   /// Tells phones apart on the screen. It proves nothing.
   String get label => shortCodeFor(device.deviceId);
@@ -62,21 +57,8 @@ class PhoneHandshake {
        _clock = clock,
        _random = random ?? Random.secure();
 
-  /// The first byte of everything that is sent.
-  static const version = 1;
-
   static const _numberLength = 32;
   static const _proofLength = SessionProver.length + _numberLength;
-
-  /// The most that another phone needs to say until it is proven.
-  static const messages = 3;
-
-  /// More than the longest message. Checked before anything is unpacked.
-  static const _longestFrame = 512;
-  static const _longestCapabilities = PhoneCapabilities.maxBytes + 64;
-
-  /// The radio needs a moment to pass on the last words.
-  static const _farewell = Duration(seconds: 1);
 
   final SecureSessions _sessions;
   final SessionProver _prover;
@@ -86,68 +68,35 @@ class PhoneHandshake {
   final DateTime Function() _clock;
   final Random _random;
 
-  /// Throws a [RefusedException] with the reason. Ends when [frames] ends.
+  /// Throws a [RefusedException] with the reason. Ends when [frames] end.
   Future<ProvenPhone> run({
     required bool isFirst,
-    required Stream<Uint8List> frames,
+    required FrameQueue frames,
     required Future<void> Function(Uint8List frame) send,
   }) async {
     final SecureSession session;
     try {
       session = await _sessions.open(
         isFirst: isFirst,
-        binding: utf8.encode('RescueMesh session $version, $_network'),
+        binding: utf8.encode(
+          'RescueMesh session ${PhoneTalk.version}, $_network',
+        ),
       );
     } on Object {
       throw const RefusedException(Refusal.failed);
     }
+    final talk = PhoneTalk(session: session, frames: frames, send: send);
     try {
-      return await _agree(
-        session,
-        isFirst: isFirst,
-        frames: StreamIterator(frames),
-        send: send,
-      );
+      return await _agree(talk, isFirst: isFirst);
     } on Object catch (error) {
-      unawaited(session.close());
-      throw switch (error) {
-        RefusedException() => error,
-        SessionBrokenException() => const RefusedException(Refusal.notProven),
-        _ => const RefusedException(Refusal.failed),
-      };
+      talk.close();
+      throw RefusedException.after(error);
     }
   }
 
-  Future<ProvenPhone> _agree(
-    SecureSession session, {
-    required bool isFirst,
-    required StreamIterator<Uint8List> frames,
-    required Future<void> Function(Uint8List frame) send,
-  }) async {
-    Future<void> tell(List<int> text) async =>
-        send(Uint8List.fromList([version, ...await session.write(text)]));
-
-    Future<Uint8List> hearAny({int longest = _longestFrame}) async {
-      if (!await frames.moveNext()) {
-        throw const RefusedException(Refusal.silent);
-      }
-      final frame = frames.current;
-      if (frame.isEmpty || frame.length > longest) {
-        throw const RefusedException(Refusal.notProven);
-      }
-      if (frame.first != version) {
-        // A single byte is already the answer to such a message.
-        if (frame.length > 1) {
-          await send(Uint8List.fromList(const [version]));
-          await Future<void>.delayed(_farewell);
-        }
-        throw const RefusedException(Refusal.otherVersion);
-      }
-      return session.read(frame.sublist(1));
-    }
-
+  Future<ProvenPhone> _agree(PhoneTalk talk, {required bool isFirst}) async {
     Future<Uint8List> hear(int length) async {
-      final text = await hearAny();
+      final text = await talk.hear(longest: length);
       if (text.length != length) {
         throw const RefusedException(Refusal.notProven);
       }
@@ -159,7 +108,7 @@ class PhoneHandshake {
       final text = await hear(_proofLength);
       final device = await _prover.check(
         text.sublist(0, SessionProver.length),
-        sessionKey: (await session.facts()).otherKey!,
+        sessionKey: await talk.otherKey,
         now: _clock(),
       );
       if (device == null) throw const RefusedException(Refusal.notProven);
@@ -169,48 +118,48 @@ class PhoneHandshake {
       return (device, text.sublist(SessionProver.length));
     }
 
-    final proof = await _prover.prove(session.ownKey);
+    final proof = await _prover.prove(talk.ownKey);
     final number = [
       for (var i = 0; i < _numberLength; i++) _random.nextInt(256),
     ];
     final DeviceIdentity device;
     final Uint8List theirNumber;
     if (isFirst) {
-      await tell(const []);
+      await talk.tell(const []);
       final Uint8List promise;
       (device, promise) = await hearProof();
-      await tell([...proof, ...number]);
+      await talk.tell([...proof, ...number]);
       theirNumber = await hear(_numberLength);
       if (!_isSame(promiseOf(theirNumber), promise)) {
         throw const RefusedException(Refusal.notProven);
       }
     } else {
       await hear(0);
-      await tell([...proof, ...promiseOf(number)]);
+      await talk.tell([...proof, ...promiseOf(number)]);
       (device, theirNumber) = await hearProof();
-      await tell(number);
+      await talk.tell(number);
     }
 
     // Only now, because it says something about this phone (PEER-003).
     final own = await _readCapabilities();
-    await tell(own.encode());
+    await talk.tell(own.encode());
     final capabilities = _understand(
-      await hearAny(longest: _longestCapabilities),
+      await talk.hear(longest: PhoneCapabilities.maxBytes),
       own,
     );
     if (capabilities == null) {
-      await Future<void>.delayed(_farewell);
+      await talk.sayFarewell();
       throw const RefusedException(Refusal.otherVersion);
     }
     return ProvenPhone(
       device: device,
       code: comparisonCodeFor(
-        fingerprint: (await session.facts()).fingerprint!,
+        fingerprint: await talk.fingerprint,
         firstNumber: isFirst ? number : theirNumber,
         secondNumber: isFirst ? theirNumber : number,
       ),
       capabilities: capabilities,
-      session: session,
+      talk: talk,
     );
   }
 
