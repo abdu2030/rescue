@@ -45,21 +45,19 @@ class ReportFrame extends StatelessWidget {
               headerSliverBuilder: (_, _) => [
                 if (controller.isUnsaved)
                   SliverToBoxAdapter(
-                    child: Semantics(
-                      liveRegion: true,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          RescueSpace.edge,
-                          RescueSpace.s,
-                          RescueSpace.edge,
-                          0,
-                        ),
-                        child: InfoBand(
-                          icon: RescueIcons.warning,
-                          title: texts.reportUnsaved,
-                          body: texts.reportUnsavedNote,
-                          tone: RescueTone.critical,
-                        ),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        RescueSpace.edge,
+                        RescueSpace.s,
+                        RescueSpace.edge,
+                        0,
+                      ),
+                      child: InfoBand(
+                        icon: RescueIcons.warning,
+                        title: texts.reportUnsaved,
+                        body: texts.reportUnsavedNote,
+                        tone: RescueTone.critical,
+                        isLive: true,
                       ),
                     ),
                   ),

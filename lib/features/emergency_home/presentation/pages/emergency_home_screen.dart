@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/protocol/incident_payload.dart';
 import '../../../../design_system/components/choices.dart';
 import '../../../../design_system/components/page_scaffold.dart';
+import '../../../../design_system/components/reading_place.dart';
 import '../../../../design_system/components/section_title.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_space.dart';
@@ -47,32 +48,35 @@ class EmergencyHomeScreen extends StatelessWidget {
     return Column(
       children: [
         Expanded(
-          child: RescuePageScaffold(
-            band: activeSos,
-            children: [
-              callRow,
-              if (showsExamples) ...[
-                const ExampleAlert(),
-                const SizedBox(height: RescueSpace.edge),
+          child: ReadingPlace(
+            ReadingPlace.page,
+            child: RescuePageScaffold(
+              band: activeSos,
+              children: [
+                callRow,
+                if (showsExamples) ...[
+                  const ExampleAlert(),
+                  const SizedBox(height: RescueSpace.edge),
+                ],
+                const SizedBox(height: RescueSpace.xs),
+                SectionTitle(texts.reportSeen),
+                SignKeys([
+                  sign(IncidentType.flood, texts.incidentType('flood')),
+                  sign(IncidentType.fire, texts.incidentType('fire')),
+                  sign(IncidentType.medical, texts.reportInjury),
+                  Choice(
+                    texts.reportOther,
+                    icon: RescueIcons.more,
+                    onTap: () => onReport(null),
+                  ),
+                ]),
+                const SizedBox(height: RescueSpace.s),
+                Text(texts.homeNoReplacement),
               ],
-              const SizedBox(height: RescueSpace.xs),
-              SectionTitle(texts.reportSeen),
-              SignKeys([
-                sign(IncidentType.flood, texts.incidentType('flood')),
-                sign(IncidentType.fire, texts.incidentType('fire')),
-                sign(IncidentType.medical, texts.reportInjury),
-                Choice(
-                  texts.reportOther,
-                  icon: RescueIcons.more,
-                  onTap: () => onReport(null),
-                ),
-              ]),
-              const SizedBox(height: RescueSpace.s),
-              Text(texts.homeNoReplacement),
-            ],
+            ),
           ),
         ),
-        sosField,
+        ReadingPlace(ReadingPlace.sos, child: sosField),
       ],
     );
   }

@@ -63,30 +63,43 @@ class SosBand extends StatelessWidget {
     ),
   );
 
+  /// The seconds in the note change all the time. A screen reader must not say
+  /// everything again each time, so the note is not part of the live title.
+  /// A band that can be pressed is one button with all its words.
   Widget _words(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final isButton = onTap != null;
     return DefaultTextStyle.merge(
       style: const TextStyle(color: RescueColors.paper),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (mark case final mark?)
-            Text(
-              mark,
-              style: text.bodySmall?.copyWith(color: RescueColors.paper),
-            ),
           Semantics(
+            container: !isButton,
             liveRegion: true,
             header: true,
-            child: MediaQuery.withClampedTextScaling(
-              maxScaleFactor: RescueType.maxScaleOfLargeText,
-              child: Text(
-                title,
-                style: text.headlineSmall?.copyWith(color: RescueColors.paper),
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (mark case final mark?)
+                  Text(
+                    mark,
+                    style: text.bodySmall?.copyWith(color: RescueColors.paper),
+                  ),
+                MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: RescueType.maxScaleOfLargeText,
+                  child: Text(
+                    title,
+                    style: text.headlineSmall?.copyWith(
+                      color: RescueColors.paper,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-          if (note case final note?) Text(note),
+          if (note case final note?)
+            Semantics(container: !isButton, child: Text(note)),
         ],
       ),
     );

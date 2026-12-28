@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/protocol/incident_payload.dart';
 import '../../design_system/components/action_bar.dart';
 import '../../design_system/components/page_scaffold.dart';
+import '../../design_system/components/reading_place.dart';
 import '../../design_system/components/rescue_app_bar.dart';
 import '../../design_system/components/sos_key.dart';
 import '../../design_system/components/status_line.dart';
@@ -101,32 +102,40 @@ class _RescueShellState extends State<RescueShell> {
         if (!didPop) _pages.currentState!.maybePop();
       },
       child: Scaffold(
-        body: NotificationListener<NavigationNotification>(
-          onNotification: (notification) {
-            if (notification.canHandlePop != _hasOpenPage) {
-              setState(() => _hasOpenPage = notification.canHandlePop);
-            }
-            return false;
-          },
-          child: Navigator(
-            key: _pages,
-            pages: [MaterialPage(child: _start(context, screens, selected))],
-            onDidRemovePage: (_) {},
+        body: ReadingPlace(
+          ReadingPlace.page,
+          child: NotificationListener<NavigationNotification>(
+            onNotification: (notification) {
+              if (notification.canHandlePop != _hasOpenPage) {
+                setState(() => _hasOpenPage = notification.canHandlePop);
+              }
+              return false;
+            },
+            child: Navigator(
+              key: _pages,
+              pages: [MaterialPage(child: _start(context, screens, selected))],
+              onDidRemovePage: (_) {},
+            ),
           ),
         ),
         bottomNavigationBar: CornerKeyBar(
-          sosKey: showsSosField ? null : _sosKey(),
-          child: NavigationBar(
-            selectedIndex: selected,
-            onDestinationSelected: _select,
-            destinations: [
-              for (final item in items)
-                NavigationDestination(
-                  tooltip: item.label,
-                  icon: Icon(item.icon),
-                  label: item.label,
-                ),
-            ],
+          sosKey: showsSosField
+              ? null
+              : ReadingPlace(ReadingPlace.sos, child: _sosKey()),
+          child: ReadingPlace(
+            ReadingPlace.places,
+            child: NavigationBar(
+              selectedIndex: selected,
+              onDestinationSelected: _select,
+              destinations: [
+                for (final item in items)
+                  NavigationDestination(
+                    tooltip: item.label,
+                    icon: Icon(item.icon),
+                    label: item.label,
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -144,34 +153,41 @@ class _RescueShellState extends State<RescueShell> {
       ),
       body: Column(
         children: [
-          FoundationStatusBar(
-            controller: widget.foundationStatusController,
-            onTap: _openReadiness,
-            actions: [
-              if (widget.showsExamples)
-                IconButton(
-                  tooltip: texts.roleChange,
-                  icon: const Icon(RescueIcons.changeRole),
-                  onPressed: _showRoleSheet,
+          ReadingPlace(
+            ReadingPlace.status,
+            child: Column(
+              children: [
+                FoundationStatusBar(
+                  controller: widget.foundationStatusController,
+                  onTap: _openReadiness,
+                  actions: [
+                    if (widget.showsExamples)
+                      IconButton(
+                        tooltip: texts.roleChange,
+                        icon: const Icon(RescueIcons.changeRole),
+                        onPressed: _showRoleSheet,
+                      ),
+                    IconButton(
+                      tooltip: texts.navMore,
+                      icon: const Icon(RescueIcons.menu),
+                      onPressed: _openMenu,
+                    ),
+                  ],
                 ),
-              IconButton(
-                tooltip: texts.navMore,
-                icon: const Icon(RescueIcons.menu),
-                onPressed: _openMenu,
-              ),
-            ],
-          ),
-          ValueListenableBuilder(
-            valueListenable: widget.silentMode,
-            builder: (context, isSilent, _) => isSilent
-                ? SwitchBand(
-                    icon: RescueIcons.silent,
-                    title: texts.silentTitle,
-                    note: texts.silentOnNote,
-                    value: true,
-                    onChanged: (on) => widget.silentMode.turn(on: on),
-                  )
-                : const SizedBox.shrink(),
+                ValueListenableBuilder(
+                  valueListenable: widget.silentMode,
+                  builder: (context, isSilent, _) => isSilent
+                      ? SwitchBand(
+                          icon: RescueIcons.silent,
+                          title: texts.silentTitle,
+                          note: texts.silentOnNote,
+                          value: true,
+                          onChanged: (on) => widget.silentMode.turn(on: on),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ),
           ),
           Expanded(
             child: IndexedStack(index: selected, children: screens),
