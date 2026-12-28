@@ -2075,10 +2075,9 @@
     "description": "Check of the phone. Each question has the answer yes or no",
     "x-safety": true
   },
-  "fixMicrophone": "Open app permissions",
-  "@fixMicrophone": {
-    "description": "Check of the phone. Each question has the answer yes or no",
-    "x-safety": true
+  "openPermissions": "Open app permissions",
+  "@openPermissions": {
+    "description": "Button that opens the settings of the app, where permissions are changed"
   },
   "fixFailed": "This page did not open. Look for it in the settings.",
   "@fixFailed": {
@@ -2266,6 +2265,141 @@
   "nearbyNote": "Passing reports from phone to phone is not in this version yet. Reports stay on this phone.",
   "@nearbyNote": {
     "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true
+  },
+  "nearbyAsk": "Allow finding phones nearby?",
+  "@nearbyAsk": {
+    "description": "Page about phones nearby. It explains the question of Android before Android asks",
+    "x-safety": true
+  },
+  "nearbyAskNote": "Without internet, phones close to each other can pass reports on, by Bluetooth and Wi-Fi. Android asks you to allow this.",
+  "@nearbyAskNote": {
+    "description": "Page about phones nearby. It explains the question of Android before Android asks",
+    "x-safety": true
+  },
+  "nearbyContinue": "Continue",
+  "@nearbyContinue": {
+    "description": "Button. After it, Android asks its own question",
+    "x-safety": true
+  },
+  "nearbyBlocked": "Android does not ask again",
+  "@nearbyBlocked": {
+    "description": "Page about phones nearby. The person said no twice",
+    "x-safety": true
+  },
+  "nearbyBlockedNote": "To allow finding phones nearby, open the permissions of this app.",
+  "@nearbyBlockedNote": {
+    "description": "Page about phones nearby. It explains the question of Android before Android asks",
+    "x-safety": true
+  },
+  "nearbyBluetooth": "Bluetooth is off",
+  "@nearbyBluetooth": {
+    "description": "Page about phones nearby. It explains the question of Android before Android asks",
+    "x-safety": true
+  },
+  "nearbyBluetoothNote": "Phones nearby find each other by Bluetooth.",
+  "@nearbyBluetoothNote": {
+    "description": "Page about phones nearby. It explains the question of Android before Android asks",
+    "x-safety": true
+  },
+  "nearbyBluetoothOn": "Turn on Bluetooth",
+  "@nearbyBluetoothOn": {
+    "description": "Button. After it, Android asks its own question",
+    "x-safety": true
+  },
+  "nearbyMissing": "This phone cannot find phones nearby",
+  "@nearbyMissing": {
+    "description": "Page about phones nearby. It explains the question of Android before Android asks",
+    "x-safety": true
+  },
+  "nearbyMissingNote": "It needs Bluetooth and an up-to-date version of Google Play services.",
+  "@nearbyMissingNote": {
+    "description": "Page about phones nearby. It explains the question of Android before Android asks",
+    "x-safety": true
+  },
+  "nearbyAllowed": "Allowed, and Bluetooth is on",
+  "@nearbyAllowed": {
+    "description": "Page about phones nearby. It explains the question of Android before Android asks",
+    "x-safety": true
+  },
+  "nearbyAllowedNote": "A test shows whether the search for phones nearby starts.",
+  "@nearbyAllowedNote": {
+    "description": "Page about phones nearby. It explains the question of Android before Android asks",
+    "x-safety": true
+  },
+  "nearbyTest": "Test now",
+  "@nearbyTest": {
+    "description": "Button that starts the search for a moment",
+    "x-safety": true
+  },
+  "nearbyTesting": "Testing",
+  "@nearbyTesting": {
+    "description": "Read aloud while the test runs",
+    "x-safety": true
+  },
+  "nearbyTestWorked": "The test worked",
+  "@nearbyTestWorked": {
+    "description": "Page about phones nearby. The search started. It does not say that a phone was found",
+    "x-safety": true
+  },
+  "nearbyTestWorkedNote": "The search started, and was stopped again.",
+  "@nearbyTestWorkedNote": {
+    "description": "Page about phones nearby. It explains the question of Android before Android asks",
+    "x-safety": true
+  },
+  "nearbyTestFailed": "The search did not start",
+  "@nearbyTestFailed": {
+    "description": "Page about phones nearby. It explains the question of Android before Android asks",
+    "x-safety": true
+  },
+  "nearbyTestFailedNote": "Turn Bluetooth off and on, and test again. Problem number {problem}.",
+  "@nearbyTestFailedNote": {
+    "description": "Page about phones nearby. The number is from Google",
+    "x-safety": true,
+    "placeholders": {
+      "problem": {
+        "type": "int"
+      }
+    }
+  },
+  "nearbyWithout": "SOS and reports work without it",
+  "@nearbyWithout": {
+    "description": "Page about phones nearby. It explains the question of Android before Android asks",
+    "x-safety": true
+  },
+  "nearbyWithoutNote": "They are saved on this phone either way.",
+  "@nearbyWithoutNote": {
+    "description": "Page about phones nearby. It explains the question of Android before Android asks",
+    "x-safety": true
+  },
+  "nearbyLocation": "Android calls it “location”",
+  "@nearbyLocation": {
+    "description": "Up to Android 12, the permission for finding devices is called location",
+    "x-safety": true
+  },
+  "nearbyLocationNote": "RescueMesh does not use it to find out where you are. If Android offers “Precise”, choose it.",
+  "@nearbyLocationNote": {
+    "description": "Use the word that Android shows in this language for Precise",
+    "x-safety": true
+  },
+  "nearbyStays": "Reports stay on this phone",
+  "@nearbyStays": {
+    "description": "Page about phones nearby. It explains the question of Android before Android asks",
+    "x-safety": true
+  },
+  "nearbyStaysNote": "This version cannot find other phones or pass reports on yet.",
+  "@nearbyStaysNote": {
+    "description": "Page about phones nearby. It explains the question of Android before Android asks",
+    "x-safety": true
+  },
+  "nearbyGoogle": "Google does the radio work",
+  "@nearbyGoogle": {
+    "description": "What Google may learn. It never gets a report",
+    "x-safety": true
+  },
+  "nearbyGoogleNote": "Google may learn which app and phone use it, in which country, and how well it works, but not your reports. You can switch that off in the phone settings: Google, “Usage & diagnostics”.",
+  "@nearbyGoogleNote": {
+    "description": "What Google may learn. Use the words that Android shows in this language for Usage & diagnostics",
     "x-safety": true
   },
   "diagnosticCreate": "Create a diagnostic report",

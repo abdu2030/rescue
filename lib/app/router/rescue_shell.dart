@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:rescue_device/device_reading.dart';
 
 import '../../core/protocol/incident_payload.dart';
 import '../../design_system/components/action_bar.dart';
@@ -288,6 +289,15 @@ class _RescueShellState extends State<RescueShell> {
     ReadinessScreen(
       controller: widget.phoneStatus,
       onMyReports: _openMyReports,
+      onNearbyPhones: _openNearbyPhones,
+    ),
+  );
+
+  void _openNearbyPhones() => _open(
+    NearbyPhonesPage(
+      transport: widget.services.transport,
+      openPermissions: () =>
+          widget.services.device.openSettings(SettingsPage.app),
     ),
   );
 

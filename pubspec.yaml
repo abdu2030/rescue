@@ -54,6 +54,8 @@ dependencies:
   cupertino_ui: ^1.1.8
   rescue_device:
     path: packages/rescue_device
+  rescue_mesh_transport:
+    path: packages/rescue_mesh_transport
 
 dev_dependencies:
   flutter_test:

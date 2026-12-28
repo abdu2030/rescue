@@ -8,6 +8,7 @@ abstract final class RescueIcons {
   static const accessibility = Icons.accessible;
   static const attachment = Icons.attach_file;
   static const audio = Icons.audio_file;
+  static const bluetoothOff = Icons.bluetooth_disabled;
   static const call = Icons.call;
   static const camera = Icons.photo_camera;
   static const cannotMove = Icons.airline_seat_flat;

@@ -2305,11 +2305,11 @@ abstract class RescueLocalizations {
   /// **'Open internet settings'**
   String get fixInternet;
 
-  /// Check of the phone. Each question has the answer yes or no
+  /// Button that opens the settings of the app, where permissions are changed
   ///
   /// In en, this message translates to:
   /// **'Open app permissions'**
-  String get fixMicrophone;
+  String get openPermissions;
 
   /// Check of the phone. Each question has the answer yes or no
   ///
@@ -2490,6 +2490,162 @@ abstract class RescueLocalizations {
   /// In en, this message translates to:
   /// **'Passing reports from phone to phone is not in this version yet. Reports stay on this phone.'**
   String get nearbyNote;
+
+  /// Page about phones nearby. It explains the question of Android before Android asks
+  ///
+  /// In en, this message translates to:
+  /// **'Allow finding phones nearby?'**
+  String get nearbyAsk;
+
+  /// Page about phones nearby. It explains the question of Android before Android asks
+  ///
+  /// In en, this message translates to:
+  /// **'Without internet, phones close to each other can pass reports on, by Bluetooth and Wi-Fi. Android asks you to allow this.'**
+  String get nearbyAskNote;
+
+  /// Button. After it, Android asks its own question
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get nearbyContinue;
+
+  /// Page about phones nearby. The person said no twice
+  ///
+  /// In en, this message translates to:
+  /// **'Android does not ask again'**
+  String get nearbyBlocked;
+
+  /// Page about phones nearby. It explains the question of Android before Android asks
+  ///
+  /// In en, this message translates to:
+  /// **'To allow finding phones nearby, open the permissions of this app.'**
+  String get nearbyBlockedNote;
+
+  /// Page about phones nearby. It explains the question of Android before Android asks
+  ///
+  /// In en, this message translates to:
+  /// **'Bluetooth is off'**
+  String get nearbyBluetooth;
+
+  /// Page about phones nearby. It explains the question of Android before Android asks
+  ///
+  /// In en, this message translates to:
+  /// **'Phones nearby find each other by Bluetooth.'**
+  String get nearbyBluetoothNote;
+
+  /// Button. After it, Android asks its own question
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on Bluetooth'**
+  String get nearbyBluetoothOn;
+
+  /// Page about phones nearby. It explains the question of Android before Android asks
+  ///
+  /// In en, this message translates to:
+  /// **'This phone cannot find phones nearby'**
+  String get nearbyMissing;
+
+  /// Page about phones nearby. It explains the question of Android before Android asks
+  ///
+  /// In en, this message translates to:
+  /// **'It needs Bluetooth and an up-to-date version of Google Play services.'**
+  String get nearbyMissingNote;
+
+  /// Page about phones nearby. It explains the question of Android before Android asks
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed, and Bluetooth is on'**
+  String get nearbyAllowed;
+
+  /// Page about phones nearby. It explains the question of Android before Android asks
+  ///
+  /// In en, this message translates to:
+  /// **'A test shows whether the search for phones nearby starts.'**
+  String get nearbyAllowedNote;
+
+  /// Button that starts the search for a moment
+  ///
+  /// In en, this message translates to:
+  /// **'Test now'**
+  String get nearbyTest;
+
+  /// Read aloud while the test runs
+  ///
+  /// In en, this message translates to:
+  /// **'Testing'**
+  String get nearbyTesting;
+
+  /// Page about phones nearby. The search started. It does not say that a phone was found
+  ///
+  /// In en, this message translates to:
+  /// **'The test worked'**
+  String get nearbyTestWorked;
+
+  /// Page about phones nearby. It explains the question of Android before Android asks
+  ///
+  /// In en, this message translates to:
+  /// **'The search started, and was stopped again.'**
+  String get nearbyTestWorkedNote;
+
+  /// Page about phones nearby. It explains the question of Android before Android asks
+  ///
+  /// In en, this message translates to:
+  /// **'The search did not start'**
+  String get nearbyTestFailed;
+
+  /// Page about phones nearby. The number is from Google
+  ///
+  /// In en, this message translates to:
+  /// **'Turn Bluetooth off and on, and test again. Problem number {problem}.'**
+  String nearbyTestFailedNote(int problem);
+
+  /// Page about phones nearby. It explains the question of Android before Android asks
+  ///
+  /// In en, this message translates to:
+  /// **'SOS and reports work without it'**
+  String get nearbyWithout;
+
+  /// Page about phones nearby. It explains the question of Android before Android asks
+  ///
+  /// In en, this message translates to:
+  /// **'They are saved on this phone either way.'**
+  String get nearbyWithoutNote;
+
+  /// Up to Android 12, the permission for finding devices is called location
+  ///
+  /// In en, this message translates to:
+  /// **'Android calls it “location”'**
+  String get nearbyLocation;
+
+  /// Use the word that Android shows in this language for Precise
+  ///
+  /// In en, this message translates to:
+  /// **'RescueMesh does not use it to find out where you are. If Android offers “Precise”, choose it.'**
+  String get nearbyLocationNote;
+
+  /// Page about phones nearby. It explains the question of Android before Android asks
+  ///
+  /// In en, this message translates to:
+  /// **'Reports stay on this phone'**
+  String get nearbyStays;
+
+  /// Page about phones nearby. It explains the question of Android before Android asks
+  ///
+  /// In en, this message translates to:
+  /// **'This version cannot find other phones or pass reports on yet.'**
+  String get nearbyStaysNote;
+
+  /// What Google may learn. It never gets a report
+  ///
+  /// In en, this message translates to:
+  /// **'Google does the radio work'**
+  String get nearbyGoogle;
+
+  /// What Google may learn. Use the words that Android shows in this language for Usage & diagnostics
+  ///
+  /// In en, this message translates to:
+  /// **'Google may learn which app and phone use it, in which country, and how well it works, but not your reports. You can switch that off in the phone settings: Google, “Usage & diagnostics”.'**
+  String get nearbyGoogleNote;
 
   /// Technical report about the phone. The report itself stays in English
   ///

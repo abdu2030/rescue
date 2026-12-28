@@ -231,6 +231,7 @@ void main() {
     Widget readiness(PhoneStatus status) => ReadinessScreen(
       controller: PhoneStatusController(FakePhoneDiagnostics(status)),
       onMyReports: () {},
+      onNearbyPhones: () {},
     );
 
     testWidgets(
