@@ -6,8 +6,11 @@ import 'package:rescue/features/incident_reporting/domain/incident_reporting_ser
 import 'package:rescue/features/incident_reporting/incident_reporting.dart';
 
 import 'evidence_fakes.dart';
+import 'fake_known_phones.dart';
 import 'fake_mesh_transport.dart';
 import 'fake_phone_diagnostics.dart';
+import 'fake_secure_sessions.dart';
+import 'memory_device_identities.dart';
 import 'memory_secure_store.dart';
 import 'tracking_fakes.dart';
 
@@ -47,4 +50,7 @@ AppServices guestServices({
   diagnostics: FakePhoneDiagnostics(),
   settingsStore: settingsStore ?? MemorySecureStore(),
   transport: transport ?? FakeMeshTransport(),
+  sessions: FakeSecureSessions('own'),
+  identities: MemoryDeviceIdentities(),
+  openKnownPhones: () async => FakeKnownPhones(),
 );

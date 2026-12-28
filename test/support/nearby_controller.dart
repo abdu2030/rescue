@@ -1,8 +1,14 @@
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rescue/core/security/session_proof.dart';
 import 'package:rescue/features/mesh_status/mesh_status.dart';
 import 'package:rescue_mesh_transport/mesh_transport.dart';
 
+import 'fake_known_phones.dart';
 import 'fake_mesh_transport.dart';
+import 'fake_secure_sessions.dart';
+import 'memory_device_identities.dart';
 
 const testNotice = BackgroundNotice(channel: 'c', title: 't', text: 'x');
 
@@ -12,9 +18,15 @@ NearbyPhonesController lookNearby(
   bool? isOn = true,
   SearchProfile profile = SearchProfile.normal,
   DateTime Function() clock = DateTime.now,
+  FakeKnownPhones? known,
+  Random? random,
 }) {
   final nearby = NearbyPhonesController(
     transport: radio,
+    sessions: FakeSecureSessions('own'),
+    prover: SessionProver(MemoryDeviceIdentities()),
+    openKnownPhones: () async => known ??= FakeKnownPhones(),
+    random: random,
     network: 'test',
     notice: () => testNotice,
     profile: profile,

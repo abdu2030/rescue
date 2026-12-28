@@ -43,7 +43,7 @@ class RescueMeshDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => const [];
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -64,6 +64,9 @@ class RescueMeshDatabase extends GeneratedDatabase {
       if (from < 6) {
         await _createUnsignedSchema();
       }
+      if (from < 7) {
+        await _createSessionSchema();
+      }
     },
     beforeOpen: (_) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -81,6 +84,33 @@ class RescueMeshDatabase extends GeneratedDatabase {
     await _createReceiptSchema();
     await _createBatterySchema();
     await _createUnsignedSchema();
+    await _createSessionSchema();
+  }
+
+  /// Added in schema version 7.
+  Future<void> _createSessionSchema() async {
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS trusted_devices (
+        device_id TEXT PRIMARY KEY NOT NULL,
+        public_key TEXT NOT NULL,
+        trust_state TEXT NOT NULL
+          CHECK (trust_state IN ('compared', 'blocked', 'revoked')),
+        decided_at TEXT NOT NULL,
+        seen_at TEXT NOT NULL
+      );
+    ''');
+    // One row for each reason, so that nobody can fill the phone with it.
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS refused_sessions (
+        reason TEXT PRIMARY KEY NOT NULL
+          CHECK (
+            reason IN
+              ('otherVersion', 'notProven', 'blocked', 'silent', 'failed')
+          ),
+        times INTEGER NOT NULL CHECK (times > 0),
+        last_at TEXT NOT NULL
+      );
+    ''');
   }
 
   /// Added in schema version 6.

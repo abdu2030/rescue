@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rescue_mesh_transport/mesh_transport.dart';
 
+import '../core/security/session_proof.dart';
 import '../design_system/components/key_side.dart';
 import '../features/delivery_tracking/delivery_tracking.dart';
 import '../features/diagnostics/diagnostics.dart';
@@ -43,6 +44,9 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
     ..addListener(_showSos);
   late final _nearby = NearbyPhonesController(
     transport: _services.transport,
+    sessions: _services.sessions,
+    prover: SessionProver(_services.identities),
+    openKnownPhones: _services.openKnownPhones,
     // An exercise must never reach phones that are used for real.
     network: 'org.rescuemesh.${_config.environment.name}',
     profile: _config.allowsExerciseLabels
@@ -58,7 +62,7 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
   @override
   void initState() {
     super.initState();
-    LicenseRegistry.addLicense(_fontLicences);
+    LicenseRegistry.addLicense(_licences);
     // Deletes expired drafts and leftover temporary evidence on every start, not
     // only when a report is opened.
     unawaited(_services.reportingStorage.open());
@@ -77,14 +81,16 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
     _startMeasuring();
   }
 
-  Stream<LicenseEntry> _fontLicences() async* {
+  /// Flutter adds those of its own packages.
+  Stream<LicenseEntry> _licences() async* {
     const files = {
       'Barlow': 'assets/fonts/Barlow-OFL.txt',
       'Noto Sans Ethiopic': 'assets/fonts/NotoSansEthiopic-OFL.txt',
+      'noise-java': 'assets/licences/noise-java-MIT.txt',
     };
     final assets = DefaultAssetBundle.of(context);
-    for (final MapEntry(key: font, value: file) in files.entries) {
-      yield LicenseEntryWithLineBreaks([font], await assets.loadString(file));
+    for (final MapEntry(key: name, value: file) in files.entries) {
+      yield LicenseEntryWithLineBreaks([name], await assets.loadString(file));
     }
   }
 

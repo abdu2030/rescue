@@ -3,7 +3,11 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:rescue_mesh_transport/mesh_transport.dart';
+import 'package:rescue_mesh_transport/secure_session.dart';
 
+import '../../../../core/security/session_proof.dart';
+import '../../domain/known_phones.dart';
+import '../../domain/phone_handshake.dart';
 import '../../domain/phone_links.dart';
 import '../../domain/search_profile.dart';
 
@@ -15,29 +19,48 @@ import '../../domain/search_profile.dart';
 class NearbyPhonesController extends ChangeNotifier {
   NearbyPhonesController({
     required MeshTransport transport,
+    required SecureSessions sessions,
+    required SessionProver prover,
+    required Future<KnownPhones> Function() openKnownPhones,
     required String network,
     required BackgroundNotice Function() notice,
     SearchProfile profile = SearchProfile.normal,
     DateTime Function() clock = DateTime.now,
+    Random? random,
   }) : _transport = transport,
+       _openKnownPhones = openKnownPhones,
        _network = network,
        _notice = notice,
        _usualProfile = profile,
-       _clock = clock {
+       _clock = clock,
+       _random = random ?? Random.secure() {
+    _handshake = PhoneHandshake(
+      sessions: sessions,
+      prover: prover,
+      network: network,
+      isBlocked: _isBlocked,
+      clock: clock,
+      random: _random,
+    );
     _events = _transport.events.listen(_onEvent);
+    unawaited(_loadKnown());
   }
 
-  /// Then nobody can follow this phone by its name any more (PEER-006).
+  /// Then nobody can follow this phone by its name any more (PEER-006). The
+  /// connections end with the name, because the radio keeps its own number for
+  /// this phone as long as one of them is left.
   static const nameLifetime = Duration(minutes: 15);
   static const _firstRetry = Duration(seconds: 15);
   static const _longestRetry = Duration(minutes: 5);
 
   final MeshTransport _transport;
+  final Future<KnownPhones> Function() _openKnownPhones;
+  late final PhoneHandshake _handshake;
   final String _network;
   final BackgroundNotice Function() _notice;
   final SearchProfile _usualProfile;
   final DateTime Function() _clock;
-  final _random = Random.secure();
+  final Random _random;
   late final StreamSubscription<TransportEvent> _events;
 
   TransportReading? _reading;
@@ -55,7 +78,8 @@ class NearbyPhonesController extends ChangeNotifier {
   /// What runs now.
   SearchProfile? _running;
 
-  /// Bluetooth was off for a moment, and nothing found others since.
+  /// The search has to begin again: Bluetooth was off for a moment, and nothing
+  /// found others since, or the name of this phone is too old.
   bool _isInterrupted = false;
   PhoneLinks? _links;
   bool _worksInBackground = false;
@@ -63,6 +87,11 @@ class NearbyPhonesController extends ChangeNotifier {
   int? _problem;
   int _problems = 0;
   Timer? _retry;
+  Timer? _renewal;
+
+  KnownPhones? _knownPhones;
+  List<KnownPhone> _known = const [];
+  Refusal? _lastRefusal;
 
   bool _isAsking = false;
   Future<void>? _settling;
@@ -81,12 +110,42 @@ class NearbyPhonesController extends ChangeNotifier {
   /// The number of the problem that keeps the search from starting.
   int? get problem => _problem;
 
-  /// Phones that this one is connected to. Null while it does not look for any,
-  /// because then nothing is known.
-  int? get connected => _running == null ? null : _links?.connected;
+  /// Phones that this one has a protected connection to. Null while it does not
+  /// look for any, because then nothing is known.
+  int? get connected => _running == null ? null : _links?.proven.length;
 
-  /// Phones that were found, but not connected yet.
+  List<ProvenPhone> get phones => _links?.proven ?? const [];
+
+  /// Phones that were found, but cannot be used yet.
   int get waiting => _links?.waiting ?? 0;
+
+  DateTime get now => _clock();
+
+  /// The devices that the person decided about.
+  List<KnownPhone> get known => _known;
+
+  KnownPhone? knownPhone(String deviceId) =>
+      _known.where((phone) => phone.deviceId == deviceId).firstOrNull;
+
+  /// Why the last phone was turned away. Null after another one was connected.
+  Refusal? get lastRefusal => _lastRefusal;
+
+  /// The person compared the codes on both phones. Returns false when the
+  /// answer could not be kept.
+  Future<bool> compare(ProvenPhone phone, {required bool isSame}) async {
+    // Also when it cannot be kept.
+    if (!isSame) _links?.turnAway(phone.device.deviceId);
+    return _change(
+      (known) => known.decide(
+        phone.device,
+        isSame ? PhoneTrust.compared : PhoneTrust.blocked,
+      ),
+    );
+  }
+
+  /// Returns false when that did not work.
+  Future<bool> forget(String deviceId) =>
+      _change((known) => known.forget(deviceId));
 
   /// The app is on the screen, or not any more.
   void showApp({required bool isVisible}) {
@@ -142,6 +201,42 @@ class NearbyPhonesController extends ChangeNotifier {
     _settling = null;
   }
 
+  Future<bool> _change(Future<void> Function(KnownPhones known) action) async {
+    try {
+      final known = _knownPhones ??= await _openKnownPhones();
+      await action(known);
+      _known = await known.load();
+    } on Object {
+      return false;
+    }
+    if (!_isDisposed) notifyListeners();
+    return true;
+  }
+
+  Future<bool> _loadKnown() => _change((_) async {});
+
+  /// Every phone may connect that nobody decided against. An SOS must also pass
+  /// strangers, and also when the storage is damaged.
+  Future<bool> _isBlocked(String deviceId) async {
+    if (_knownPhones == null) await _loadKnown();
+    return switch (knownPhone(deviceId)?.trust) {
+      PhoneTrust.blocked || PhoneTrust.revoked => true,
+      PhoneTrust.compared || null => false,
+    };
+  }
+
+  void _onProven(ProvenPhone phone) {
+    _lastRefusal = null;
+    final deviceId = phone.device.deviceId;
+    if (knownPhone(deviceId) == null) return;
+    unawaited(_change((known) => known.see(deviceId)));
+  }
+
+  void _onRefused(Refusal reason) {
+    _lastRefusal = reason;
+    unawaited(_change((known) => known.countRefusal(reason)));
+  }
+
   void _show(TransportReading? reading) {
     _wasRead = true;
     // Only the answer to a question tells that Android does not ask any more.
@@ -194,6 +289,9 @@ class NearbyPhonesController extends ChangeNotifier {
     _links = PhoneLinks(
       transport: _transport,
       name: name,
+      prove: _handshake.run,
+      onProven: _onProven,
+      onRefused: _onRefused,
       onChange: notifyListeners,
     );
     final problem = await _transport.startSearch(
@@ -208,6 +306,7 @@ class NearbyPhonesController extends ChangeNotifier {
     if (problem == null) {
       _running = wanted;
       _problems = 0;
+      _renewal = Timer(nameLifetime - _nameAge, _renewName);
       return;
     }
     _end();
@@ -218,8 +317,18 @@ class NearbyPhonesController extends ChangeNotifier {
     );
   }
 
+  /// Also right when somebody set the clock back.
+  Duration get _nameAge => _clock().difference(_namedAt).abs();
+
+  void _renewName() {
+    _name = null;
+    _isInterrupted = true;
+    unawaited(refresh());
+  }
+
   void _end() {
     _running = null;
+    _renewal?.cancel();
     _links?.dispose();
     _links = null;
   }
@@ -231,16 +340,17 @@ class NearbyPhonesController extends ChangeNotifier {
         unawaited(refresh());
       case PeerEvent():
         _links?.handle(event);
+        // Timers stand still while the phone sleeps deeply.
+        if (_running != null && _name != null && _nameAge >= nameLifetime) {
+          _renewName();
+        }
     }
   }
 
   /// The same one after a short break, so that phones nearby recognise this one.
   String _currentName() {
-    final now = _clock();
-    if (_name case final name? when now.difference(_namedAt) < nameLifetime) {
-      return name;
-    }
-    _namedAt = now;
+    if (_name case final name? when _nameAge < nameLifetime) return name;
+    _namedAt = _clock();
     return _name = [
       for (var i = 0; i < 8; i++)
         _random.nextInt(256).toRadixString(16).padLeft(2, '0'),

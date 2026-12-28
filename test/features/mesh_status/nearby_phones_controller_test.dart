@@ -4,8 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rescue/features/mesh_status/mesh_status.dart';
 import 'package:rescue_mesh_transport/mesh_transport.dart';
 
+import '../../support/fake_known_phones.dart';
 import '../../support/fake_mesh_transport.dart';
 import '../../support/nearby_controller.dart';
+import '../../support/nearby_phone.dart';
 
 /// Timers need the pretended time of a widget test.
 void main() {
@@ -62,6 +64,40 @@ void main() {
     expect(names[1], names[0]);
     expect(names[2], isNot(names[0]));
     expect(names, everyElement(matches(RegExp(r'^[0-9a-f]{16}$'))));
+  });
+
+  testWidgets('gets a new name also during one long search', (tester) async {
+    var time = DateTime.utc(2026, 8, 7, 12);
+    radio = FakeMeshTransport(state: TransportState.ready);
+    nearby = lookNearby(radio, clock: () => time)..hurry(isUrgent: true);
+    await tester.pump();
+    nearby.showApp(isVisible: false);
+    await NearbyPhone('a').connectTo(radio);
+    expect(nearby.connected, 1);
+    for (var i = 0; i < 4; i++) {
+      time = time.add(NearbyPhonesController.nameLifetime);
+      await tester.pump(NearbyPhonesController.nameLifetime);
+    }
+    expect({for (final search in radio.searches) search.name}, hasLength(5));
+    // The connections ended with the old name.
+    expect(nearby.connected, 0);
+    expect(radio.isSearching, isTrue);
+  });
+
+  testWidgets('gets a new name after the phone slept or its clock changed', (
+    tester,
+  ) async {
+    for (final change in const [Duration(hours: 1), Duration(hours: -1)]) {
+      var time = DateTime.utc(2026, 8, 7, 12);
+      radio = FakeMeshTransport(state: TransportState.ready);
+      nearby = lookNearby(radio, clock: () => time);
+      await tester.pump();
+      time = time.add(change);
+      radio.tell(const PeerFound('a', name: 'a'));
+      await tester.pump();
+      expect(radio.searches, hasLength(2));
+      expect(radio.searches.last.name, isNot(radio.searches.first.name));
+    }
   });
 
   testWidgets('stops when nobody looks at the app', (tester) async {
@@ -192,25 +228,96 @@ void main() {
 
   testWidgets('counts phones only while it is connected', (tester) async {
     await begin(tester);
-    var changes = 0;
-    nearby.addListener(() => changes++);
     radio.tell(const PeerFound('a', name: 'a'));
     expect(nearby.connected, 0);
     expect(nearby.waiting, 1);
-    radio
-      ..tell(const PeerAsks('a', name: 'a'))
-      ..tell(const PeerConnected('a'));
+    var changes = 0;
+    nearby.addListener(() => changes++);
+    final other = (await NearbyPhone('a').connectTo(radio))!;
     expect(nearby.connected, 1);
+    expect(nearby.phones.single.code, other.code);
     expect(nearby.waiting, 0);
-    expect(changes, 3);
+    expect(changes, greaterThan(0));
     radio.tell(const PeerLeft('a'));
     expect(nearby.connected, 0);
 
-    radio
-      ..tell(const PeerAsks('b', name: 'b'))
-      ..tell(const PeerConnected('b'));
+    await NearbyPhone('b').connectTo(radio);
     nearby.turn(isOn: false);
     await tester.pump();
     expect(nearby.connected, isNull);
+    expect(nearby.phones, isEmpty);
+  });
+
+  group('known phones:', () {
+    late FakeKnownPhones known;
+    final phone = NearbyPhone('a');
+
+    Future<void> beginKnowing(WidgetTester tester, [PhoneTrust? trust]) async {
+      known = FakeKnownPhones({await phone.deviceId: ?trust});
+      radio = FakeMeshTransport(state: TransportState.ready);
+      nearby = lookNearby(radio, known: known);
+      await tester.pump();
+    }
+
+    testWidgets('recognises a phone that was compared', (tester) async {
+      await beginKnowing(tester);
+      await phone.connectTo(radio);
+      expect(known.seen, isEmpty);
+      final deviceId = await phone.deviceId;
+      expect(nearby.knownPhone(deviceId), isNull);
+      expect(await nearby.compare(nearby.phones.single, isSame: true), isTrue);
+      expect(nearby.knownPhone(deviceId)!.trust, PhoneTrust.compared);
+      expect(nearby.connected, 1);
+
+      radio.tell(const PeerLeft('a'));
+      await phone.connectTo(radio);
+      expect(known.seen, [deviceId]);
+
+      expect(await nearby.forget(deviceId), isTrue);
+      expect(nearby.known, isEmpty);
+      expect(nearby.connected, 1, reason: 'a stranger may be connected too');
+    });
+
+    testWidgets('turns a phone away after the numbers were different', (
+      tester,
+    ) async {
+      await beginKnowing(tester);
+      await phone.connectTo(radio);
+      await nearby.compare(nearby.phones.single, isSame: false);
+      expect(nearby.connected, 0);
+      expect(known.trust.values, [PhoneTrust.blocked]);
+
+      expect(await phone.connectTo(radio), isNull);
+      expect(nearby.connected, 0);
+      expect(nearby.lastRefusal, Refusal.blocked);
+      expect(known.refusals, [Refusal.blocked]);
+
+      // The person changed their mind.
+      await nearby.forget(await phone.deviceId);
+      await phone.connectTo(radio);
+      expect(nearby.connected, 1);
+      expect(nearby.lastRefusal, isNull);
+    });
+
+    testWidgets('turns a withdrawn phone away', (tester) async {
+      await beginKnowing(tester, PhoneTrust.revoked);
+      expect(await phone.connectTo(radio), isNull);
+      expect(nearby.connected, 0);
+      expect(known.refusals, [Refusal.blocked]);
+    });
+
+    testWidgets('says when an answer was not kept', (tester) async {
+      await beginKnowing(tester);
+      await phone.connectTo(radio);
+      known.isBroken = true;
+      expect(await nearby.compare(nearby.phones.single, isSame: true), isFalse);
+      expect(nearby.known, isEmpty);
+      // It is turned away also then.
+      expect(
+        await nearby.compare(nearby.phones.single, isSame: false),
+        isFalse,
+      );
+      expect(nearby.connected, 0);
+    });
   });
 }

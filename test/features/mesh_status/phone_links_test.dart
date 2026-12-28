@@ -1,27 +1,74 @@
+import 'dart:async';
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rescue/core/security/device_identity.dart';
+import 'package:rescue/features/mesh_status/domain/known_phones.dart';
+import 'package:rescue/features/mesh_status/domain/phone_handshake.dart';
 import 'package:rescue/features/mesh_status/domain/phone_links.dart';
 import 'package:rescue_mesh_transport/mesh_transport.dart';
 
 import '../../support/fake_mesh_transport.dart';
+import '../../support/fake_secure_sessions.dart';
 
 /// Timers need the pretended time of a widget test.
 void main() {
   late FakeMeshTransport radio;
   late PhoneLinks links;
+  late List<Refusal> refusals;
+  late FakeSecureSessions sessions;
+
+  /// The device that proves itself next.
+  late String device;
+
+  /// Replaces a proof that works at once.
+  Prove? prove;
+
+  Future<ProvenPhone> proof(String deviceId) async => ProvenPhone(
+    device: DeviceIdentity(
+      deviceId: deviceId,
+      keyId: '',
+      publicKey: '',
+      publicKeyFingerprint: '',
+      createdAt: DateTime(2026),
+    ),
+    code: '123456',
+    session: await sessions.open(isFirst: true, binding: const []),
+  );
 
   void begin() {
     radio = FakeMeshTransport();
-    links = PhoneLinks(transport: radio, name: 'm', onChange: () {});
+    refusals = [];
+    sessions = FakeSecureSessions('own');
+    prove = null;
+    links = PhoneLinks(
+      transport: radio,
+      name: 'm',
+      prove: ({required isFirst, required frames, required send}) =>
+          prove?.call(isFirst: isFirst, frames: frames, send: send) ??
+          proof(device),
+      onProven: (_) {},
+      onRefused: refusals.add,
+      onChange: () {},
+    );
     addTearDown(links.dispose);
   }
 
   /// Found by this phone, which asks at once when its own name "m" is greater.
   void find(String phone) => links.handle(PeerFound(phone, name: phone));
 
-  void connect(String phone, {String? from}) {
+  Future<void> settle() async {
+    for (var i = 0; i < 10; i++) {
+      await null;
+    }
+  }
+
+  Future<void> connect(String phone, {String? from}) async {
+    device = 'device $phone';
     links
       ..handle(PeerAsks(from ?? phone, name: phone))
       ..handle(PeerConnected(from ?? phone));
+    await settle();
   }
 
   List<String> takeCalls() {
@@ -34,19 +81,19 @@ void main() {
     begin();
     find('a');
     expect(takeCalls(), ['connect a']);
-    connect('a');
+    await connect('a');
     expect(takeCalls(), ['accept a']);
-    expect(links.connected, 1);
+    expect(links.proven.length, 1);
 
     // The other phone has the greater name, so it should ask.
     find('z');
     expect(takeCalls(), isEmpty);
     expect(links.waiting, 1);
-    connect('z');
+    await connect('z');
     expect(takeCalls(), ['accept z']);
     await tester.pump(PhoneLinks.patience);
     expect(takeCalls(), isEmpty);
-    expect(links.connected, 2);
+    expect(links.proven.length, 2);
     expect(links.waiting, 0);
   });
 
@@ -64,11 +111,11 @@ void main() {
     ['a', 'b', 'c', 'd', 'e'].forEach(find);
     // The radio makes only one attempt at a time.
     expect(takeCalls(), ['connect a']);
-    connect('a');
+    await connect('a');
     expect(takeCalls(), ['accept a', 'connect b']);
-    connect('b');
-    connect('c');
-    expect(links.connected, PhoneLinks.most);
+    await connect('b');
+    await connect('c');
+    expect(links.proven.length, PhoneLinks.most);
     expect(links.waiting, 2);
 
     // It asks although there is no place, and does not lose its turn by that.
@@ -80,7 +127,7 @@ void main() {
 
     links.handle(const PeerLeft('b'));
     expect(takeCalls(), ['connect d']);
-    connect('d');
+    await connect('d');
     links.handle(const PeerLeft('a'));
     expect(takeCalls(), ['accept d', 'connect e']);
   });
@@ -90,9 +137,9 @@ void main() {
   ) async {
     begin();
     // It asks before this phone finds it, as two real phones did.
-    connect('z', from: 'z2');
+    await connect('z', from: 'z2');
     find('z');
-    expect(links.connected, 1);
+    expect(links.proven.length, 1);
     expect(links.waiting, 0);
     await tester.pump(PhoneLinks.longestPause);
     expect(takeCalls(), ['accept z2']);
@@ -102,7 +149,7 @@ void main() {
     expect(takeCalls(), ['reject z3']);
 
     links.handle(const PeerLeft('z2'));
-    expect(links.connected, 0);
+    expect(links.proven.length, 0);
     expect(links.waiting, 1);
     links.handle(const PeerLost('z'));
     expect(links.waiting, 0);
@@ -116,16 +163,16 @@ void main() {
     find('a');
     links.handle(const PeerAsks('a2', name: 'a'));
     expect(takeCalls(), ['connect a', 'reject a2']);
-    connect('a');
+    await connect('a');
     expect(takeCalls(), ['accept a']);
 
     // The other phone sees the same names and decides the same.
     find('z');
     await tester.pump(PhoneLinks.patience);
-    connect('z', from: 'z2');
+    await connect('z', from: 'z2');
     expect(takeCalls(), ['connect z', 'disconnect z', 'accept z2']);
     links.handle(const ConnectionFailed('z'));
-    expect(links.connected, 2);
+    expect(links.proven.length, 2);
   });
 
   testWidgets('waits longer after every failure', (tester) async {
@@ -150,13 +197,15 @@ void main() {
     expect(takeCalls(), ['connect c']);
     await tester.pump(PhoneLinks.answerLimit);
     expect(takeCalls(), ['disconnect c', 'connect d']);
-    ['d', 'a', 'b'].forEach(connect);
+    for (final phone in ['d', 'a', 'b']) {
+      await connect(phone);
+    }
     takeCalls();
 
     // Its answer comes too late.
     links.handle(const PeerConnected('c'));
     expect(takeCalls(), ['disconnect c']);
-    expect(links.connected, 3);
+    expect(links.proven.length, 3);
   });
 
   testWidgets('does not ask a phone that left at its old address', (
@@ -164,7 +213,7 @@ void main() {
   ) async {
     begin();
     find('a');
-    connect('a');
+    await connect('a');
     takeCalls();
     links.handle(const PeerLeft('a'));
     await tester.pump(const Duration(seconds: 50));
@@ -172,10 +221,10 @@ void main() {
     // It came back, and has a new address.
     links.handle(const PeerFound('a2', name: 'a'));
     expect(takeCalls(), ['connect a2']);
-    connect('a', from: 'a2');
+    await connect('a', from: 'a2');
     // The old address disappears at last.
     links.handle(const PeerLost('a'));
-    expect(links.connected, 1);
+    expect(links.proven.length, 1);
   });
 
   testWidgets('asks new phones before those that failed', (tester) async {
@@ -192,11 +241,11 @@ void main() {
   testWidgets('notices that a phone went away', (tester) async {
     begin();
     find('a');
-    connect('a');
+    await connect('a');
     links.handle(const PeerLost('a'));
-    expect(links.connected, 1, reason: 'the connection may still work');
+    expect(links.proven.length, 1, reason: 'the connection may still work');
     links.handle(const PeerLeft('a'));
-    expect(links.connected, 0);
+    expect(links.proven.length, 0);
     expect(links.waiting, 0);
 
     find('b');
@@ -206,5 +255,105 @@ void main() {
     takeCalls();
     await tester.pump(PhoneLinks.longestPause);
     expect(takeCalls(), isEmpty);
+  });
+
+  testWidgets('a phone that proves nothing loses its place', (tester) async {
+    begin();
+    final heard = <Stream<Uint8List>>[];
+    prove = ({required isFirst, required frames, required send}) {
+      heard.add(frames);
+      return Completer<ProvenPhone>().future;
+    };
+    for (final phone in ['a', 'b', 'c']) {
+      await connect(phone);
+    }
+    expect(links.proven, isEmpty);
+    find('d');
+    takeCalls();
+    prove = null;
+    await tester.pump(PhoneLinks.proofLimit);
+    expect(takeCalls(), [
+      'disconnect a',
+      'connect d',
+      'disconnect b',
+      'disconnect c',
+    ]);
+    expect(refusals, [Refusal.silent, Refusal.silent, Refusal.silent]);
+    // Nobody waits for more words of it.
+    expect(await heard.first.isEmpty, isTrue);
+    await connect('d');
+    expect(links.proven, hasLength(1));
+  });
+
+  testWidgets('tells why it turned a phone away, and pauses', (tester) async {
+    begin();
+    prove = ({required isFirst, required frames, required send}) =>
+        Future.error(const RefusedException(Refusal.notProven));
+    find('a');
+    await connect('a');
+    expect(refusals, [Refusal.notProven]);
+    expect(takeCalls(), ['connect a', 'accept a', 'disconnect a']);
+    await tester.pump(PhoneLinks.patience);
+    expect(takeCalls(), isEmpty);
+    await tester.pump(PhoneLinks.patience);
+    expect(takeCalls(), ['connect a']);
+  });
+
+  testWidgets('forgets a proof that comes too late', (tester) async {
+    begin();
+    final late = Completer<ProvenPhone>();
+    prove = ({required isFirst, required frames, required send}) => late.future;
+    await connect('a');
+    links.handle(const PeerLeft('a'));
+    late.complete(proof('device a'));
+    await settle();
+    expect(links.proven, isEmpty);
+    expect(refusals, isEmpty);
+    expect(sessions.stillOpen, 0);
+  });
+
+  testWidgets('a phone cannot fill the memory with words', (tester) async {
+    begin();
+    var heard = 0;
+    prove = ({required isFirst, required frames, required send}) {
+      frames.listen((_) => heard++);
+      return Completer<ProvenPhone>().future;
+    };
+    await connect('a');
+    for (var i = 0; i < 100; i++) {
+      links.handle(PeerWrote('a', Uint8List(5)));
+    }
+    // From somebody who is not connected.
+    links.handle(PeerWrote('b', Uint8List(5)));
+    await settle();
+    expect(heard, 2);
+  });
+
+  testWidgets('one device has one place, also after it was restarted', (
+    tester,
+  ) async {
+    begin();
+    await connect('a');
+    takeCalls();
+    device = 'device a';
+    links
+      ..handle(const PeerAsks('b', name: 'b'))
+      ..handle(const PeerConnected('b'));
+    await settle();
+    expect(takeCalls(), ['accept b', 'disconnect a']);
+    expect(links.proven, hasLength(1));
+    expect(sessions.stillOpen, 1);
+  });
+
+  testWidgets('turns a device away when the person says so', (tester) async {
+    begin();
+    await connect('a');
+    takeCalls();
+    links.turnAway('device b');
+    expect(links.proven, hasLength(1));
+    links.turnAway('device a');
+    expect(links.proven, isEmpty);
+    expect(takeCalls(), ['disconnect a']);
+    expect(sessions.stillOpen, 0);
   });
 }

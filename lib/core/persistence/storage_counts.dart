@@ -11,6 +11,7 @@ class StorageCounts {
     required this.unfinishedDrafts,
     required this.messages,
     required this.refusedReceipts,
+    required this.refusedSessions,
     required this.evidenceFiles,
     required this.evidenceBytes,
   });
@@ -22,6 +23,9 @@ class StorageCounts {
   final int unfinishedDrafts;
   final Map<ReceiptState, int> messages;
   final int refusedReceipts;
+
+  /// How often a phone nearby was turned away, by the name of the reason.
+  final Map<String, int> refusedSessions;
   final int evidenceFiles;
   final int evidenceBytes;
 }
@@ -53,6 +57,11 @@ Future<StorageCounts> readStorageCounts(
     SELECT receipt_state, count(*) AS n FROM outbound_messages
     GROUP BY receipt_state
   ''').get();
+  final refusals = await database
+      .customSelect(
+        'SELECT reason, times FROM refused_sessions ORDER BY reason',
+      )
+      .get();
   final names = ReceiptState.values.asNameMap();
   return StorageCounts(
     schemaVersion: database.schemaVersion,
@@ -63,6 +72,10 @@ Future<StorageCounts> readStorageCounts(
         ?names[row.read<String>('receipt_state')]: row.read<int>('n'),
     },
     refusedReceipts: totals.read<int>('refused'),
+    refusedSessions: {
+      for (final row in refusals)
+        row.read<String>('reason'): row.read<int>('times'),
+    },
     evidenceFiles: totals.read<int>('files'),
     evidenceBytes: totals.read<int>('bytes'),
   );

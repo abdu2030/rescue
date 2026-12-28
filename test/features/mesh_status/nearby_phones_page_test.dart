@@ -6,6 +6,7 @@ import 'package:rescue_mesh_transport/mesh_transport.dart';
 
 import '../../support/fake_mesh_transport.dart';
 import '../../support/nearby_controller.dart';
+import '../../support/nearby_phone.dart';
 
 void main() {
   late int openedPermissions;
@@ -42,6 +43,9 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  String shown(String code) =>
+      '${code.substring(0, 3)}\u00a0${code.substring(3)}';
 
   Future<void> press(WidgetTester tester, String label) async {
     final button = find.ancestor(
@@ -82,25 +86,87 @@ void main() {
     expect(find.text('Looking for phones nearby'), findsOneWidget);
   });
 
-  testWidgets('claims little about a phone that it is connected to', (
-    tester,
-  ) async {
+  testWidgets('says what it knows about a connected phone', (tester) async {
     final transport = FakeMeshTransport(state: TransportState.ready);
     await open(tester, transport);
     transport.tell(const PeerFound('a', name: 'a'));
     await tester.pump();
     expect(find.text('Looking for phones nearby'), findsOneWidget);
     expect(find.textContaining('1 more phone was found'), findsOneWidget);
-    transport
-      ..tell(const PeerAsks('a', name: 'a'))
-      ..tell(const PeerConnected('a'));
+    final other = (await NearbyPhone('a').connectTo(transport))!;
     await tester.pump();
     expect(find.text('1 phone nearby'), findsOneWidget);
-    expect(find.textContaining('has not checked who is there'), findsOneWidget);
+    expect(find.textContaining('compare the numbers'), findsOneWidget);
+    expect(find.text('Number ${shown(other.code)}'), findsOneWidget);
+    expect(find.text('Numbers not compared yet'), findsOneWidget);
+    expect(find.textContaining('Independent experts have not'), findsOneWidget);
     expect(find.text('Reports stay on this phone'), findsOneWidget);
     transport.tell(const PeerLeft('a'));
     await tester.pump();
     expect(find.text('Looking for phones nearby'), findsOneWidget);
+  });
+
+  testWidgets('two people compare the numbers', (tester) async {
+    final transport = FakeMeshTransport(state: TransportState.ready);
+    await open(tester, transport);
+    final other = (await NearbyPhone('a').connectTo(transport))!;
+    await tester.pump();
+    await tester.tap(find.text('Numbers not compared yet'));
+    await tester.pumpAndSettle();
+    expect(find.text(shown(other.code)), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(other.code.split('').join(' ')),
+      findsOneWidget,
+    );
+    await press(tester, 'The same number is there');
+    expect(find.text('You know this phone'), findsOneWidget);
+    expect(find.text(shown(other.code)), findsNothing);
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Phones you compared'), findsOneWidget);
+    // Connected now, and in the list of all known phones.
+    expect(find.text('You compared the numbers'), findsNWidgets(2));
+
+    transport.tell(const PeerLeft('a'));
+    await tester.pump();
+    await tester.tap(find.text('You compared the numbers'));
+    await tester.pumpAndSettle();
+    await press(tester, 'Forget this phone');
+    expect(find.text('This phone is not connected'), findsOneWidget);
+  });
+
+  testWidgets('a phone with another number is turned away', (tester) async {
+    final transport = FakeMeshTransport(state: TransportState.ready);
+    await open(tester, transport);
+    final other = NearbyPhone('a');
+    await other.connectTo(transport);
+    await tester.pump();
+    await tester.tap(find.text('Numbers not compared yet'));
+    await tester.pumpAndSettle();
+    await press(tester, 'The number is not there');
+    expect(find.text('This phone is turned away'), findsOneWidget);
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Looking for phones nearby'), findsOneWidget);
+    await other.connectTo(transport);
+    await tester.pumpAndSettle();
+    expect(find.text('A phone was turned away'), findsOneWidget);
+    expect(find.textContaining('turned it away before'), findsOneWidget);
+  });
+
+  testWidgets('says when the phone left during the comparison', (tester) async {
+    final transport = FakeMeshTransport(state: TransportState.ready);
+    await open(tester, transport);
+    await NearbyPhone('a').connectTo(transport);
+    await tester.pump();
+    await tester.tap(find.text('Numbers not compared yet'));
+    await tester.pumpAndSettle();
+    transport.tell(const PeerLeft('a'));
+    await tester.pumpAndSettle();
+    expect(find.text('This phone is not connected'), findsOneWidget);
+    expect(find.byType(FilledButton), findsNothing);
   });
 
   testWidgets('the person can turn it off and on', (tester) async {

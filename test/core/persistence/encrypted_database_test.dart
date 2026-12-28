@@ -10,6 +10,7 @@ import 'package:rescue/core/persistence/local_database.dart';
 import 'package:rescue/core/persistence/repositories.dart';
 import 'package:rescue/core/persistence/unsigned_incidents.dart';
 import 'package:rescue/core/security/database_key.dart';
+import 'package:rescue/features/mesh_status/mesh_status.dart';
 
 void main() {
   final key = DatabaseKey(List.generate(32, (i) => i));
@@ -62,8 +63,16 @@ void main() {
     await wrong.close();
   });
 
+  /// Turns the open database back into the version 6 layout.
+  Future<void> removeVersion7(RescueMeshDatabase database) async {
+    await database.customStatement('DROP TABLE trusted_devices');
+    await database.customStatement('DROP TABLE refused_sessions');
+    await database.customStatement('PRAGMA user_version = 6');
+  }
+
   /// Turns the open database back into the version 5 layout.
   Future<void> removeVersion6(RescueMeshDatabase database) async {
+    await removeVersion7(database);
     await database.customStatement('DROP TABLE unsigned_incidents');
     await database.customStatement('PRAGMA user_version = 5');
   }
@@ -106,6 +115,21 @@ void main() {
       await database.customStatement(statement);
     }
   }
+
+  test('upgrades version 6', () async {
+    final original = open();
+    await DriftRescueMeshLocalStore(original).enqueueOutbound(_message, now);
+    await removeVersion7(original);
+    await original.close();
+
+    final upgraded = open();
+    final phones = StoredKnownPhones(upgraded);
+    expect(await phones.load(), isEmpty);
+    await phones.countRefusal(Refusal.silent);
+    final queued = await DriftRescueMeshLocalStore(upgraded).dueOutbound(now);
+    expect(queued.single.envelopeId, 'env_1');
+    await upgraded.close();
+  });
 
   test('upgrades version 5', () async {
     final original = open();

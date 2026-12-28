@@ -9,6 +9,7 @@ import '../support/fake_mesh_transport.dart';
 import '../support/guest_app.dart';
 import '../support/guest_walk.dart';
 import '../support/memory_secure_store.dart';
+import '../support/nearby_phone.dart';
 import '../support/tracking_fakes.dart';
 
 void main() {
@@ -120,10 +121,10 @@ void main() {
 
   testWidgets('says how many phones it is connected to', (tester) async {
     await open(tester);
-    radio
-      ..tell(const PeerFound('a', name: 'a'))
-      ..tell(const PeerAsks('a', name: 'a'))
-      ..tell(const PeerConnected('a'));
+    radio.tell(const PeerFound('a', name: 'a'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('No phones nearby.'), findsOneWidget);
+    await NearbyPhone('a').connectTo(radio);
     await tester.pumpAndSettle();
     expect(find.textContaining('1 phone nearby.'), findsOneWidget);
     radio.change(TransportState.bluetoothOff);

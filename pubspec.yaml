@@ -92,6 +92,7 @@ flutter:
   assets:
     - assets/fonts/Barlow-OFL.txt
     - assets/fonts/NotoSansEthiopic-OFL.txt
+    - assets/licences/noise-java-MIT.txt
 
   # Both fonts have the SIL Open Font License. It is bundled above and registered
   # in lib/app/app.dart.

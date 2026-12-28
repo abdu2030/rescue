@@ -39,7 +39,8 @@ packages/
 - `AppServices` chooses the transport. Wi-Fi Direct or BLE becomes another implementation of `MeshTransport` and changes nothing else.
 - A phone without current Google Play services gets the state `missingService`. The app says so and works as before. Handing a report over without a radio follows later in the plan.
 - `startSearch` makes this phone find others and be found. Each environment is a network of its own, so an exercise never meets phones in real use. What happens with other phones arrives as `TransportEvent`s.
-- Connections use `NON_DISRUPTIVE`, so that the library does not take the phone off its Wi-Fi or its headphones. A connection carries nothing yet. Received data is ignored.
+- Connections use `NON_DISRUPTIVE`, so that the library does not take the phone off its Wi-Fi or its headphones. Files and streams of others are refused, only short messages arrive.
+- `secure_session.dart` is pure Dart too and holds `SecureSession`, the encryption between two phones. `NoiseSessions` is its implementation. The keys stay in Kotlin.
 
 `NearbyPhonesController` in `mesh_status` decides when to search. Every change leads to one new look at what is true: the app appears or disappears, an SOS begins or ends, the person turns the search on or off, or Bluetooth or the permission changes. So the search comes back by itself. After a problem it tries again after 15 seconds, then less and less often, up to every 5 minutes.
 
@@ -52,6 +53,9 @@ packages/
 - `PhoneLinks` keeps at most 3 connections (PEER-005). Another phone waits, and the one that waits longest is next. A phone that does not answer within 30 seconds loses its place. Of two phones that find each other, the one with the greater random name asks, and the other one asks only after 10 seconds of silence. If both ask at once, the attempt of the greater name goes on.
 - Attempts come one after the other. The library keeps the address of a phone that left for about 50 seconds, and an attempt there blocks its queue for 10 seconds and more. So a phone that left is asked again only after a minute, or at once when it is found at a new address.
 - The library gives one phone an address where it is found and another one when it asks (seen with two devices on 2026-12-28). `PhoneLinks` therefore tells phones apart by their random name, never by the address.
+- `PhoneHandshake` lets both phones prove their device, as `docs/protocol/peer-session-v1.md` describes. `PhoneLinks` gives a phone 10 seconds for it and counts only phones that did it.
+- The random name changes after 15 minutes. The search begins again then, and the phones connect again.
+- `KnownPhones` keeps which phones the person compared or blocked. `StoredKnownPhones` is the implementation with the encrypted storage.
 - `urgent` starts a foreground service of the type `connectedDevice`, which Android requires for work with the screen off. The service only shows the notice. The search itself stays in Dart. The service ends with the SOS, or when the person removes the app from the list of open apps.
 - WorkManager is not used for the search. It runs a task every 15 minutes at the earliest and at a time that Android chooses, so two phones would hardly ever search in the same minute. It fits the sync with a server, which needs only one phone and follows later in the plan.
 - A waiting phone gets its turn only when a connection ends. As soon as phones pass on reports, a finished exchange must end the connection.
