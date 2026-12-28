@@ -13,6 +13,7 @@ import 'package:rescue/features/incident_reporting/data/incident_reporting_stora
 import 'package:rescue/features/incident_reporting/domain/entities/evidence_attachment.dart';
 import 'package:rescue/features/incident_reporting/domain/entities/incident_report_draft.dart';
 import 'package:rescue_device/rescue_device.dart';
+import 'package:rescue_mesh_transport/mesh_transport.dart';
 
 import '../../../support/fake_phone_diagnostics.dart';
 import '../../../support/memory_secure_store.dart';
@@ -87,7 +88,7 @@ void main() {
     await services.drafts.flush();
 
     final status = await diagnostics().read();
-    final export = diagnosticReport(status);
+    final export = diagnosticReport(status, nearbyStatus());
 
     // It does describe this storage.
     expect(export, contains('Reports waiting: 2'));
@@ -181,7 +182,7 @@ void main() {
   });
 
   test('has the same few lines for every phone', () {
-    final lines = diagnosticReport(phoneStatus()).split('\n');
+    final lines = diagnosticReport(phoneStatus(), nearbyStatus()).split('\n');
     expect(
       [
         for (final line in lines)
@@ -217,6 +218,25 @@ void main() {
     expect(lines, contains('Battery use with the app open: not known'));
   });
 
+  test('says how the search for phones nearby is doing', () {
+    for (final (nearby, words) in [
+      (nearbyStatus(), 'looking for them, connected to 2'),
+      (nearbyStatus(connected: null, problem: 8032), 'problem 8032'),
+      (nearbyStatus(connected: null), 'starting'),
+      (nearbyStatus(isOn: false, connected: null), 'switched off'),
+      (
+        nearbyStatus(state: TransportState.permissionBlocked, connected: null),
+        'permissionBlocked',
+      ),
+      (nearbyStatus(state: null, connected: null), 'not known'),
+    ]) {
+      expect(
+        diagnosticReport(phoneStatus(), nearby).split('\n'),
+        contains('Nearby phones: $words'),
+      );
+    }
+  });
+
   test('a report waits until it is removed or expired', () async {
     Future<int> waiting() async => (await diagnostics().read()).waitingReports;
 
@@ -243,7 +263,7 @@ void main() {
     ).read();
     expect(status.canSave, isFalse);
     expect(status.device.batteryPercent, readyDevice.batteryPercent);
-    final export = diagnosticReport(status);
+    final export = diagnosticReport(status, nearbyStatus());
     expect(export, contains('Storage problem: FormatException'));
     expect(export, isNot(contains('Almaz')));
   });

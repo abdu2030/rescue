@@ -27,6 +27,7 @@ void main() {
         localizationsDelegates: RescueLocalizations.localizationsDelegates,
         home: ReadinessScreen(
           controller: controller,
+          readNearby: nearbyStatus,
           onMyReports: () => openedReports++,
           onNearbyPhones: () => openedNearby++,
         ),

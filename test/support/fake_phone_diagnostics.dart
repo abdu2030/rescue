@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:rescue/features/diagnostics/diagnostics.dart';
 import 'package:rescue_device/device_reading.dart';
+import 'package:rescue_mesh_transport/mesh_transport.dart';
 
 /// A phone on which every answer is yes.
 const readyDevice = DeviceReading(
@@ -73,3 +74,11 @@ class FakePhoneDiagnostics implements PhoneDiagnostics {
   @override
   Future<bool> saveFile(String text) async => true;
 }
+
+/// A phone that is connected to two others.
+NearbyStatus nearbyStatus({
+  TransportState? state = TransportState.ready,
+  bool isOn = true,
+  int? connected = 2,
+  int? problem,
+}) => (state: state, isOn: isOn, connected: connected, problem: problem);

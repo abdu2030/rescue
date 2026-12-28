@@ -295,6 +295,12 @@ class _RescueShellState extends State<RescueShell> {
   void _openReadiness() => _open(
     ReadinessScreen(
       controller: widget.phoneStatus,
+      readNearby: () => (
+        state: widget.nearby.reading?.state,
+        isOn: widget.nearby.isOn,
+        connected: widget.nearby.connected,
+        problem: widget.nearby.problem,
+      ),
       onMyReports: _openMyReports,
       onNearbyPhones: _openNearbyPhones,
     ),

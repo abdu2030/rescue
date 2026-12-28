@@ -1,12 +1,15 @@
+import 'package:rescue_mesh_transport/mesh_transport.dart';
+
 import '../../../core/formatting/byte_size.dart';
+import 'entities/nearby_status.dart';
 import 'entities/phone_status.dart';
 
 /// The text that a person may share when something does not work.
 ///
-/// It is built only from the numbers and fixed words in [PhoneStatus]. Nothing
-/// that somebody wrote, no place, id, file name, or key can get in, because
-/// [PhoneStatus] has no field for them.
-String diagnosticReport(PhoneStatus status) {
+/// It is built only from the numbers and fixed words in [PhoneStatus] and
+/// [NearbyStatus]. Nothing that somebody wrote, no place, id, file name, or key
+/// can get in, because they have no field for them.
+String diagnosticReport(PhoneStatus status, NearbyStatus nearby) {
   final device = status.device;
   final stored = status.stored;
   final lines = <String, Object?>{
@@ -24,7 +27,7 @@ String diagnosticReport(PhoneStatus status) {
     'Charging': _yesNo(device.isCharging),
     'Internet': device.internet?.name,
     'Microphone allowed': _yesNo(device.canRecordSound),
-    'Nearby phones': 'not in this version',
+    'Nearby phones': _nearby(nearby),
     'Can save reports': _yesNo(status.canSave),
     'Storage problem': ?status.storageFailure,
     if (stored != null) ...{
@@ -57,6 +60,18 @@ String diagnosticReport(PhoneStatus status) {
     '',
   ].join('\n');
 }
+
+String? _nearby(NearbyStatus nearby) => switch (nearby) {
+  (state: null, isOn: _, connected: _, problem: _) => null,
+  (state: _, isOn: false, connected: _, problem: _) => 'switched off',
+  (state: TransportState.ready, isOn: _, connected: final count?, problem: _) =>
+    'looking for them, connected to $count',
+  (state: TransportState.ready, isOn: _, connected: _, problem: final it?) =>
+    'problem $it',
+  (state: TransportState.ready, isOn: _, connected: _, problem: _) =>
+    'starting',
+  (:final state?, isOn: _, connected: _, problem: _) => state.name,
+};
 
 String _minute(DateTime time) {
   final text = time.toUtc().toIso8601String();
