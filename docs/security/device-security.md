@@ -18,6 +18,13 @@ Day 6 establishes the local security shell for RescueMesh devices.
 - Until registration exists, every phone signs as an unregistered guest (`trustLevel` 0).
 - Builds that are not production builds sign `exercise: true` and show that on the confirmation.
 
+## Proving the Device to a Phone Nearby
+
+- The device key also signs the key of each connection with another phone. `SessionProver` is the only place that does it. Its text begins with `rescuemesh-session-key-v1:`, so that this signature never fits a report, and a report never fits a connection.
+- Seven public keys of Ed25519 fit a signature that anybody can write. `isWeakPublicKey` refuses them, for connections and for reports.
+- `trusted_devices` holds which devices a person compared or blocked. A device that an organisation withdrew (`revoked`) is turned away, and the person cannot change that. Nothing sets it before registration exists.
+- See `docs/protocol/peer-session-v1.md`.
+
 ## Local Database Key
 
 - The local database key is 256 random bits, created on first use and kept only in platform secure storage under `rescuemesh.database.key.v1`.
