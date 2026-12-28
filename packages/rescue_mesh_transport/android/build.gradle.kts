@@ -27,4 +27,7 @@ kotlin {
 
 dependencies {
     implementation("com.google.android.gms:play-services-nearby:19.5.1")
+    // Its security holes of 2020 are fixed in this version.
+    implementation("org.signal.forks:noise-java:0.1.1")
+    testImplementation("junit:junit:4.13.2")
 }

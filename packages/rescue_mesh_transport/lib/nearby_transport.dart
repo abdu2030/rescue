@@ -32,6 +32,7 @@ class NearbyTransport implements MeshTransport {
       'connected' => PeerConnected(peer),
       'failed' => ConnectionFailed(peer),
       'left' => PeerLeft(peer),
+      'wrote' => PeerWrote(peer, (call.arguments as Map)['data'] as Uint8List),
       _ => null,
     };
     if (event != null) _events.add(event);
@@ -72,6 +73,10 @@ class NearbyTransport implements MeshTransport {
 
   @override
   Future<void> reject(String peer) => _call<void>('reject', null, peer);
+
+  @override
+  Future<void> send(String peer, Uint8List data) =>
+      _call<void>('send', null, {'peer': peer, 'data': data});
 
   @override
   Future<void> disconnect(String peer) => _call<void>('disconnect', null, peer);

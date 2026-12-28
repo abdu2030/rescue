@@ -117,11 +117,15 @@ internal class NearbyRadio(
     }
 
     fun accept(peer: String) {
-        client.acceptConnection(peer, ignoredData)
+        client.acceptConnection(peer, words(search))
     }
 
     fun reject(peer: String) {
         client.rejectConnection(peer)
+    }
+
+    fun send(peer: String, data: ByteArray) {
+        client.sendPayload(peer, Payload.fromBytes(data))
     }
 
     fun disconnect(peer: String) = client.disconnectFromEndpoint(peer)
@@ -148,9 +152,18 @@ internal class NearbyRadio(
         tell(event, if (name == null) mapOf("peer" to peer) else mapOf("peer" to peer, "name" to String(name)))
     }
 
-    /** Nothing is read before the other phone has proved who it is. */
-    private val ignoredData = object : PayloadCallback() {
-        override fun onPayloadReceived(endpointId: String, payload: Payload) = Unit
+    private fun words(own: Int) = object : PayloadCallback() {
+        override fun onPayloadReceived(endpointId: String, payload: Payload) {
+            val data = payload.asBytes()
+            if (data == null) {
+                // A file or a stream could fill this phone. RescueMesh never sends one.
+                client.cancelPayload(payload.id)
+                client.disconnectFromEndpoint(endpointId)
+                about(own, "left", endpointId)
+            } else if (own == search) {
+                tell("wrote", mapOf("peer" to endpointId, "data" to data))
+            }
+        }
 
         override fun onPayloadTransferUpdate(endpointId: String, update: PayloadTransferUpdate) = Unit
     }

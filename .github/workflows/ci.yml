@@ -48,6 +48,14 @@ jobs:
       - name: Architecture check
         run: dart run tool/check_architecture.dart
 
+      # The encryption between phones is Kotlin. This checks it against the
+      # published test vector.
+      - name: Test the Android part
+        run: |
+          flutter build apk --config-only
+          cd android
+          ./gradlew --console=plain :rescue_mesh_transport:testDebugUnitTest
+
   backend:
     name: NestJS backend
     runs-on: ubuntu-latest

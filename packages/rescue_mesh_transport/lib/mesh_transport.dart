@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 /// What this phone still needs before it can reach phones nearby.
 enum TransportState {
   /// Nothing.
@@ -110,6 +112,13 @@ class PeerLeft extends PeerEvent {
   const PeerLeft(super.peer);
 }
 
+/// The other phone sent something. The first messages may come from anybody.
+class PeerWrote extends PeerEvent {
+  const PeerWrote(super.peer, this.data);
+
+  final Uint8List data;
+}
+
 /// A way to reach phones nearby without internet.
 ///
 /// The app knows only this contract. So another radio can replace the first one,
@@ -144,6 +153,10 @@ abstract interface class MeshTransport {
   Future<void> accept(String peer);
 
   Future<void> reject(String peer);
+
+  /// Sends [data] of up to 32 KB to a connected phone. It arrives complete and
+  /// in order, or [PeerLeft] follows.
+  Future<void> send(String peer, Uint8List data);
 
   /// Also stops an attempt to connect. No event follows.
   Future<void> disconnect(String peer);
