@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:rescue_mesh_transport/mesh_transport.dart';
 
@@ -34,6 +35,10 @@ class FakeMeshTransport implements MeshTransport {
 
   /// What the app asked the radio to do with other phones, such as "connect a".
   final calls = <String>[];
+
+  /// Get what the app sends, by the address of the phone.
+  final phones = <String, void Function(Uint8List data)>{};
+  final onDisconnect = <String, void Function()>{};
 
   final _events = StreamController<TransportEvent>.broadcast(sync: true);
 
@@ -96,7 +101,14 @@ class FakeMeshTransport implements MeshTransport {
   Future<void> reject(String peer) async => calls.add('reject $peer');
 
   @override
-  Future<void> disconnect(String peer) async => calls.add('disconnect $peer');
+  Future<void> send(String peer, Uint8List data) async =>
+      phones[peer]?.call(data);
+
+  @override
+  Future<void> disconnect(String peer) async {
+    calls.add('disconnect $peer');
+    onDisconnect[peer]?.call();
+  }
 
   @override
   Future<bool> keepWorking(BackgroundNotice? notice) async {

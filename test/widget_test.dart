@@ -16,7 +16,9 @@ import 'package:rescue/features/incident_reporting/incident_reporting.dart';
 import 'package:rescue_device/device_reading.dart';
 
 import 'support/evidence_fakes.dart';
+import 'support/fake_known_phones.dart';
 import 'support/fake_phone_diagnostics.dart';
+import 'support/memory_device_identities.dart';
 import 'support/memory_secure_store.dart';
 import 'support/rescue_fonts.dart';
 import 'support/sos_presses.dart';
@@ -49,6 +51,8 @@ void main() {
       openTracking: () async => tracking,
       diagnostics: diagnostics,
       settingsStore: settings,
+      identities: MemoryDeviceIdentities(),
+      openKnownPhones: () async => FakeKnownPhones(),
     ),
   );
 

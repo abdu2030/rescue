@@ -88,6 +88,13 @@ void main() {
       ('connected', {'peer': 'p'}),
       ('failed', {'peer': 'p'}),
       ('left', {'peer': 'p'}),
+      (
+        'wrote',
+        {
+          'peer': 'p',
+          'data': Uint8List.fromList([1, 2]),
+        },
+      ),
       ('somethingNew', {'peer': 'p'}),
     ]) {
       await TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger
@@ -106,6 +113,7 @@ void main() {
       isA<PeerConnected>(),
       isA<ConnectionFailed>(),
       isA<PeerLeft>(),
+      isA<PeerWrote>().having((it) => it.data, 'data', [1, 2]),
     ]);
     expect(events.whereType<PeerEvent>().map((it) => it.peer).toSet(), {'p'});
   });

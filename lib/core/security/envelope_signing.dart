@@ -4,6 +4,7 @@ import 'package:cryptography/cryptography.dart';
 
 import '../protocol/message_envelope.dart';
 import 'device_identity.dart';
+import 'weak_keys.dart';
 
 /// Signs messages with the key of this phone.
 class DeviceEnvelopeSigner {
@@ -51,6 +52,7 @@ Future<bool> hasValidSignature(MessageEnvelope envelope) async {
   try {
     final signature = envelope.signature;
     final publicKey = _decode(signature.publicKey);
+    if (isWeakPublicKey(publicKey)) return false;
     final sender = DeviceIdentity.fromPublicKey(
       publicKey,
       createdAt: DateTime.utc(1970),

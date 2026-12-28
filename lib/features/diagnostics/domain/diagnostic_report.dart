@@ -42,6 +42,8 @@ String diagnosticReport(PhoneStatus status, NearbyStatus nearby) {
       for (final MapEntry(:key, :value) in stored.messages.entries)
         'Messages ${key.name}': value,
       'Refused receipts': stored.refusedReceipts,
+      for (final MapEntry(:key, :value) in stored.refusedSessions.entries)
+        'Phones turned away, $key': value,
       'Evidence files': stored.evidenceFiles,
       'Evidence size': _size(stored.evidenceBytes),
       'Battery use with the app open': switch (stored.batteryUse) {

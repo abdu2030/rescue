@@ -2572,7 +2572,7 @@ abstract class RescueLocalizations {
   /// Page about phones nearby
   ///
   /// In en, this message translates to:
-  /// **'Connected without internet. The app has not checked who is there.'**
+  /// **'Connected without internet. The connection is encrypted. To be sure who is there, compare the numbers.'**
   String get nearbyConnectedNote;
 
   /// Page about phones nearby
@@ -2580,6 +2580,204 @@ abstract class RescueLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 more phone was found and is not connected yet.} other{{count} more phones were found and are not connected yet.}}'**
   String nearbyWaiting(int count);
+
+  /// Page about phones nearby. The code of the phone follows, such as K7M-4QX
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get nearbyPhone;
+
+  /// Page about phones nearby. Two people compare it
+  ///
+  /// In en, this message translates to:
+  /// **'Number {number}'**
+  String nearbyNumber(String number);
+
+  /// Page about phones nearby. State of another phone
+  ///
+  /// In en, this message translates to:
+  /// **'You compared the numbers'**
+  String get nearbyCompared;
+
+  /// Page about phones nearby. State of another phone
+  ///
+  /// In en, this message translates to:
+  /// **'Numbers not compared yet'**
+  String get nearbyNotCompared;
+
+  /// Page about phones nearby. State of another phone that must not connect
+  ///
+  /// In en, this message translates to:
+  /// **'Turned away'**
+  String get nearbyTurnedAway;
+
+  /// Page about phones nearby. For example: Last connected: 12 min ago (14:18)
+  ///
+  /// In en, this message translates to:
+  /// **'Last connected: {time}'**
+  String nearbySeenAt(String time);
+
+  /// Page about phones nearby. Title above a list
+  ///
+  /// In en, this message translates to:
+  /// **'Phones you compared'**
+  String get nearbyKnown;
+
+  /// Page about phones nearby
+  ///
+  /// In en, this message translates to:
+  /// **'A phone was turned away'**
+  String get nearbyRefused;
+
+  /// Page about phones nearby. Why a phone was turned away
+  ///
+  /// In en, this message translates to:
+  /// **'It has another version of RescueMesh. Update the app on both phones.'**
+  String get nearbyRefusedVersion;
+
+  /// Page about phones nearby. Why a phone was turned away
+  ///
+  /// In en, this message translates to:
+  /// **'It could not prove which phone it is, or somebody disturbed the connection.'**
+  String get nearbyRefusedProof;
+
+  /// Page about phones nearby. Why a phone was turned away
+  ///
+  /// In en, this message translates to:
+  /// **'You or an organisation turned it away before.'**
+  String get nearbyRefusedBlocked;
+
+  /// Page about phones nearby. Why a phone was turned away
+  ///
+  /// In en, this message translates to:
+  /// **'It did not answer in time. The app tries again by itself.'**
+  String get nearbyRefusedSilent;
+
+  /// Page about phones nearby. Why a phone was turned away
+  ///
+  /// In en, this message translates to:
+  /// **'This phone could not protect the connection. The app tries again by itself.'**
+  String get nearbyRefusedFailed;
+
+  /// Page about phones nearby
+  ///
+  /// In en, this message translates to:
+  /// **'What the phones say is encrypted'**
+  String get nearbyEncrypted;
+
+  /// Page about phones nearby
+  ///
+  /// In en, this message translates to:
+  /// **'Other phones nearby cannot read along. Only comparing the numbers shows that no phone is in between. Independent experts have not checked this protection yet.'**
+  String get nearbyEncryptedNote;
+
+  /// Page where two people compare the numbers on their phones. Title, with the code of the other phone
+  ///
+  /// In en, this message translates to:
+  /// **'Phone {code}'**
+  String compareTitle(String code);
+
+  /// Page where two people compare the numbers on their phones. Step 1
+  ///
+  /// In en, this message translates to:
+  /// **'Go to the person with the other phone.'**
+  String get compareGo;
+
+  /// Page where two people compare the numbers on their phones. Step 2
+  ///
+  /// In en, this message translates to:
+  /// **'Open the page “Nearby phones” there.'**
+  String get compareOpen;
+
+  /// Page where two people compare the numbers on their phones. Step 3, the number follows
+  ///
+  /// In en, this message translates to:
+  /// **'Look for this number there:'**
+  String get compareLook;
+
+  /// Page where two people compare the numbers on their phones. Button
+  ///
+  /// In en, this message translates to:
+  /// **'The same number is there'**
+  String get compareSame;
+
+  /// Page where two people compare the numbers on their phones. Button
+  ///
+  /// In en, this message translates to:
+  /// **'The number is not there'**
+  String get compareDifferent;
+
+  /// Page where two people compare the numbers on their phones
+  ///
+  /// In en, this message translates to:
+  /// **'If it is there, nobody is between your phones, and this phone recognises the other one again. If it is not there, this phone turns the other one away.'**
+  String get compareWhy;
+
+  /// Page where two people compare the numbers on their phones. After the numbers were the same
+  ///
+  /// In en, this message translates to:
+  /// **'You know this phone'**
+  String get compareKnown;
+
+  /// Page where two people compare the numbers on their phones. For example: 12 min ago (14:18)
+  ///
+  /// In en, this message translates to:
+  /// **'The numbers were the same: {time}. This does not tell who uses the phone now.'**
+  String compareKnownNote(String time);
+
+  /// Page where two people compare the numbers on their phones. After the numbers were different
+  ///
+  /// In en, this message translates to:
+  /// **'This phone is turned away'**
+  String get compareAway;
+
+  /// Page where two people compare the numbers on their phones
+  ///
+  /// In en, this message translates to:
+  /// **'The number was not on the other phone. Somebody may have been between your phones. They do not connect any more.'**
+  String get compareAwayNote;
+
+  /// Page where two people compare the numbers on their phones
+  ///
+  /// In en, this message translates to:
+  /// **'An organisation withdrew this phone'**
+  String get compareRevoked;
+
+  /// Page where two people compare the numbers on their phones
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone does not connect to it any more.'**
+  String get compareRevokedNote;
+
+  /// Page where two people compare the numbers on their phones
+  ///
+  /// In en, this message translates to:
+  /// **'This phone is not connected'**
+  String get compareGone;
+
+  /// Page where two people compare the numbers on their phones
+  ///
+  /// In en, this message translates to:
+  /// **'When it is connected again, there is a new number to compare.'**
+  String get compareGoneNote;
+
+  /// Page where two people compare the numbers on their phones. Button
+  ///
+  /// In en, this message translates to:
+  /// **'Forget this phone'**
+  String get compareForget;
+
+  /// Page where two people compare the numbers on their phones. Button
+  ///
+  /// In en, this message translates to:
+  /// **'Allow it again'**
+  String get compareAllow;
+
+  /// Page where two people compare the numbers on their phones
+  ///
+  /// In en, this message translates to:
+  /// **'Your answer was not kept. Try again.'**
+  String get compareNotKept;
 
   /// Page about phones nearby
   ///
@@ -2680,7 +2878,7 @@ abstract class RescueLocalizations {
   /// Page about phones nearby
   ///
   /// In en, this message translates to:
-  /// **'They see that somebody uses RescueMesh here, not who. If you hide, you can turn the search off.'**
+  /// **'They see that somebody uses RescueMesh here, not who. A phone that was connected can recognise this phone again. If you hide, you can turn the search off.'**
   String get nearbySeenNote;
 
   /// What Google may learn. It never gets a report

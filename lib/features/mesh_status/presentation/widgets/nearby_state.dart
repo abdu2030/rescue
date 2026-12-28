@@ -7,6 +7,7 @@ import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
 import '../../../../l10n/texts.dart';
 import '../controllers/nearby_phones_controller.dart';
+import 'phone_rows.dart';
 
 /// Whether this phone finds others, and the one button that helps next.
 class NearbyState extends StatelessWidget {
@@ -99,6 +100,8 @@ class NearbyState extends StatelessWidget {
         ],
         TransportState.ready => [
           _search(texts),
+          if (controller.phones.isNotEmpty || controller.lastRefusal != null)
+            ConnectedPhoneRows(controller),
           OutlinedButton(
             onPressed: () => onSearch(false),
             child: Text(texts.nearbyTurnOff),

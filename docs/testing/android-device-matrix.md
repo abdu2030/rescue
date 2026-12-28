@@ -74,6 +74,7 @@ These need a real device with Google Play services. Use one phone with Android 8
 - Close the app without an SOS. The name of the phone in the Bluetooth list of another phone is normal again.
 - Save an SOS in an exercise build and turn the screen off. After 10 minutes the search still runs. End the SOS: the notice disappears. Repeat it, and remove the app from the list of open apps: notice and search end.
 - Turn the search off and restart the app. It stays off, also during an SOS.
+- Switch off Google Play services in the phone settings. The app starts, saves an SOS, and explains the limit. Switch it on again afterwards.
 
 With two phones, 10 m apart, both with the page open:
 
@@ -82,6 +83,9 @@ With two phones, 10 m apart, both with the page open:
 - Walk away until the connection ends, and come back.
 - With four phones or more, no phone has more than 3 connections. When one leaves, a waiting phone takes its place.
 - An exercise build and a production build never find each other.
+- Both pages show the same six digits for the same connection. Open the row on both, compare, and press "The same number is there". Close and open one app: the row says "You compared the numbers" without a touch.
+- Press "The number is not there" on one phone. The connection ends, and it does not come back. "Allow it again" brings it back.
+- Leave both connected for 16 minutes. The phones part once and connect again by themselves, with another number.
 
 ### Results of 2026-12-28
 
@@ -99,4 +103,20 @@ Samsung SM-E135F (Android 14) and incar YQ10S_MAX (Android 13), next to each oth
 - The first version connected in only 1 of 4 tries. It asked phones that had left at their old address, which blocked the radio.
 - In an earlier series, 1 of 12 tries failed for an unknown reason, and then 8 in a row because the Bluetooth of the YQ10S_MAX stopped receiving for every app. Turning Bluetooth off and on there helped at once. It also crashed once by itself, and the app recovered. The page now says what to do.
 - Not tested: 10 m distance, both screens off with an SOS on both, three phones or more, a battery without a cable, Android 8 to 12.
-- Switch off Google Play services in the phone settings. The app starts, saves an SOS, and explains the limit. Switch it on again afterwards.
+
+### Results of 2026-12-28: Proving and Comparing
+
+The same two devices and the same setup, with the session of `docs/protocol/peer-session-v1.md`.
+
+| Test | Result |
+| --- | --- |
+| Both open the app | Connected, and both proved their device |
+| The proof, on a 32-bit phone | About 1 second, of 10 allowed |
+| The number on both pages | The same six digits in 3 of 3 connections, and new ones each time |
+| "The same number is there" on both, then one app is closed and opened | Connected after 19 seconds. Both say "You compared the numbers" without a touch |
+| "The number is not there" on one | The connection ends at once. The next attempt is turned away, and that page says why. The other phone goes on looking |
+| "Allow it again" | Connected after 27 seconds |
+| Update from the version before, with a waiting report | The report is still there |
+| Both stay connected for 16 minutes | Each phone changed its name and its radio address exactly 15 minutes after its start. Connected again after 25 and 13 seconds without a touch, and recognised under the new name |
+
+- Not tested: a phone that really sits in the middle, a changed name with the screen off, three phones or more, and an app with another version of the session. The tests of the code cover the last one.

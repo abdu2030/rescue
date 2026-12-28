@@ -26,6 +26,8 @@ Day 5 introduces the local-first persistence foundation for RescueMesh.
 | `evidence_attachments` | Evidence linked to one draft. Deleted with the draft. |
 | `evidence_variants` | One encrypted file per original, transfer copy, or thumbnail, with its hash, sizes, and file key. |
 | `unsigned_incidents` | An SOS that is stored but not signed yet. Empty most of the time. |
+| `trusted_devices` | Devices nearby that the person compared or blocked, or that an organisation withdrew, with the public key and when each was last connected. Strangers are not in it. |
+| `refused_sessions` | How often a phone nearby was turned away, one row for each of five reasons. It does not say which phone. |
 | `battery_samples` | Battery level and charging state while the app is open, every ten minutes, for seven days. |
 
 ## Saving a Report or SOS
@@ -155,13 +157,14 @@ Folders of unreadable storage are deleted after 30 days.
 
 ## Migration Notes
 
-Schema version is currently `6`.
+Schema version is currently `7`.
 
 - Version 2 added the draft and evidence tables and left the version 1 tables unchanged.
 - Version 3 added `logical_clocks`, the incident links, and `outbound_messages.logical_counter`, and allowed deleting a cancelled report. Existing rows are kept. Every step can be repeated, because the app may be closed during an upgrade.
 - Version 4 added `message_receipts`, the two state columns of `outbound_messages`, and the triggers that ask for a receipt. No earlier version could store a proven state, because nothing ever left a phone.
 - Version 5 added `battery_samples`. Existing tables are unchanged.
 - Version 6 added `unsigned_incidents`. Existing tables are unchanged.
+- Version 7 added `trusted_devices` and `refused_sessions`. Existing tables are unchanged.
 - Reports that version 2 only marked as saved are signed and queued at the next start, with their original time.
 
  Future migrations must preserve queued inbox/outbox state, immutable revisions, audit events, peer checkpoints, and sync cursors unless an explicit data migration and retention rule says otherwise.

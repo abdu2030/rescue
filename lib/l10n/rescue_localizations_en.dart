@@ -1580,7 +1580,7 @@ class RescueLocalizationsEn extends RescueLocalizations {
 
   @override
   String get nearbyConnectedNote =>
-      'Connected without internet. The app has not checked who is there.';
+      'Connected without internet. The connection is encrypted. To be sure who is there, compare the numbers.';
 
   @override
   String nearbyWaiting(int count) {
@@ -1592,6 +1592,123 @@ class RescueLocalizationsEn extends RescueLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get nearbyPhone => 'Phone';
+
+  @override
+  String nearbyNumber(String number) {
+    return 'Number $number';
+  }
+
+  @override
+  String get nearbyCompared => 'You compared the numbers';
+
+  @override
+  String get nearbyNotCompared => 'Numbers not compared yet';
+
+  @override
+  String get nearbyTurnedAway => 'Turned away';
+
+  @override
+  String nearbySeenAt(String time) {
+    return 'Last connected: $time';
+  }
+
+  @override
+  String get nearbyKnown => 'Phones you compared';
+
+  @override
+  String get nearbyRefused => 'A phone was turned away';
+
+  @override
+  String get nearbyRefusedVersion =>
+      'It has another version of RescueMesh. Update the app on both phones.';
+
+  @override
+  String get nearbyRefusedProof =>
+      'It could not prove which phone it is, or somebody disturbed the connection.';
+
+  @override
+  String get nearbyRefusedBlocked =>
+      'You or an organisation turned it away before.';
+
+  @override
+  String get nearbyRefusedSilent =>
+      'It did not answer in time. The app tries again by itself.';
+
+  @override
+  String get nearbyRefusedFailed =>
+      'This phone could not protect the connection. The app tries again by itself.';
+
+  @override
+  String get nearbyEncrypted => 'What the phones say is encrypted';
+
+  @override
+  String get nearbyEncryptedNote =>
+      'Other phones nearby cannot read along. Only comparing the numbers shows that no phone is in between. Independent experts have not checked this protection yet.';
+
+  @override
+  String compareTitle(String code) {
+    return 'Phone $code';
+  }
+
+  @override
+  String get compareGo => 'Go to the person with the other phone.';
+
+  @override
+  String get compareOpen => 'Open the page “Nearby phones” there.';
+
+  @override
+  String get compareLook => 'Look for this number there:';
+
+  @override
+  String get compareSame => 'The same number is there';
+
+  @override
+  String get compareDifferent => 'The number is not there';
+
+  @override
+  String get compareWhy =>
+      'If it is there, nobody is between your phones, and this phone recognises the other one again. If it is not there, this phone turns the other one away.';
+
+  @override
+  String get compareKnown => 'You know this phone';
+
+  @override
+  String compareKnownNote(String time) {
+    return 'The numbers were the same: $time. This does not tell who uses the phone now.';
+  }
+
+  @override
+  String get compareAway => 'This phone is turned away';
+
+  @override
+  String get compareAwayNote =>
+      'The number was not on the other phone. Somebody may have been between your phones. They do not connect any more.';
+
+  @override
+  String get compareRevoked => 'An organisation withdrew this phone';
+
+  @override
+  String get compareRevokedNote =>
+      'Your phone does not connect to it any more.';
+
+  @override
+  String get compareGone => 'This phone is not connected';
+
+  @override
+  String get compareGoneNote =>
+      'When it is connected again, there is a new number to compare.';
+
+  @override
+  String get compareForget => 'Forget this phone';
+
+  @override
+  String get compareAllow => 'Allow it again';
+
+  @override
+  String get compareNotKept => 'Your answer was not kept. Try again.';
 
   @override
   String get nearbyFailed => 'The search did not start';
@@ -1649,7 +1766,7 @@ class RescueLocalizationsEn extends RescueLocalizations {
 
   @override
   String get nearbySeenNote =>
-      'They see that somebody uses RescueMesh here, not who. If you hide, you can turn the search off.';
+      'They see that somebody uses RescueMesh here, not who. A phone that was connected can recognise this phone again. If you hide, you can turn the search off.';
 
   @override
   String get nearbyGoogle => 'Google does the radio work';

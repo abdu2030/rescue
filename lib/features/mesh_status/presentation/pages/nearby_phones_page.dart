@@ -8,6 +8,7 @@ import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../l10n/texts.dart';
 import '../controllers/nearby_phones_controller.dart';
 import '../widgets/nearby_state.dart';
+import '../widgets/phone_rows.dart';
 
 /// Says what this phone needs to reach phones nearby, and why, before Android
 /// asks. Nothing else in the app waits for the answer.
@@ -39,7 +40,13 @@ class NearbyPhonesPage extends StatelessWidget {
       const SizedBox(height: RescueSpace.edge),
       ListenableBuilder(
         listenable: controller,
-        builder: (context, _) => SignRows(children: _facts(context.texts)),
+        builder: (context, _) => Column(
+          spacing: RescueSpace.l,
+          children: [
+            if (controller.known.isNotEmpty) KnownPhoneRows(controller),
+            SignRows(children: _facts(context.texts)),
+          ],
+        ),
       ),
     ],
   );
@@ -64,6 +71,7 @@ class NearbyPhonesPage extends StatelessWidget {
         (RescueIcons.phone, texts.nearbyStays, texts.nearbyStaysNote),
         if (state != TransportState.missingService) ...[
           (RescueIcons.time, texts.nearbyWhen, texts.nearbyWhenNote),
+          (RescueIcons.lock, texts.nearbyEncrypted, texts.nearbyEncryptedNote),
           (RescueIcons.seen, texts.nearbySeen, texts.nearbySeenNote),
           (RescueIcons.privacy, texts.nearbyGoogle, texts.nearbyGoogleNote),
         ],

@@ -2337,7 +2337,7 @@
       }
     }
   },
-  "nearbyConnectedNote": "Connected without internet. The app has not checked who is there.",
+  "nearbyConnectedNote": "Connected without internet. The connection is encrypted. To be sure who is there, compare the numbers.",
   "@nearbyConnectedNote": {
     "description": "Page about phones nearby",
     "x-safety": true
@@ -2351,6 +2351,191 @@
         "type": "int"
       }
     }
+  },
+  "nearbyPhone": "Phone",
+  "@nearbyPhone": {
+    "description": "Page about phones nearby. The code of the phone follows, such as K7M-4QX",
+    "x-safety": true
+  },
+  "nearbyNumber": "Number {number}",
+  "@nearbyNumber": {
+    "description": "Page about phones nearby. Two people compare it",
+    "x-safety": true,
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "nearbyCompared": "You compared the numbers",
+  "@nearbyCompared": {
+    "description": "Page about phones nearby. State of another phone",
+    "x-safety": true
+  },
+  "nearbyNotCompared": "Numbers not compared yet",
+  "@nearbyNotCompared": {
+    "description": "Page about phones nearby. State of another phone",
+    "x-safety": true
+  },
+  "nearbyTurnedAway": "Turned away",
+  "@nearbyTurnedAway": {
+    "description": "Page about phones nearby. State of another phone that must not connect",
+    "x-safety": true
+  },
+  "nearbySeenAt": "Last connected: {time}",
+  "@nearbySeenAt": {
+    "description": "Page about phones nearby. For example: Last connected: 12 min ago (14:18)",
+    "x-safety": true,
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "nearbyKnown": "Phones you compared",
+  "@nearbyKnown": {
+    "description": "Page about phones nearby. Title above a list",
+    "x-safety": true
+  },
+  "nearbyRefused": "A phone was turned away",
+  "@nearbyRefused": {
+    "description": "Page about phones nearby",
+    "x-safety": true
+  },
+  "nearbyRefusedVersion": "It has another version of RescueMesh. Update the app on both phones.",
+  "@nearbyRefusedVersion": {
+    "description": "Page about phones nearby. Why a phone was turned away",
+    "x-safety": true
+  },
+  "nearbyRefusedProof": "It could not prove which phone it is, or somebody disturbed the connection.",
+  "@nearbyRefusedProof": {
+    "description": "Page about phones nearby. Why a phone was turned away",
+    "x-safety": true
+  },
+  "nearbyRefusedBlocked": "You or an organisation turned it away before.",
+  "@nearbyRefusedBlocked": {
+    "description": "Page about phones nearby. Why a phone was turned away",
+    "x-safety": true
+  },
+  "nearbyRefusedSilent": "It did not answer in time. The app tries again by itself.",
+  "@nearbyRefusedSilent": {
+    "description": "Page about phones nearby. Why a phone was turned away",
+    "x-safety": true
+  },
+  "nearbyRefusedFailed": "This phone could not protect the connection. The app tries again by itself.",
+  "@nearbyRefusedFailed": {
+    "description": "Page about phones nearby. Why a phone was turned away",
+    "x-safety": true
+  },
+  "nearbyEncrypted": "What the phones say is encrypted",
+  "@nearbyEncrypted": {
+    "description": "Page about phones nearby",
+    "x-safety": true
+  },
+  "nearbyEncryptedNote": "Other phones nearby cannot read along. Only comparing the numbers shows that no phone is in between. Independent experts have not checked this protection yet.",
+  "@nearbyEncryptedNote": {
+    "description": "Page about phones nearby",
+    "x-safety": true
+  },
+  "compareTitle": "Phone {code}",
+  "@compareTitle": {
+    "description": "Page where two people compare the numbers on their phones. Title, with the code of the other phone",
+    "x-safety": true,
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "compareGo": "Go to the person with the other phone.",
+  "@compareGo": {
+    "description": "Page where two people compare the numbers on their phones. Step 1",
+    "x-safety": true
+  },
+  "compareOpen": "Open the page “Nearby phones” there.",
+  "@compareOpen": {
+    "description": "Page where two people compare the numbers on their phones. Step 2",
+    "x-safety": true
+  },
+  "compareLook": "Look for this number there:",
+  "@compareLook": {
+    "description": "Page where two people compare the numbers on their phones. Step 3, the number follows",
+    "x-safety": true
+  },
+  "compareSame": "The same number is there",
+  "@compareSame": {
+    "description": "Page where two people compare the numbers on their phones. Button",
+    "x-safety": true
+  },
+  "compareDifferent": "The number is not there",
+  "@compareDifferent": {
+    "description": "Page where two people compare the numbers on their phones. Button",
+    "x-safety": true
+  },
+  "compareWhy": "If it is there, nobody is between your phones, and this phone recognises the other one again. If it is not there, this phone turns the other one away.",
+  "@compareWhy": {
+    "description": "Page where two people compare the numbers on their phones",
+    "x-safety": true
+  },
+  "compareKnown": "You know this phone",
+  "@compareKnown": {
+    "description": "Page where two people compare the numbers on their phones. After the numbers were the same",
+    "x-safety": true
+  },
+  "compareKnownNote": "The numbers were the same: {time}. This does not tell who uses the phone now.",
+  "@compareKnownNote": {
+    "description": "Page where two people compare the numbers on their phones. For example: 12 min ago (14:18)",
+    "x-safety": true,
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "compareAway": "This phone is turned away",
+  "@compareAway": {
+    "description": "Page where two people compare the numbers on their phones. After the numbers were different",
+    "x-safety": true
+  },
+  "compareAwayNote": "The number was not on the other phone. Somebody may have been between your phones. They do not connect any more.",
+  "@compareAwayNote": {
+    "description": "Page where two people compare the numbers on their phones",
+    "x-safety": true
+  },
+  "compareRevoked": "An organisation withdrew this phone",
+  "@compareRevoked": {
+    "description": "Page where two people compare the numbers on their phones",
+    "x-safety": true
+  },
+  "compareRevokedNote": "Your phone does not connect to it any more.",
+  "@compareRevokedNote": {
+    "description": "Page where two people compare the numbers on their phones",
+    "x-safety": true
+  },
+  "compareGone": "This phone is not connected",
+  "@compareGone": {
+    "description": "Page where two people compare the numbers on their phones",
+    "x-safety": true
+  },
+  "compareGoneNote": "When it is connected again, there is a new number to compare.",
+  "@compareGoneNote": {
+    "description": "Page where two people compare the numbers on their phones",
+    "x-safety": true
+  },
+  "compareForget": "Forget this phone",
+  "@compareForget": {
+    "description": "Page where two people compare the numbers on their phones. Button",
+    "x-safety": true
+  },
+  "compareAllow": "Allow it again",
+  "@compareAllow": {
+    "description": "Page where two people compare the numbers on their phones. Button",
+    "x-safety": true
+  },
+  "compareNotKept": "Your answer was not kept. Try again.",
+  "@compareNotKept": {
+    "description": "Page where two people compare the numbers on their phones",
+    "x-safety": true
   },
   "nearbyFailed": "The search did not start",
   "@nearbyFailed": {
@@ -2437,7 +2622,7 @@
     "description": "Page about phones nearby",
     "x-safety": true
   },
-  "nearbySeenNote": "They see that somebody uses RescueMesh here, not who. If you hide, you can turn the search off.",
+  "nearbySeenNote": "They see that somebody uses RescueMesh here, not who. A phone that was connected can recognise this phone again. If you hide, you can turn the search off.",
   "@nearbySeenNote": {
     "description": "Page about phones nearby",
     "x-safety": true

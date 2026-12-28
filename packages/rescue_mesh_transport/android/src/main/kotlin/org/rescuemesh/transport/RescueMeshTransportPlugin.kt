@@ -32,6 +32,7 @@ class RescueMeshTransportPlugin :
     private lateinit var channel: MethodChannel
     private lateinit var context: Context
     private lateinit var radio: NearbyRadio
+    private lateinit var sessions: NoiseSessions
     private val main = Handler(Looper.getMainLooper())
     private var activity: ActivityPluginBinding? = null
 
@@ -52,6 +53,7 @@ class RescueMeshTransportPlugin :
         channel = MethodChannel(binding.binaryMessenger, "org.rescuemesh.transport")
         channel.setMethodCallHandler(this)
         radio = NearbyRadio(context, ::tell)
+        sessions = NoiseSessions(binding.binaryMessenger)
         context.registerReceiver(bluetooth, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED))
     }
 
@@ -60,6 +62,7 @@ class RescueMeshTransportPlugin :
         context.unregisterReceiver(bluetooth)
         // Nobody is left who could decide about other phones.
         radio.stop()
+        sessions.stop()
         SearchService.stop()
     }
 
@@ -98,6 +101,10 @@ class RescueMeshTransportPlugin :
             "connect" -> radio.connect(call.arguments as String).also { result.success(null) }
             "accept" -> radio.accept(call.arguments as String).also { result.success(null) }
             "reject" -> radio.reject(call.arguments as String).also { result.success(null) }
+            "send" -> radio.send(
+                call.argument<String>("peer")!!,
+                call.argument<ByteArray>("data")!!,
+            ).also { result.success(null) }
             "disconnect" -> radio.disconnect(call.arguments as String).also { result.success(null) }
             "keepWorking" -> result.success(keepWorking(call))
             else -> result.notImplemented()
