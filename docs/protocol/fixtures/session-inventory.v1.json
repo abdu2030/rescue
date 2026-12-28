@@ -1,0 +1,66 @@
+{
+  "description": "One phone has three messages, and the other one lacks the answers to the SOS. The ids fit only the conversation with this fingerprint. `parts` are those of all three ids. Phones send them only for lists with more than 100 ids. Each hash is SHA-256 of the canonical text, in base64url.",
+  "fingerprint": "H4uAuNAEhJvIowhGrwHz8KqcY4CoSpReDth_VTeNOUg",
+  "messages": [
+    {
+      "keyId": "key_dev_63a872ee399ccefe66fd91c7_ed25519_3e6526d7c36753e7",
+      "messageId": "msg_8f3b6d2a10c94e57b7a1e0c5d4f92b38",
+      "id": "-O9RHRLq"
+    },
+    {
+      "keyId": "key_dev_63a872ee399ccefe66fd91c7_ed25519_3e6526d7c36753e7",
+      "messageId": "msg_a94f07e3b6d1425c80e2f59b1c7d3a06",
+      "id": "mR_LgaDy"
+    },
+    {
+      "keyId": "key_dev_63a872ee399ccefe66fd91c7_ed25519_3e6526d7c36753e7",
+      "messageId": "msg_c1d2e3f405162738495a6b7c8d9eaf01",
+      "id": "WWjccOgP"
+    }
+  ],
+  "digest": "WAfoVvSnJUxvRNljo-tTZg",
+  "parts": "47DE47DE47DE47DE47DE47DE47DE47DE47DE47DE47DE47DE47DE47DE47DE47DE47DE47DE47DE47DE47DE47DEDchi47DE47DE47DE47DE47DE47DE47DE47DE47DE47DE47DE47DE47DE47DE47DEzj_P47DE47DE47DE47DE47DE47DE47DE47DE47DE47DE47DE47DE47DE47DE47DE47DE47DE47DE47DE47DE47DE47DE47DEFNJG47DE",
+  "conversation": [
+    {
+      "from": "the phone that gives",
+      "message": {
+        "type": "session.offer.v1",
+        "count": 3,
+        "digest": "WAfoVvSnJUxvRNljo-tTZg"
+      },
+      "sha256": "sxBT8MJcXbFoiXrQoWbPu77vS1_QOr-QqPQTWLud0F0"
+    },
+    {
+      "from": "the phone that asks",
+      "message": {
+        "type": "session.show.v1",
+        "from": 0
+      },
+      "sha256": "vtaOt_CI_EfI2n1Or0yP8nE_Cq2bb1IN88rucoYr-88"
+    },
+    {
+      "from": "the phone that gives",
+      "message": {
+        "type": "session.list.v1",
+        "from": 0,
+        "to": 3,
+        "ids": [
+          "-O9RHRLq",
+          "mR_LgaDy",
+          "WWjccOgP"
+        ]
+      },
+      "sha256": "0OLeg8j5KsrPI0sy84zxYcAuQmUQBxg3VTbsT6wWFUI"
+    },
+    {
+      "from": "the phone that asks",
+      "message": {
+        "type": "session.ask.v1",
+        "ids": [
+          "mR_LgaDy"
+        ]
+      },
+      "sha256": "0YA4cSZo6sjPkN91FZcHVq2p-VkHPKIZI159JIvmqaM"
+    }
+  ]
+}
