@@ -87,6 +87,7 @@ class StoredStatus {
     required this.unfinishedDrafts,
     required this.messages,
     required this.refusedReceipts,
+    this.refusedSessions = const {},
     required this.evidenceFiles,
     required this.evidenceBytes,
     this.batteryUse,
@@ -101,6 +102,9 @@ class StoredStatus {
   final int unfinishedDrafts;
   final Map<ReceiptState, int> messages;
   final int refusedReceipts;
+
+  /// How often a phone nearby was turned away, for each reason.
+  final Map<String, int> refusedSessions;
   final int evidenceFiles;
   final int evidenceBytes;
 
