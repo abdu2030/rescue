@@ -53,9 +53,10 @@ class FoundationStatusBar extends StatelessWidget {
       InternetReachability.limited => texts.statusInternetUnsure,
       InternetReachability.online => texts.statusInternet,
     },
-    if (snapshot.phonesNearby case final count?) texts.statusPhones(count),
     // The number can be too low when reports may be missing.
     if (snapshot.sync == SyncActivity.queued)
       texts.statusWaiting(snapshot.queuedOutboundCount),
+    // Last, because very large text may cut off the end.
+    if (snapshot.phonesNearby case final count?) texts.statusPhones(count),
   ];
 }
