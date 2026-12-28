@@ -60,3 +60,13 @@ Use a profile build, because signing is much slower in a development build. Swit
 - Tap each emergency number. The dialler shows it and does not call. Do not press the call button.
 - Tap the key twice as fast as you can. There is one SOS or an open red field, never two SOS.
 - Open "Is this phone ready?" and use the back gesture. The start screen returns, and the app stays open.
+
+## Phones Nearby Smoke Tests
+
+These need a real device with Google Play services. Use one phone with Android 8 to 11, one with Android 12, and one with Android 13 or newer, because each group asks for other permissions.
+
+- Open "Nearby phones" from "Is this phone ready?". Android asks nothing before "Continue" is pressed.
+- Say no. An SOS can still be saved. Say no a second time: the page leads to the app permissions. Allow it there and come back: the page has noticed it.
+- Turn Bluetooth off. The page says so, and its button turns Bluetooth on again.
+- Press "Test now". The search starts. Repeat it in airplane mode with Bluetooth on.
+- Switch off Google Play services in the phone settings. The app starts, saves an SOS, and explains the limit. Switch it on again afterwards.

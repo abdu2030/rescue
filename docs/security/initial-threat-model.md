@@ -8,7 +8,7 @@ Covered systems:
 
 - Flutter mobile app.
 - NestJS backend scaffold.
-- Future offline queue, map packages, and mesh delivery adapters.
+- Future offline queue, map packages, and mesh delivery adapters. The part that talks to the radio exists, see "Phones Nearby".
 - GitHub CI and issue workflow where safety or sensitive data can be exposed accidentally.
 
 Out of scope for this initial model:
@@ -124,7 +124,7 @@ Deletion must be truthful: deleting local data must not claim deletion from back
 
 ## Reports and SOS
 
-- Reports and SOS contain only what the person entered or the phone measured. A report needs a kind and nothing else. A question without an answer stays open and is shown as "Not said yet", never as "no". An SOS carries the battery level, because it tells helpers how long the phone can still be reached. The app has no access to the phone's position yet, so an SOS says that the place is unknown.
+- Reports and SOS contain only what the person entered or the phone measured. A report needs a kind and nothing else. A question without an answer stays open and is shown as "Not said yet", never as "no". An SOS carries the battery level, because it tells helpers how long the phone can still be reached. The app does not read the phone's position yet, so an SOS says that the place is unknown.
 - After an SOS is saved, the app asks what happened, whether the person can move, how many people need help, and whether the danger is still there. Every answer is optional and says something about the health or danger of a person, so it is sensitive personal data like the SOS itself.
 - "I am safe now" ends an SOS with a signed message and keeps its history. It asks first, because somebody else may hold the phone.
 - Silent mode is for people who hide. It makes this app dark and quiet, and it cannot silence calls or other apps. Help shows the band of an active SOS and the switch, so somebody who takes the phone can see both.
@@ -176,6 +176,18 @@ Allowed diagnostics examples:
 - App version, Android version, and phone model come from the system. The name that the owner gave the phone is not read.
 - A test saves reports with planted names, places, a phone number, and a file name. It then searches the report for them and for every id, hash, key, and text in the database and the secure storage.
 - To read the state of the network the app declares `ACCESS_NETWORK_STATE`, which Android grants without asking. It does not allow using the network.
+
+## Phones Nearby
+
+The app can ask for the permission to find phones nearby, and test whether the search starts. It does not find or connect to any phone yet, and no report leaves this phone.
+
+- The app explains the permission first. Android asks only after the person pressed "Continue". SOS and reports never wait for the answer, and "Is this phone ready?" does not count a "no" as a problem while the app cannot use the permission.
+- From Android 13 on, the permission is "nearby devices". It is declared with `neverForLocation`, so Android keeps places out of what the app gets. Up to Android 12, Android has only the permission "location" for this. The page says so, and the app never reads the position.
+- The package also declares `ACCESS_WIFI_STATE` and `CHANGE_WIFI_STATE`, which Android grants without asking. The guide of Google ends them at Android 12, but the search does not start on Android 14 without them. The app itself reads and changes nothing about Wi-Fi.
+- The test announces a random name of eight bytes that is new each time, under a service name that only the test uses. It refuses every connection and ends after 10 seconds at the latest.
+- While the radio is on, somebody nearby or in the same Wi-Fi can notice that a phone uses this app. For that time the library also replaces the Bluetooth name of the phone with a random one. That is a risk for people who hide. The radio is on only during the test that the person started.
+- Google Play services does the radio work. Google may collect the phone model, the country, the name of the app, and how fast and reliable connections are. The page says so and names the setting that stops it. Google never gets a report.
+- The library encrypts its connections, but it does not prove who the other phone is. The app must not rely on it. Before any report is passed on, both phones need proven identities and a session with forward secrecy.
 
 ## Security Requirements for Future Implementation
 

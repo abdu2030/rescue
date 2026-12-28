@@ -22,7 +22,7 @@ String readinessFix(RescueLocalizations texts, ReadinessTopic topic) =>
       ReadinessTopic.battery => texts.fixBattery,
       ReadinessTopic.waiting => texts.fixWaiting,
       ReadinessTopic.internet => texts.fixInternet,
-      ReadinessTopic.microphone => texts.fixMicrophone,
+      ReadinessTopic.microphone => texts.openPermissions,
     };
 
 String readinessExplanation(

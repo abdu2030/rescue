@@ -26,6 +26,7 @@ final guestPages = {
   'What this phone keeps',
   'My reports',
   'Is this phone ready?',
+  'Nearby phones',
   'Diagnostic report',
   'Secure unlock',
   'Authentication',

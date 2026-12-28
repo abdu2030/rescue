@@ -1392,7 +1392,7 @@ class RescueLocalizationsEn extends RescueLocalizations {
   String get fixInternet => 'Open internet settings';
 
   @override
-  String get fixMicrophone => 'Open app permissions';
+  String get openPermissions => 'Open app permissions';
 
   @override
   String get fixFailed =>
@@ -1525,6 +1525,95 @@ class RescueLocalizationsEn extends RescueLocalizations {
   @override
   String get nearbyNote =>
       'Passing reports from phone to phone is not in this version yet. Reports stay on this phone.';
+
+  @override
+  String get nearbyAsk => 'Allow finding phones nearby?';
+
+  @override
+  String get nearbyAskNote =>
+      'Without internet, phones close to each other can pass reports on, by Bluetooth and Wi-Fi. Android asks you to allow this.';
+
+  @override
+  String get nearbyContinue => 'Continue';
+
+  @override
+  String get nearbyBlocked => 'Android does not ask again';
+
+  @override
+  String get nearbyBlockedNote =>
+      'To allow finding phones nearby, open the permissions of this app.';
+
+  @override
+  String get nearbyBluetooth => 'Bluetooth is off';
+
+  @override
+  String get nearbyBluetoothNote =>
+      'Phones nearby find each other by Bluetooth.';
+
+  @override
+  String get nearbyBluetoothOn => 'Turn on Bluetooth';
+
+  @override
+  String get nearbyMissing => 'This phone cannot find phones nearby';
+
+  @override
+  String get nearbyMissingNote =>
+      'It needs Bluetooth and an up-to-date version of Google Play services.';
+
+  @override
+  String get nearbyAllowed => 'Allowed, and Bluetooth is on';
+
+  @override
+  String get nearbyAllowedNote =>
+      'A test shows whether the search for phones nearby starts.';
+
+  @override
+  String get nearbyTest => 'Test now';
+
+  @override
+  String get nearbyTesting => 'Testing';
+
+  @override
+  String get nearbyTestWorked => 'The test worked';
+
+  @override
+  String get nearbyTestWorkedNote =>
+      'The search started, and was stopped again.';
+
+  @override
+  String get nearbyTestFailed => 'The search did not start';
+
+  @override
+  String nearbyTestFailedNote(int problem) {
+    return 'Turn Bluetooth off and on, and test again. Problem number $problem.';
+  }
+
+  @override
+  String get nearbyWithout => 'SOS and reports work without it';
+
+  @override
+  String get nearbyWithoutNote => 'They are saved on this phone either way.';
+
+  @override
+  String get nearbyLocation => 'Android calls it “location”';
+
+  @override
+  String get nearbyLocationNote =>
+      'RescueMesh does not use it to find out where you are. If Android offers “Precise”, choose it.';
+
+  @override
+  String get nearbyStays => 'Reports stay on this phone';
+
+  @override
+  String get nearbyStaysNote =>
+      'This version cannot find other phones or pass reports on yet.';
+
+  @override
+  String get nearbyGoogle => 'Google does the radio work';
+
+  @override
+  String get nearbyGoogleNote =>
+      'Google may learn which app and phone use it, in which country, and how well it works, but not your reports. You can switch that off in the phone settings: Google, “Usage & diagnostics”.';
 
   @override
   String get diagnosticCreate => 'Create a diagnostic report';

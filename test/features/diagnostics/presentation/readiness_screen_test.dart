@@ -10,9 +10,11 @@ void main() {
   late FakePhoneDiagnostics diagnostics;
   late PhoneStatusController controller;
   var openedReports = 0;
+  var openedNearby = 0;
 
   Future<void> open(WidgetTester tester, [PhoneStatus? status]) async {
     openedReports = 0;
+    openedNearby = 0;
     diagnostics = FakePhoneDiagnostics(status);
     controller = PhoneStatusController(diagnostics);
     addTearDown(controller.dispose);
@@ -26,6 +28,7 @@ void main() {
         home: ReadinessScreen(
           controller: controller,
           onMyReports: () => openedReports++,
+          onNearbyPhones: () => openedNearby++,
         ),
       ),
     );
@@ -90,6 +93,12 @@ void main() {
     ]);
     await tester.tap(find.text('Open my reports'));
     expect(openedReports, 1);
+  });
+
+  testWidgets('leads to the page about phones nearby', (tester) async {
+    await open(tester);
+    await tester.tap(find.text('Nearby phones'));
+    expect(openedNearby, 1);
   });
 
   testWidgets('fits a small phone with large text', (tester) async {

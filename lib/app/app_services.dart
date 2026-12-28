@@ -1,4 +1,5 @@
 import 'package:rescue_device/rescue_device.dart';
+import 'package:rescue_mesh_transport/nearby_transport.dart';
 
 import '../core/persistence/device_storage.dart';
 import '../core/security/device_identity.dart';
@@ -15,6 +16,7 @@ class AppServices {
     required this.diagnostics,
     required this.settingsStore,
     this.device = const RescueDevice(),
+    this.transport = const NearbyTransport(),
   });
 
   factory AppServices.onDevice(AppEnvironmentConfig config) {
@@ -46,4 +48,7 @@ class AppServices {
   /// Keeps how the person wants to use the app.
   final SecureKeyValueStore settingsStore;
   final RescueDevice device;
+
+  /// Reaches phones nearby. Another radio can replace it here.
+  final MeshTransport transport;
 }

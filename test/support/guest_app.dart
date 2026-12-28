@@ -6,6 +6,7 @@ import 'package:rescue/features/incident_reporting/domain/incident_reporting_ser
 import 'package:rescue/features/incident_reporting/incident_reporting.dart';
 
 import 'evidence_fakes.dart';
+import 'fake_mesh_transport.dart';
 import 'fake_phone_diagnostics.dart';
 import 'memory_secure_store.dart';
 import 'tracking_fakes.dart';
@@ -37,4 +38,5 @@ AppServices guestServices({bool hasSos = true}) => AppServices(
   ]),
   diagnostics: FakePhoneDiagnostics(),
   settingsStore: MemorySecureStore(),
+  transport: FakeMeshTransport(),
 );

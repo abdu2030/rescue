@@ -1,8 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rescue/features/alerts/alerts.dart';
+import 'package:rescue/features/mesh_status/mesh_status.dart';
 import 'package:rescue/features/settings/settings.dart';
+import 'package:rescue_mesh_transport/mesh_transport.dart';
 
+import '../support/fake_mesh_transport.dart';
 import '../support/public_alerts.dart';
 import '../support/screen_picture.dart';
 
@@ -40,6 +43,38 @@ void main() {
       ),
     ),
   );
+
+  group('phones nearby:', () {
+    for (final (name, transport) in [
+      ('nearby_ask', FakeMeshTransport()),
+      ('nearby_ask_location', FakeMeshTransport(asksForLocation: true)),
+      (
+        'nearby_blocked',
+        FakeMeshTransport(state: TransportState.permissionBlocked),
+      ),
+      (
+        'nearby_bluetooth',
+        FakeMeshTransport(state: TransportState.bluetoothOff),
+      ),
+      ('nearby_allowed', FakeMeshTransport(state: TransportState.ready)),
+      (
+        'nearby_missing',
+        FakeMeshTransport(state: TransportState.missingService),
+      ),
+    ]) {
+      testWidgets(
+        name,
+        (tester) => takePictures(
+          tester,
+          name,
+          () => NearbyPhonesPage(
+            transport: transport,
+            openPermissions: () async => true,
+          ),
+        ),
+      );
+    }
+  });
 
   Widget page(PublicAlert alert) =>
       AlertPage(alert: alert, onMap: () {}, clock: () => now);
