@@ -38,7 +38,23 @@ packages/
 
 - `AppServices` chooses the transport. Wi-Fi Direct or BLE becomes another implementation of `MeshTransport` and changes nothing else.
 - A phone without current Google Play services gets the state `missingService`. The app says so and works as before. Handing a report over without a radio follows later in the plan.
-- `checkRadio` starts the search for a moment and stops it. Only this shows whether the permissions are complete and the radio starts. It uses a service name of its own, a random name for the phone, and refuses every connection.
+- `startSearch` makes this phone find others and be found. Each environment is a network of its own, so an exercise never meets phones in real use. What happens with other phones arrives as `TransportEvent`s.
+- Connections use `NON_DISRUPTIVE`, so that the library does not take the phone off its Wi-Fi or its headphones. A connection carries nothing yet. Received data is ignored.
+
+`NearbyPhonesController` in `mesh_status` decides when to search. Every change leads to one new look at what is true: the app appears or disappears, an SOS begins or ends, the person turns the search on or off, or Bluetooth or the permission changes. So the search comes back by itself. After a problem it tries again after 15 seconds, then less and less often, up to every 5 minutes.
+
+| Profile | When | Radios | With the app in the background |
+| --- | --- | --- | --- |
+| `normal` | The app is open | Only those that need little battery | Stops |
+| `exercise` | The app is open in the exercise environment | All | Stops |
+| `urgent` | An SOS of this phone is active | All | Goes on |
+
+- `PhoneLinks` keeps at most 3 connections (PEER-005). Another phone waits, and the one that waits longest is next. A phone that does not answer within 30 seconds loses its place. Of two phones that find each other, the one with the greater random name asks, and the other one asks only after 10 seconds of silence. If both ask at once, the attempt of the greater name goes on.
+- Attempts come one after the other. The library keeps the address of a phone that left for about 50 seconds, and an attempt there blocks its queue for 10 seconds and more. So a phone that left is asked again only after a minute, or at once when it is found at a new address.
+- The library gives one phone an address where it is found and another one when it asks (seen with two devices on 2026-12-28). `PhoneLinks` therefore tells phones apart by their random name, never by the address.
+- `urgent` starts a foreground service of the type `connectedDevice`, which Android requires for work with the screen off. The service only shows the notice. The search itself stays in Dart. The service ends with the SOS, or when the person removes the app from the list of open apps.
+- WorkManager is not used for the search. It runs a task every 15 minutes at the earliest and at a time that Android chooses, so two phones would hardly ever search in the same minute. It fits the sync with a server, which needs only one phone and follows later in the plan.
+- A waiting phone gets its turn only when a connection ends. As soon as phones pass on reports, a finished exchange must end the connection.
 
 ## Dependency Direction
 
@@ -52,7 +68,7 @@ packages/
 - `diagnostics` answers "Is this phone ready?" and builds the diagnostic report. `app` measures the phone every 15 seconds while the app is visible, and shows the same result in the status line. A change in the storage leads to a measurement at once, so the number of waiting reports is never an old one.
 - `RescueShell` in `app` has a navigator of its own above the bar at the bottom, so pages keep the bar and the SOS key. An SOS and a new report cover the bar, because nobody should leave them by accident.
 - `app` puts features together on one page: Help gets the emergency numbers and the band of an active SOS as widgets, and the SOS page gets the numbers and the state of silent mode. So no feature imports the pages of another one.
-- `AppSettings` in `app` keeps the display and the side of the SOS key. The menu only shows them and says what was chosen.
+- `AppSettings` in `app` keeps the display, the side of the SOS key, and whether this phone looks for others nearby. The menu only shows them and says what was chosen.
 - `alerts/domain` decides if an alert may look official and if it is still active. `app` gives the page its alerts. Until phones can receive any, these are invented examples in development builds only.
 - `app` creates `IncidentReportingStorage` once and passes it to the report flow, so presentation code never imports `data`.
 

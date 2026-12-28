@@ -9,6 +9,7 @@ import '../../../../design_system/components/sign_row.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
 import '../../../../l10n/texts.dart';
+import '../../domain/entities/nearby_status.dart';
 import '../../domain/entities/phone_status.dart';
 import '../controllers/phone_status_controller.dart';
 import '../readiness_texts.dart';
@@ -20,11 +21,13 @@ class ReadinessScreen extends StatefulWidget {
   const ReadinessScreen({
     super.key,
     required this.controller,
+    required this.readNearby,
     required this.onMyReports,
     required this.onNearbyPhones,
   });
 
   final PhoneStatusController controller;
+  final NearbyStatus Function() readNearby;
   final VoidCallback onMyReports;
   final VoidCallback onNearbyPhones;
 
@@ -70,7 +73,7 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
         fixLabel: readinessFix(context.texts, check.topic),
         onFix: () => _fix(check.topic),
       ),
-    // No question yet: this version cannot find other phones, so a phone is ready
+    // No question yet: this version cannot pass reports on, so a phone is ready
     // without it.
     SignRow(
       icon: RescueIcons.network,
@@ -84,6 +87,7 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
         MaterialPageRoute<void>(
           builder: (_) => DiagnosticExportScreen(
             status: status,
+            nearby: widget.readNearby(),
             diagnostics: widget.controller.diagnostics,
           ),
         ),

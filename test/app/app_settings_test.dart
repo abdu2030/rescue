@@ -11,12 +11,23 @@ void main() {
     final first = AppSettings(store);
     await first.showAs(ThemeMode.system);
     await first.useHand(isLeft: true);
+    await first.searchForPhones(isOn: false);
     expect(first.isNotKept, isFalse);
 
     final second = AppSettings(store);
     await second.load();
     expect(second.display, ThemeMode.system);
     expect(second.isLeftHanded, isTrue);
+    expect(second.searchesForPhones, isFalse);
+  });
+
+  test('says nothing about the search before it knows the choice', () async {
+    for (final store in [MemorySecureStore(), _BrokenStore()]) {
+      final settings = AppSettings(store);
+      expect(settings.searchesForPhones, isNull);
+      await settings.load();
+      expect(settings.searchesForPhones, isTrue);
+    }
   });
 
   test(
@@ -51,12 +62,15 @@ void main() {
 
   test('a choice is not undone by a slow start', () async {
     final store = MemorySecureStore()
-      ..values['rescuemesh.settings.display'] = 'light';
+      ..values['rescuemesh.settings.display'] = 'light'
+      ..values['rescuemesh.settings.search'] = 'off';
     final settings = AppSettings(store);
     final loading = settings.load();
     final choosing = settings.showAs(ThemeMode.dark);
     await Future.wait([loading, choosing]);
     expect(settings.display, ThemeMode.dark);
+    // Another choice than the one that the person changed.
+    expect(settings.searchesForPhones, isFalse);
   });
 }
 

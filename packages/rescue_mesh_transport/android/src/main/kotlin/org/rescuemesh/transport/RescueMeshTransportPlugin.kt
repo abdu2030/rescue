@@ -5,38 +5,24 @@ import android.app.Activity
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
 import android.content.ActivityNotFoundException
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
-import com.google.android.gms.common.api.ApiException
-import com.google.android.gms.common.api.CommonStatusCodes
-import com.google.android.gms.nearby.Nearby
-import com.google.android.gms.nearby.connection.AdvertisingOptions
-import com.google.android.gms.nearby.connection.ConnectionInfo
-import com.google.android.gms.nearby.connection.ConnectionLifecycleCallback
-import com.google.android.gms.nearby.connection.ConnectionResolution
-import com.google.android.gms.nearby.connection.DiscoveredEndpointInfo
-import com.google.android.gms.nearby.connection.DiscoveryOptions
-import com.google.android.gms.nearby.connection.EndpointDiscoveryCallback
-import com.google.android.gms.nearby.connection.Strategy
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.PluginRegistry
-import java.security.SecureRandom
 
 private const val PERMISSION_REQUEST = 7301
-
-/** Phones look for this name, so another one makes a separate network. */
-private const val RADIO_CHECK_SERVICE = "org.rescuemesh.radio-check"
-private const val RADIO_CHECK_LIMIT_MS = 10_000L
 
 class RescueMeshTransportPlugin :
     FlutterPlugin,
@@ -45,21 +31,40 @@ class RescueMeshTransportPlugin :
     PluginRegistry.RequestPermissionsResultListener {
     private lateinit var channel: MethodChannel
     private lateinit var context: Context
+    private lateinit var radio: NearbyRadio
     private val main = Handler(Looper.getMainLooper())
     private var activity: ActivityPluginBinding? = null
 
     /** Waits for the answer of the person. */
     private var asking: MethodChannel.Result? = null
-    private var isChecking = false
+
+    private val bluetooth = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val state = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)
+            if (state == BluetoothAdapter.STATE_ON || state == BluetoothAdapter.STATE_OFF) {
+                tell("changed", emptyMap())
+            }
+        }
+    }
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         context = binding.applicationContext
         channel = MethodChannel(binding.binaryMessenger, "org.rescuemesh.transport")
         channel.setMethodCallHandler(this)
+        radio = NearbyRadio(context, ::tell)
+        context.registerReceiver(bluetooth, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED))
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         channel.setMethodCallHandler(null)
+        context.unregisterReceiver(bluetooth)
+        // Nobody is left who could decide about other phones.
+        radio.stop()
+        SearchService.stop()
+    }
+
+    private fun tell(event: String, about: Map<String, Any>) {
+        main.post { channel.invokeMethod(event, about) }
     }
 
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
@@ -83,9 +88,33 @@ class RescueMeshTransportPlugin :
             "read" -> result.success(read())
             "askPermission" -> askPermission(result)
             "askForBluetooth" -> result.success(askForBluetooth())
-            "checkRadio" -> checkRadio(result)
+            "startSearch" -> radio.start(
+                network = call.argument<String>("network")!!,
+                name = call.argument<String>("name")!!,
+                isLowPower = call.argument<Boolean>("isLowPower")!!,
+                answer = result::success,
+            )
+            "stopSearch" -> radio.stop().also { result.success(null) }
+            "connect" -> radio.connect(call.arguments as String).also { result.success(null) }
+            "accept" -> radio.accept(call.arguments as String).also { result.success(null) }
+            "reject" -> radio.reject(call.arguments as String).also { result.success(null) }
+            "disconnect" -> radio.disconnect(call.arguments as String).also { result.success(null) }
+            "keepWorking" -> result.success(keepWorking(call))
             else -> result.notImplemented()
         }
+    }
+
+    private fun keepWorking(call: MethodCall): Boolean {
+        if (call.arguments == null) {
+            SearchService.stop()
+            return true
+        }
+        return SearchService.start(
+            context,
+            channel = call.argument<String>("channel")!!,
+            title = call.argument<String>("title")!!,
+            text = call.argument<String>("text")!!,
+        )
     }
 
     private val permissions: List<String>
@@ -169,67 +198,5 @@ class RescueMeshTransportPlugin :
         false
     } catch (_: SecurityException) {
         false
-    }
-
-    /**
-     * Whether the permissions are the right ones and the radio starts, Android
-     * tells only when somebody tries.
-     */
-    private fun checkRadio(result: MethodChannel.Result) {
-        if (isChecking) {
-            result.success(CommonStatusCodes.ERROR)
-            return
-        }
-        isChecking = true
-        val client = Nearby.getConnectionsClient(context)
-        var isAnswered = false
-        // Runs again when the radio starts after the limit, so that it never
-        // stays on.
-        fun finish(problem: Int?) {
-            client.stopAdvertising()
-            client.stopDiscovery()
-            if (isAnswered) return
-            isAnswered = true
-            isChecking = false
-            main.removeCallbacksAndMessages(null)
-            result.success(problem)
-        }
-        main.postDelayed({ finish(CommonStatusCodes.TIMEOUT) }, RADIO_CHECK_LIMIT_MS)
-
-        // Random, so that nobody learns anything about this phone.
-        val name = ByteArray(8).also { SecureRandom().nextBytes(it) }
-        client.startAdvertising(
-            name,
-            RADIO_CHECK_SERVICE,
-            object : ConnectionLifecycleCallback() {
-                override fun onConnectionInitiated(endpointId: String, info: ConnectionInfo) {
-                    client.rejectConnection(endpointId)
-                }
-
-                override fun onConnectionResult(endpointId: String, result: ConnectionResolution) = Unit
-
-                override fun onDisconnected(endpointId: String) = Unit
-            },
-            AdvertisingOptions.Builder().setStrategy(Strategy.P2P_CLUSTER).build(),
-        ).onSuccessTask {
-            client.startDiscovery(
-                RADIO_CHECK_SERVICE,
-                object : EndpointDiscoveryCallback() {
-                    override fun onEndpointFound(endpointId: String, info: DiscoveredEndpointInfo) = Unit
-
-                    override fun onEndpointLost(endpointId: String) = Unit
-                },
-                DiscoveryOptions.Builder().setStrategy(Strategy.P2P_CLUSTER).build(),
-            )
-        }.addOnCompleteListener { started ->
-            val problem = started.exception
-            finish(
-                when (problem) {
-                    null -> null
-                    is ApiException -> problem.statusCode
-                    else -> CommonStatusCodes.ERROR
-                },
-            )
-        }
     }
 }

@@ -5,17 +5,24 @@ import 'package:rescue/l10n/texts.dart';
 import 'package:rescue_mesh_transport/mesh_transport.dart';
 
 import '../../support/fake_mesh_transport.dart';
+import '../../support/nearby_controller.dart';
 
 void main() {
   late int openedPermissions;
   late bool canOpenPermissions;
+  late NearbyPhonesController nearby;
 
   setUp(() {
     openedPermissions = 0;
     canOpenPermissions = true;
   });
 
-  Future<void> open(WidgetTester tester, FakeMeshTransport transport) async {
+  Future<void> open(
+    WidgetTester tester,
+    FakeMeshTransport transport, {
+    bool isOn = true,
+  }) async {
+    nearby = lookNearby(transport, isOn: isOn);
     tester.view.physicalSize = const Size(400, 2000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -24,7 +31,8 @@ void main() {
         key: UniqueKey(),
         localizationsDelegates: RescueLocalizations.localizationsDelegates,
         home: NearbyPhonesPage(
-          transport: transport,
+          controller: nearby,
+          onSearch: (isOn) => nearby.turn(isOn: isOn),
           openPermissions: () async {
             openedPermissions++;
             return canOpenPermissions;
@@ -36,7 +44,10 @@ void main() {
   }
 
   Future<void> press(WidgetTester tester, String label) async {
-    final button = find.widgetWithText(FilledButton, label);
+    final button = find.ancestor(
+      of: find.text(label),
+      matching: find.bySubtype<ButtonStyleButton>(),
+    );
     expect(tester.getSize(button).height, greaterThanOrEqualTo(48));
     await tester.tap(button);
     await tester.pumpAndSettle();
@@ -44,9 +55,7 @@ void main() {
 
   /// The person was in the settings and comes back.
   Future<void> comeBack(WidgetTester tester) async {
-    tester.binding
-      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
-      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await nearby.refresh();
     await tester.pumpAndSettle();
   }
 
@@ -58,25 +67,55 @@ void main() {
     expect(find.text('SOS and reports work without it'), findsOneWidget);
     expect(find.text('Reports stay on this phone'), findsOneWidget);
     expect(find.textContaining('but not your reports'), findsOneWidget);
+    expect(find.text('Phones close by can notice it'), findsOneWidget);
     expect(find.textContaining('location'), findsNothing);
   });
 
-  testWidgets('leads from the permission to a test of the radio', (
-    tester,
-  ) async {
+  testWidgets('leads from the permission to the search', (tester) async {
     final transport = FakeMeshTransport();
     await open(tester, transport);
     await press(tester, 'Continue');
     expect(transport.questions, 1);
+    expect(transport.isSearching, isFalse);
     await press(tester, 'Turn on Bluetooth');
-    await comeBack(tester);
-    expect(find.text('Allowed, and Bluetooth is on'), findsOneWidget);
-    expect(transport.tests, 0);
-    await press(tester, 'Test now');
-    expect(transport.tests, 1);
-    expect(find.text('The test worked'), findsOneWidget);
-    // It never says that another phone was found.
-    expect(find.textContaining('found'), findsNothing);
+    expect(transport.isSearching, isTrue);
+    expect(find.text('Looking for phones nearby'), findsOneWidget);
+  });
+
+  testWidgets('claims little about a phone that it is connected to', (
+    tester,
+  ) async {
+    final transport = FakeMeshTransport(state: TransportState.ready);
+    await open(tester, transport);
+    transport.tell(const PeerFound('a', name: 'a'));
+    await tester.pump();
+    expect(find.text('Looking for phones nearby'), findsOneWidget);
+    expect(find.textContaining('1 more phone was found'), findsOneWidget);
+    transport
+      ..tell(const PeerAsks('a', name: 'a'))
+      ..tell(const PeerConnected('a'));
+    await tester.pump();
+    expect(find.text('1 phone nearby'), findsOneWidget);
+    expect(find.textContaining('has not checked who is there'), findsOneWidget);
+    expect(find.text('Reports stay on this phone'), findsOneWidget);
+    transport.tell(const PeerLeft('a'));
+    await tester.pump();
+    expect(find.text('Looking for phones nearby'), findsOneWidget);
+  });
+
+  testWidgets('the person can turn it off and on', (tester) async {
+    final transport = FakeMeshTransport(state: TransportState.ready);
+    await open(tester, transport);
+    await press(tester, 'Turn the search off');
+    expect(transport.isSearching, isFalse);
+    expect(find.text('The search is off'), findsOneWidget);
+    // Bluetooth does not matter then.
+    transport.change(TransportState.bluetoothOff);
+    await tester.pumpAndSettle();
+    expect(find.text('The search is off'), findsOneWidget);
+    transport.change(TransportState.ready);
+    await press(tester, 'Turn the search on');
+    expect(transport.isSearching, isTrue);
   });
 
   testWidgets('says what older phones call the permission', (tester) async {
@@ -118,7 +157,7 @@ void main() {
 
     transport.state = TransportState.ready;
     await comeBack(tester);
-    expect(find.text('Allowed, and Bluetooth is on'), findsOneWidget);
+    expect(find.text('Looking for phones nearby'), findsOneWidget);
   });
 
   testWidgets('explains a phone without the parts it needs', (tester) async {
@@ -130,30 +169,18 @@ void main() {
   });
 
   testWidgets('gives the number of a problem with the radio', (tester) async {
-    await open(
-      tester,
-      FakeMeshTransport(
-        state: TransportState.ready,
-        radio: const RadioCheck.failed(8007),
-      ),
+    final transport = FakeMeshTransport(
+      state: TransportState.ready,
+      problem: 8007,
     );
-    await press(tester, 'Test now');
+    await open(tester, transport);
     expect(find.text('The search did not start'), findsOneWidget);
     expect(find.textContaining('Problem number 8007'), findsOneWidget);
-  });
+    expect(find.textContaining('Location must also be on'), findsNothing);
 
-  testWidgets('an old test does not count when Bluetooth was off since', (
-    tester,
-  ) async {
-    final transport = FakeMeshTransport(state: TransportState.ready);
-    await open(tester, transport);
-    await press(tester, 'Test now');
-    transport.state = TransportState.bluetoothOff;
+    transport.asksForLocation = true;
     await comeBack(tester);
-    expect(find.text('Bluetooth is off'), findsOneWidget);
-    transport.state = TransportState.ready;
-    await comeBack(tester);
-    expect(find.text('The test worked'), findsNothing);
+    expect(find.textContaining('Location must also be on'), findsOneWidget);
   });
 
   testWidgets('does not guess', (tester) async {

@@ -68,5 +68,35 @@ These need a real device with Google Play services. Use one phone with Android 8
 - Open "Nearby phones" from "Is this phone ready?". Android asks nothing before "Continue" is pressed.
 - Say no. An SOS can still be saved. Say no a second time: the page leads to the app permissions. Allow it there and come back: the page has noticed it.
 - Turn Bluetooth off. The page says so, and its button turns Bluetooth on again.
-- Press "Test now". The search starts. Repeat it in airplane mode with Bluetooth on.
+- The page says "Looking for phones nearby". Repeat it in airplane mode with Bluetooth on.
+- Turn Bluetooth off and on in the quick settings while the page is open. The page follows both times without a touch.
+- On Android 12 or older, turn location off. The page gives a problem number and says that location must be on.
+- Close the app without an SOS. The name of the phone in the Bluetooth list of another phone is normal again.
+- Save an SOS in an exercise build and turn the screen off. After 10 minutes the search still runs. End the SOS: the notice disappears. Repeat it, and remove the app from the list of open apps: notice and search end.
+- Turn the search off and restart the app. It stays off, also during an SOS.
+
+With two phones, 10 m apart, both with the page open:
+
+- Repeat 20 times: close and open the app on one phone. In 19 cases both pages say "1 phone nearby" within 30 seconds (PEER-001). Note the times. Repeat it with an SOS on both and the screens off, and note the result.
+- Turn Bluetooth off on one phone. The other one says "Looking for phones nearby" again. Note how long it takes. Turn it on again: they connect without a touch.
+- Walk away until the connection ends, and come back.
+- With four phones or more, no phone has more than 3 connections. When one leaves, a waiting phone takes its place.
+- An exercise build and a production build never find each other.
+
+### Results of 2026-12-28
+
+Samsung SM-E135F (Android 14) and incar YQ10S_MAX (Android 13), next to each other on a table, with a USB cable, profile build, Google Play services 26.49.
+
+| Test | Result |
+| --- | --- |
+| Close and open the app on one phone, 20 times | 20 of 20 connected within 30 seconds. Middle 11 seconds, slowest 28 seconds |
+| The app of the other phone is hidden, with an SOS | 3 of 3, slowest 18 seconds |
+| The other phone has an SOS, its screen off, and Android in deep idle | 4 of 4, slowest 11 seconds |
+| The other phone goes to its home screen | Noticed after about 2 seconds |
+| Bluetooth off on the other phone, then on | Noticed within 9 seconds, connected again after 12 seconds without a touch |
+| App removed from the list of open apps during an SOS | Search and notice end, the other phone notices it |
+
+- The first version connected in only 1 of 4 tries. It asked phones that had left at their old address, which blocked the radio.
+- In an earlier series, 1 of 12 tries failed for an unknown reason, and then 8 in a row because the Bluetooth of the YQ10S_MAX stopped receiving for every app. Turning Bluetooth off and on there helped at once. It also crashed once by itself, and the app recovered. The page now says what to do.
+- Not tested: 10 m distance, both screens off with an SOS on both, three phones or more, a battery without a cable, Android 8 to 12.
 - Switch off Google Play services in the phone settings. The app starts, saves an SOS, and explains the limit. Switch it on again afterwards.

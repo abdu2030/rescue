@@ -27,6 +27,11 @@ class ReportsController extends ChangeNotifier {
   /// True when the reports could not be read.
   bool get hasFailed => _hasFailed;
 
+  /// The newest SOS that nobody ended.
+  TrackedIncident? activeSos(DateTime now) => _reports?.incidents
+      .where((incident) => incident.isActiveSos(now))
+      .firstOrNull;
+
   TrackedIncident? incident(String incidentId) {
     for (final incident in _reports?.incidents ?? const <TrackedIncident>[]) {
       if (incident.incidentId == incidentId) return incident;

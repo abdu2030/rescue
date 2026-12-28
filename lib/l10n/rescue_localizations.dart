@@ -2482,12 +2482,6 @@ abstract class RescueLocalizations {
   /// Check of the phone. Each question has the answer yes or no
   ///
   /// In en, this message translates to:
-  /// **'No nearby phones'**
-  String get nearbyNone;
-
-  /// Check of the phone. Each question has the answer yes or no
-  ///
-  /// In en, this message translates to:
   /// **'Passing reports from phone to phone is not in this version yet. Reports stay on this phone.'**
   String get nearbyNote;
 
@@ -2551,53 +2545,83 @@ abstract class RescueLocalizations {
   /// **'It needs Bluetooth and an up-to-date version of Google Play services.'**
   String get nearbyMissingNote;
 
-  /// Page about phones nearby. It explains the question of Android before Android asks
+  /// Read aloud while the search for phones nearby starts
   ///
   /// In en, this message translates to:
-  /// **'Allowed, and Bluetooth is on'**
-  String get nearbyAllowed;
+  /// **'Starting the search'**
+  String get nearbyStarting;
 
-  /// Page about phones nearby. It explains the question of Android before Android asks
+  /// Page about phones nearby
   ///
   /// In en, this message translates to:
-  /// **'A test shows whether the search for phones nearby starts.'**
-  String get nearbyAllowedNote;
+  /// **'Looking for phones nearby'**
+  String get nearbyLooking;
 
-  /// Button that starts the search for a moment
+  /// Page about phones nearby
   ///
   /// In en, this message translates to:
-  /// **'Test now'**
-  String get nearbyTest;
+  /// **'It finds phones that have RescueMesh open and allow this too. If a phone next to you does not appear within a minute, turn Bluetooth off and on, on both phones.'**
+  String get nearbyLookingNote;
 
-  /// Read aloud while the test runs
+  /// Page about phones nearby. This phone is connected to them
   ///
   /// In en, this message translates to:
-  /// **'Testing'**
-  String get nearbyTesting;
+  /// **'{count, plural, =1{1 phone nearby} other{{count} phones nearby}}'**
+  String nearbyConnected(int count);
 
-  /// Page about phones nearby. The search started. It does not say that a phone was found
+  /// Page about phones nearby
   ///
   /// In en, this message translates to:
-  /// **'The test worked'**
-  String get nearbyTestWorked;
+  /// **'Connected without internet. The app has not checked who is there.'**
+  String get nearbyConnectedNote;
 
-  /// Page about phones nearby. It explains the question of Android before Android asks
+  /// Page about phones nearby
   ///
   /// In en, this message translates to:
-  /// **'The search started, and was stopped again.'**
-  String get nearbyTestWorkedNote;
+  /// **'{count, plural, =1{1 more phone was found and is not connected yet.} other{{count} more phones were found and are not connected yet.}}'**
+  String nearbyWaiting(int count);
 
-  /// Page about phones nearby. It explains the question of Android before Android asks
+  /// Page about phones nearby
   ///
   /// In en, this message translates to:
   /// **'The search did not start'**
-  String get nearbyTestFailed;
+  String get nearbyFailed;
 
   /// Page about phones nearby. The number is from Google
   ///
   /// In en, this message translates to:
-  /// **'Turn Bluetooth off and on, and test again. Problem number {problem}.'**
-  String nearbyTestFailedNote(int problem);
+  /// **'The app tries again by itself. If that does not help, turn Bluetooth off and on. Problem number {problem}.'**
+  String nearbyFailedNote(int problem);
+
+  /// Page about phones nearby, on Android 12 and older
+  ///
+  /// In en, this message translates to:
+  /// **'Location must also be on for this phone to find others.'**
+  String get nearbyFailedLocation;
+
+  /// Page about phones nearby
+  ///
+  /// In en, this message translates to:
+  /// **'The search is off'**
+  String get nearbyOff;
+
+  /// Page about phones nearby
+  ///
+  /// In en, this message translates to:
+  /// **'This phone does not look for phones nearby, and they cannot find it.'**
+  String get nearbyOffNote;
+
+  /// Button
+  ///
+  /// In en, this message translates to:
+  /// **'Turn the search on'**
+  String get nearbyTurnOn;
+
+  /// Button
+  ///
+  /// In en, this message translates to:
+  /// **'Turn the search off'**
+  String get nearbyTurnOff;
 
   /// Page about phones nearby. It explains the question of Android before Android asks
   ///
@@ -2632,8 +2656,32 @@ abstract class RescueLocalizations {
   /// Page about phones nearby. It explains the question of Android before Android asks
   ///
   /// In en, this message translates to:
-  /// **'This version cannot find other phones or pass reports on yet.'**
+  /// **'This version cannot pass reports on yet.'**
   String get nearbyStaysNote;
+
+  /// Page about phones nearby
+  ///
+  /// In en, this message translates to:
+  /// **'It works while the app is open'**
+  String get nearbyWhen;
+
+  /// Page about phones nearby
+  ///
+  /// In en, this message translates to:
+  /// **'During an SOS it also goes on with the screen off. That needs more battery.'**
+  String get nearbyWhenNote;
+
+  /// Page about phones nearby
+  ///
+  /// In en, this message translates to:
+  /// **'Phones close by can notice it'**
+  String get nearbySeen;
+
+  /// Page about phones nearby
+  ///
+  /// In en, this message translates to:
+  /// **'They see that somebody uses RescueMesh here, not who. If you hide, you can turn the search off.'**
+  String get nearbySeenNote;
 
   /// What Google may learn. It never gets a report
   ///
@@ -2646,6 +2694,24 @@ abstract class RescueLocalizations {
   /// In en, this message translates to:
   /// **'Google may learn which app and phone use it, in which country, and how well it works, but not your reports. You can switch that off in the phone settings: Google, “Usage & diagnostics”.'**
   String get nearbyGoogleNote;
+
+  /// Name of this kind of notification in the settings of the phone
+  ///
+  /// In en, this message translates to:
+  /// **'Search during an SOS'**
+  String get nearbyNoticeKind;
+
+  /// Notification while the app works in the background
+  ///
+  /// In en, this message translates to:
+  /// **'Your SOS is active'**
+  String get nearbyNoticeTitle;
+
+  /// Notification while the app works in the background
+  ///
+  /// In en, this message translates to:
+  /// **'Looks for phones nearby while Bluetooth is on. This version cannot pass the SOS on yet.'**
+  String get nearbyNoticeText;
 
   /// Technical report about the phone. The report itself stays in English
   ///

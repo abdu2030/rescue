@@ -1520,9 +1520,6 @@ class RescueLocalizationsEn extends RescueLocalizations {
   String get nearbyPhones => 'Nearby phones';
 
   @override
-  String get nearbyNone => 'No nearby phones';
-
-  @override
   String get nearbyNote =>
       'Passing reports from phone to phone is not in this version yet. Reports stay on this phone.';
 
@@ -1561,32 +1558,65 @@ class RescueLocalizationsEn extends RescueLocalizations {
       'It needs Bluetooth and an up-to-date version of Google Play services.';
 
   @override
-  String get nearbyAllowed => 'Allowed, and Bluetooth is on';
+  String get nearbyStarting => 'Starting the search';
 
   @override
-  String get nearbyAllowedNote =>
-      'A test shows whether the search for phones nearby starts.';
+  String get nearbyLooking => 'Looking for phones nearby';
 
   @override
-  String get nearbyTest => 'Test now';
+  String get nearbyLookingNote =>
+      'It finds phones that have RescueMesh open and allow this too. If a phone next to you does not appear within a minute, turn Bluetooth off and on, on both phones.';
 
   @override
-  String get nearbyTesting => 'Testing';
-
-  @override
-  String get nearbyTestWorked => 'The test worked';
-
-  @override
-  String get nearbyTestWorkedNote =>
-      'The search started, and was stopped again.';
-
-  @override
-  String get nearbyTestFailed => 'The search did not start';
-
-  @override
-  String nearbyTestFailedNote(int problem) {
-    return 'Turn Bluetooth off and on, and test again. Problem number $problem.';
+  String nearbyConnected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count phones nearby',
+      one: '1 phone nearby',
+    );
+    return '$_temp0';
   }
+
+  @override
+  String get nearbyConnectedNote =>
+      'Connected without internet. The app has not checked who is there.';
+
+  @override
+  String nearbyWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more phones were found and are not connected yet.',
+      one: '1 more phone was found and is not connected yet.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get nearbyFailed => 'The search did not start';
+
+  @override
+  String nearbyFailedNote(int problem) {
+    return 'The app tries again by itself. If that does not help, turn Bluetooth off and on. Problem number $problem.';
+  }
+
+  @override
+  String get nearbyFailedLocation =>
+      'Location must also be on for this phone to find others.';
+
+  @override
+  String get nearbyOff => 'The search is off';
+
+  @override
+  String get nearbyOffNote =>
+      'This phone does not look for phones nearby, and they cannot find it.';
+
+  @override
+  String get nearbyTurnOn => 'Turn the search on';
+
+  @override
+  String get nearbyTurnOff => 'Turn the search off';
 
   @override
   String get nearbyWithout => 'SOS and reports work without it';
@@ -1605,8 +1635,21 @@ class RescueLocalizationsEn extends RescueLocalizations {
   String get nearbyStays => 'Reports stay on this phone';
 
   @override
-  String get nearbyStaysNote =>
-      'This version cannot find other phones or pass reports on yet.';
+  String get nearbyStaysNote => 'This version cannot pass reports on yet.';
+
+  @override
+  String get nearbyWhen => 'It works while the app is open';
+
+  @override
+  String get nearbyWhenNote =>
+      'During an SOS it also goes on with the screen off. That needs more battery.';
+
+  @override
+  String get nearbySeen => 'Phones close by can notice it';
+
+  @override
+  String get nearbySeenNote =>
+      'They see that somebody uses RescueMesh here, not who. If you hide, you can turn the search off.';
 
   @override
   String get nearbyGoogle => 'Google does the radio work';
@@ -1614,6 +1657,16 @@ class RescueLocalizationsEn extends RescueLocalizations {
   @override
   String get nearbyGoogleNote =>
       'Google may learn which app and phone use it, in which country, and how well it works, but not your reports. You can switch that off in the phone settings: Google, “Usage & diagnostics”.';
+
+  @override
+  String get nearbyNoticeKind => 'Search during an SOS';
+
+  @override
+  String get nearbyNoticeTitle => 'Your SOS is active';
+
+  @override
+  String get nearbyNoticeText =>
+      'Looks for phones nearby while Bluetooth is on. This version cannot pass the SOS on yet.';
 
   @override
   String get diagnosticCreate => 'Create a diagnostic report';

@@ -20,9 +20,11 @@ import 'package:rescue/features/onboarding/presentation/controllers/authenticati
 import 'package:rescue_device/rescue_device.dart';
 
 import '../support/evidence_fakes.dart';
+import '../support/fake_mesh_transport.dart';
 import '../support/fake_phone_diagnostics.dart';
 import '../support/guest_app.dart';
 import '../support/memory_secure_store.dart';
+import '../support/nearby_controller.dart';
 import '../support/screen_picture.dart';
 
 /// Every screen that somebody outside development can see is in one of the files
@@ -45,6 +47,7 @@ void main() {
       silentMode: SilentMode(const RescueDevice()),
       showsExamples: false,
       settings: AppSettings(MemorySecureStore()),
+      nearby: lookNearby(FakeMeshTransport()),
     );
   }
 

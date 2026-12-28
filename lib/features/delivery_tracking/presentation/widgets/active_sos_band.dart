@@ -58,9 +58,7 @@ class _ActiveSosBandState extends State<ActiveSosBand> {
     listenable: _reports,
     builder: (context, _) {
       final now = widget.clock();
-      final sos = _reports.reports?.incidents
-          .where((incident) => incident.isActiveSos(now))
-          .firstOrNull;
+      final sos = _reports.activeSos(now);
       if (sos == null) return const SizedBox(width: double.infinity);
       return SosBand(
         title: context.texts.sosActive,

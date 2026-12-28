@@ -29,8 +29,8 @@ class FoundationStatusSnapshot {
 
   final InternetReachability internet;
 
-  /// Null while this version cannot talk to other phones. Then the app says
-  /// nothing about them.
+  /// Phones that this one is connected to. Null while it does not look for any.
+  /// Then the app says nothing about them.
   final int? phonesNearby;
   final SyncActivity sync;
   final int queuedOutboundCount;
@@ -88,6 +88,20 @@ class FoundationStatusController extends ChangeNotifier {
       queuedOutboundCount: queuedOutboundCount,
       lastUpdatedAt: _clock().toUtc(),
       isSpaceLow: isSpaceLow,
+    );
+    notifyListeners();
+  }
+
+  /// Null when this phone stopped looking for others.
+  void showNearby(int? phones) {
+    if (_snapshot.phonesNearby == phones) return;
+    _snapshot = FoundationStatusSnapshot(
+      internet: _snapshot.internet,
+      phonesNearby: phones,
+      sync: _snapshot.sync,
+      queuedOutboundCount: _snapshot.queuedOutboundCount,
+      lastUpdatedAt: _clock().toUtc(),
+      isSpaceLow: _snapshot.isSpaceLow,
     );
     notifyListeners();
   }

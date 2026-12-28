@@ -2,9 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rescue_mesh_transport/mesh_transport.dart';
 
 import '../design_system/components/key_side.dart';
+import '../features/delivery_tracking/delivery_tracking.dart';
 import '../features/diagnostics/diagnostics.dart';
+import '../features/mesh_status/mesh_status.dart';
 import '../l10n/texts.dart';
 import 'app_services.dart';
 import 'app_settings.dart';
@@ -36,7 +39,20 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
   late final _settings = AppSettings(_services.settingsStore);
   late final _phoneStatus = PhoneStatusController(_services.diagnostics)
     ..addListener(_showPhoneStatus);
+  late final _reports = ReportsController(openTracking: _services.openTracking)
+    ..addListener(_showSos);
+  late final _nearby = NearbyPhonesController(
+    transport: _services.transport,
+    // An exercise must never reach phones that are used for real.
+    network: 'org.rescuemesh.${_config.environment.name}',
+    profile: _config.allowsExerciseLabels
+        ? SearchProfile.exercise
+        : SearchProfile.normal,
+    notice: _searchNotice,
+  )..addListener(_showNearby);
   late final AppLifecycleListener _lifecycle;
+  static const _hiddenCheckInterval = Duration(minutes: 15);
+
   Timer? _measuring;
 
   @override
@@ -46,12 +62,17 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
     // Deletes expired drafts and leftover temporary evidence on every start, not
     // only when a report is opened.
     unawaited(_services.reportingStorage.open());
+    _settings.addListener(_turnSearch);
     unawaited(_settings.load());
+    unawaited(_reports.load());
     _lifecycle = AppLifecycleListener(
       onShow: _startMeasuring,
-      onHide: () => _measuring?.cancel(),
+      onHide: _stopMeasuring,
       // Returning from the phone settings, which may cover the app only partly.
-      onResume: () => unawaited(_phoneStatus.refresh()),
+      onResume: () {
+        unawaited(_phoneStatus.refresh());
+        unawaited(_nearby.refresh());
+      },
     );
     _startMeasuring();
   }
@@ -75,11 +96,45 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
       (_) => unawaited(_phoneStatus.refresh()),
     );
     unawaited(_phoneStatus.refresh());
+    _nearby.showApp(isVisible: true);
+  }
+
+  void _stopMeasuring() {
+    _measuring?.cancel();
+    // An SOS gets too old also while nobody looks at the phone.
+    _measuring = Timer.periodic(_hiddenCheckInterval, (_) => _showSos());
+    _nearby.showApp(isVisible: false);
   }
 
   void _showPhoneStatus() {
     final status = _phoneStatus.status;
     if (status != null) _foundationStatusController.showPhone(status);
+    // The storage may work again, and an SOS gets too old without a change.
+    if (_reports.hasFailed) unawaited(_reports.load());
+    _showSos();
+  }
+
+  void _showSos() =>
+      _nearby.hurry(isUrgent: _reports.activeSos(DateTime.now()) != null);
+
+  void _showNearby() =>
+      _foundationStatusController.showNearby(_nearby.connected);
+
+  void _turnSearch() => _nearby.turn(isOn: _settings.searchesForPhones);
+
+  /// In the language of the phone. The app itself may not be on the screen.
+  BackgroundNotice _searchNotice() {
+    final texts = lookupRescueLocalizations(
+      basicLocaleListResolution(
+        WidgetsBinding.instance.platformDispatcher.locales,
+        RescueLocalizations.supportedLocales,
+      ),
+    );
+    return BackgroundNotice(
+      channel: texts.nearbyNoticeKind,
+      title: texts.nearbyNoticeTitle,
+      text: texts.nearbyNoticeText,
+    );
   }
 
   @override
@@ -87,6 +142,8 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
     _lifecycle.dispose();
     _measuring?.cancel();
     _phoneStatus.dispose();
+    _reports.dispose();
+    _nearby.dispose();
     _silentMode.dispose();
     _settings.dispose();
     _foundationStatusController.dispose();
@@ -118,6 +175,7 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
         silentMode: _silentMode,
         showsExamples: _config.showsExamples,
         settings: _settings,
+        nearby: _nearby,
       ),
     );
   }

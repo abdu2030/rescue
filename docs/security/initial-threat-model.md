@@ -171,7 +171,7 @@ Allowed diagnostics examples:
 "Is this phone ready?" can create a diagnostic report as text.
 
 - The app shows the whole report first. It leaves the phone only when the person shares it or saves it as a file.
-- It is built only from `PhoneStatus`, which has numbers, yes or no answers, and fixed words, but no field for a text, place, name, id, file name, or key. A new line needs a new field there.
+- It is built only from `PhoneStatus` and `NearbyStatus`, which have numbers, yes or no answers, and fixed words, but no field for a text, place, name, id, file name, or key. Of phones nearby it gives only their number. A new line needs a new field there.
 - Of a storage problem it names the kind, never the message, because messages of the database can quote stored text.
 - App version, Android version, and phone model come from the system. The name that the owner gave the phone is not read.
 - A test saves reports with planted names, places, a phone number, and a file name. It then searches the report for them and for every id, hash, key, and text in the database and the secure storage.
@@ -179,15 +179,18 @@ Allowed diagnostics examples:
 
 ## Phones Nearby
 
-The app can ask for the permission to find phones nearby, and test whether the search starts. It does not find or connect to any phone yet, and no report leaves this phone.
+After the person allowed it, the app finds phones nearby and connects to up to 3 of them. A connection carries nothing yet: the app sends no data and ignores what it gets. No report leaves this phone.
 
 - The app explains the permission first. Android asks only after the person pressed "Continue". SOS and reports never wait for the answer, and "Is this phone ready?" does not count a "no" as a problem while the app cannot use the permission.
 - From Android 13 on, the permission is "nearby devices". It is declared with `neverForLocation`, so Android keeps places out of what the app gets. Up to Android 12, Android has only the permission "location" for this. The page says so, and the app never reads the position.
 - The package also declares `ACCESS_WIFI_STATE` and `CHANGE_WIFI_STATE`, which Android grants without asking. The guide of Google ends them at Android 12, but the search does not start on Android 14 without them. The app itself reads and changes nothing about Wi-Fi.
-- The test announces a random name of eight bytes that is new each time, under a service name that only the test uses. It refuses every connection and ends after 10 seconds at the latest.
-- While the radio is on, somebody nearby or in the same Wi-Fi can notice that a phone uses this app. For that time the library also replaces the Bluetooth name of the phone with a random one. That is a risk for people who hide. The radio is on only during the test that the person started.
+- This phone announces only a random name of eight bytes and a service name for the environment. The random name stays for 15 minutes at most, so that phones nearby recognise this one after a short break. The next search then has a new one. During one long search, such as an SOS, it does not change yet. PEER-006 needs a new one at least every 15 minutes, which comes with the session.
+- The radio is on while the app is open. During an SOS it is also on with the screen off, until the SOS ends or is too old. Android then shows a quiet notice. From Android 13 on, the notice is only in the list of active apps, because the app does not ask for notifications yet.
+- The person can turn the search off, and the app remembers it. An SOS does not turn it on again. After a start of the app the radio stays off until the app has read this choice.
+- While the radio is on, somebody nearby or in the same Wi-Fi can notice that a phone uses this app. For that time the library also replaces the Bluetooth name of the phone with a random one. That is a risk for people who hide. The page "Nearby phones" says so, next to the button that turns the search off.
 - Google Play services does the radio work. Google may collect the phone model, the country, the name of the app, and how fast and reliable connections are. The page says so and names the setting that stops it. Google never gets a report.
-- The library encrypts its connections, but it does not prove who the other phone is. The app must not rely on it. Before any report is passed on, both phones need proven identities and a session with forward secrecy.
+- The library encrypts its connections, but it does not prove who the other phone is. The app must not rely on it, and the page says that nobody checked who the other phone is. Before any report is passed on, both phones need proven identities and a session with forward secrecy.
+- Until then, a stranger with three phones, or one phone that pretends to be three, can take every place. Phones that do not prove who they are must lose their place.
 
 ## Security Requirements for Future Implementation
 

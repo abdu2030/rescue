@@ -16,6 +16,7 @@ class StatusLine extends StatelessWidget {
     this.actions = const [],
   });
 
+  /// The most important first. A tap must lead to all of it.
   final String text;
 
   /// What a tap does, for people who cannot see the screen.
@@ -67,6 +68,9 @@ class StatusLine extends StatelessWidget {
             Expanded(
               child: Text(
                 text,
+                // Very large text must leave room for the SOS field.
+                maxLines: 4,
+                overflow: TextOverflow.ellipsis,
                 style: Theme.of(
                   context,
                 ).textTheme.titleSmall?.copyWith(color: RescueColors.paper),

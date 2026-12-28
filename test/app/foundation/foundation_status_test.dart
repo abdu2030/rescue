@@ -86,6 +86,21 @@ void main() {
     },
   );
 
+  test('forgets phones nearby when this phone does not look any more', () {
+    final controller = FoundationStatusController();
+    addTearDown(controller.dispose);
+    var changes = 0;
+    controller
+      ..addListener(() => changes++)
+      ..update(internet: InternetReachability.online)
+      ..showNearby(2)
+      ..showNearby(2)
+      ..showNearby(null);
+    expect(changes, 3);
+    expect(controller.snapshot.phonesNearby, isNull);
+    expect(controller.snapshot.internet, InternetReachability.online);
+  });
+
   group('the line at the top', () {
     late FoundationStatusController controller;
     late int taps;
@@ -133,7 +148,7 @@ void main() {
 
     testWidgets('is calm without internet', (tester) async {
       await show(tester);
-      // Nothing about other phones, because this version cannot find them.
+      // Nothing about other phones, because this one does not look for them.
       expect(find.text('No internet.'), findsOneWidget);
       expect(warning, findsNothing);
     });
@@ -147,7 +162,7 @@ void main() {
       );
       expect(
         find.text(
-          'No internet. 2 phones nearby. 1 report waits on this phone.',
+          'No internet. 1 report waits on this phone. 2 phones nearby.',
         ),
         findsOneWidget,
       );

@@ -11,20 +11,30 @@ class AppSettings extends ChangeNotifier {
 
   static const _displayKey = 'rescuemesh.settings.display';
   static const _handKey = 'rescuemesh.settings.hand';
+  static const _searchKey = 'rescuemesh.settings.search';
   static const _left = 'left';
   static const _right = 'right';
+  static const _on = 'on';
+  static const _off = 'off';
 
   final SecureKeyValueStore _store;
   ThemeMode _display = ThemeMode.light;
   bool _isLeftHanded = false;
+  bool? _searchesForPhones;
   bool _isNotKept = false;
-  bool _isChanged = false;
+
+  /// The keys of what the person chose before [load] was complete.
+  final _changed = <String>{};
   bool _isDisposed = false;
 
   ThemeMode get display => _display;
 
   /// Puts the SOS key into the left corner.
   bool get isLeftHanded => _isLeftHanded;
+
+  /// False when the person does not want this phone to look for others. Null
+  /// until that is known, so that the radio does not start too early.
+  bool? get searchesForPhones => _searchesForPhones;
 
   /// True when the last choice is lost as soon as the app closes.
   bool get isNotKept => _isNotKept;
@@ -33,14 +43,16 @@ class AppSettings extends ChangeNotifier {
     try {
       final display = await _store.read(_displayKey);
       final hand = await _store.read(_handKey);
-      // The person was faster.
-      if (_isChanged || _isDisposed) return;
-      _display = ThemeMode.values.asNameMap()[display] ?? _display;
-      _isLeftHanded = hand == _left;
-      notifyListeners();
+      final search = await _store.read(_searchKey);
+      if (!_changed.contains(_displayKey)) {
+        _display = ThemeMode.values.asNameMap()[display] ?? _display;
+      }
+      if (!_changed.contains(_handKey)) _isLeftHanded = hand == _left;
+      _searchesForPhones ??= search != _off;
     } on Object {
-      return;
+      _searchesForPhones ??= true;
     }
+    if (!_isDisposed) notifyListeners();
   }
 
   Future<void> showAs(ThemeMode display) {
@@ -53,8 +65,13 @@ class AppSettings extends ChangeNotifier {
     return _keep(_handKey, isLeft ? _left : _right);
   }
 
+  Future<void> searchForPhones({required bool isOn}) {
+    _searchesForPhones = isOn;
+    return _keep(_searchKey, isOn ? _on : _off);
+  }
+
   Future<void> _keep(String key, String value) async {
-    _isChanged = true;
+    _changed.add(key);
     notifyListeners();
     var hasFailed = false;
     try {

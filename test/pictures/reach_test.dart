@@ -4,8 +4,10 @@ import 'package:rescue/app/app.dart';
 import 'package:rescue/app/config/app_environment.dart';
 import 'package:rescue/app/router/user_role.dart';
 import 'package:rescue/design_system/components/sos_key.dart';
+import 'package:rescue_mesh_transport/mesh_transport.dart';
 
 import '../support/english_texts.dart';
+import '../support/fake_mesh_transport.dart';
 import '../support/guest_app.dart';
 import '../support/screen_picture.dart';
 
@@ -25,10 +27,16 @@ void main() {
     tester,
   ) async {
     usePhone(tester);
-    await tester.pumpWidget(guestApp());
+    // The longest line at the top that is usual: it also names phones nearby.
+    await tester.pumpWidget(
+      guestApp(transport: FakeMeshTransport(state: TransportState.ready)),
+    );
     for (final textScale in [1.0, 1.3, 2.0]) {
       tester.platformDispatcher.textScaleFactorTestValue = textScale;
       await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining('No phones nearby.'), findsOneWidget);
+      expect(cutOffTexts(), isEmpty, reason: '$textScale');
 
       final field = tester.getRect(find.byType(SosField));
       expect(field.top, greaterThan(smallPhone.height / 2));
