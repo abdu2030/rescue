@@ -780,6 +780,13 @@ packages:
       relative: true
     source: path
     version: "1.0.0"
+  rescue_mesh_transport:
+    dependency: "direct main"
+    description:
+      path: "packages/rescue_mesh_transport"
+      relative: true
+    source: path
+    version: "1.0.0"
   sky_engine:
     dependency: transitive
     description: flutter

@@ -29,9 +29,16 @@ lib/
     settings/
 packages/
   rescue_device/
+  rescue_mesh_transport/
 ```
 
 `packages/rescue_device` is a Flutter plugin of this project. It is the only place that talks to Android about free space, battery, network, and permissions, that opens settings pages, the dialler, and the share sheet, and that turns silent mode on and off. `device_reading.dart` is pure Dart, so `domain` code may use it.
+
+`packages/rescue_mesh_transport` reaches phones nearby. `mesh_transport.dart` is pure Dart and holds `MeshTransport`, the only thing that the app knows about a radio. `NearbyTransport` is the first implementation. It uses Nearby Connections of Google Play services, because that works with Bluetooth and Wi-Fi without internet. Android permissions and problem numbers of Google stay inside the package.
+
+- `AppServices` chooses the transport. Wi-Fi Direct or BLE becomes another implementation of `MeshTransport` and changes nothing else.
+- A phone without current Google Play services gets the state `missingService`. The app says so and works as before. Handing a report over without a radio follows later in the plan.
+- `checkRadio` starts the search for a moment and stops it. Only this shows whether the permissions are complete and the radio starts. It uses a service name of its own, a random name for the phone, and refuses every connection.
 
 ## Dependency Direction
 
@@ -60,4 +67,4 @@ packages/
 
 - Whether and when to migrate to the SRS monorepo layout.
 - State-management choice once persistence and sync are introduced.
-- Boundary for a future `packages/rescue_mesh_transport` plugin wrapping Nearby Connections, Wi-Fi Direct, and BLE.
+- Whether `packages/rescue_mesh_transport` needs Wi-Fi Direct or BLE as well, for phones without Google Play services.
