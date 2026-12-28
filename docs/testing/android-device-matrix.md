@@ -84,6 +84,7 @@ With two phones, 10 m apart, both with the page open:
 - With four phones or more, no phone has more than 3 connections. When one leaves, a waiting phone takes its place.
 - An exercise build and a production build never find each other.
 - Both pages show the same six digits for the same connection. Open the row on both, compare, and press "The same number is there". Close and open one app: the row says "You compared the numbers" without a touch.
+- Open the row of the other phone. It says whether the other one has enough battery and free space. With `adb shell dumpsys battery unplug` and `adb shell dumpsys battery set level 7` on one phone, and after a new connection, the other one says "Its battery is almost empty". End it with `adb shell dumpsys battery reset`.
 - Press "The number is not there" on one phone. The connection ends, and it does not come back. "Allow it again" brings it back.
 - Leave both connected for 16 minutes. The phones part once and connect again by themselves, with another number.
 
@@ -120,3 +121,15 @@ The same two devices and the same setup, with the session of `docs/protocol/peer
 | Both stay connected for 16 minutes | Each phone changed its name and its radio address exactly 15 minutes after its start. Connected again after 25 and 13 seconds without a touch, and recognised under the new name |
 
 - Not tested: a phone that really sits in the middle, a changed name with the screen off, three phones or more, and an app with another version of the session. The tests of the code cover the last one.
+
+### Results of 2026-12-28: What the Phones Can Do
+
+The same two devices and the same setup.
+
+| Test | Result |
+| --- | --- |
+| Both open the app | Connected, the same number on both. Each page says that the other phone has enough battery and free space |
+| Proof and capabilities together | About 1.3 seconds from the connection, of 10 allowed |
+| One phone pretends to have 7 % battery without a cable, and connects again | The other one says "Its battery is almost empty" in the list, and "Almost none" on the page of that phone |
+
+- Not tested with devices: a phone with little space, and two phones without a common message version. The tests of the code cover both.
