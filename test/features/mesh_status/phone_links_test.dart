@@ -7,6 +7,7 @@ import 'package:rescue/core/security/device_identity.dart';
 import 'package:rescue/features/mesh_status/domain/known_phones.dart';
 import 'package:rescue/features/mesh_status/domain/phone_handshake.dart';
 import 'package:rescue/features/mesh_status/domain/phone_links.dart';
+import 'package:rescue/features/mesh_status/domain/phone_talk.dart';
 import 'package:rescue_mesh_transport/mesh_transport.dart';
 
 import '../../support/fake_mesh_transport.dart';
@@ -25,6 +26,9 @@ void main() {
   /// Replaces a proof that works at once.
   Prove? prove;
 
+  /// Replaces a conversation that never ends.
+  Converse? converse;
+
   Future<ProvenPhone> proof(String deviceId) async => ProvenPhone(
     device: DeviceIdentity(
       deviceId: deviceId,
@@ -35,7 +39,11 @@ void main() {
     ),
     code: '123456',
     capabilities: const PhoneCapabilities.ofThisVersion(),
-    session: await sessions.open(isFirst: true, binding: const []),
+    talk: PhoneTalk(
+      session: await sessions.open(isFirst: true, binding: const []),
+      frames: FrameQueue(),
+      send: (_) async {},
+    ),
   );
 
   void begin() {
@@ -43,12 +51,14 @@ void main() {
     refusals = [];
     sessions = FakeSecureSessions('own');
     prove = null;
+    converse = null;
     links = PhoneLinks(
       transport: radio,
       name: 'm',
       prove: ({required isFirst, required frames, required send}) =>
           prove?.call(isFirst: isFirst, frames: frames, send: send) ??
           proof(device),
+      converse: (phone) => converse?.call(phone) ?? Completer<void>().future,
       onProven: (_) {},
       onRefused: refusals.add,
       onChange: () {},
@@ -261,7 +271,7 @@ void main() {
 
   testWidgets('a phone that proves nothing loses its place', (tester) async {
     begin();
-    final heard = <Stream<Uint8List>>[];
+    final heard = <FrameQueue>[];
     prove = ({required isFirst, required frames, required send}) {
       heard.add(frames);
       return Completer<ProvenPhone>().future;
@@ -282,7 +292,7 @@ void main() {
     ]);
     expect(refusals, [Refusal.silent, Refusal.silent, Refusal.silent]);
     // Nobody waits for more words of it.
-    expect(await heard.first.isEmpty, isTrue);
+    await expectLater(heard.first.next(), throwsA(isA<RefusedException>()));
     await connect('d');
     expect(links.proven, hasLength(1));
   });
@@ -314,21 +324,45 @@ void main() {
     expect(sessions.stillOpen, 0);
   });
 
-  testWidgets('a phone cannot fill the memory with words', (tester) async {
+  testWidgets('hears a phone after its proof, and only that one', (
+    tester,
+  ) async {
     begin();
-    var heard = 0;
+    late FrameQueue heard;
     prove = ({required isFirst, required frames, required send}) {
-      frames.listen((_) => heard++);
-      return Completer<ProvenPhone>().future;
+      heard = frames;
+      return proof(device);
     };
     await connect('a');
-    for (var i = 0; i < 100; i++) {
-      links.handle(PeerWrote('a', Uint8List(5)));
-    }
-    // From somebody who is not connected.
-    links.handle(PeerWrote('b', Uint8List(5)));
+    links
+      ..handle(PeerWrote('b', Uint8List(5)))
+      ..handle(PeerWrote('a', Uint8List(7)));
+    expect(await heard.next(), hasLength(7));
+  });
+
+  testWidgets('a proven phone that talks nonsense loses its place', (
+    tester,
+  ) async {
+    begin();
+    converse = (_) =>
+        Future.error(const RefusedException(Refusal.otherVersion));
+    find('a');
+    await connect('a');
+    expect(links.proven, isEmpty);
+    expect(refusals, [Refusal.otherVersion]);
+    expect(sessions.stillOpen, 0);
+    expect(takeCalls(), ['connect a', 'accept a', 'disconnect a']);
+  });
+
+  testWidgets('a phone that leaves was not turned away', (tester) async {
+    begin();
+    final ended = Completer<void>();
+    converse = (_) => ended.future;
+    await connect('a');
+    links.handle(const PeerLeft('a'));
+    ended.completeError(const RefusedException(Refusal.silent));
     await settle();
-    expect(heard, 3);
+    expect(refusals, isEmpty);
   });
 
   testWidgets('one device has one place, also after it was restarted', (

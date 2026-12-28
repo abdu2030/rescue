@@ -181,7 +181,7 @@ Allowed diagnostics examples:
 
 ## Phones Nearby
 
-After the person allowed it, the app finds phones nearby and connects to up to 3 of them. Both phones then prove which device they are, see `docs/protocol/peer-session-v1.md`. A connection carries nothing else yet. No report leaves this phone.
+After the person allowed it, the app finds phones nearby and connects to up to 3 of them. Both phones then prove which device they are, see `docs/protocol/peer-session-v1.md`. After that, they compare which messages they could pass on. That is nothing today, because no report is encrypted for its recipients yet. No report leaves this phone, and no phone learns that there is one.
 
 - The app explains the permission first. Android asks only after the person pressed "Continue". SOS and reports never wait for the answer, and "Is this phone ready?" does not count a "no" as a problem while the app cannot use the permission.
 - From Android 13 on, the permission is "nearby devices". It is declared with `neverForLocation`, so Android keeps places out of what the app gets. Up to Android 12, Android has only the permission "location" for this. The page says so, and the app never reads the position.
@@ -195,6 +195,8 @@ After the person allowed it, the app finds phones nearby and connects to up to 3
 - A phone that does not prove a device within 10 seconds loses its place, and one device has only one place. A stranger with three real phones, or with an app that invents three devices, can still take every place. An exchange must therefore end by itself, so that others get their turn. That comes with passing reports on.
 - Two people can compare six digits. Only that shows that no phone is in the middle. The page says so, and never calls a phone known without it.
 - Every phone that connects learns the public device key of this one, so a stranger with this app can recognise the phone again. It also learns whether battery and space are enough, low, or almost none, never the numbers. The page says both. Somebody who only listens learns neither.
+- The list of messages that a phone offers has only short ids that are different in every connection. They tell nothing to a phone that does not have the message itself. A phone that has it learns that this one carries it too. The length of the list shows how much a phone carries. Messages that must stay on the phone are never counted.
+- A stranger can ask for a list, but gets each part only once. What it writes is limited before it is decrypted, and a phone that breaks the rules is turned away.
 - No phone says a role or an organisation. Before devices are registered, nothing could prove that the other phone may know it.
 - A phone keeps the device keys that its person compared or blocked, encrypted like everything else, until the person removes them. It does not keep strangers. It counts how often a phone was turned away for each reason, without the phone.
 - No independent expert has checked this protection, and the page says so (NFR-019).

@@ -17,6 +17,7 @@ import 'package:rescue_device/device_reading.dart';
 
 import 'support/evidence_fakes.dart';
 import 'support/fake_known_phones.dart';
+import 'support/fake_message_stock.dart';
 import 'support/fake_phone_diagnostics.dart';
 import 'support/memory_device_identities.dart';
 import 'support/memory_secure_store.dart';
@@ -53,6 +54,7 @@ void main() {
       settingsStore: settings,
       identities: MemoryDeviceIdentities(),
       openKnownPhones: () async => FakeKnownPhones(),
+      openMessageStock: () async => FakeMessageStock(),
     ),
   );
 

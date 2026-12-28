@@ -10,6 +10,7 @@ import 'package:rescue/core/security/device_identity.dart';
 import 'package:rescue/core/security/session_proof.dart';
 import 'package:rescue/features/mesh_status/domain/known_phones.dart';
 import 'package:rescue/features/mesh_status/domain/phone_handshake.dart';
+import 'package:rescue/features/mesh_status/domain/phone_talk.dart';
 
 import '../../support/fake_secure_sessions.dart';
 import '../../support/memory_secure_store.dart';
@@ -43,7 +44,7 @@ class Phone {
   );
   int readings = 0;
   late final PhoneHandshake handshake;
-  final heard = StreamController<Uint8List>();
+  final heard = FrameQueue();
   final sent = <Uint8List>[];
 
   Future<String> get deviceId async =>
@@ -58,7 +59,7 @@ class Phone {
     try {
       return await handshake.run(
         isFirst: isFirst,
-        frames: heard.stream,
+        frames: heard,
         send: (frame) async {
           sent.add(frame);
           other.heard.add(change(sent.length, frame));
@@ -66,7 +67,7 @@ class Phone {
       );
     } on RefusedException catch (error) {
       // The other phone notices that this one is gone.
-      unawaited(other.heard.close());
+      other.heard.close();
       return error.reason;
     }
   }
@@ -115,7 +116,7 @@ void main() {
   test('the first message says only the version and a new key', () async {
     await meet(a, b);
     final first = a.sent.first;
-    expect(first.first, PhoneHandshake.version);
+    expect(first.first, PhoneTalk.version);
     // The rest of the fake message is its hash.
     expect(first.sublist(1, 33), a.sessions.opened.single.ownKey);
     expect(first, hasLength(1 + 32 + 32));
@@ -170,7 +171,7 @@ void main() {
       thief
           .run(
             isFirst: false,
-            frames: b.heard.stream,
+            frames: b.heard,
             send: (frame) async => a.heard.add(frame),
           )
           .then<void>((_) {}, onError: (_) {}),
@@ -192,7 +193,7 @@ void main() {
       own
           .run(
             isFirst: false,
-            frames: mirror.heard.stream,
+            frames: mirror.heard,
             send: (frame) async => a.heard.add(frame),
           )
           .then<void>((_) {}, onError: (_) {}),
@@ -204,13 +205,10 @@ void main() {
     // The last message has another number than the one that was promised.
     final answer = a.meet(b, isFirst: true);
     final session = await b.sessions.open(isFirst: false, binding: _binding);
-    final frames = StreamIterator(b.heard.stream);
-    await frames.moveNext();
-    await session.read(frames.current.sublist(1));
+    await session.read((await b.heard.next()).sublist(1));
     final proof = await SessionProver(b.identities).prove(session.ownKey);
     a.heard.add(_frame(await session.write([...proof, ...List.filled(32, 7)])));
-    await frames.moveNext();
-    await session.read(frames.current.sublist(1));
+    await session.read((await b.heard.next()).sublist(1));
     a.heard.add(_frame(await session.write(List.filled(32, 9))));
     expect(await answer, Refusal.notProven);
   });
@@ -245,7 +243,7 @@ void main() {
     expect(await b.meet(a, isFirst: false), Refusal.otherVersion);
     // The newer phone gets the version of the other one, and nothing else.
     expect(b.sent, [
-      [PhoneHandshake.version],
+      [PhoneTalk.version],
     ]);
     await newer;
 
@@ -270,7 +268,7 @@ void main() {
     expect(first.capabilities.encode(), b.capabilities.encode());
     second as ProvenPhone;
     expect(second.capabilities.encode(), a.capabilities.encode());
-    expect((a.sent.length, b.sent.length), (3, PhoneHandshake.messages));
+    expect((a.sent.length, b.sent.length), (3, 3));
 
     // Somebody who breaks the proof learns nothing about this phone.
     final c = Phone('c');

@@ -3,13 +3,16 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rescue/core/device/supply_level.dart';
+import 'package:rescue/core/protocol/message_envelope.dart';
 import 'package:rescue/core/protocol/phone_capabilities.dart';
+import 'package:rescue/features/mesh_status/domain/message_exchange.dart';
 import 'package:rescue/features/mesh_status/mesh_status.dart';
 import 'package:rescue_device/device_reading.dart';
 import 'package:rescue_mesh_transport/mesh_transport.dart';
 
 import '../../support/fake_known_phones.dart';
 import '../../support/fake_mesh_transport.dart';
+import '../../support/fake_message_stock.dart';
 import '../../support/nearby_controller.dart';
 import '../../support/nearby_phone.dart';
 
@@ -284,6 +287,37 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect((await other)!.capabilities.battery, isNull);
     expect(nearby.connected, 1);
+  });
+
+  testWidgets('compares its messages with those of a phone nearby', (
+    tester,
+  ) async {
+    const kinds = {PayloadType.sosCreated};
+    final stock = FakeMessageStock([stockItem('own'), stockItem('both')])
+      ..takes = kinds;
+    radio = FakeMeshTransport(state: TransportState.ready);
+    nearby = lookNearby(radio, stock: stock);
+    await tester.pump();
+    final phone = await NearbyPhone(
+      'a',
+      capabilities: const PhoneCapabilities.ofThisVersion(takes: kinds),
+    ).connectTo(radio);
+    expect(phone!.capabilities.takes, kinds);
+    final other = MessageExchange(
+      phone,
+      fingerprint: await phone.talk.fingerprint,
+    )..update([stockItem('both'), stockItem('other')], now: DateTime.now());
+    other.listen().ignore();
+    await tester.pump();
+    expect([for (final item in other.wanted) item.messageId], ['other']);
+    expect(other.missing, 1);
+    expect(nearby.connected, 1);
+
+    // Nonsense ends the connection, and the page can say why.
+    await phone.talk.tell(utf8.encode('nonsense'));
+    await tester.pump();
+    expect(nearby.connected, 0);
+    expect(nearby.lastRefusal, Refusal.otherVersion);
   });
 
   group('known phones:', () {

@@ -8,6 +8,7 @@ import 'package:rescue_mesh_transport/mesh_transport.dart';
 
 import 'fake_known_phones.dart';
 import 'fake_mesh_transport.dart';
+import 'fake_message_stock.dart';
 import 'fake_phone_diagnostics.dart';
 import 'fake_secure_sessions.dart';
 import 'memory_device_identities.dart';
@@ -21,6 +22,7 @@ NearbyPhonesController lookNearby(
   SearchProfile profile = SearchProfile.normal,
   DateTime Function() clock = DateTime.now,
   FakeKnownPhones? known,
+  FakeMessageStock? stock,
   Random? random,
   Future<DeviceReading> Function()? readDevice,
 }) {
@@ -29,6 +31,7 @@ NearbyPhonesController lookNearby(
     sessions: FakeSecureSessions('own'),
     prover: SessionProver(MemoryDeviceIdentities()),
     openKnownPhones: () async => known ??= FakeKnownPhones(),
+    openStock: () async => stock ??= FakeMessageStock(),
     readDevice: readDevice ?? () async => readyDevice,
     random: random,
     network: 'test',

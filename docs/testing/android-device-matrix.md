@@ -133,3 +133,18 @@ The same two devices and the same setup.
 | One phone pretends to have 7 % battery without a cable, and connects again | The other one says "Its battery is almost empty" in the list, and "Almost none" on the page of that phone |
 
 - Not tested with devices: a phone with little space, and two phones without a common message version. The tests of the code cover both.
+
+### Results of 2026-12-28: Which Messages Are Missing
+
+The same two devices. The app itself has nothing to offer yet, so a separate start file gave each phone 3000 made-up messages, in memory only. The normal app was installed again afterwards.
+
+| Test | Result |
+| --- | --- |
+| Both phones have the same 3000 messages | One offer of 74 bytes from each phone, and nothing more |
+| A new SOS on one phone while both are connected | Asked for 0.8 to 1.1 seconds after it was there |
+| One phone lacks 2 of 3002 messages when they connect | It asked for exactly these 2, about 1 second after the offers and 2 seconds after the start of the proof. Each phone said about 1.4 KB |
+| The same with the whole list, before `parts` existed | 16 seconds, and more than 33 KB from each phone |
+| The messages in the real storage of each phone | Read on both, and none may leave |
+
+- The radio carried about 2 KB in a second in each direction while both phones talked. Plan the size of messages and photos with that.
+- Not tested with devices: three phones at once, and two phones that have completely different messages.

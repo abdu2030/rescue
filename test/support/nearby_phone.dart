@@ -1,12 +1,12 @@
 import 'dart:async';
 import 'dart:math';
-import 'dart:typed_data';
 
 import 'package:rescue/core/device/supply_level.dart';
 import 'package:rescue/core/protocol/phone_capabilities.dart';
 import 'package:rescue/core/security/device_identity.dart';
 import 'package:rescue/core/security/session_proof.dart';
 import 'package:rescue/features/mesh_status/domain/phone_handshake.dart';
+import 'package:rescue/features/mesh_status/domain/phone_talk.dart';
 import 'package:rescue_mesh_transport/mesh_transport.dart';
 
 import 'fake_mesh_transport.dart';
@@ -37,7 +37,7 @@ class NearbyPhone {
   /// Asks the phone with this [radio], which has to accept. Returns what this
   /// phone knows then, or null when it was turned away.
   Future<ProvenPhone?> connectTo(FakeMeshTransport radio) async {
-    final heard = StreamController<Uint8List>();
+    final heard = FrameQueue();
     radio
       ..phones[name] = heard.add
       ..tell(PeerAsks(name, name: name))
@@ -51,12 +51,12 @@ class NearbyPhone {
       readCapabilities: () async => capabilities,
       random: _random,
     );
-    radio.onDisconnect[name] = () => unawaited(heard.close());
+    radio.onDisconnect[name] = heard.close;
     ProvenPhone? result;
     try {
       result = await handshake.run(
         isFirst: name.compareTo(search.name) > 0,
-        frames: heard.stream,
+        frames: heard,
         send: (frame) async => radio.tell(PeerWrote(name, frame)),
       );
     } on RefusedException {

@@ -9,6 +9,7 @@ import 'package:rescue_device/rescue_device.dart';
 import 'evidence_fakes.dart';
 import 'fake_known_phones.dart';
 import 'fake_mesh_transport.dart';
+import 'fake_message_stock.dart';
 import 'fake_phone_diagnostics.dart';
 import 'fake_secure_sessions.dart';
 import 'memory_device_identities.dart';
@@ -55,6 +56,7 @@ AppServices guestServices({
   device: const _ReadyDevice(),
   identities: MemoryDeviceIdentities(),
   openKnownPhones: () async => FakeKnownPhones(),
+  openMessageStock: () async => FakeMessageStock(),
 );
 
 /// Tests have no Android that could answer.
