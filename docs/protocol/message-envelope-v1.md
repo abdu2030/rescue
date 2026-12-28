@@ -143,7 +143,7 @@ Payloads and signing inputs use `json-c14n-v1` canonicalization:
 - `publicKey`: unpadded base64url public key.
 - `value`: unpadded base64url signature over the canonical envelope without `signature` and `hopsMade`.
 
-The ids come from `f`, the lowercase hex SHA-256 of the public key bytes: the device id is `dev_` plus characters 0 to 23, and the key id ends with characters 24 to 39. A receiver calculates both and rejects the message when `keyId` or `logicalClock.nodeId` differ.
+The ids come from `f`, the lowercase hex SHA-256 of the public key bytes: the device id is `dev_` plus characters 0 to 23, and the key id ends with characters 24 to 39. A receiver calculates both and rejects the message when `keyId` or `logicalClock.nodeId` differ. It also rejects the seven weak public keys of Ed25519, because a signature that anybody can write fits them.
 
 A valid signature means that the message is unchanged and comes from that device. It does not say who the person is or that the report is true.
 

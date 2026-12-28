@@ -8,6 +8,7 @@ import 'package:rescue/core/protocol/compact_form.dart';
 import 'package:rescue/core/protocol/delivery_receipt.dart';
 import 'package:rescue/core/protocol/message_envelope.dart';
 import 'package:rescue/core/protocol/receipt_state.dart';
+import 'package:rescue/core/security/device_identity.dart';
 import 'package:rescue/core/security/envelope_signing.dart';
 
 typedef _Fixture = ({
@@ -106,6 +107,32 @@ void main() {
         expect(await hasValidSignature(envelope), isFalse);
       });
     }
+
+    test('rejects a key that fits the signature of anybody', () async {
+      final sos = _fixture('sos').envelope;
+      final nobody = DeviceIdentity.fromPublicKey(
+        List.filled(32, 0),
+        createdAt: now,
+      );
+      // An empty signature would be right for about every third message.
+      for (var number = 0; number < 12; number++) {
+        final envelope = MessageEnvelope.fromJson({
+          ...sos,
+          'messageId': 'msg_$number',
+          'logicalClock': {
+            ...sos['logicalClock']! as Map,
+            'nodeId': nobody.deviceId,
+          },
+          'signature': {
+            ...sos['signature']! as Map,
+            'keyId': nobody.keyId,
+            'publicKey': nobody.publicKey,
+            'value': base64Url.encode(List.filled(64, 0)).replaceAll('=', ''),
+          },
+        });
+        expect(await hasValidSignature(envelope), isFalse);
+      }
+    });
 
     test('rejects a valid signature from another device', () async {
       final sos = _fixture('sos').envelope;
