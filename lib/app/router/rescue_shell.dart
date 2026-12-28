@@ -40,6 +40,7 @@ class RescueShell extends StatefulWidget {
     required this.silentMode,
     required this.showsExamples,
     required this.settings,
+    required this.nearby,
   });
 
   final FoundationStatusController foundationStatusController;
@@ -50,6 +51,7 @@ class RescueShell extends StatefulWidget {
   /// Until registration exists, everybody outside development is a guest.
   final bool showsExamples;
   final AppSettings settings;
+  final NearbyPhonesController nearby;
 
   @override
   State<RescueShell> createState() => _RescueShellState();
@@ -209,7 +211,12 @@ class _RescueShellState extends State<RescueShell> {
       const AssignmentInboxScreen(),
       const MapScreen(showTeams: true),
       _alerts(),
-      MeshScreen(onReadiness: _openReadiness),
+      MeshScreen(
+        nearby: widget.nearby,
+        onSearch: _turnSearch,
+        openPermissions: _openPermissions,
+        onReadiness: _openReadiness,
+      ),
     ],
     UserRole.coordinator => [
       const CoordinatorIncidentsScreen(),
@@ -295,11 +302,16 @@ class _RescueShellState extends State<RescueShell> {
 
   void _openNearbyPhones() => _open(
     NearbyPhonesPage(
-      transport: widget.services.transport,
-      openPermissions: () =>
-          widget.services.device.openSettings(SettingsPage.app),
+      controller: widget.nearby,
+      onSearch: _turnSearch,
+      openPermissions: _openPermissions,
     ),
   );
+
+  void _turnSearch(bool isOn) => widget.settings.searchForPhones(isOn: isOn);
+
+  Future<bool> _openPermissions() =>
+      widget.services.device.openSettings(SettingsPage.app);
 
   void _openSos() => _openTask(
     ValueListenableBuilder(

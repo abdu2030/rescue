@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 
 import 'mesh_transport.dart';
@@ -13,6 +15,34 @@ class NearbyTransport implements MeshTransport {
   /// The number for "something went wrong" of Google Play services.
   static const _unknownProblem = 13;
 
+  static final _events = StreamController<TransportEvent>.broadcast(
+    onListen: () => _channel.setMethodCallHandler(_onEvent),
+  );
+
+  static Future<void> _onEvent(MethodCall call) async {
+    final peer = switch (call.arguments) {
+      {'peer': final String peer} => peer,
+      _ => '',
+    };
+    final event = switch (call.method) {
+      'changed' => const TransportChanged(),
+      'found' => PeerFound(peer, name: _text(call, 'name')),
+      'lost' => PeerLost(peer),
+      'asks' => PeerAsks(peer, name: _text(call, 'name')),
+      'connected' => PeerConnected(peer),
+      'failed' => ConnectionFailed(peer),
+      'left' => PeerLeft(peer),
+      _ => null,
+    };
+    if (event != null) _events.add(event);
+  }
+
+  static String _text(MethodCall call, String key) =>
+      (call.arguments as Map)[key] as String? ?? '';
+
+  @override
+  Stream<TransportEvent> get events => _events.stream;
+
   @override
   Future<TransportReading?> read() => _read('read');
 
@@ -20,27 +50,50 @@ class NearbyTransport implements MeshTransport {
   Future<TransportReading?> askPermission() => _read('askPermission');
 
   @override
-  Future<bool> askForBluetooth() async {
-    try {
-      return await _channel.invokeMethod<bool>('askForBluetooth') ?? false;
-    } on PlatformException {
-      return false;
-    } on MissingPluginException {
-      return false;
-    }
-  }
+  Future<bool> askForBluetooth() =>
+      _call('askForBluetooth', false).then((it) => it ?? false);
 
   @override
-  Future<RadioCheck> checkRadio() async {
+  Future<int?> startSearch(SearchSettings settings) =>
+      _call('startSearch', _unknownProblem, {
+        'network': settings.network,
+        'name': settings.name,
+        'isLowPower': settings.isLowPower,
+      });
+
+  @override
+  Future<void> stopSearch() => _call<void>('stopSearch', null);
+
+  @override
+  Future<void> connect(String peer) => _call<void>('connect', null, peer);
+
+  @override
+  Future<void> accept(String peer) => _call<void>('accept', null, peer);
+
+  @override
+  Future<void> reject(String peer) => _call<void>('reject', null, peer);
+
+  @override
+  Future<void> disconnect(String peer) => _call<void>('disconnect', null, peer);
+
+  @override
+  Future<bool> keepWorking(BackgroundNotice? notice) =>
+      _call('keepWorking', false, switch (notice) {
+        final notice? => {
+          'channel': notice.channel,
+          'title': notice.title,
+          'text': notice.text,
+        },
+        null => null,
+      }).then((it) => it ?? false);
+
+  Future<T?> _call<T>(String method, T? otherwise, [Object? arguments]) async {
     try {
-      final problem = await _channel.invokeMethod<int>('checkRadio');
-      return problem == null
-          ? const RadioCheck.works()
-          : RadioCheck.failed(problem);
+      return await _channel.invokeMethod<T>(method, arguments);
     } on PlatformException {
-      return const RadioCheck.failed(_unknownProblem);
+      return otherwise;
     } on MissingPluginException {
-      return const RadioCheck.failed(_unknownProblem);
+      return otherwise;
     }
   }
 

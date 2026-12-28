@@ -43,8 +43,9 @@ const guestWalkTime = Timeout(Duration(minutes: 5));
 
 /// A small phone, as most people have.
 /// The letters of this test are about twice as wide as real ones, so the phone is
-/// a little higher than a small one. The pictures use real letters.
-const smallPhone = Size(360, 680);
+/// a little higher than a small one: the line at the top alone can need two lines
+/// more. The pictures use real letters, and check a phone of 360 by 640.
+const smallPhone = Size(360, 740);
 
 /// For every test that walks through the app of a guest.
 void setUpGuest() {

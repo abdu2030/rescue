@@ -13,16 +13,21 @@ import 'tracking_fakes.dart';
 
 /// The app as everybody gets it, with one saved SOS. Away from the storage of
 /// this computer.
-RescueMeshApp guestApp() => RescueMeshApp(
+RescueMeshApp guestApp({FakeMeshTransport? transport}) => RescueMeshApp(
   key: UniqueKey(),
   config: AppEnvironmentConfig(
     environment: AppEnvironment.production,
     apiBaseUri: Uri.parse('https://example.invalid'),
   ),
-  services: guestServices(),
+  services: guestServices(transport: transport),
 );
 
-AppServices guestServices({bool hasSos = true}) => AppServices(
+AppServices guestServices({
+  bool hasSos = true,
+  FakeIncidentTracking? tracking,
+  FakeMeshTransport? transport,
+  MemorySecureStore? settingsStore,
+}) => AppServices(
   reportingStorage: IncidentReportingStorage(
     openEncrypted: () async => IncidentReportingServices(
       drafts: FakeDraftStore(),
@@ -33,10 +38,13 @@ AppServices guestServices({bool hasSos = true}) => AppServices(
       ),
     ),
   ),
-  openTracking: () async => FakeIncidentTracking([
-    if (hasSos) trackedSos(updates: [trackedUpdate(savedAt: DateTime.now())]),
-  ]),
+  openTracking: () async =>
+      tracking ??
+      FakeIncidentTracking([
+        if (hasSos)
+          trackedSos(updates: [trackedUpdate(savedAt: DateTime.now())]),
+      ]),
   diagnostics: FakePhoneDiagnostics(),
-  settingsStore: MemorySecureStore(),
-  transport: FakeMeshTransport(),
+  settingsStore: settingsStore ?? MemorySecureStore(),
+  transport: transport ?? FakeMeshTransport(),
 );

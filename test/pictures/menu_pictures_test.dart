@@ -6,6 +6,7 @@ import 'package:rescue/features/settings/settings.dart';
 import 'package:rescue_mesh_transport/mesh_transport.dart';
 
 import '../support/fake_mesh_transport.dart';
+import '../support/nearby_controller.dart';
 import '../support/public_alerts.dart';
 import '../support/screen_picture.dart';
 
@@ -45,34 +46,45 @@ void main() {
   );
 
   group('phones nearby:', () {
-    for (final (name, transport) in [
-      ('nearby_ask', FakeMeshTransport()),
-      ('nearby_ask_location', FakeMeshTransport(asksForLocation: true)),
-      (
-        'nearby_blocked',
-        FakeMeshTransport(state: TransportState.permissionBlocked),
-      ),
-      (
-        'nearby_bluetooth',
-        FakeMeshTransport(state: TransportState.bluetoothOff),
-      ),
-      ('nearby_allowed', FakeMeshTransport(state: TransportState.ready)),
-      (
-        'nearby_missing',
-        FakeMeshTransport(state: TransportState.missingService),
-      ),
+    const ready = TransportState.ready;
+    for (final (name, state, isOn, asksForLocation, problem, events) in [
+      ('ask', TransportState.needsPermission, true, false, null, 0),
+      ('ask_location', TransportState.needsPermission, true, true, null, 0),
+      ('blocked', TransportState.permissionBlocked, true, false, null, 0),
+      ('bluetooth', TransportState.bluetoothOff, true, false, null, 0),
+      ('missing', TransportState.missingService, true, false, null, 0),
+      ('looking', ready, true, false, null, 0),
+      ('connected', ready, true, false, null, 4),
+      ('failed', ready, true, false, 8007, 0),
+      ('off', ready, false, false, null, 0),
     ]) {
-      testWidgets(
-        name,
-        (tester) => takePictures(
+      testWidgets(name, (tester) async {
+        late FakeMeshTransport transport;
+        await takePictures(
           tester,
-          name,
-          () => NearbyPhonesPage(
-            transport: transport,
-            openPermissions: () async => true,
-          ),
-        ),
-      );
+          'nearby_$name',
+          () {
+            transport = FakeMeshTransport(
+              state: state,
+              asksForLocation: asksForLocation,
+              problem: problem,
+            );
+            return NearbyPhonesPage(
+              controller: lookNearby(transport, isOn: isOn),
+              onSearch: (_) {},
+              openPermissions: () async => true,
+            );
+          },
+          act: () async {
+            for (var i = 0; i < events; i++) {
+              transport
+                ..tell(PeerFound('$i', name: '$i'))
+                ..tell(PeerAsks('$i', name: '$i'))
+                ..tell(PeerConnected('$i'));
+            }
+          },
+        );
+      });
     }
   });
 

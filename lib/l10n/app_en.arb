@@ -2257,11 +2257,6 @@
     "description": "Check of the phone. Each question has the answer yes or no",
     "x-safety": true
   },
-  "nearbyNone": "No nearby phones",
-  "@nearbyNone": {
-    "description": "Check of the phone. Each question has the answer yes or no",
-    "x-safety": true
-  },
   "nearbyNote": "Passing reports from phone to phone is not in this version yet. Reports stay on this phone.",
   "@nearbyNote": {
     "description": "Check of the phone. Each question has the answer yes or no",
@@ -2317,43 +2312,53 @@
     "description": "Page about phones nearby. It explains the question of Android before Android asks",
     "x-safety": true
   },
-  "nearbyAllowed": "Allowed, and Bluetooth is on",
-  "@nearbyAllowed": {
-    "description": "Page about phones nearby. It explains the question of Android before Android asks",
+  "nearbyStarting": "Starting the search",
+  "@nearbyStarting": {
+    "description": "Read aloud while the search for phones nearby starts",
     "x-safety": true
   },
-  "nearbyAllowedNote": "A test shows whether the search for phones nearby starts.",
-  "@nearbyAllowedNote": {
-    "description": "Page about phones nearby. It explains the question of Android before Android asks",
+  "nearbyLooking": "Looking for phones nearby",
+  "@nearbyLooking": {
+    "description": "Page about phones nearby",
     "x-safety": true
   },
-  "nearbyTest": "Test now",
-  "@nearbyTest": {
-    "description": "Button that starts the search for a moment",
+  "nearbyLookingNote": "It finds phones that have RescueMesh open and allow this too. If a phone next to you does not appear within a minute, turn Bluetooth off and on, on both phones.",
+  "@nearbyLookingNote": {
+    "description": "Page about phones nearby",
     "x-safety": true
   },
-  "nearbyTesting": "Testing",
-  "@nearbyTesting": {
-    "description": "Read aloud while the test runs",
+  "nearbyConnected": "{count, plural, =1{1 phone nearby} other{{count} phones nearby}}",
+  "@nearbyConnected": {
+    "description": "Page about phones nearby. This phone is connected to them",
+    "x-safety": true,
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "nearbyConnectedNote": "Connected without internet. The app has not checked who is there.",
+  "@nearbyConnectedNote": {
+    "description": "Page about phones nearby",
     "x-safety": true
   },
-  "nearbyTestWorked": "The test worked",
-  "@nearbyTestWorked": {
-    "description": "Page about phones nearby. The search started. It does not say that a phone was found",
+  "nearbyWaiting": "{count, plural, =1{1 more phone was found and is not connected yet.} other{{count} more phones were found and are not connected yet.}}",
+  "@nearbyWaiting": {
+    "description": "Page about phones nearby",
+    "x-safety": true,
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "nearbyFailed": "The search did not start",
+  "@nearbyFailed": {
+    "description": "Page about phones nearby",
     "x-safety": true
   },
-  "nearbyTestWorkedNote": "The search started, and was stopped again.",
-  "@nearbyTestWorkedNote": {
-    "description": "Page about phones nearby. It explains the question of Android before Android asks",
-    "x-safety": true
-  },
-  "nearbyTestFailed": "The search did not start",
-  "@nearbyTestFailed": {
-    "description": "Page about phones nearby. It explains the question of Android before Android asks",
-    "x-safety": true
-  },
-  "nearbyTestFailedNote": "Turn Bluetooth off and on, and test again. Problem number {problem}.",
-  "@nearbyTestFailedNote": {
+  "nearbyFailedNote": "The app tries again by itself. If that does not help, turn Bluetooth off and on. Problem number {problem}.",
+  "@nearbyFailedNote": {
     "description": "Page about phones nearby. The number is from Google",
     "x-safety": true,
     "placeholders": {
@@ -2361,6 +2366,31 @@
         "type": "int"
       }
     }
+  },
+  "nearbyFailedLocation": "Location must also be on for this phone to find others.",
+  "@nearbyFailedLocation": {
+    "description": "Page about phones nearby, on Android 12 and older",
+    "x-safety": true
+  },
+  "nearbyOff": "The search is off",
+  "@nearbyOff": {
+    "description": "Page about phones nearby",
+    "x-safety": true
+  },
+  "nearbyOffNote": "This phone does not look for phones nearby, and they cannot find it.",
+  "@nearbyOffNote": {
+    "description": "Page about phones nearby",
+    "x-safety": true
+  },
+  "nearbyTurnOn": "Turn the search on",
+  "@nearbyTurnOn": {
+    "description": "Button",
+    "x-safety": true
+  },
+  "nearbyTurnOff": "Turn the search off",
+  "@nearbyTurnOff": {
+    "description": "Button",
+    "x-safety": true
   },
   "nearbyWithout": "SOS and reports work without it",
   "@nearbyWithout": {
@@ -2387,9 +2417,29 @@
     "description": "Page about phones nearby. It explains the question of Android before Android asks",
     "x-safety": true
   },
-  "nearbyStaysNote": "This version cannot find other phones or pass reports on yet.",
+  "nearbyStaysNote": "This version cannot pass reports on yet.",
   "@nearbyStaysNote": {
     "description": "Page about phones nearby. It explains the question of Android before Android asks",
+    "x-safety": true
+  },
+  "nearbyWhen": "It works while the app is open",
+  "@nearbyWhen": {
+    "description": "Page about phones nearby",
+    "x-safety": true
+  },
+  "nearbyWhenNote": "During an SOS it also goes on with the screen off. That needs more battery.",
+  "@nearbyWhenNote": {
+    "description": "Page about phones nearby",
+    "x-safety": true
+  },
+  "nearbySeen": "Phones close by can notice it",
+  "@nearbySeen": {
+    "description": "Page about phones nearby",
+    "x-safety": true
+  },
+  "nearbySeenNote": "They see that somebody uses RescueMesh here, not who. If you hide, you can turn the search off.",
+  "@nearbySeenNote": {
+    "description": "Page about phones nearby",
     "x-safety": true
   },
   "nearbyGoogle": "Google does the radio work",
@@ -2400,6 +2450,21 @@
   "nearbyGoogleNote": "Google may learn which app and phone use it, in which country, and how well it works, but not your reports. You can switch that off in the phone settings: Google, “Usage & diagnostics”.",
   "@nearbyGoogleNote": {
     "description": "What Google may learn. Use the words that Android shows in this language for Usage & diagnostics",
+    "x-safety": true
+  },
+  "nearbyNoticeKind": "Search during an SOS",
+  "@nearbyNoticeKind": {
+    "description": "Name of this kind of notification in the settings of the phone",
+    "x-safety": true
+  },
+  "nearbyNoticeTitle": "Your SOS is active",
+  "@nearbyNoticeTitle": {
+    "description": "Notification while the app works in the background",
+    "x-safety": true
+  },
+  "nearbyNoticeText": "Looks for phones nearby while Bluetooth is on. This version cannot pass the SOS on yet.",
+  "@nearbyNoticeText": {
+    "description": "Notification while the app works in the background",
     "x-safety": true
   },
   "diagnosticCreate": "Create a diagnostic report",
