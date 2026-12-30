@@ -7,6 +7,7 @@ import 'package:rescue/core/protocol/phone_capabilities.dart';
 import 'package:rescue/features/alerts/alerts.dart';
 import 'package:rescue/features/mesh_status/mesh_status.dart';
 import 'package:rescue/features/settings/settings.dart';
+import 'package:rescue/l10n/report_travel.dart';
 import 'package:rescue_mesh_transport/mesh_transport.dart';
 
 import '../support/fake_known_phones.dart';
@@ -50,6 +51,22 @@ void main() {
         keepsDraftsFor: const Duration(days: 3),
         keepsFilesFor: const Duration(days: 30),
         onMyReports: () {},
+      ),
+    ),
+  );
+
+  testWidgets(
+    'what this phone keeps, when reports can leave it',
+    (tester) => takePictures(
+      tester,
+      'privacy_locked',
+      () => ReportTravelScope(
+        travel: ReportTravel.forReal,
+        child: PrivacyPage(
+          keepsDraftsFor: const Duration(days: 3),
+          keepsFilesFor: const Duration(days: 30),
+          onMyReports: () {},
+        ),
       ),
     ),
   );
@@ -129,6 +146,25 @@ void main() {
         }, act: () => NearbyPhone('a', seed: 1).connectTo(transport));
       });
     }
+
+    testWidgets(
+      'practice version',
+      (tester) => takePictures(
+        tester,
+        'nearby_practice',
+        () => ReportTravelScope(
+          travel: ReportTravel.inPractice,
+          child: NearbyPhonesPage(
+            controller: lookNearby(
+              FakeMeshTransport(state: TransportState.ready),
+              random: Random(1),
+            ),
+            onSearch: (_) {},
+            openPermissions: () async => true,
+          ),
+        ),
+      ),
+    );
 
     testWidgets('known phones', (tester) async {
       final deviceId = await other.deviceId;

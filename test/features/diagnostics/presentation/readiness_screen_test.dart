@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rescue/l10n/report_travel.dart';
 import 'package:rescue/l10n/texts.dart';
 import 'package:rescue/features/diagnostics/diagnostics.dart';
 import 'package:rescue_device/device_reading.dart';
@@ -12,7 +13,11 @@ void main() {
   var openedReports = 0;
   var openedNearby = 0;
 
-  Future<void> open(WidgetTester tester, [PhoneStatus? status]) async {
+  Future<void> open(
+    WidgetTester tester, [
+    PhoneStatus? status,
+    ReportTravel travel = ReportTravel.staysHere,
+  ]) async {
     openedReports = 0;
     openedNearby = 0;
     diagnostics = FakePhoneDiagnostics(status);
@@ -24,12 +29,16 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       MaterialApp(
+        key: UniqueKey(),
         localizationsDelegates: RescueLocalizations.localizationsDelegates,
-        home: ReadinessScreen(
-          controller: controller,
-          readNearby: nearbyStatus,
-          onMyReports: () => openedReports++,
-          onNearbyPhones: () => openedNearby++,
+        home: ReportTravelScope(
+          travel: travel,
+          child: ReadinessScreen(
+            controller: controller,
+            readNearby: nearbyStatus,
+            onMyReports: () => openedReports++,
+            onNearbyPhones: () => openedNearby++,
+          ),
         ),
       ),
     );
@@ -94,6 +103,32 @@ void main() {
     ]);
     await tester.tap(find.text('Open my reports'));
     expect(openedReports, 1);
+  });
+
+  testWidgets('says what phones nearby can do in this version', (tester) async {
+    const stored = StoredStatus(
+      schemaVersion: 8,
+      hasReserve: true,
+      waitingReports: 1,
+      unfinishedDrafts: 0,
+      messages: {},
+      refusedReceipts: 0,
+      carriedReports: 2,
+      evidenceFiles: 0,
+      evidenceBytes: 0,
+    );
+    await open(tester, phoneStatus(stored: stored), ReportTravel.inPractice);
+    expect(find.textContaining('No other phone has confirmed it'), findsOne);
+    expect(find.textContaining('carry locked reports'), findsOne);
+    expect(
+      find.text('This phone carries 2 locked reports for other people.'),
+      findsOne,
+    );
+    expect(find.textContaining('cannot pass reports on'), findsNothing);
+
+    await open(tester);
+    expect(find.textContaining('Reports stay on this phone'), findsOne);
+    expect(find.textContaining('This phone carries'), findsNothing);
   });
 
   testWidgets('leads to the page about phones nearby', (tester) async {

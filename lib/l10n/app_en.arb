@@ -1277,6 +1277,11 @@
     "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
     "x-safety": true
   },
+  "travelQueuedNote": "Only this phone has it. A phone nearby with RescueMesh can carry it. Call an official emergency number if you can.",
+  "@travelQueuedNote": {
+    "description": "When this version can pass reports on. Never promise that somebody will carry a report, or that help comes",
+    "x-safety": true
+  },
   "stateRelayed": "{count, plural, =1{1 phone nearby is carrying it} other{{count} phones nearby are carrying it}}",
   "@stateRelayed": {
     "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
@@ -1535,6 +1540,11 @@
   "reportsOnlyHereNote": "This version cannot pass reports on yet. Call an official emergency number if you can.",
   "@reportsOnlyHereNote": {
     "description": "My reports, and the page of one report",
+    "x-safety": true
+  },
+  "travelOnlyHereNote": "Phones nearby with RescueMesh can carry reports. Call an official emergency number if you can.",
+  "@travelOnlyHereNote": {
+    "description": "When this version can pass reports on. Never promise that somebody will carry a report, or that help comes",
     "x-safety": true
   },
   "reportsUnfinished": "Unfinished report",
@@ -2123,6 +2133,16 @@
       }
     }
   },
+  "travelWaitingNo": "{count, plural, =1{1 report waits on this phone. No other phone has confirmed it yet.} other{{count} reports wait on this phone. No other phone has confirmed them yet.}}",
+  "@travelWaitingNo": {
+    "description": "When this version can pass reports on. Never promise that somebody will carry a report, or that help comes",
+    "x-safety": true,
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "internetYes": "The phone can reach the internet.",
   "@internetYes": {
     "description": "Check of the phone. Each question has the answer yes or no",
@@ -2265,6 +2285,20 @@
   "@nearbyNote": {
     "description": "Check of the phone. Each question has the answer yes or no",
     "x-safety": true
+  },
+  "travelNearbyNote": "Phones close to each other can carry locked reports for each other.",
+  "@travelNearbyNote": {
+    "description": "When this version can pass reports on. Never promise that somebody will carry a report, or that help comes",
+    "x-safety": true
+  },
+  "travelCarried": "{count, plural, =1{This phone carries 1 locked report for somebody else.} other{This phone carries {count} locked reports for other people.}}",
+  "@travelCarried": {
+    "description": "When this version can pass reports on. Never promise that somebody will carry a report, or that help comes",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "nearbyAsk": "Allow finding phones nearby?",
   "@nearbyAsk": {
@@ -2643,6 +2677,26 @@
     "description": "Page about phones nearby. It explains the question of Android before Android asks",
     "x-safety": true
   },
+  "travelLocked": "Reports are locked before they leave",
+  "@travelLocked": {
+    "description": "Page about phones nearby. Title",
+    "x-safety": true
+  },
+  "travelLockedNote": "Other phones can carry them, but cannot read them. They see only whether it is an SOS or a report, when it was written, how urgent it is, and by which phone.",
+  "@travelLockedNote": {
+    "description": "Page about phones nearby. Explains \"Reports are locked before they leave\"",
+    "x-safety": true
+  },
+  "travelPractice": "No rescue team gets these reports",
+  "@travelPractice": {
+    "description": "Page about phones nearby, in a practice version. Title",
+    "x-safety": true
+  },
+  "travelPracticeNote": "This is a practice version. Only a test centre can open them.",
+  "@travelPracticeNote": {
+    "description": "Page about phones nearby, in a practice version. Explains \"No rescue team gets these reports\"",
+    "x-safety": true
+  },
   "nearbyWhen": "It works while the app is open",
   "@nearbyWhen": {
     "description": "Page about phones nearby",
@@ -2685,6 +2739,11 @@
   },
   "nearbyNoticeText": "Looks for phones nearby while Bluetooth is on. This version cannot pass the SOS on yet.",
   "@nearbyNoticeText": {
+    "description": "Notification while the app works in the background",
+    "x-safety": true
+  },
+  "travelNoticeText": "Looks for phones nearby that can carry the SOS, while Bluetooth is on.",
+  "@travelNoticeText": {
     "description": "Notification while the app works in the background",
     "x-safety": true
   },
@@ -2812,7 +2871,7 @@
   "@privacyEncrypted": {
     "description": "Title about how reports are stored."
   },
-  "privacyEncryptedNote": "SOS, reports, photos, and recordings can only be read with this app on this phone.",
+  "privacyEncryptedNote": "SOS, reports, photos, and recordings on this phone can only be read with this app.",
   "@privacyEncryptedNote": {
     "description": "Explains \"Stored encrypted\"."
   },
@@ -2823,6 +2882,25 @@
   "privacyOnlyHereNote": "This version cannot pass reports on yet. A diagnostic report leaves only when you share it.",
   "@privacyOnlyHereNote": {
     "description": "Explains \"Only on this phone\"."
+  },
+  "travelPrivacy": "Locked copies can leave this phone",
+  "@travelPrivacy": {
+    "description": "Title about who has the reports.",
+    "x-safety": true
+  },
+  "travelPrivacyNote": "Phones nearby can carry your reports. Only the coordination centre can open them. A diagnostic report leaves only when you share it.",
+  "@travelPrivacyNote": {
+    "description": "Explains \"Locked copies can leave this phone\".",
+    "x-safety": true
+  },
+  "travelOthers": "Reports of other people",
+  "@travelOthers": {
+    "description": "Title about reports that this phone carries for others."
+  },
+  "travelOthersNote": "This phone can carry them. Nobody can read them here, and they are deleted after 72 hours.",
+  "@travelOthersNote": {
+    "description": "Explains \"Reports of other people\".",
+    "x-safety": true
   },
   "privacyLock": "Use a screen lock",
   "@privacyLock": {

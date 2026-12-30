@@ -1,6 +1,7 @@
 import 'package:rescue_device/device_reading.dart';
 
 import '../../../core/formatting/byte_size.dart';
+import '../../../l10n/report_travel.dart';
 import '../../../l10n/texts.dart';
 import '../domain/entities/phone_status.dart';
 
@@ -29,6 +30,7 @@ String readinessExplanation(
   RescueLocalizations texts,
   ReadinessCheck check,
   PhoneStatus status,
+  ReportTravel travel,
 ) {
   final isReady = check.isReady;
   if (check.topic == ReadinessTopic.waiting && status.mayMissReports) {
@@ -41,7 +43,11 @@ String readinessExplanation(
     ReadinessTopic.space => _space(texts, status, isReady),
     ReadinessTopic.battery => _battery(texts, device, isReady),
     ReadinessTopic.waiting =>
-      isReady ? texts.waitingYes : texts.waitingNo(status.waitingReports),
+      isReady
+          ? texts.waitingYes
+          : travel.works
+          ? texts.travelWaitingNo(status.waitingReports)
+          : texts.waitingNo(status.waitingReports),
     ReadinessTopic.internet => switch (device.internet) {
       InternetAccess.working => texts.internetYes,
       InternetAccess.unconfirmed => texts.internetNoAccess,

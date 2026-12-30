@@ -10,6 +10,7 @@ import '../../../../design_system/components/sign_row.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
+import '../../../../l10n/report_travel.dart';
 import '../../../../l10n/texts.dart';
 import '../../../../l10n/time_text.dart';
 import '../../domain/entities/tracked_incident.dart';
@@ -113,7 +114,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
         InfoBand(
           icon: stateIcon(ReceiptState.queued),
           title: texts.reportsOnlyHere(onlyHere),
-          body: texts.reportsOnlyHereNote,
+          body: ReportTravel.of(context).works
+              ? texts.travelOnlyHereNote
+              : texts.reportsOnlyHereNote,
           tone: RescueTone.warning,
         ),
       if (incidents.isEmpty && reports.unfinished.isEmpty)

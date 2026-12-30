@@ -208,6 +208,7 @@ void main() {
         'Unfinished reports',
         'Reports waiting',
         'Refused receipts',
+        'Reports carried for others',
         'Evidence files',
         'Evidence size',
         'Battery use with the app open',

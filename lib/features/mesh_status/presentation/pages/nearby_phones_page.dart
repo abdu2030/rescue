@@ -5,6 +5,7 @@ import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/components/sign_row.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_space.dart';
+import '../../../../l10n/report_travel.dart';
 import '../../../../l10n/texts.dart';
 import '../controllers/nearby_phones_controller.dart';
 import '../widgets/nearby_state.dart';
@@ -44,14 +45,14 @@ class NearbyPhonesPage extends StatelessWidget {
           spacing: RescueSpace.l,
           children: [
             if (controller.known.isNotEmpty) KnownPhoneRows(controller),
-            SignRows(children: _facts(context.texts)),
+            SignRows(children: _facts(context.texts, ReportTravel.of(context))),
           ],
         ),
       ),
     ],
   );
 
-  List<Widget> _facts(RescueLocalizations texts) {
+  List<Widget> _facts(RescueLocalizations texts, ReportTravel travel) {
     final reading = controller.reading;
     final state = reading?.state;
     final isAsked = switch (state) {
@@ -68,7 +69,12 @@ class NearbyPhonesPage extends StatelessWidget {
             texts.nearbyLocation,
             texts.nearbyLocationNote,
           ),
-        (RescueIcons.phone, texts.nearbyStays, texts.nearbyStaysNote),
+        if (travel.works)
+          (RescueIcons.encrypting, texts.travelLocked, texts.travelLockedNote)
+        else
+          (RescueIcons.phone, texts.nearbyStays, texts.nearbyStaysNote),
+        if (travel == ReportTravel.inPractice)
+          (RescueIcons.warning, texts.travelPractice, texts.travelPracticeNote),
         if (state != TransportState.missingService) ...[
           (RescueIcons.time, texts.nearbyWhen, texts.nearbyWhenNote),
           (RescueIcons.lock, texts.nearbyEncrypted, texts.nearbyEncryptedNote),

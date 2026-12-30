@@ -14,6 +14,7 @@ import '../../../../design_system/components/tone_sign.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
+import '../../../../l10n/report_travel.dart';
 import '../../../../l10n/texts.dart';
 import '../../../../l10n/time_text.dart';
 import '../../domain/entities/tracked_incident.dart';
@@ -176,7 +177,7 @@ class _ReportPageState extends State<ReportPage> {
       }
     }
     return [
-      stateNote(texts, state),
+      stateNote(texts, state, ReportTravel.of(context)),
       if (incident.isCorrectionBehind(now)) texts.reportCorrectionBehind,
     ].join(' ');
   }

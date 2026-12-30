@@ -9,6 +9,7 @@ import '../design_system/components/key_side.dart';
 import '../features/delivery_tracking/delivery_tracking.dart';
 import '../features/diagnostics/diagnostics.dart';
 import '../features/mesh_status/mesh_status.dart';
+import '../l10n/report_travel.dart';
 import '../l10n/texts.dart';
 import 'app_services.dart';
 import 'app_settings.dart';
@@ -36,6 +37,11 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
   late final _config = widget.config ?? AppEnvironmentConfig.current;
   late final AppServices _services =
       widget.services ?? AppServices.onDevice(_config);
+  late final _travel = switch (_config.centreKey) {
+    null => ReportTravel.staysHere,
+    _ when _config.usesProductionData => ReportTravel.forReal,
+    _ => ReportTravel.inPractice,
+  };
   late final _silentMode = SilentMode(_services.device);
   late final _settings = AppSettings(_services.settingsStore);
   late final _phoneStatus = PhoneStatusController(_services.diagnostics)
@@ -141,7 +147,7 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
     return BackgroundNotice(
       channel: texts.nearbyNoticeKind,
       title: texts.nearbyNoticeTitle,
-      text: texts.nearbyNoticeText,
+      text: _travel.works ? texts.travelNoticeText : texts.nearbyNoticeText,
     );
   }
 
@@ -174,8 +180,10 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
       darkTheme: RescueTheme.night(),
       supportedLocales: RescueLocalizations.supportedLocales,
       localizationsDelegates: RescueLocalizations.localizationsDelegates,
-      builder: (context, child) =>
-          KeySide(isLeft: _settings.isLeftHanded, child: child!),
+      builder: (context, child) => ReportTravelScope(
+        travel: _travel,
+        child: KeySide(isLeft: _settings.isLeftHanded, child: child!),
+      ),
       home: RescueShell(
         foundationStatusController: _foundationStatusController,
         phoneStatus: _phoneStatus,

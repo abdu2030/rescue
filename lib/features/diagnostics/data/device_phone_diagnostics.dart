@@ -78,6 +78,8 @@ class DevicePhoneDiagnostics implements PhoneDiagnostics {
       messages: counts.messages,
       refusedReceipts: counts.refusedReceipts,
       refusedSessions: counts.refusedSessions,
+      carriedReports: counts.carriedReports,
+      refusedMessages: counts.refusedMessages,
       evidenceFiles: counts.evidenceFiles,
       evidenceBytes: counts.evidenceBytes,
       batteryUse: await storage.battery.use(),
