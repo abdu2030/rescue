@@ -47,8 +47,12 @@ class PhoneLinks {
   static const most = 3;
 
   /// The phone with the smaller name waits, so that both do not ask at once. It
-  /// asks after this time, because the other one may not have found it.
-  static const patience = Duration(seconds: 10);
+  /// asks after this time, because the other one may not have found it. Some
+  /// phones can be found, but find nobody. Two working phones need 2 seconds.
+  static const patience = Duration(seconds: 5);
+
+  /// After the first failure. Twice as long after each further one.
+  static const failurePause = Duration(seconds: 20);
 
   /// A phone that never answers must not keep a place.
   static const answerLimit = Duration(seconds: 30);
@@ -99,9 +103,9 @@ class PhoneLinks {
         final phone = _phones[name] ??= _Phone(name);
         // Found once more at the same place, it keeps its turn.
         if (phone.foundAt != peer && phone.link == _Link.none) {
-          _plan(phone, _isFirst(name) ? Duration.zero : patience);
+          _plan(phone, _turnOf(phone));
         }
-        phone.foundAt = peer;
+        phone.findAt(peer);
       case PeerLost():
         final phone = _where((phone) => phone.foundAt == peer);
         if (phone == null) return;
@@ -130,7 +134,7 @@ class PhoneLinks {
       case PeerLeft():
         final phone = _linkedAt(peer);
         if (phone == null) return;
-        _end(phone, longestPause);
+        _end(phone, phone.hasMoved ? _turnOf(phone) : longestPause);
     }
     _askNext();
     _onChange();
@@ -235,6 +239,10 @@ class PhoneLinks {
   /// Both phones compare the same two names, so they always agree.
   bool _isFirst(String name) => _name.compareTo(name) > 0;
 
+  /// How long this phone waits before it asks a phone that it has just found.
+  Duration _turnOf(_Phone phone) =>
+      _isFirst(phone.name) ? Duration.zero : patience;
+
   _Phone? _where(bool Function(_Phone phone) test) =>
       _phones.values.where(test).firstOrNull;
 
@@ -303,8 +311,7 @@ class PhoneLinks {
   }
 
   void _fail(_Phone phone) {
-    phone.failures++;
-    _end(phone, patience * pow(2, min(phone.failures, 10)));
+    _end(phone, failurePause * pow(2, min(phone.failures++, 10)));
   }
 
   /// The phone goes to the end of the queue.
@@ -314,6 +321,7 @@ class PhoneLinks {
       ..endTalk()
       ..link = _Link.none
       ..linkedAt = null
+      ..hasMoved = false
       ..isDue = false;
     if (!phone.isFound) return;
     _phones[phone.name] = phone;
@@ -336,6 +344,13 @@ class _Phone {
   /// Where it can be asked. Null while it cannot be found.
   String? foundAt;
 
+  /// The same, also after it was lost.
+  String? _lastFoundAt;
+
+  /// True when it was found at a new address during the connection. Then its
+  /// radio began again, and the connection is dead before anybody notices.
+  bool hasMoved = false;
+
   /// True when it may be asked as soon as there is a place.
   bool isDue = false;
   _Link link = _Link.none;
@@ -355,6 +370,14 @@ class _Phone {
   bool isQuiet = false;
 
   bool get isFound => foundAt != null;
+
+  void findAt(String peer) {
+    final isElsewhere = _lastFoundAt != null && _lastFoundAt != peer;
+    if (link == _Link.connected && isElsewhere && linkedAt != peer) {
+      hasMoved = true;
+    }
+    foundAt = _lastFoundAt = peer;
+  }
 
   bool isDevice(String deviceId) => proven?.device.deviceId == deviceId;
 

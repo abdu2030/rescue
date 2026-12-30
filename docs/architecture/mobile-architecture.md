@@ -50,7 +50,7 @@ packages/
 | `exercise` | The app is open in the exercise environment | All | Stops |
 | `urgent` | An SOS of this phone is active | All | Goes on |
 
-- `PhoneLinks` keeps at most 3 connections (PEER-005). Another phone waits, and the one that waits longest is next. A phone that does not answer within 30 seconds loses its place. Of two phones that find each other, the one with the greater random name asks, and the other one asks only after 10 seconds of silence. If both ask at once, the attempt of the greater name goes on.
+- `PhoneLinks` keeps at most 3 connections (PEER-005). Another phone waits, and the one that waits longest is next. A phone that does not answer within 30 seconds loses its place. Of two phones that find each other, the one with the greater random name asks, and the other one asks only after 5 seconds of silence. A connected phone that is found at a new address has started its radio again, so it is asked at once when the old connection ends. If both ask at once, the attempt of the greater name goes on.
 - Attempts come one after the other. The library keeps the address of a phone that left for about 50 seconds, and an attempt there blocks its queue for 10 seconds and more. So a phone that left is asked again only after a minute, or at once when it is found at a new address.
 - The library gives one phone an address where it is found and another one when it asks (seen with two devices on 2026-12-28). `PhoneLinks` therefore tells phones apart by their random name, never by the address.
 - `PhoneHandshake` lets both phones prove their device, as `docs/protocol/peer-session-v1.md` describes. `PhoneLinks` gives a phone 10 seconds for it and counts only phones that did it.

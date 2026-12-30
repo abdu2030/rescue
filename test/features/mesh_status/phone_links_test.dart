@@ -192,6 +192,9 @@ void main() {
     links.handle(const PeerLeft('z2'));
     expect(links.proven.length, 0);
     expect(links.waiting, 1);
+    // Its other address is as old as the one that it left.
+    await tester.pump(const Duration(seconds: 50));
+    expect(takeCalls(), isEmpty);
     links.handle(const PeerLost('z'));
     expect(links.waiting, 0);
   });
@@ -268,12 +271,40 @@ void main() {
     expect(links.proven.length, 1);
   });
 
+  testWidgets('asks at once when the radio of a phone began again', (
+    tester,
+  ) async {
+    begin();
+    for (final (phone, calls, pause) in [
+      ('a', ['connect a2'], Duration.zero),
+      ('z', ['connect z2'], PhoneLinks.patience),
+    ]) {
+      find(phone);
+      await connect(phone);
+      takeCalls();
+      // It is here again before this phone knows that it was gone.
+      links
+        ..handle(PeerFound('${phone}2', name: phone))
+        ..handle(PeerLeft(phone));
+      await tester.pump(pause);
+      expect(takeCalls(), calls);
+      await connect(phone, from: '${phone}2');
+      takeCalls();
+
+      // This time it left for good.
+      links.handle(PeerLeft('${phone}2'));
+      await tester.pump(const Duration(seconds: 50));
+      expect(takeCalls(), isEmpty);
+      links.handle(PeerLost('${phone}2'));
+    }
+  });
+
   testWidgets('asks new phones before those that failed', (tester) async {
     begin();
     ['a', 'b'].forEach(find);
     links.handle(const ConnectionFailed('a'));
     expect(takeCalls(), ['connect a', 'connect b']);
-    await tester.pump(PhoneLinks.patience * 2);
+    await tester.pump(PhoneLinks.failurePause);
     find('c');
     links.handle(const ConnectionFailed('b'));
     expect(takeCalls(), ['connect c']);
@@ -334,9 +365,9 @@ void main() {
     await connect('a');
     expect(refusals, [Refusal.notProven]);
     expect(takeCalls(), ['connect a', 'accept a', 'disconnect a']);
-    await tester.pump(PhoneLinks.patience);
+    await tester.pump(PhoneLinks.failurePause * 0.5);
     expect(takeCalls(), isEmpty);
-    await tester.pump(PhoneLinks.patience);
+    await tester.pump(PhoneLinks.failurePause * 0.5);
     expect(takeCalls(), ['connect a']);
   });
 
