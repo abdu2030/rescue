@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rescue/core/device/supply_level.dart';
 import 'package:rescue/features/diagnostics/diagnostics.dart';
+import 'package:rescue/features/diagnostics/domain/diagnostic_report.dart';
 import 'package:rescue_device/device_reading.dart';
 
 import '../../../support/fake_phone_diagnostics.dart';
@@ -70,6 +71,33 @@ void main() {
     // A report that was lost before would have expired by now.
     final old = status(const Duration(hours: 72));
     expect(answer(ReadinessTopic.waiting, old), isTrue);
+  });
+
+  test('the report to share says how often and why, but not who', () {
+    final status = phoneStatus(
+      stored: const StoredStatus(
+        schemaVersion: 8,
+        hasReserve: true,
+        waitingReports: 0,
+        unfinishedDrafts: 0,
+        messages: {},
+        refusedReceipts: 0,
+        refusedSessions: {'wrongProof': 2},
+        carriedReports: 3,
+        refusedMessages: {'notValid': 4, 'tooOld': 1},
+        evidenceFiles: 0,
+        evidenceBytes: 0,
+      ),
+    );
+    expect(
+      diagnosticReport(status, nearbyStatus()),
+      allOf(
+        contains('Phones turned away, wrongProof: 2\n'),
+        contains('Reports carried for others: 3\n'),
+        contains('Messages not taken, notValid: 4\n'),
+        contains('Messages not taken, tooOld: 1\n'),
+      ),
+    );
   });
 
   test('a network without internet does not count', () {

@@ -1,6 +1,7 @@
 {
   "name": "signed answers that were added to the guest SOS",
   "testKeyLabel": "rescuemesh test phone",
+  "centreKeyLabel": "rescuemesh test centre",
   "payload": {
     "incidentId": "inc_0b7e4a1d93c25f6880e4d7b1a2c93f56",
     "revisionId": "rev_b85d20f7c3164a9e8f02d5a7e61c94b3",
@@ -14,6 +15,7 @@
       "peopleAffectedIsMinimum": true
     }
   },
+  "sealed": "yV193_BxRqVt0guBfWJorIUIHNRTJrEYrYjdUNUziixovdpiKmfgAJgGjX8X8XUeqFhWTjjnl1e6El-XAX60Ldv0yaWU_ECNF1aUfEl48dqJfjM7K5xBeFh32lcjfT1tIlH0xZAcJR9eFgjcm-HdfG9FOk5uZj1ifQbXhC9Y7CyaG1J9o-vZ8z8mGZKgvSl9APnYPQbrxopZgNhfV0ZjmQJf7fpf_TdlvH5OpqS_Y-AGDvHi0BKXg8vaBeqmOuG9p7CAjneiCIiSP8K7vpJAaVe6VJd5kmWWqQ6nDaao9S_-CgCj3TM_I-9EguWbVMWmVWb-q74yAN4s5OMAdYCJ2Uf0alcy0AqvSnOmuP6IA8NqwoKL_7a-3FtEEpiKEwdvZSsN-BOtHhssgwCzTDvuOmbkckA_rsDVe1TO2oKSlTtNwAnVZ5bHUrSjJDbaaW0CFtp5OH_xtwSPyfoyeCHDq34fvDhLkg7rXNiWGHA22LzUrw1LDREIwhDQWn4E7LDgHf8WkXRcRd3MnL-Bg4-hondPg5da8tJVfXmnn3bmmgcGRlZhlvvSY_vfvpEdbZy4",
   "envelope": {
     "schemaVersion": "rescuemesh.message-envelope.v1.1",
     "envelopeId": "env_5b02d9c7e81f4a63b6d40e9a7f3c1258",
@@ -34,9 +36,8 @@
     "hopLimit": 7,
     "payloadType": "incident.corrected.v1",
     "encryption": {
-      "mode": "xchacha20-poly1305",
-      "keyId": "key_org_addis_field_exercise_2026_08",
-      "nonce": "bm9uY2VfMjAyNjA4MDVfMDAx",
+      "mode": "hpke-x25519-sha256-chacha20-poly1305",
+      "keyId": "key_org_addis_field_exercise_x25519_326a60024a6634b9",
       "recipients": [
         {
           "type": "organisation",
@@ -47,13 +48,13 @@
     "payloadHash": {
       "algorithm": "sha-256",
       "canonicalization": "json-c14n-v1",
-      "value": "-XNQqC4nXyYLdS0zyCS-B5A6V2NsIsSG-FEor-ZIDfE"
+      "value": "dQlY7lNIXK7mUowM8wnbk3zhmucxRxYK5b6fNjX-Ews"
     },
     "signature": {
       "algorithm": "ed25519",
       "keyId": "key_dev_63a872ee399ccefe66fd91c7_ed25519_3e6526d7c36753e7",
       "publicKey": "128ViHVjri0W4wBCRVOr4imXQLVFyuBvTEeR0IgBehY",
-      "value": "_DlS7vmczOZaJt_Dxg2X1be-QXUeWcAu8wvJHJjHssCXwMvih9BYatZVM2UbBDsdrxHJ7Ji1pR0N65-RA-siDg"
+      "value": "W9Uv3405WnZovjdUxU9e4JZIo35a1s9877t_yH9w1jrCsws-zi0nRioL9I0XL-giBCEEGQVLJFAS2PB0syKADw"
     },
     "hopsMade": 0
   }

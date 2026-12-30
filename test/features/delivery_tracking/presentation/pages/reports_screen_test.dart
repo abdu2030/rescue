@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rescue/l10n/report_travel.dart';
 import 'package:rescue/l10n/texts.dart';
 import 'package:rescue/app/theme/rescue_theme.dart';
 import 'package:rescue/core/protocol/incident_payload.dart';
@@ -16,12 +17,16 @@ void main() {
   Future<void> openList(
     WidgetTester tester, {
     Future<IncidentTracking> Function()? openTracking,
+    ReportTravel travel = ReportTravel.staysHere,
   }) async {
     continued = [];
     await tester.pumpWidget(
       MaterialApp(
+        key: UniqueKey(),
         localizationsDelegates: RescueLocalizations.localizationsDelegates,
         theme: RescueTheme.light(),
+        builder: (context, child) =>
+            ReportTravelScope(travel: travel, child: child!),
         home: Scaffold(
           body: ReportsScreen(
             openTracking: openTracking ?? () async => tracking,
@@ -59,6 +64,23 @@ void main() {
       ),
     ],
   );
+
+  testWidgets('says what this version can do with a report', (tester) async {
+    for (final travel in ReportTravel.values) {
+      tracking = FakeIncidentTracking([trackedSos()]);
+      await openList(tester, travel: travel);
+      final stays = find.textContaining('cannot pass reports on');
+      final travels = find.textContaining('with RescueMesh can carry');
+      expect(stays, travel.works ? findsNothing : findsOne);
+      expect(travels, travel.works ? findsOne : findsNothing);
+      expect(find.textContaining('official emergency number'), findsOne);
+
+      await tester.tap(find.textContaining(trackedSos().shortCode));
+      await tester.pumpAndSettle();
+      expect(stays, travel.works ? findsNothing : findsOne);
+      expect(travels, travel.works ? findsOne : findsNothing);
+    }
+  });
 
   testWidgets('says so when there is nothing yet', (tester) async {
     tracking = FakeIncidentTracking([]);

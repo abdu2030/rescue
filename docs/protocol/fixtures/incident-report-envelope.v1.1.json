@@ -1,6 +1,7 @@
 {
   "name": "signed guest incident report",
   "testKeyLabel": "rescuemesh test phone",
+  "centreKeyLabel": "rescuemesh test centre",
   "payload": {
     "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
     "revisionId": "rev_19a8b7c6d5e4f3021122334455667788",
@@ -35,6 +36,7 @@
       }
     ]
   },
+  "sealed": "4KCCa6inEe71QuHWbZZasGUnUU0DApSHoTEp-Ig8vDwrXX4LrHeYN9cFptnOKKtCTiD0-rnbGE_RiCd7O7fIRbCWOAiW1v8RKcMYMeK8Pxp4srnVz9PNETLJcIlGLDgH9quhwPCES8S485i6RIEJfe_cu5Uq5bptvwUBJaXqoR8Id22JO87h3TuXC19qvgpevzIf2zILlkPgO8kPX8NAX1d3qS5OHXBRO0n3_Ru8vioD4Gqd9IGiwHIcd-wC8_gLh1GOjST7CBY4Gv_LA1DDskinSCl6oMhaqzl5deh_b6_OSmKqgqkVCK-FBfNbWIrp3YOCKqK3TO0PJo3fXajKDgGm8RXMGgGFkUw8DtCxIXRioDUv2moYT5fRdWt8JJyXZlJ96AGL9XOQQArQv8cdRw_Pw_h0aOByii9ALAqEvxVh8yvnzP_VwnrKmQoEGSlU2vmP65_EOubk1aJ3rKdIbXUC0XiN4kSFpXPJgxp6QxO-2E9ZOJB1Gcvdc1KadXHrMdbIc1xFReO_z6sRaHnIQIuAYoWB91fPtTTLXpyiZhBUuAtWH0djZDf13Pt0_mVIbdmwa0AWxelR32_euERCwF_-vHg4ftCK9bMixRwZf9d-DPmag1yIo7cdAGAVBMsh8OqSc6q79dwr3HKU_TwXCNnVxAa1lwet6JQr_-EglX7FNMP0cWqOmVL45h9ba5HHVDpd5tYhw2VzCAPw7wsxxVz7EwXWLcI8niFJl0K8L6VMLOqLXyvZrEe79ghAfeufzpMoQogziCxtrEHMj0SSyOSAYQDw_mQ2Cxk27UpII_qDAALcp2_5FPpdwgDX943PEQtwgOZBJBkZ9VulciZTcpcdjcDRDHAWogkIdkUnhlIOkquz-gvwDJwPXIrbZiHJj2k3URifBrh1Mq7tR0j8mYmx1qZDvyZcaZmMZYMvXie1_OlYGKMWm2nBJsE09ESBt9gA40r6S9_qL1yeberct9LmGscDJJDt9iZyX5Q8nOyCdYivnt4yO9UT26ZesvvaixUBZMV1_Wb4EvpPHA_B7Xw4VRaIif7ddfYl2dTKU_QZCPr7PDxNiQMMKKBxw1eZ4d3RxT5TYR0SNTmTmOnKiiCWKpXgbkzkSg1cg-6twEKkAnNhZiJkdI4mTBuOqaaHTCiay7DxBq3lLbuPlWcik9B_Pnz4Z-KCd88cIR-5SpUjUfK6pVdimJmwVZ65IlPUiqV9DEp40x3lZ62MkafoVUP0unsTbQZ4YvjJL4_I3xY",
   "envelope": {
     "schemaVersion": "rescuemesh.message-envelope.v1.1",
     "envelopeId": "env_7a90c3d1e8b24f5596d0a4c7f1e2b835",
@@ -55,9 +57,8 @@
     "hopLimit": 7,
     "payloadType": "incident.report.created.v1",
     "encryption": {
-      "mode": "xchacha20-poly1305",
-      "keyId": "key_org_addis_field_exercise_2026_08",
-      "nonce": "bm9uY2VfMjAyNjA4MDVfMDAx",
+      "mode": "hpke-x25519-sha256-chacha20-poly1305",
+      "keyId": "key_org_addis_field_exercise_x25519_326a60024a6634b9",
       "recipients": [
         {
           "type": "organisation",
@@ -68,13 +69,13 @@
     "payloadHash": {
       "algorithm": "sha-256",
       "canonicalization": "json-c14n-v1",
-      "value": "1wCMSniMJFiBw6f5w1tHKXfO4JfdyPrRGN0iBmEW5YQ"
+      "value": "7dNRisz_QB7RvEa87bXg-adb-gUm6ngzh3DrY9jD1gw"
     },
     "signature": {
       "algorithm": "ed25519",
       "keyId": "key_dev_63a872ee399ccefe66fd91c7_ed25519_3e6526d7c36753e7",
       "publicKey": "128ViHVjri0W4wBCRVOr4imXQLVFyuBvTEeR0IgBehY",
-      "value": "fK-OfAdcH2wGdMfvBeSpT0tm6v5LImtNbTdx0dXl1ArHG6W8K6DO73bjUkYFYT1HMSBE_tlz6QxHqO7QyrX7Bg"
+      "value": "scOdfN3WVW9BpoeXBsHwIqBWNViZVIqSW9EPqKvGQHSaFBFcaSywcGw7Iu9ULSx1c64ri-cpe4LmVKTEzEyACQ"
     },
     "hopsMade": 0
   }

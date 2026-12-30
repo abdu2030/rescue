@@ -25,7 +25,7 @@ No v1 message ever left a phone, so v1 is not accepted any more.
 - Make relay decisions deterministic while devices are offline.
 - Bind payload bytes to a stable hash before signing or relaying.
 - Let any phone check a message without a connection and without knowing the sender.
-- Support future encryption without changing feature UI code.
+- Let phones carry a report that they cannot read.
 - Prevent cross-organisation and cross-environment leakage by making audience scope explicit.
 
 ## Canonical Envelope Fields
@@ -134,7 +134,7 @@ Payloads and signing inputs use `json-c14n-v1` canonicalization:
 - strings encoded as UTF-8 JSON,
 - numbers are whole numbers up to 2^53 - 1. Programming languages write fractions differently, so a position is stored as `latitudeE7`.
 
-`payloadHash.value` is base64url-encoded SHA-256 of the canonical payload bytes.
+`payloadHash.value` is base64url-encoded SHA-256 of the canonical payload bytes. For a locked message, that is the hash of the locked text, so a phone can check the message without opening it.
 
 ## Signature
 
@@ -149,15 +149,31 @@ A valid signature means that the message is unchanged and comes from that device
 
 ## Encryption Metadata
 
-Supported modes:
+| `mode` | Used for | Other fields |
+| --- | --- | --- |
+| `none` | Messages for the `public` audience, and only for them | None |
+| `hpke-x25519-sha256-chacha20-poly1305` | SOS, reports, corrections, and cancellations that travel | `keyId`, `recipients` |
+| `unsealed` | `message.receipt.v1`. Any other message only inside the phone that wrote it | None |
 
-- `none`: public payloads only.
-- `xchacha20-poly1305`: preferred future local/mesh payload encryption.
-- `aes-256-gcm`: allowed for backend-managed integrations.
+Any other mode or field makes the message invalid. A readable private message is refused by phones and by the backend.
 
-A phone that wrote a private message but has no key for its recipients yet stores it with `mode: unsealed`. That mode exists only in the encrypted outbox of that phone. The app refuses to pass such a message on, and the backend rejects it. Once a recipient key is available, the phone encrypts the payload and signs a new envelope with a new `envelopeId` and the same `messageId`.
+### Locked Messages
 
-Encrypted messages must include `keyId`, `nonce`, and at least one recipient descriptor. Never put plaintext secrets in encryption metadata.
+Only the coordination centre can open an SOS or a report. Phones that carry it cannot (decided on 2026-12-30).
+
+- The design is HPKE (RFC 9180), base mode, with X25519, HKDF-SHA256, and ChaCha20-Poly1305. RescueMesh has no cryptography of its own here. Both implementations are tested with the example in A.2 of the RFC.
+- `keyId` is `key_<organisation id>_x25519_` and the first 16 hex characters of the SHA-256 of the public key of the centre. `recipients` is `[{ "type": "organisation", "id": "<organisation id>" }]`.
+- `info` is the text `rescuemesh-seal-v1`. The additional data is the canonical JSON of the signed fields without `payloadHash`. So a locked text opens only inside the envelope that it was made for.
+- The canonical payload is filled up with spaces to a multiple of 128 bytes, so its length says less about what it holds.
+- The payload travels as unpadded base64url of the one-time public key, the locked text, and its 16 check bytes.
+- Every message has a one-time key of its own. The phone that wrote a message cannot open the locked copy either. It keeps its readable one.
+- The locked text does not prove who wrote it. The signature does.
+
+A report is stored readable and signed first, with `mode: unsealed`, because that must work without any key. When another phone asks for it for the first time, the phone locks the payload and signs a new envelope: a new `envelopeId`, the same `messageId`, the same number in `logicalClock`, and the same times. It keeps that copy, so every phone gets the same one.
+
+**What stays readable** for each phone that carries it: when the message was written and expires, how urgent it is, which device wrote it, the number of the incident, and whether it is an SOS, a report, a correction, or a cancellation. It does not see a place, the kind of emergency, or anything that the person said.
+
+Where the key of the centre comes from is in `docs/security/device-security.md`. A version without a key locks nothing, and no report leaves the phone.
 
 ## Receipt States
 
@@ -219,6 +235,7 @@ A phone accepts a receipt only when all of this is true:
 Any other receipt changes nothing. When it is about a message of this phone and fails rule 3 to 6, the audit log records the refusal.
 
 - Until registration exists, no signer can prove a level above 0. So the app refuses every `received`, `acknowledged`, `verified`, and `rejected` receipt.
+- A phone signs its `relayed` receipt after the message is in its storage, never before. It gives it to the phone that brought the message. When that phone only carried it, it keeps the receipt for the author, and hands it over when they meet. Everybody on the way can read that the device has the message.
 - `relayed` and `uploaded` are statements of phones that nobody checked. One person can sign with many keys, so a high number of phones proves nothing. The app keeps at most 50 of each per message, and 20 refusals per report.
 - Expiry stops a receipt from being passed on. One that arrives late still proves its state.
 - The time in a receipt comes from the signer's clock. The app shows it only within the time between saving the message and receiving the receipt.
@@ -230,7 +247,7 @@ A report is never changed after it was signed. The person who wrote it adds a me
 - `incident.corrected.v1` carries `changes`, with only the fields that are different. An unmentioned field stays as it was. The answers to the questions after an SOS are such messages too. They may leave the phone only when the SOS itself may.
 - `incident.cancelled.v1` carries a `reason`: `mistake`, `noLongerNeeded`, or `duplicate`. For an SOS, `noLongerNeeded` means that the person said "I am safe now". Phones that have the report show it as cancelled and keep the history. Nothing can follow a cancellation.
 
-Both carry `parentRevisionId` and the next `revisionNumber`, and take `priority` and `exercise` from the report. A receiver applies them in the order of `revisionNumber`, and only when they are signed by the device that signed revision 1. Receiving messages from other phones is not built yet, so that check is a rule for the mesh transport.
+Both carry `parentRevisionId` and the next `revisionNumber`, and take `priority` and `exercise` from the report. A receiver applies them in the order of `revisionNumber`, and only when they are signed by the device that signed revision 1. A phone that carries them cannot read either, so this is a rule for the coordination centre.
 
 ## Payload Families
 
@@ -265,9 +282,9 @@ The incident families also carry `incidentId`, `revisionId`, `revisionNumber`, a
 
 ## Compact Form
 
-Radio and QR use zlib data (RFC 1950) of the canonical JSON array `[envelope, payload]`, with the preset dictionary that is defined in both implementations. Private messages carry the encrypted payload as base64url text.
+Radio and QR use zlib data (RFC 1950) of the canonical JSON array `[envelope, payload]`, with the preset dictionary that is defined in both implementations. Locked messages carry the payload as base64url text.
 
-- An SOS with its signature must stay below 1024 bytes. The fixture needs 438 bytes, and a test covers the larger encrypted case.
+- An SOS with its signature must stay below 1024 bytes. The locked fixture needs 841 bytes.
 - Nothing may unpack to more than 16 KB. Readers stop at that size before they use more memory.
 - The dictionary is part of the protocol. Changing one character needs a new schema version.
 
@@ -283,4 +300,6 @@ Fixtures live in `docs/protocol/fixtures/` and are checked by the backend and th
 - `delivery-receipt-envelope.v1.1.json`: receipt of the coordination centre for that SOS.
 - `public-alert-envelope.v1.1.json`: public alert with `encryption.mode: none`.
 
-Each fixture contains both `payload` and `envelope`. The signatures are real. Their seed is `sha256(testKeyLabel)`, so these keys are public and must never be trusted outside tests. The encryption metadata of the private fixtures is an example, because sealing is not implemented yet.
+Each fixture contains both `payload` and `envelope`. Locked ones also have `sealed`, the text that travels in place of the payload.
+
+The signatures and locks are real. The seed of a signing key is `sha256(testKeyLabel)`, the secret key of the centre is `sha256(centreKeyLabel)`, and the one-time key of each file is `sha256("rescuemesh test ephemeral " + messageId)`. So all these keys are public and must never be trusted outside tests. No build of the app uses them.

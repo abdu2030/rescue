@@ -1,32 +1,59 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rescue/core/persistence/delivery_receipts.dart';
 import 'package:rescue/core/persistence/incident_outbox.dart';
 import 'package:rescue/core/persistence/local_database.dart';
+import 'package:rescue/core/persistence/message_inbox.dart';
+import 'package:rescue/core/persistence/outgoing_messages.dart';
 import 'package:rescue/core/persistence/repositories.dart';
 import 'package:rescue/core/protocol/message_envelope.dart';
 import 'package:rescue/core/protocol/receipt_state.dart';
 import 'package:rescue/core/security/envelope_signing.dart';
+import 'package:rescue/core/security/sealed_payload.dart';
 import 'package:rescue/features/mesh_status/mesh_status.dart';
 
 import '../../support/memory_device_identities.dart';
+import '../../support/open_sealed.dart';
 
 void main() {
   late RescueMeshDatabase database;
   late DriftRescueMeshLocalStore store;
   late StoredMessageStock stock;
+
+  /// The same storage on a phone that can lock reports.
+  late StoredMessageStock stockWithKey;
   late DateTime now;
 
-  setUp(() {
+  setUp(() async {
     database = RescueMeshDatabase.memory();
     store = DriftRescueMeshLocalStore(database);
     now = DateTime.utc(2026, 12, 28, 12);
-    stock = StoredMessageStock(database, clock: () => now);
+    final signer = DeviceEnvelopeSigner(MemoryDeviceIdentities());
+    StoredMessageStock stockWith(CentreKey? key) => StoredMessageStock(
+      database,
+      inbox: MessageInbox(
+        store: store,
+        signer: signer,
+        receipts: DeliveryReceipts(store: store, signer: signer),
+        isExercise: false,
+        clock: () => now,
+      ),
+      outgoing: OutgoingMessages(
+        store: store,
+        signer: signer,
+        centreKey: key,
+        clock: () => now,
+      ),
+      clock: () => now,
+    );
+    stock = stockWith(null);
+    stockWithKey = stockWith((await TestCentre.create()).key);
   });
   tearDown(() => database.close());
 
   StoredMessageDraft message(
     String id, {
     String priority = 'normal',
-    String encryption = 'xchacha20-poly1305',
+    String encryption = sealedMode,
     int hopLimit = 7,
     int hopsMade = 0,
     String payload = '{}',
@@ -85,7 +112,7 @@ void main() {
     expect(await stock.load(), hasLength(7));
   });
 
-  test('a report of this version never leaves the phone', () async {
+  test('a report leaves only when it can be locked', () async {
     final outbox = IncidentOutbox(
       store: store,
       signer: DeviceEnvelopeSigner(MemoryDeviceIdentities()),
@@ -100,7 +127,15 @@ void main() {
     final [item] = await stock.load();
     expect(item.payloadType, PayloadType.sosCreated);
     expect(item.leavesAt, isNull);
-    expect(stock.takes, isEmpty);
+
+    // Its size is known before it is locked.
+    final [before] = await stockWithKey.load();
+    expect(before.leavesAt, now);
+    await stockWithKey.give(before);
+    final [after] = await stockWithKey.load();
+    expect(before.bytes - after.bytes, inInclusiveRange(0, 300));
+    // It is locked now, whatever happens to the key.
+    expect((await stock.load()).single.leavesAt, now);
   });
 
   test('a message waits for its time', () async {
@@ -124,6 +159,9 @@ void main() {
       now: now,
     );
     expect(await leaving(), ['sos']);
+    const receipt =
+        '{"messageId":"receipt","schemaVersion":"v",'
+        '"signature":{"keyId":"other"}}';
     for (final (state, stillTravels) in [
       ('relayed', true),
       ('uploaded', true),
@@ -136,7 +174,8 @@ void main() {
       if (state != 'cancelled') {
         await database.customStatement('''
           INSERT INTO message_receipts VALUES
-            ('$state', 'sos', NULL, '$state', NULL, 's', '', '', '', '')
+            ('$state', 'sos', NULL, '$state', NULL, 's', '', '', '$receipt',
+              '{}')
         ''');
       }
       await database.customStatement(

@@ -1,6 +1,7 @@
 {
   "name": "signed cancellation of the incident report",
   "testKeyLabel": "rescuemesh test phone",
+  "centreKeyLabel": "rescuemesh test centre",
   "payload": {
     "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
     "revisionId": "rev_8d1f4c7a0e3b4692b5d8a1c4f7e0936b",
@@ -9,6 +10,7 @@
     "reporterScope": "guest",
     "reason": "noLongerNeeded"
   },
+  "sealed": "0i9HrbkrY6sbLXULAQw3IQi69GiRSr8pKPnJ2BhUoWxe6ByvsPrXGWY7dPdQGs7Z3MKuGbojsc-sx13JeZM5aHZTkZsIiQXdDFjPC5XWMmWudCRCCWDLERiAa1wqlbzroxtk-T-qOGZ7AOgA2NNUEnltZrnnlpA5ODD4DkMFwNt-JHtqlT_qKLB6eNqKLoBKT597F-2tHvjmTiAUUfWtRxAUj2Q_GyQPWIHLsSEcNBtOT_DOel2VOfmAKqkfU3_pngBsvAFdfjZVzvzaj79GSvbwAKq9RZMtItisuS7ify7EOM4Q9RmVv4upOCrBNOBBdg2vqviPcDG80-Ouml8EnD2dnDzAS27KpZxjuNDrF0QhmKrHC4YTJ6BbCNRG0SEIk0y9Nkl7U6vWn74aerG8Bg",
   "envelope": {
     "schemaVersion": "rescuemesh.message-envelope.v1.1",
     "envelopeId": "env_c60d3b8f1e924a57b3d8f4a1069e7c25",
@@ -29,9 +31,8 @@
     "hopLimit": 7,
     "payloadType": "incident.cancelled.v1",
     "encryption": {
-      "mode": "xchacha20-poly1305",
-      "keyId": "key_org_addis_field_exercise_2026_08",
-      "nonce": "bm9uY2VfMjAyNjA4MDVfMDAx",
+      "mode": "hpke-x25519-sha256-chacha20-poly1305",
+      "keyId": "key_org_addis_field_exercise_x25519_326a60024a6634b9",
       "recipients": [
         {
           "type": "organisation",
@@ -42,13 +43,13 @@
     "payloadHash": {
       "algorithm": "sha-256",
       "canonicalization": "json-c14n-v1",
-      "value": "Y0F5lWkBV6d1A7AxM6A4dycEh0UBAqVaul_6QKdJWus"
+      "value": "Uy7CDjNy0ylcRKiBTaDsSuIly2XrlQveUFvuSGYuOqM"
     },
     "signature": {
       "algorithm": "ed25519",
       "keyId": "key_dev_63a872ee399ccefe66fd91c7_ed25519_3e6526d7c36753e7",
       "publicKey": "128ViHVjri0W4wBCRVOr4imXQLVFyuBvTEeR0IgBehY",
-      "value": "wbB8-r_RxYds32_y-_Bfsys4OpffNIn5nlMJQI4ikMNJN6O1Zj_6ghJbWNDX_y99GxgCw01nOrUuL2Ux4gp6Aw"
+      "value": "eVLz5LEtWJG7z7-wP2tPEWWiHPyCk3qXbFdX-rSKfkynTp2EtKARoUXf7oCi3xit45NGk2ADB6taXf2Dpk0bCg"
     },
     "hopsMade": 0
   }

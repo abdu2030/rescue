@@ -43,7 +43,7 @@ class RescueMeshDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => const [];
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -67,6 +67,9 @@ class RescueMeshDatabase extends GeneratedDatabase {
       if (from < 7) {
         await _createSessionSchema();
       }
+      if (from < 8) {
+        await _createTransferSchema();
+      }
     },
     beforeOpen: (_) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -85,6 +88,59 @@ class RescueMeshDatabase extends GeneratedDatabase {
     await _createBatterySchema();
     await _createUnsignedSchema();
     await _createSessionSchema();
+    await _createTransferSchema();
+  }
+
+  /// Added in schema version 8.
+  Future<void> _createTransferSchema() async {
+    // The locked copy, which is the only one that leaves this phone.
+    await _addColumn('outbound_messages', 'sealed_envelope_json', 'TEXT');
+    await _addColumn('outbound_messages', 'sealed_payload_json', 'TEXT');
+    // A message is known by its number and the key that signed it. With the
+    // number of the envelope alone, anybody could take the place of another
+    // message before it arrives.
+    await transaction(() async {
+      await customStatement(
+        'ALTER TABLE inbound_messages RENAME TO inbound_before',
+      );
+      await customStatement('''
+        CREATE TABLE inbound_messages (
+          envelope_id TEXT NOT NULL,
+          message_id TEXT NOT NULL,
+          schema_version TEXT NOT NULL,
+          payload_type TEXT NOT NULL,
+          priority TEXT NOT NULL,
+          audience_type TEXT NOT NULL,
+          audience_id TEXT,
+          hop_limit INTEGER NOT NULL CHECK (hop_limit >= 0),
+          payload_hash TEXT NOT NULL,
+          signature_key_id TEXT NOT NULL,
+          encryption_mode TEXT NOT NULL,
+          receipt_state TEXT NOT NULL,
+          received_at TEXT NOT NULL,
+          expires_at TEXT NOT NULL,
+          from_peer_id TEXT,
+          envelope_json TEXT NOT NULL,
+          payload_json TEXT NOT NULL,
+          PRIMARY KEY (signature_key_id, message_id)
+        );
+      ''');
+      await customStatement(
+        'INSERT OR IGNORE INTO inbound_messages SELECT * FROM inbound_before',
+      );
+      await customStatement('DROP TABLE inbound_before');
+    });
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS refused_messages (
+        reason TEXT PRIMARY KEY NOT NULL
+          CHECK (
+            reason IN
+              ('notValid', 'notAllowed', 'tooOld', 'revoked', 'full', 'failed')
+          ),
+        times INTEGER NOT NULL CHECK (times > 0),
+        last_at TEXT NOT NULL
+      );
+    ''');
   }
 
   /// Added in schema version 7.

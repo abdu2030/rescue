@@ -1,3 +1,4 @@
+import { createHash, createPrivateKey, KeyObject } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { deflateSync } from "node:zlib";
@@ -10,6 +11,7 @@ import {
   hasValidSignature,
   isTerminalReceiptState,
   MessageEnvelope,
+  openSealed,
   passedOn,
   payloadHashFor,
   receiptStates,
@@ -21,6 +23,9 @@ import {
 interface ProtocolFixture {
   name: string;
   payload: unknown;
+
+  /** What travels instead of the payload. */
+  sealed?: string;
   envelope: MessageEnvelope;
   compact?: string;
 }
@@ -40,6 +45,17 @@ function readFixture(fileName: string): ProtocolFixture {
   ) as ProtocolFixture;
 }
 
+/** Everybody can calculate this key, so it is worth nothing outside tests. */
+function testCentreKey(label = "rescuemesh test centre"): KeyObject {
+  const seed = createHash("sha256").update(label).digest();
+  const start = Buffer.from("302e020100300506032b656e04220420", "hex");
+  return createPrivateKey({
+    key: Buffer.concat([start, seed]),
+    format: "der",
+    type: "pkcs8",
+  });
+}
+
 describe("message envelope fixtures", () => {
   it.each([
     incidentFile,
@@ -55,7 +71,10 @@ describe("message envelope fixtures", () => {
     expect(validateMessageEnvelope(fixture.envelope)).toEqual([]);
     expect(hasValidSignature(fixture.envelope)).toBe(true);
     expect(() =>
-      assertPayloadMatchesHash(fixture.payload, fixture.envelope),
+      assertPayloadMatchesHash(
+        fixture.sealed ?? fixture.payload,
+        fixture.envelope,
+      ),
     ).not.toThrow();
   });
 
@@ -76,6 +95,39 @@ describe("message envelope fixtures", () => {
       '{"a":[true,null],"b":1}',
     );
     expect(() => canonicalizeJson({ latitude: 9.032 })).toThrow();
+  });
+});
+
+describe("sealed messages", () => {
+  it.each([
+    incidentFile,
+    correctionFile,
+    cancellationFile,
+    sosFile,
+    sosAnswerFile,
+  ])("the centre can read %s", (fileName) => {
+    const { envelope, sealed, payload } = readFixture(fileName);
+
+    expect(openSealed(envelope, sealed ?? "", testCentreKey())).toEqual(
+      payload,
+    );
+  });
+
+  it("nobody else can, and nobody can put it into another envelope", () => {
+    const { envelope, sealed = "" } = readFixture(sosFile);
+    const other = readFixture(incidentFile);
+
+    expect(() =>
+      openSealed(envelope, sealed, testCentreKey("another")),
+    ).toThrow();
+    expect(() => openSealed(other.envelope, sealed, testCentreKey())).toThrow();
+    expect(() =>
+      openSealed(
+        { ...envelope, messageId: "msg_other" },
+        sealed,
+        testCentreKey(),
+      ),
+    ).toThrow();
   });
 });
 
@@ -237,7 +289,7 @@ describe("compact form", () => {
     const decoded = decodeCompact(bytes);
 
     expect(bytes.length).toBeLessThan(1024);
-    expect(decoded.payload).toEqual(fixture.payload);
+    expect(decoded.payload).toEqual(fixture.sealed);
     expect(hasValidSignature(decoded.envelope as MessageEnvelope)).toBe(true);
   });
 

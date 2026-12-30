@@ -1,3 +1,5 @@
+import '../../core/security/sealed_payload.dart';
+
 enum AppEnvironment { development, staging, exercise, production }
 
 class AppEnvironmentConfig {
@@ -27,6 +29,11 @@ class AppEnvironmentConfig {
 
   bool get usesProductionData => environment == AppEnvironment.production;
 
+  /// Reports are locked with it before they leave the phone, so that nobody on
+  /// the way can read them. Null in the version for real use, because no real
+  /// coordination centre exists yet. Its reports stay on the phone.
+  CentreKey? get centreKey => usesProductionData ? null : _testCentre;
+
   /// Invented alerts, tasks and people, and the switch that shows the app as
   /// another role. Everybody else could take them for real, so only developers
   /// see them.
@@ -55,3 +62,10 @@ class AppEnvironmentParser {
     );
   }
 }
+
+/// Only for tests. The secret half is not in this repository, and is worth nothing
+/// outside of tests.
+final _testCentre = CentreKey(
+  organisationId: 'org_rescuemesh_test_centre',
+  publicKey: 'ZZ0dupR4RZZBj4hiEBFL583CHuxLqWTmA7c2WiEhHjU',
+);

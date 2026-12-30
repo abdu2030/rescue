@@ -893,6 +893,10 @@ class RescueLocalizationsEn extends RescueLocalizations {
       'Only this phone has it. This version cannot pass reports on yet. Call an official emergency number if you can.';
 
   @override
+  String get travelQueuedNote =>
+      'Only this phone has it. A phone nearby with RescueMesh can carry it. Call an official emergency number if you can.';
+
+  @override
   String stateRelayed(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -1067,6 +1071,10 @@ class RescueLocalizationsEn extends RescueLocalizations {
   @override
   String get reportsOnlyHereNote =>
       'This version cannot pass reports on yet. Call an official emergency number if you can.';
+
+  @override
+  String get travelOnlyHereNote =>
+      'Phones nearby with RescueMesh can carry reports. Call an official emergency number if you can.';
 
   @override
   String get reportsUnfinished => 'Unfinished report';
@@ -1432,6 +1440,18 @@ class RescueLocalizationsEn extends RescueLocalizations {
   }
 
   @override
+  String travelWaitingNo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count reports wait on this phone. No other phone has confirmed them yet.',
+      one: '1 report waits on this phone. No other phone has confirmed it yet.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get internetYes => 'The phone can reach the internet.';
 
   @override
@@ -1525,6 +1545,21 @@ class RescueLocalizationsEn extends RescueLocalizations {
   @override
   String get nearbyNote =>
       'Passing reports from phone to phone is not in this version yet. Reports stay on this phone.';
+
+  @override
+  String get travelNearbyNote =>
+      'Phones close to each other can carry locked reports for each other.';
+
+  @override
+  String travelCarried(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'This phone carries $count locked reports for other people.',
+      one: 'This phone carries 1 locked report for somebody else.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get nearbyAsk => 'Allow finding phones nearby?';
@@ -1782,6 +1817,20 @@ class RescueLocalizationsEn extends RescueLocalizations {
   String get nearbyStaysNote => 'This version cannot pass reports on yet.';
 
   @override
+  String get travelLocked => 'Reports are locked before they leave';
+
+  @override
+  String get travelLockedNote =>
+      'Other phones can carry them, but cannot read them. They see only whether it is an SOS or a report, when it was written, how urgent it is, and by which phone.';
+
+  @override
+  String get travelPractice => 'No rescue team gets these reports';
+
+  @override
+  String get travelPracticeNote =>
+      'This is a practice version. Only a test centre can open them.';
+
+  @override
   String get nearbyWhen => 'It works while the app is open';
 
   @override
@@ -1811,6 +1860,10 @@ class RescueLocalizationsEn extends RescueLocalizations {
   @override
   String get nearbyNoticeText =>
       'Looks for phones nearby while Bluetooth is on. This version cannot pass the SOS on yet.';
+
+  @override
+  String get travelNoticeText =>
+      'Looks for phones nearby that can carry the SOS, while Bluetooth is on.';
 
   @override
   String get diagnosticCreate => 'Create a diagnostic report';
@@ -1910,7 +1963,7 @@ class RescueLocalizationsEn extends RescueLocalizations {
 
   @override
   String get privacyEncryptedNote =>
-      'SOS, reports, photos, and recordings can only be read with this app on this phone.';
+      'SOS, reports, photos, and recordings on this phone can only be read with this app.';
 
   @override
   String get privacyOnlyHere => 'Only on this phone';
@@ -1918,6 +1971,20 @@ class RescueLocalizationsEn extends RescueLocalizations {
   @override
   String get privacyOnlyHereNote =>
       'This version cannot pass reports on yet. A diagnostic report leaves only when you share it.';
+
+  @override
+  String get travelPrivacy => 'Locked copies can leave this phone';
+
+  @override
+  String get travelPrivacyNote =>
+      'Phones nearby can carry your reports. Only the coordination centre can open them. A diagnostic report leaves only when you share it.';
+
+  @override
+  String get travelOthers => 'Reports of other people';
+
+  @override
+  String get travelOthersNote =>
+      'This phone can carry them. Nobody can read them here, and they are deleted after 72 hours.';
 
   @override
   String get privacyLock => 'Use a screen lock';

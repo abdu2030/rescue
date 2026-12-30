@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import '../security/database_key.dart';
 import '../security/device_identity.dart';
 import '../security/envelope_signing.dart';
+import '../security/sealed_payload.dart';
 import 'battery_log.dart';
 import 'delivery_receipts.dart';
 import 'emergency_reserve.dart';
@@ -13,6 +14,8 @@ import 'evidence_retention.dart';
 import 'evidence_store.dart';
 import 'incident_outbox.dart';
 import 'local_database.dart';
+import 'message_inbox.dart';
+import 'outgoing_messages.dart';
 import 'repositories.dart';
 import 'storage_recovery.dart';
 
@@ -25,6 +28,7 @@ class DeviceStorage {
     required this.putAsideAt,
     required DeviceEnvelopeSigner signer,
     required bool isExercise,
+    required CentreKey? centreKey,
     required DateTime Function() clock,
   }) : messages = DriftRescueMeshLocalStore(database),
        evidence = DriftEvidenceStore(database),
@@ -37,6 +41,19 @@ class DeviceStorage {
       clock: clock,
     );
     receipts = DeliveryReceipts(store: messages, signer: signer, clock: clock);
+    inbox = MessageInbox(
+      store: messages,
+      signer: signer,
+      receipts: receipts,
+      isExercise: isExercise,
+      clock: clock,
+    );
+    outgoing = OutgoingMessages(
+      store: messages,
+      signer: signer,
+      centreKey: centreKey,
+      clock: clock,
+    );
     retention = EvidenceRetention(
       store: messages,
       evidence: evidence,
@@ -59,6 +76,8 @@ class DeviceStorage {
   final Directory evidenceDirectory;
   late final IncidentOutbox outbox;
   late final DeliveryReceipts receipts;
+  late final MessageInbox inbox;
+  late final OutgoingMessages outgoing;
   late final EvidenceRetention retention;
 
   /// Fires after a report, its state, or the unfinished draft changed. A change
@@ -83,6 +102,7 @@ Future<DeviceStorage> openDeviceStorage({
   required Directory supportDirectory,
   required SecureKeyValueStore secureStore,
   required bool isExercise,
+  CentreKey? centreKey,
   DateTime Function() clock = DateTime.now,
 }) async {
   final folder = StorageFolder(supportDirectory);
@@ -136,8 +156,10 @@ Future<DeviceStorage> openDeviceStorage({
     putAsideAt: await folder.putAsideAt,
     signer: signer,
     isExercise: isExercise,
+    centreKey: centreKey,
     clock: clock,
   );
+  await storage.inbox.removeOld();
   await storage._queueEarlier();
   return storage;
 }
@@ -156,10 +178,14 @@ Future<RescueMeshDatabase> _openNow(DatabaseKey key, File file) async {
 
 /// Opens the storage once for the lifetime of the app.
 class SharedDeviceStorage {
-  /// [isExercise] marks everything written by this app as practice.
-  SharedDeviceStorage({required bool isExercise}) : _isExercise = isExercise;
+  /// [isExercise] marks everything written by this app as practice. Without a
+  /// [centreKey] its reports stay on this phone.
+  SharedDeviceStorage({required bool isExercise, required CentreKey? centreKey})
+    : _isExercise = isExercise,
+      _centreKey = centreKey;
 
   final bool _isExercise;
+  final CentreKey? _centreKey;
   Future<DeviceStorage>? _opening;
 
   /// After a failure the next call tries again.
@@ -171,6 +197,7 @@ class SharedDeviceStorage {
         supportDirectory: await getApplicationSupportDirectory(),
         secureStore: FlutterSecureKeyValueStore(),
         isExercise: _isExercise,
+        centreKey: _centreKey,
       );
     } on Object {
       _opening = null;

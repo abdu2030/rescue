@@ -14,8 +14,8 @@ Day 5 introduces the local-first persistence foundation for RescueMesh.
 
 | Table | Purpose |
 | --- | --- |
-| `inbound_messages` | Transactional inbox for received envelopes and payloads. |
-| `outbound_messages` | Transactional outbox for queued local submissions and relay attempts, with the delivery state. Linked to its incident. |
+| `inbound_messages` | Locked messages that this phone carries for others, and receipts for other phones. One row for each signing key and message number. |
+| `outbound_messages` | Transactional outbox for queued local submissions and relay attempts, with the delivery state and the locked copy that travels. Linked to its incident. |
 | `message_receipts` | Checked receipts for messages of this phone, one per message, signer, and state. They cannot be changed or deleted. |
 | `incident_revisions` | Append-only immutable incident revisions. |
 | `audit_events` | Local audit chain for sensitive operations and delivery evidence. |
@@ -28,6 +28,7 @@ Day 5 introduces the local-first persistence foundation for RescueMesh.
 | `unsigned_incidents` | An SOS that is stored but not signed yet. Empty most of the time. |
 | `trusted_devices` | Devices nearby that the person compared or blocked, or that an organisation withdrew, with the public key and when each was last connected. Strangers are not in it. |
 | `refused_sessions` | How often a phone nearby was turned away, one row for each of five reasons. It does not say which phone. |
+| `refused_messages` | How often a message of another phone was not stored, one row for each of six reasons. It does not say which message or phone. |
 | `battery_samples` | Battery level and charging state while the app is open, every ten minutes, for seven days. |
 
 ## Saving a Report or SOS
@@ -46,9 +47,9 @@ An SOS is safe before that. Signing takes up to seconds on a slow phone, so `sto
 - An SOS may not leave the phone for 10 seconds after it was signed. The end of that time is stored in `next_attempt_at`, so it also ends when the app is closed. An answer or correction that is added in this time waits for the same moment. Cancelling in this time removes the SOS and its answers, and no other phone ever had them.
 - The answers after an SOS are saved one after the other, each as its own signed revision. The next question does not wait for that. When an answer cannot be stored, the page says so and keeps it for another try, but only while the page is open.
 - The outbox hands out messages by priority, then expiry, message number, and envelope id.
-- Messages are stored with `encryption_mode` `unsealed` until a key for the recipients exists. They cannot be passed on in that state, and phones nearby do not learn that they exist. See `docs/protocol/message-envelope-v1.md`.
+- Messages are stored with `encryption_mode` `unsealed`. What travels is a locked copy in `sealed_envelope_json` and `sealed_payload_json`, made when the first phone asks for the message. A version without the key of a coordination centre makes none: no report leaves the phone, and phones nearby do not learn that it exists. See `docs/protocol/message-envelope-v1.md`.
 - Queueing the same envelope again changes nothing.
-- A transport must call `recordAttempt` before the first byte leaves the phone. Cancelling relies on it. When the attempt did not work, it calls `markFailed` with a reason.
+- `OutgoingMessages.give` is the only way for a message out of the phone. In one transaction it stores the locked copy and notes the attempt, and only then gives the message to the radio. Cancelling relies on it. When the attempt did not work, `failed` stores the reason, but it never replaces a state that a receipt has proved.
 
 ## Delivery States
 
@@ -58,6 +59,18 @@ An SOS is safe before that. Signing takes up to seconds on a slow phone, so `sto
 - A receipt that arrives late is stored, but never moves the state back.
 - `expired` is calculated from `expires_at` when the state is shown.
 - The way of a report and its list of changes are built from messages and receipts, read in one transaction. There is no separate copy of it that could be wrong.
+
+## Messages of Other Phones
+
+`MessageInbox` is the only way for them into this phone. It checks each one as described in `docs/protocol/peer-session-v1.md` and stores it together with the receipt of this phone, in one transaction. The receipt is given out only after that.
+
+- This phone cannot read them. They stay as they arrived, and only `hopsMade` goes up when they are passed on.
+- The key of a row is the signing key together with the message number. So nobody can take the place of a message by using its number.
+- A message that arrives again changes nothing, and gets the same receipt as the first time.
+- `from_peer_id` stays empty. Otherwise the table would show who met whom.
+- They are deleted when they expire, and 72 hours after they arrived at the latest, at every start and before each connection. The receipts that this phone gave for them go too.
+- At most 10,000 are stored. None is larger than 16 KB, so they need less than 200 MB (NFR-015). Then new ones are refused. Making room for what is more important comes with the limits for each phone.
+- "What this phone keeps" and "Is this phone ready?" say that the phone carries them, and how many.
 
 ## Correcting and Cancelling
 
@@ -157,7 +170,7 @@ Folders of unreadable storage are deleted after 30 days.
 
 ## Migration Notes
 
-Schema version is currently `7`.
+Schema version is currently `8`.
 
 - Version 2 added the draft and evidence tables and left the version 1 tables unchanged.
 - Version 3 added `logical_clocks`, the incident links, and `outbound_messages.logical_counter`, and allowed deleting a cancelled report. Existing rows are kept. Every step can be repeated, because the app may be closed during an upgrade.
@@ -165,6 +178,7 @@ Schema version is currently `7`.
 - Version 5 added `battery_samples`. Existing tables are unchanged.
 - Version 6 added `unsigned_incidents`. Existing tables are unchanged.
 - Version 7 added `trusted_devices` and `refused_sessions`. Existing tables are unchanged.
+- Version 8 added the two columns for the locked copy and the table `refused_messages`, and gave `inbound_messages` its new key. No earlier version received messages, but rows that exist are kept.
 - Reports that version 2 only marked as saved are signed and queued at the next start, with their original time.
 
  Future migrations must preserve queued inbox/outbox state, immutable revisions, audit events, peer checkpoints, and sync cursors unless an explicit data migration and retention rule says otherwise.

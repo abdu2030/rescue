@@ -198,8 +198,8 @@ class DeliveryReceipts {
 
 /// Signs a receipt with the key of the phone or server that it speaks about.
 ///
-/// It is addressed to the sender of [about]. Like every private message it stays
-/// unsealed, and on this phone, until a key for the recipient exists.
+/// It is addressed to the sender of [about]. The phones that carry it can read
+/// that this device has the message, but not what the message says.
 Future<MessageEnvelope> signReceipt(
   DeviceEnvelopeSigner signer,
   DeliveryReceipt receipt, {

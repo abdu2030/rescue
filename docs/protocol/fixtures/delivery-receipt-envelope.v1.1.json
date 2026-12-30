@@ -25,15 +25,7 @@
     "hopLimit": 7,
     "payloadType": "message.receipt.v1",
     "encryption": {
-      "mode": "xchacha20-poly1305",
-      "keyId": "key_org_addis_field_exercise_2026_08",
-      "nonce": "bm9uY2VfMjAyNjA4MDVfMDAx",
-      "recipients": [
-        {
-          "type": "device",
-          "id": "dev_63a872ee399ccefe66fd91c7"
-        }
-      ]
+      "mode": "unsealed"
     },
     "payloadHash": {
       "algorithm": "sha-256",
@@ -44,7 +36,7 @@
       "algorithm": "ed25519",
       "keyId": "key_dev_c968d6f8f18f43664e381976_ed25519_d51f56896687ed67",
       "publicKey": "uQWMsziGfhrjv_IpotPA2fU8GdLzV5dO_lX5w5hlftM",
-      "value": "d8Cyb5s5HJZg7UqhN5q3XcMAbStnH3j280TQrSIdVe0EYOn-zV0Q2KintRm84JVKL3KgwshVAphBniaDlcaICA"
+      "value": "HGXCxVni_R9laNHC6qzmigEyQKQxDDB0vitc-s-I6CKUCpZ4j33PVNitqocs4ZQGHUJNXPWHXY0eZUFHILy1BA"
     },
     "hopsMade": 0
   }

@@ -1447,6 +1447,12 @@ abstract class RescueLocalizations {
   /// **'Only this phone has it. This version cannot pass reports on yet. Call an official emergency number if you can.'**
   String get stateQueuedNote;
 
+  /// When this version can pass reports on. Never promise that somebody will carry a report, or that help comes
+  ///
+  /// In en, this message translates to:
+  /// **'Only this phone has it. A phone nearby with RescueMesh can carry it. Call an official emergency number if you can.'**
+  String get travelQueuedNote;
+
   /// What is proven about the way of a report. Never say sent, delivered or received unless the English text does
   ///
   /// In en, this message translates to:
@@ -1734,6 +1740,12 @@ abstract class RescueLocalizations {
   /// In en, this message translates to:
   /// **'This version cannot pass reports on yet. Call an official emergency number if you can.'**
   String get reportsOnlyHereNote;
+
+  /// When this version can pass reports on. Never promise that somebody will carry a report, or that help comes
+  ///
+  /// In en, this message translates to:
+  /// **'Phones nearby with RescueMesh can carry reports. Call an official emergency number if you can.'**
+  String get travelOnlyHereNote;
 
   /// My reports, and the page of one report
   ///
@@ -2359,6 +2371,12 @@ abstract class RescueLocalizations {
   /// **'{count, plural, =1{1 report is only on this phone. This version cannot pass reports on yet.} other{{count} reports are only on this phone. This version cannot pass reports on yet.}}'**
   String waitingNo(int count);
 
+  /// When this version can pass reports on. Never promise that somebody will carry a report, or that help comes
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 report waits on this phone. No other phone has confirmed it yet.} other{{count} reports wait on this phone. No other phone has confirmed them yet.}}'**
+  String travelWaitingNo(int count);
+
   /// Check of the phone. Each question has the answer yes or no
   ///
   /// In en, this message translates to:
@@ -2490,6 +2508,18 @@ abstract class RescueLocalizations {
   /// In en, this message translates to:
   /// **'Passing reports from phone to phone is not in this version yet. Reports stay on this phone.'**
   String get nearbyNote;
+
+  /// When this version can pass reports on. Never promise that somebody will carry a report, or that help comes
+  ///
+  /// In en, this message translates to:
+  /// **'Phones close to each other can carry locked reports for each other.'**
+  String get travelNearbyNote;
+
+  /// When this version can pass reports on. Never promise that somebody will carry a report, or that help comes
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{This phone carries 1 locked report for somebody else.} other{This phone carries {count} locked reports for other people.}}'**
+  String travelCarried(int count);
 
   /// Page about phones nearby. It explains the question of Android before Android asks
   ///
@@ -2911,6 +2941,30 @@ abstract class RescueLocalizations {
   /// **'This version cannot pass reports on yet.'**
   String get nearbyStaysNote;
 
+  /// Page about phones nearby. Title
+  ///
+  /// In en, this message translates to:
+  /// **'Reports are locked before they leave'**
+  String get travelLocked;
+
+  /// Page about phones nearby. Explains "Reports are locked before they leave"
+  ///
+  /// In en, this message translates to:
+  /// **'Other phones can carry them, but cannot read them. They see only whether it is an SOS or a report, when it was written, how urgent it is, and by which phone.'**
+  String get travelLockedNote;
+
+  /// Page about phones nearby, in a practice version. Title
+  ///
+  /// In en, this message translates to:
+  /// **'No rescue team gets these reports'**
+  String get travelPractice;
+
+  /// Page about phones nearby, in a practice version. Explains "No rescue team gets these reports"
+  ///
+  /// In en, this message translates to:
+  /// **'This is a practice version. Only a test centre can open them.'**
+  String get travelPracticeNote;
+
   /// Page about phones nearby
   ///
   /// In en, this message translates to:
@@ -2964,6 +3018,12 @@ abstract class RescueLocalizations {
   /// In en, this message translates to:
   /// **'Looks for phones nearby while Bluetooth is on. This version cannot pass the SOS on yet.'**
   String get nearbyNoticeText;
+
+  /// Notification while the app works in the background
+  ///
+  /// In en, this message translates to:
+  /// **'Looks for phones nearby that can carry the SOS, while Bluetooth is on.'**
+  String get travelNoticeText;
 
   /// Technical report about the phone. The report itself stays in English
   ///
@@ -3148,7 +3208,7 @@ abstract class RescueLocalizations {
   /// Explains "Stored encrypted".
   ///
   /// In en, this message translates to:
-  /// **'SOS, reports, photos, and recordings can only be read with this app on this phone.'**
+  /// **'SOS, reports, photos, and recordings on this phone can only be read with this app.'**
   String get privacyEncryptedNote;
 
   /// Title about who has the reports.
@@ -3162,6 +3222,30 @@ abstract class RescueLocalizations {
   /// In en, this message translates to:
   /// **'This version cannot pass reports on yet. A diagnostic report leaves only when you share it.'**
   String get privacyOnlyHereNote;
+
+  /// Title about who has the reports.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked copies can leave this phone'**
+  String get travelPrivacy;
+
+  /// Explains "Locked copies can leave this phone".
+  ///
+  /// In en, this message translates to:
+  /// **'Phones nearby can carry your reports. Only the coordination centre can open them. A diagnostic report leaves only when you share it.'**
+  String get travelPrivacyNote;
+
+  /// Title about reports that this phone carries for others.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports of other people'**
+  String get travelOthers;
+
+  /// Explains "Reports of other people".
+  ///
+  /// In en, this message translates to:
+  /// **'This phone can carry them. Nobody can read them here, and they are deleted after 72 hours.'**
+  String get travelOthersNote;
 
   /// Advice to lock the phone.
   ///

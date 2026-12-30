@@ -87,6 +87,9 @@ With two phones, 10 m apart, both with the page open:
 - Open the row of the other phone. It says whether the other one has enough battery and free space. With `adb shell dumpsys battery unplug` and `adb shell dumpsys battery set level 7` on one phone, and after a new connection, the other one says "Its battery is almost empty". End it with `adb shell dumpsys battery reset`.
 - Press "The number is not there" on one phone. The connection ends, and it does not come back. "Allow it again" brings it back.
 - Leave both connected for 16 minutes. The phones part once and connect again by themselves, with another number.
+- Save an SOS while both are connected. After its 10 seconds the report page says "1 phone nearby is carrying it", and the other phone says on "Is this phone ready?" that it carries 1 locked report for somebody else. The other phone shows nothing of what the SOS says.
+- Answer a question of the SOS, then press "I am safe now". The page says that a phone nearby carries the cancellation.
+- Turn Bluetooth off on one phone while a long report is on its way. The report says "Could not be passed on. Trying again." Turn it on again: the report goes over without a touch.
 
 ### Results of 2026-12-28
 
@@ -148,3 +151,23 @@ The same two devices. The app itself has nothing to offer yet, so a separate sta
 
 - The radio carried about 2 KB in a second in each direction while both phones talked. Plan the size of messages and photos with that.
 - Not tested with devices: three phones at once, and two phones that have completely different messages.
+
+### Results of 2026-12-30: Passing Reports On
+
+The same two devices. A separate start file gave the app its own storage, so real reports stayed untouched. The normal app was installed again afterwards. Reports were locked with the test key.
+
+| Test | Result |
+| --- | --- |
+| Save an SOS while both are connected | It waits its 10 seconds, then it leaves. The signed receipt is back 1.1 seconds later. "1 phone nearby is carrying it" appears |
+| Size of an SOS on the radio | 717 to 720 bytes. Locking and packing takes 0.08 seconds, checking and storing 0.11 seconds |
+| Open the message that travelled with the secret half of the test key | It opens, and hash and signature are right |
+| Answer a question of the SOS, and end it | Each goes over as its own message in less than half a second |
+| The largest report: 2,000 Amharic letters and 10 photo entries | 9 KB, 5 seconds until the receipt |
+| Carry the SOS of a third phone, which was made up | It goes over with 2 hops, and the receipt is kept for its writer |
+| A message that was changed on the way | Refused as `notValid`. The writer reads "Could not be passed on. Trying again." The connection stays |
+| A message of a device that was withdrawn | Refused as `revoked`. The connection stays |
+| Turn Bluetooth off while the largest report is on its way | Noted as failed as soon as the connection ends. The report goes over by itself, 22 seconds after Bluetooth is on again |
+
+- Found and fixed: an SOS gave the radio more power at once, which ended the connection for about 15 seconds. Now the SOS and its end go to the connected phones first, and the radio changes 20 seconds later.
+- Found and fixed: a phone that says nothing gave up its place after 10 seconds. The largest report needs half of that, so it is 20 seconds now.
+- Not tested with devices: three real phones, 10 m distance, a phone that is full, and messages with the screen off.

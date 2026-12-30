@@ -4,7 +4,9 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rescue/core/protocol/canonical_json.dart';
+import 'package:rescue/core/protocol/compact_form.dart';
 import 'package:rescue/core/protocol/inventory_message.dart';
+import 'package:rescue/core/security/envelope_signing.dart';
 
 void main() {
   final fixture =
@@ -54,11 +56,27 @@ void main() {
       isA<ShowMessage>(),
       isA<ListMessage>(),
       isA<AskMessage>(),
+      isA<AnswerMessage>(),
     ]);
     for (final (index, message) in messages.indexed) {
       final hash = base64Url.encode(sha256.convert(message.encode()).bytes);
       expect(hash.replaceAll('=', ''), conversation[index]['sha256']);
     }
+  });
+
+  test('an answer brings the signed receipt of the other phone', () async {
+    final message = ((fixture['conversation']! as List).last as Map)['message'];
+    final answer = decode((message as Map).cast())! as AnswerMessage;
+    final (:envelope, :payload) = decodeCompact(answer.receipt!);
+    final asked = (fixture['messages']! as List)
+        .cast<Map<String, Object?>>()
+        .singleWhere((message) => message['id'] == answer.id);
+    expect(answer.isHere, isTrue);
+    expect(payload, {'messageId': asked['messageId'], 'state': 'relayed'});
+    expect(envelope.addressee, isNotNull);
+    expect(asked['keyId'], contains(envelope.addressee));
+    expect(envelope.matchesPayload(payload), isTrue);
+    expect(await hasValidSignature(envelope), isTrue);
   });
 
   test('the longest list fits into one message', () {
@@ -144,6 +162,12 @@ void main() {
         'type': AskMessage.type,
         'ids': [for (var i = 0; i < 101; i++) '$i'.padLeft(8, '0')],
       },
+      {'type': AnswerMessage.type, 'id': id},
+      {'type': AnswerMessage.type, 'id': id, 'here': 'yes'},
+      {'type': AnswerMessage.type, 'here': true},
+      {'type': AnswerMessage.type, 'id': id, 'here': true, 'receipt': ''},
+      {'type': AnswerMessage.type, 'id': id, 'here': true, 'receipt': 'a b'},
+      {'type': AnswerMessage.type, 'id': id, 'here': true, 'receipt': 7},
     ]) {
       expect(() => decode(json), throwsFormatException, reason: '$json');
     }

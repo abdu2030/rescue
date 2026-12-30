@@ -3,6 +3,7 @@ import 'package:rescue/core/protocol/delivery_receipt.dart';
 import 'package:rescue/core/protocol/receipt_state.dart';
 import 'package:rescue/features/delivery_tracking/domain/entities/tracked_incident.dart';
 import 'package:rescue/features/delivery_tracking/presentation/delivery_texts.dart';
+import 'package:rescue/l10n/report_travel.dart';
 
 import '../../../support/english_texts.dart';
 
@@ -34,24 +35,30 @@ void main() {
     };
     expect(texts, hasLength(ReceiptState.values.length));
     for (final state in ReceiptState.values) {
-      expect(stateNote(englishTexts, state), endsWith('.'), reason: state.name);
+      for (final travel in ReportTravel.values) {
+        final note = stateNote(englishTexts, state, travel);
+        expect(note, endsWith('.'), reason: state.name);
+      }
       // Colour is never the only sign.
       expect(stateIcon(state), isNotNull);
     }
   });
 
   test('help is never promised', () {
-    for (final state in [ReceiptState.acknowledged, ReceiptState.verified]) {
-      expect(stateNote(englishTexts, state), contains('not a promise'));
+    for (final travel in ReportTravel.values) {
+      String note(ReceiptState state) => stateNote(englishTexts, state, travel);
+      expect(note(ReceiptState.acknowledged), contains('not a promise'));
+      expect(note(ReceiptState.verified), contains('not a promise'));
+      expect(note(ReceiptState.relayed), contains('does not mean'));
+      expect(
+        note(ReceiptState.queued),
+        allOf(contains('Only this phone has it'), contains('emergency number')),
+      );
+      expect(
+        note(ReceiptState.queued).contains('cannot pass reports on'),
+        !travel.works,
+      );
     }
-    expect(
-      stateNote(englishTexts, ReceiptState.relayed),
-      contains('does not mean'),
-    );
-    expect(
-      stateNote(englishTexts, ReceiptState.queued),
-      contains('Only this phone has it'),
-    );
   });
 
   test('counts the phones that carry a report', () {

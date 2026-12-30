@@ -18,6 +18,17 @@ Day 6 establishes the local security shell for RescueMesh devices.
 - Until registration exists, every phone signs as an unregistered guest (`trustLevel` 0).
 - Builds that are not production builds sign `exercise: true` and show that on the confirmation.
 
+## The Key of the Coordination Centre
+
+Reports leave a phone only locked, so that the coordination centre alone can open them (decided on 2026-12-30). See "Locked Messages" in `docs/protocol/message-envelope-v1.md`.
+
+- The app holds only the public half, in `AppEnvironmentConfig.centreKey`. With it, anybody can lock a report and nobody can open one.
+- **There is no centre yet.** Development, staging, and exercise builds use a test key. The page "Nearby phones" says there that no rescue team gets these reports.
+- **A production build has no key.** It says that it cannot pass reports on, and no report leaves the phone. Otherwise a report could be locked with a key that no rescuer has. A test fails when somebody gives the production build the test key.
+- The secret half of the test key is not in this repository, and must never be. It is on the computer of the developer. The keys in `docs/protocol/fixtures/` are other ones, and public.
+- The real key comes with the server, from Week 5. Before that, these questions need an answer: who holds the secret half, how a lost or stolen key is replaced, how a phone learns a new key without internet, and how a second organisation gets reports.
+- Whoever gets the secret half can open every report that was locked with it, also old ones. The one-time key of each message protects only against somebody who takes the phone.
+
 ## Proving the Device to a Phone Nearby
 
 - The device key also signs the key of each connection with another phone. `SessionProver` is the only place that does it. Its text begins with `rescuemesh-session-key-v1:`, so that this signature never fits a report, and a report never fits a connection.

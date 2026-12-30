@@ -8,6 +8,7 @@ import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/components/sign_row.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
+import '../../../../l10n/report_travel.dart';
 import '../../../../l10n/texts.dart';
 import '../../domain/entities/nearby_status.dart';
 import '../../domain/entities/phone_status.dart';
@@ -63,22 +64,37 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
     );
   }
 
+  ReportTravel get _travel => ReportTravel.of(context);
+
   List<Widget> _answers(PhoneStatus status) => [
     _summary(status),
     for (final check in status.checks)
       ReadinessTile(
         question: readinessQuestion(context.texts, check.topic),
-        explanation: readinessExplanation(context.texts, check, status),
+        explanation: readinessExplanation(
+          context.texts,
+          check,
+          status,
+          _travel,
+        ),
         isReady: check.isReady,
         fixLabel: readinessFix(context.texts, check.topic),
         onFix: () => _fix(check.topic),
       ),
-    // No question yet: this version cannot pass reports on, so a phone is ready
-    // without it.
+    // No question: a phone can be ready without anybody around it.
     SignRow(
       icon: RescueIcons.network,
       title: context.texts.nearbyPhones,
-      details: [context.texts.nearbyNote],
+      details: [
+        if (_travel.works)
+          context.texts.travelNearbyNote
+        else
+          context.texts.nearbyNote,
+        if (status.stored case StoredStatus(
+          :final carriedReports,
+        ) when carriedReports > 0)
+          context.texts.travelCarried(carriedReports),
+      ],
       onTap: widget.onNearbyPhones,
     ),
     const SizedBox(height: 16),

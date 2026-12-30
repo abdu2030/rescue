@@ -6,6 +6,7 @@ import '../../../core/protocol/receipt_state.dart';
 import '../../../design_system/components/sign_row.dart';
 import '../../../design_system/tokens/rescue_icons.dart';
 import '../../../design_system/tokens/rescue_tone.dart';
+import '../../../l10n/report_travel.dart';
 import '../../../l10n/texts.dart';
 import '../domain/entities/tracked_incident.dart';
 import '../domain/report_path.dart';
@@ -30,20 +31,23 @@ String stateText(
 };
 
 /// What the state does and does not mean for the person.
-String stateNote(RescueLocalizations texts, ReceiptState state) =>
-    switch (state) {
-      ReceiptState.draft => texts.stateDraftNote,
-      ReceiptState.queued => texts.stateQueuedNote,
-      ReceiptState.relayed => texts.stateRelayedNote,
-      ReceiptState.uploaded => texts.stateUploadedNote,
-      ReceiptState.received => texts.stateReceivedNote,
-      ReceiptState.acknowledged ||
-      ReceiptState.verified => texts.stateNoPromise,
-      ReceiptState.failed => texts.stateFailedNote,
-      ReceiptState.expired => texts.stateExpiredNote,
-      ReceiptState.cancelled => texts.stateCancelledNote,
-      ReceiptState.rejected => texts.stateRejectedNote,
-    };
+String stateNote(
+  RescueLocalizations texts,
+  ReceiptState state,
+  ReportTravel travel,
+) => switch (state) {
+  ReceiptState.queued when travel.works => texts.travelQueuedNote,
+  ReceiptState.draft => texts.stateDraftNote,
+  ReceiptState.queued => texts.stateQueuedNote,
+  ReceiptState.relayed => texts.stateRelayedNote,
+  ReceiptState.uploaded => texts.stateUploadedNote,
+  ReceiptState.received => texts.stateReceivedNote,
+  ReceiptState.acknowledged || ReceiptState.verified => texts.stateNoPromise,
+  ReceiptState.failed => texts.stateFailedNote,
+  ReceiptState.expired => texts.stateExpiredNote,
+  ReceiptState.cancelled => texts.stateCancelledNote,
+  ReceiptState.rejected => texts.stateRejectedNote,
+};
 
 /// Who has the report at this stop.
 String stopText(RescueLocalizations texts, ReportStep step) =>

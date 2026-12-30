@@ -61,6 +61,11 @@ class NearbyPhonesController extends ChangeNotifier {
   /// this phone as long as one of them is left.
   static const nameLifetime = Duration(minutes: 15);
   static const _firstRetry = Duration(seconds: 15);
+
+  /// Another power needs a new start of the radio, which ends all connections.
+  /// They come back after about 15 seconds. So an SOS, which waits 10 seconds,
+  /// or its cancellation goes to the phones that are connected first.
+  static const powerPatience = Duration(seconds: 20);
   static const _longestRetry = Duration(minutes: 5);
 
   final MeshTransport _transport;
@@ -100,6 +105,9 @@ class NearbyPhonesController extends ChangeNotifier {
   int _problems = 0;
   Timer? _retry;
   Timer? _renewal;
+
+  /// Until the search begins again with another power.
+  Timer? _powerChange;
 
   KnownPhones? _knownPhones;
   List<KnownPhone> _known = const [];
@@ -264,6 +272,12 @@ class NearbyPhonesController extends ChangeNotifier {
     unawaited(_change((known) => known.countRefusal(reason)));
   }
 
+  void _onLinksChange() {
+    // Nobody is left who could take something first.
+    if (_powerChange != null && phones.isEmpty) unawaited(refresh());
+    notifyListeners();
+  }
+
   void _show(TransportReading? reading) {
     _wasRead = true;
     // Only the answer to a question tells that Android does not ask any more.
@@ -307,7 +321,21 @@ class NearbyPhonesController extends ChangeNotifier {
       _problems = 0;
       return isRunning ? _transport.stopSearch() : null;
     }
-    if (wanted == _running && !_isInterrupted) return;
+    if (_running case final running? when !_isInterrupted) {
+      if (wanted.isLowPower == running.isLowPower) {
+        _powerChange?.cancel();
+        _powerChange = null;
+        _running = wanted;
+        return;
+      }
+      if (_links!.proven.isNotEmpty) {
+        _powerChange ??= Timer(powerPatience, () {
+          _isInterrupted = true;
+          unawaited(refresh());
+        });
+        return;
+      }
+    }
 
     _end();
     _isInterrupted = false;
@@ -320,7 +348,7 @@ class NearbyPhonesController extends ChangeNotifier {
       converse: _exchanges.run,
       onProven: _onProven,
       onRefused: _onRefused,
-      onChange: notifyListeners,
+      onChange: _onLinksChange,
     );
     final problem = await _transport.startSearch(
       SearchSettings(
@@ -357,6 +385,8 @@ class NearbyPhonesController extends ChangeNotifier {
   void _end() {
     _running = null;
     _renewal?.cancel();
+    _powerChange?.cancel();
+    _powerChange = null;
     _links?.dispose();
     _links = null;
   }

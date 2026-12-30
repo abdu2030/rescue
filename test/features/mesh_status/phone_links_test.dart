@@ -144,6 +144,35 @@ void main() {
     expect(takeCalls(), ['accept d', 'connect e']);
   });
 
+  testWidgets('a phone with nothing more to say makes place for the next', (
+    tester,
+  ) async {
+    begin();
+    for (final phone in ['a', 'b', 'c']) {
+      await connect(phone);
+    }
+    await tester.pump(PhoneLinks.quietLimit * 0.6);
+    // One of them is still busy.
+    links.handle(PeerWrote('a', Uint8List(1)));
+    await tester.pump(PhoneLinks.quietLimit * 0.6);
+    expect(links.proven, hasLength(3));
+
+    radio.calls.clear();
+    find('d');
+    await settle();
+    expect(radio.calls, ['disconnect b', 'connect d']);
+    expect(links.proven, hasLength(2));
+    links.handle(const ConnectionFailed('d'));
+
+    // The same when the other phone asks. Now "a" was quiet for long enough.
+    await connect('e');
+    await tester.pump(PhoneLinks.quietLimit * 0.5);
+    links.handle(const PeerAsks('f', name: 'f'));
+    await settle();
+    expect(radio.calls, containsAllInOrder(['disconnect a', 'accept f']));
+    links.dispose();
+  });
+
   testWidgets('a phone that asks from another address is the same phone', (
     tester,
   ) async {

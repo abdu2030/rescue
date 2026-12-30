@@ -6,6 +6,7 @@ import '../../../../design_system/components/relay_line.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
+import '../../../../l10n/report_travel.dart';
 import '../../../../l10n/texts.dart';
 import '../../domain/entities/saved_incident.dart';
 
@@ -24,7 +25,9 @@ class SavedIncidentSummary extends StatelessWidget {
         InfoBand(
           icon: RescueIcons.savedHere,
           title: texts.missingRelay,
-          body: texts.stateQueuedNote,
+          body: ReportTravel.of(context).works
+              ? texts.travelQueuedNote
+              : texts.stateQueuedNote,
           tone: RescueTone.warning,
         ),
         const SizedBox(height: RescueSpace.edge),

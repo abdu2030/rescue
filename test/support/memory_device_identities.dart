@@ -12,6 +12,8 @@ import 'package:rescue/core/security/device_identity.dart';
 class MemoryDeviceIdentities implements DeviceIdentityRepository {
   MemoryDeviceIdentities({int seed = 0}) : _seed = _bytes(Random(seed));
 
+  MemoryDeviceIdentities.withSeed(this._seed);
+
   static List<int> _bytes(Random random) => [
     for (var i = 0; i < 32; i++) random.nextInt(256),
   ];

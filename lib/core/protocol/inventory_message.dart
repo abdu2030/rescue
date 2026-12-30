@@ -4,7 +4,9 @@ import 'package:crypto/crypto.dart';
 
 import 'canonical_json.dart';
 
-/// What two phones say to find out which messages one of them is missing.
+/// What two phones say to find out which messages one of them is missing, and
+/// whether a message arrived. The messages themselves travel in between, in the
+/// compact form.
 ///
 /// `docs/protocol/peer-session-v1.md` describes the order. Everything here is
 /// only a claim of the other phone.
@@ -38,6 +40,18 @@ sealed class InventoryMessage {
         ids: _ids(json['ids'], least: 0),
       ),
       AskMessage.type => AskMessage(_ids(json['ids'], least: 1)),
+      AnswerMessage.type => AnswerMessage(
+        _match(_id, json['id']),
+        isHere: json['here'] is bool
+            ? json['here']! as bool
+            : throw const FormatException('No answer.'),
+        receipt: switch (json['receipt']) {
+          null => null,
+          final receipt => base64Url.decode(
+            base64Url.normalize(_match(_packed, receipt)),
+          ),
+        },
+      ),
       _ => null,
     };
   }
@@ -52,6 +66,7 @@ sealed class InventoryMessage {
   static final _id = RegExp(r'^[A-Za-z0-9_-]{8}$');
   static final _digest = RegExp(r'^[A-Za-z0-9_-]{22}$');
   static final _parts = RegExp(r'^[A-Za-z0-9_-]{256}$');
+  static final _packed = RegExp(r'^[A-Za-z0-9_-]+$');
 
   Map<String, Object?> toJson();
 
@@ -153,6 +168,30 @@ class AskMessage extends InventoryMessage {
 
   @override
   Map<String, Object?> toJson() => {'type': type, 'ids': ids};
+}
+
+/// "You gave me this one, and it is here now." Or it is not, and the phone does
+/// not say why, because that would help somebody who tries things out.
+class AnswerMessage extends InventoryMessage {
+  const AnswerMessage(this.id, {required this.isHere, this.receipt});
+
+  static const type = 'session.answer.v1';
+
+  final String id;
+  final bool isHere;
+
+  /// The signed receipt in the compact form. Without it, nobody else would
+  /// believe the answer. A receipt does not get one.
+  final List<int>? receipt;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    'id': id,
+    'here': isHere,
+    if (receipt case final receipt?)
+      'receipt': base64Url.encode(receipt).replaceAll('=', ''),
+  };
 }
 
 /// Stands for one message during one conversation. 48 bits.

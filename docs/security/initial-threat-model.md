@@ -93,6 +93,8 @@ Until registration exists, everybody is a guest. The switch to other roles, the 
 | Abuse case | Risk | Baseline control |
 | --- | --- | --- |
 | Changing or replaying a report on its way | Responders act on false details. | The device key signs the whole envelope including the original hop limit. Receivers drop changed, expired, and duplicate messages. |
+| Reading a report on its way | Strangers learn where somebody is alone or hurt. | Reports leave the phone only locked with the key of the coordination centre. Phones that carry them see the time, the urgency, the device, and whether it is an SOS. |
+| Filling phones with invented messages | Real reports find no room. | Checks before storing, at most 10,000 messages, and deletion after 72 hours. Limits for each phone and for unverified writers come in Week 4, so today one phone can still fill another. |
 | Forging a confirmation | Someone waits for help that nobody sends. | A state changes only with a receipt signed by the phone or server it speaks about. A carrier cannot sign for the coordination centre. Refused receipts are logged. |
 | Pretending that many phones carry a report | The sender trusts a number that one person made up. | The app says that carrying does not mean that help is coming, and keeps at most 50 such receipts per message. |
 | False emergency report spam | Responders waste time or miss real incidents. | Rate-limit backend submissions, preserve local queued state, flag repeated reports, and require authority acknowledgement before escalation labels. |
@@ -116,6 +118,7 @@ Initial retention policy until jurisdiction-specific rules are defined:
 - Evidence of a cancelled or refused report: delete 30 days later. Evidence of a report that waits or expired is never deleted automatically. The rules are described in `docs/persistence/local-schema.md`.
 - Storage that could not be read: keep for 30 days, encrypted as before, then delete.
 - Battery levels: keep for seven days on this phone, to measure how much the app uses.
+- Locked messages of other people: delete when they expire, and 72 hours after they arrived at the latest.
 - Delivery events: keep as audit evidence for the related report while the report remains active.
 - Diagnostics exports: generate redacted, user-initiated exports only; do not auto-upload.
 - Map packages: expire by package metadata and remove when revoked or superseded.
@@ -173,7 +176,7 @@ Allowed diagnostics examples:
 "Is this phone ready?" can create a diagnostic report as text.
 
 - The app shows the whole report first. It leaves the phone only when the person shares it or saves it as a file.
-- It is built only from `PhoneStatus` and `NearbyStatus`, which have numbers, yes or no answers, and fixed words, but no field for a text, place, name, id, file name, or key. Of phones nearby it gives only their number, and how often one was turned away for each of five fixed reasons. A new line needs a new field there.
+- It is built only from `PhoneStatus` and `NearbyStatus`, which have numbers, yes or no answers, and fixed words, but no field for a text, place, name, id, file name, or key. Of phones nearby it gives only their number, and how often one was turned away for each of five fixed reasons. Of their messages it gives how many reports this phone carries, and how often one was not stored for each of six fixed reasons. A new line needs a new field there.
 - Of a storage problem it names the kind, never the message, because messages of the database can quote stored text.
 - App version, Android version, and phone model come from the system. The name that the owner gave the phone is not read.
 - A test saves reports with planted names, places, a phone number, and a file name. It then searches the report for them and for every id, hash, key, and text in the database and the secure storage.
@@ -181,7 +184,7 @@ Allowed diagnostics examples:
 
 ## Phones Nearby
 
-After the person allowed it, the app finds phones nearby and connects to up to 3 of them. Both phones then prove which device they are, see `docs/protocol/peer-session-v1.md`. After that, they compare which messages they could pass on. That is nothing today, because no report is encrypted for its recipients yet. No report leaves this phone, and no phone learns that there is one.
+After the person allowed it, the app finds phones nearby and connects to up to 3 of them. Both phones then prove which device they are, see `docs/protocol/peer-session-v1.md`. After that, they compare which messages the other one is missing, and hand over locked copies. Only the coordination centre can open these. In a production build there is no key of a centre yet, so no report leaves the phone, and no phone learns that there is one.
 
 - The app explains the permission first. Android asks only after the person pressed "Continue". SOS and reports never wait for the answer, and "Is this phone ready?" does not count a "no" as a problem while the app cannot use the permission.
 - From Android 13 on, the permission is "nearby devices". It is declared with `neverForLocation`, so Android keeps places out of what the app gets. Up to Android 12, Android has only the permission "location" for this. The page says so, and the app never reads the position.
@@ -192,10 +195,14 @@ After the person allowed it, the app finds phones nearby and connects to up to 3
 - While the radio is on, somebody nearby or in the same Wi-Fi can notice that a phone uses this app. For that time the library also replaces the Bluetooth name of the phone with a random one. That is a risk for people who hide. The page "Nearby phones" says so, next to the button that turns the search off.
 - Google Play services does the radio work. Google may collect the phone model, the country, the name of the app, and how fast and reliable connections are. The page says so and names the setting that stops it. Google never gets a report.
 - Google encrypts the connections too, but does not prove who the other phone is. The app does not rely on it. It has a session of its own with forward secrecy inside.
-- A phone that does not prove a device within 10 seconds loses its place, and one device has only one place. A stranger with three real phones, or with an app that invents three devices, can still take every place. An exchange must therefore end by itself, so that others get their turn. That comes with passing reports on.
+- A phone that does not prove a device within 10 seconds loses its place, and one device has only one place. A stranger with three real phones, or with an app that invents three devices, can still take every place. So a phone that says nothing for 20 seconds gives up its place when another one waits. A phone that goes on talking keeps it for 15 minutes at most.
 - Two people can compare six digits. Only that shows that no phone is in the middle. The page says so, and never calls a phone known without it.
 - Every phone that connects learns the public device key of this one, so a stranger with this app can recognise the phone again. It also learns whether battery and space are enough, low, or almost none, never the numbers. The page says both. Somebody who only listens learns neither.
 - The list of messages that a phone offers has only short ids that are different in every connection. They tell nothing to a phone that does not have the message itself. A phone that has it learns that this one carries it too. The length of the list shows how much a phone carries. Messages that must stay on the phone are never counted.
+- A phone that carries a report cannot read it, but sees when it was written, how urgent it is, which device wrote it, the number of the incident, and whether it is an SOS, a report, a correction, or a cancellation. So somebody who collects messages can see that one device wrote an SOS, and that corrections followed. The page says so.
+- A receipt is readable. It tells everybody who carries it that one device has a message of another one, so these two were near each other or near the same carrier. It is given only to the author and to the phone that brought the message, and carriers pass it only to the author.
+- A phone keeps no list of the phones it met. The column for it stays empty, and the counts of refusals name nobody.
+- The person who carries messages for others never sees them. "What this phone keeps" says that they are there.
 - A stranger can ask for a list, but gets each part only once. What it writes is limited before it is decrypted, and a phone that breaks the rules is turned away.
 - No phone says a role or an organisation. Before devices are registered, nothing could prove that the other phone may know it.
 - A phone keeps the device keys that its person compared or blocked, encrypted like everything else, until the person removes them. It does not keep strangers. It counts how often a phone was turned away for each reason, without the phone.
@@ -208,7 +215,7 @@ Before adding persistence, sync, or mesh transport, implement or decide:
 - Local encrypted storage strategy for sensitive personal and operational data.
 - Backend authentication and organisation-scoped authorisation model.
 - Audit event format for admin, delivery acknowledgement, revocation, and export actions.
-- Encryption of report payloads for their recipients. Signing exists since protocol v1.1. Until encryption exists, private messages are marked `unsealed` and cannot leave the phone.
+- The real key of the coordination centre, and who holds it. Reports are locked since Week 3, but only with a test key, see `docs/security/device-security.md`.
 - Replay protection and idempotency keys for report submission and delivery events.
 - Data migration plan for retention and deletion rules.
 

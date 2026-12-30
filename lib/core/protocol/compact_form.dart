@@ -11,11 +11,19 @@ const maxCompactBytes = 1024;
 /// The largest envelope with its payload that is read from another phone.
 const maxTextEnvelopeBytes = 16 * 1024;
 
+/// A message as it travels. The payload is the sealed text for private messages.
+typedef SignedMessage = ({MessageEnvelope envelope, Object payload});
+
+/// Zlib data always begins with it, and JSON never does.
+const compactStart = 0x78;
+
+/// What cannot be packed smaller gets a few bytes larger.
+const maxPackedBytes = maxTextEnvelopeBytes + 64;
+
 /// Zlib data of `[envelope, payload]` as canonical JSON, with a shared
-/// dictionary that saves the fixed names. [payload] is the sealed text for
-/// private messages.
-List<int> encodeCompact(MessageEnvelope envelope, Object payload) {
-  final text = canonicalizeJson([envelope.toJson(), payload]);
+/// dictionary that saves the fixed names.
+List<int> encodeCompact(SignedMessage message) {
+  final text = canonicalizeJson([message.envelope.toJson(), message.payload]);
   return ZLibEncoder(
     level: ZLibOption.maxLevel,
     dictionary: utf8.encode(_dictionary),
@@ -24,7 +32,7 @@ List<int> encodeCompact(MessageEnvelope envelope, Object payload) {
 
 /// Throws [FormatException] when the data is damaged or unpacks to more than
 /// [maxTextEnvelopeBytes]. The signature still has to be checked.
-({MessageEnvelope envelope, Object payload}) decodeCompact(List<int> bytes) {
+SignedMessage decodeCompact(List<int> bytes) {
   final unpacked = _LimitedBytes();
   ZLibDecoder(
       dictionary: utf8.encode(_dictionary),

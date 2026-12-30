@@ -63,8 +63,25 @@ void main() {
     await wrong.close();
   });
 
+  /// Turns the open database back into the version 7 layout.
+  Future<void> removeVersion8(RescueMeshDatabase database) async {
+    for (final statement in [
+      'DROP TABLE refused_messages',
+      'ALTER TABLE outbound_messages DROP COLUMN sealed_envelope_json',
+      'ALTER TABLE outbound_messages DROP COLUMN sealed_payload_json',
+      'CREATE TABLE before AS SELECT * FROM inbound_messages',
+      'DROP TABLE inbound_messages',
+      'ALTER TABLE before RENAME TO inbound_messages',
+      'CREATE INDEX idx_inbound_message_id ON inbound_messages(message_id)',
+      'PRAGMA user_version = 7',
+    ]) {
+      await database.customStatement(statement);
+    }
+  }
+
   /// Turns the open database back into the version 6 layout.
   Future<void> removeVersion7(RescueMeshDatabase database) async {
+    await removeVersion8(database);
     await database.customStatement('DROP TABLE trusted_devices');
     await database.customStatement('DROP TABLE refused_sessions');
     await database.customStatement('PRAGMA user_version = 6');
@@ -115,6 +132,27 @@ void main() {
       await database.customStatement(statement);
     }
   }
+
+  test('upgrades version 7, also when an upgrade was interrupted', () async {
+    final original = open();
+    final store = DriftRescueMeshLocalStore(original);
+    await store.enqueueOutbound(_message, now);
+    await store.saveInbound(_message, now);
+    await removeVersion8(original);
+    await original.customStatement(
+      'ALTER TABLE outbound_messages ADD COLUMN sealed_envelope_json TEXT',
+    );
+    await original.close();
+
+    final upgraded = open();
+    final upgradedStore = DriftRescueMeshLocalStore(upgraded);
+    expect((await upgradedStore.dueOutbound(now)).single.envelopeId, 'env_1');
+    // The same message is known, also from another envelope.
+    expect(await upgradedStore.saveInbound(_message, now), isFalse);
+    expect(await upgradedStore.inboundCount(), 1);
+    await upgradedStore.countRefusedMessage('tooOld', now);
+    await upgraded.close();
+  });
 
   test('upgrades version 6', () async {
     final original = open();

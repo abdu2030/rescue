@@ -4,6 +4,7 @@ import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/components/sign_row.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_space.dart';
+import '../../../../l10n/report_travel.dart';
 import '../../../../l10n/texts.dart';
 
 /// What the phone keeps about a person, and for how long. It says only what this
@@ -34,11 +35,23 @@ class PrivacyPage extends StatelessWidget {
                 texts.privacyEncrypted,
                 [texts.privacyEncryptedNote],
               ),
-              (
-                RescueIcons.savedHere,
-                texts.privacyOnlyHere,
-                [texts.privacyOnlyHereNote],
-              ),
+              if (ReportTravel.of(context).works) ...[
+                (
+                  RescueIcons.phone,
+                  texts.travelPrivacy,
+                  [texts.travelPrivacyNote],
+                ),
+                (
+                  RescueIcons.network,
+                  texts.travelOthers,
+                  [texts.travelOthersNote],
+                ),
+              ] else
+                (
+                  RescueIcons.savedHere,
+                  texts.privacyOnlyHere,
+                  [texts.privacyOnlyHereNote],
+                ),
               (RescueIcons.lock, texts.privacyLock, [texts.privacyLockNote]),
               (
                 RescueIcons.identity,
