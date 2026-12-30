@@ -113,14 +113,27 @@ Audience types:
 
 Audience checks must include environment and organisation scope before display or processing.
 
+Each kind of message has one audience. A phone neither stores nor passes on a message with another one, whatever its writer signed:
+
+| Payload type | Audience |
+| --- | --- |
+| `incident.sos.created.v1`, `incident.report.created.v1`, `incident.corrected.v1`, `incident.cancelled.v1` | `incident` |
+| `message.receipt.v1` | `device`. It is offered only to this device, and proves nothing when it names another one than the writer of the message |
+| `public.alert.issued.v1` | `public` |
+
+- **Organisation and team:** no phone can prove a membership before devices are registered. So phones refuse messages for an organisation, and there is no type for a team yet. Both come with registration, together with the proof.
+- **Place:** only an alert names a region. The place of a phone never decides whether it carries or hands over a message, and no phone tells another one where it is. When a region decides what is shown first, a place that is unknown, old, or not exact enough counts as inside. So a wrong place can show one alert too many, but never hide one. The app does not know its place yet, so nothing uses this rule today.
+
 ## Expiry and Hop Limit
 
 - `expiresAt` prevents stale reports and old public alerts from circulating indefinitely.
 - `hopLimit` is set once by the creator. Reports and SOS use `7`.
+- **A writer can sign a higher limit, but no phone follows it.** While the writer is a guest, a message travels over 7 phones at most (`SenderQuota.hops`). Every writer counts as a guest until devices are registered. Alerts of an organisation may go further then, up to their own limit.
 - Every relay hands on a copy with `hopsMade` raised by one. A message with `hopsMade >= hopLimit` may be retained locally but must not be relayed again.
 - `hopsMade` can be lowered by a dishonest relay, because it is not signed. Expiry, the rules for [duplicates](#duplicates), and quotas per phone limit what that achieves. It can never raise the limit.
 - Reports and SOS expire after 72 hours.
 - Expiry does not delete audit history. It only stops new relay attempts.
+- A message from the future, written by a phone with a wrong clock, does not expire in time. The limit of 7 phones ends its way. It is not refused, because it can be a real SOS.
 
 ## Trust Levels
 

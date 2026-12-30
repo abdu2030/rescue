@@ -428,7 +428,7 @@ class MessageExchange {
     );
     _isTaking = false;
     final envelope = message.envelope;
-    if (envelope.hopsMade >= envelope.hopLimit) {
+    if (envelope.isSpent) {
       // The next copy of this phone could not travel on either.
       _pauses.add(
         keyId: envelope.signature.keyId,

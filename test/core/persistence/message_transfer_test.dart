@@ -332,6 +332,69 @@ void main() {
       expect(await carrier.store.inboundCount(), 3);
     });
 
+    test('a message reaches seven phones, whatever its writer wants', () async {
+      for (final limit in [7, 32]) {
+        SignedMessage? message = await signed({
+          'hopLimit': limit,
+          'messageId': 'msg_$limit',
+          'audience': {'type': 'incident', 'incidentId': 'inc_$limit'},
+        });
+        var phones = 0;
+        while (message != null) {
+          final phone = StoredPhone(
+            100 + limit + ++phones,
+            centreKey: centre.key,
+            clock: () => now,
+          );
+          addTearDown(phone.close);
+          final envelope = message.envelope.passedOn(now);
+          await phone.inbox.take((
+            envelope: envelope,
+            payload: message.payload,
+          ));
+          final stored = await phone.store.inbound(
+            keyId: envelope.signature.keyId,
+            messageId: envelope.messageId,
+          );
+          final here = messageOf(stored!);
+          expect(here.envelope.hopsMade, phones);
+          expect(await hasValidSignature(here.envelope), isTrue);
+          expect(await centre.open(here), {'a': 1});
+          final isLast = (await phone.stock.load())
+              .singleWhere((item) => item.messageId == envelope.messageId)
+              .isSpent;
+          message = isLast ? null : here;
+        }
+        expect(phones, 7, reason: 'limit $limit');
+      }
+    });
+
+    test('a message from the future does not go around forever', () async {
+      SignedMessage? message = await signed({
+        'createdAt': '2036-12-30T12:00:00.000Z',
+        'expiresAt': '2037-01-02T12:00:00.000Z',
+      });
+      var times = 0;
+      // Two phones get it from each other again after they deleted it.
+      for (final phone in [
+        for (var i = 0; i < 9; i++) ...[carrier, third],
+      ]) {
+        await phone.inbox.removeOld();
+        expect(await phone.store.inboundCount(), 0);
+        expect(await refusalOf(message!, by: phone), isNull);
+        times++;
+        final envelope = message.envelope;
+        now = now.add(const Duration(hours: 71));
+        message = await phone.outgoing.give(
+          keyId: envelope.signature.keyId,
+          messageId: envelope.messageId,
+        );
+        if (message == null) break;
+      }
+      // The first time without a phone in between.
+      expect(times, 8);
+    });
+
     test('what does not belong here is refused', () async {
       expect(await refusalOf(await signed({})), isNull);
       for (final (reason, what, message) in [
@@ -372,6 +435,19 @@ void main() {
             'audience': {'type': 'public'},
           }),
         ),
+        for (final audience in <Map<String, Object?>>[
+          {'type': 'public'},
+          {'type': 'guest'},
+          {'type': 'organisation', 'organisationId': 'org_1'},
+          {'type': 'device', 'deviceId': 'dev_1'},
+        ])
+          (
+            MessageRefusal.notAllowed,
+            'a report for $audience',
+            await signed({
+              'audience': {...audience, 'incidentId': 'inc_7'},
+            }),
+          ),
         (
           MessageRefusal.notAllowed,
           'a message that never ends',
@@ -388,7 +464,7 @@ void main() {
       ]) {
         expect(await refusalOf(message), reason, reason: what);
       }
-      expect(await carrier.refusals, {'notAllowed': 7, 'tooOld': 1});
+      expect(await carrier.refusals, {'notAllowed': 11, 'tooOld': 1});
       expect(await carrier.store.inboundCount(), 1);
     });
 

@@ -81,7 +81,7 @@ class FakeMessageStock implements MessageStock {
         envelope.messageId,
         keyId: envelope.signature.keyId,
         payloadType: envelope.payloadType,
-        isSpent: envelope.hopsMade >= envelope.hopLimit,
+        isSpent: envelope.isSpent,
       ),
     ]);
     if (envelope.payloadType == PayloadType.messageReceipt) {

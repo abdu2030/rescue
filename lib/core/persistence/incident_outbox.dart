@@ -13,8 +13,6 @@ import 'emergency_reserve.dart';
 import 'repositories.dart';
 import 'unsigned_incidents.dart';
 
-const incidentHopLimit = 7;
-
 const _followUps = {
   PayloadType.incidentCorrected,
   PayloadType.incidentCancelled,
@@ -323,7 +321,7 @@ class IncidentOutbox {
       trustLevel: trustLevel,
       isExercise: isExercise,
       audience: {'type': 'incident', 'incidentId': incidentId},
-      hopLimit: incidentHopLimit,
+      hopLimit: SenderQuota.hops,
       payloadType: payloadType,
       payloadHash: payloadHashOf(payload),
       encryption: unsealedEncryption,

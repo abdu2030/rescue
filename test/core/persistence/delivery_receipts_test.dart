@@ -215,6 +215,20 @@ void main() {
       );
     });
 
+    test('a receipt that is meant for another phone', () async {
+      final other = MessageEnvelope(
+        content: {
+          ...sos.content,
+          'logicalClock': {'nodeId': await OtherDevice().id, 'counter': 1},
+        },
+        signature: sos.signature,
+      );
+      await expectRefused(
+        await centre.receipt(ReceiptState.received, about: other, at: now),
+        ReceiptOutcome.notAuthorised,
+      );
+    });
+
     test('a receipt for a message of another phone', () async {
       final other = MessageEnvelope(
         content: {...sos.content, 'messageId': 'msg_other'},

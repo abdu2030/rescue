@@ -103,7 +103,7 @@ The phone that was asked gives one message, as the compact form of `message-enve
 | Reason | When |
 | --- | --- |
 | `notValid` | It cannot be unpacked or read, the hash or the signature is wrong, a field is missing or unknown, the device ids do not fit the key, or its writer used the number of a message or of an incident for something else before |
-| `notAllowed` | A readable report, another kind of message, a rank above guest that nobody can prove, practice mixed with real use, a message that lives longer than 72 hours, one without the number of its incident, or one that this phone wrote itself |
+| `notAllowed` | A readable report, another kind of message, a rank above guest that nobody can prove, practice mixed with real use, a message that lives longer than 72 hours, one for another audience than its kind has, one without the number of its incident, or one that this phone wrote itself |
 | `tooOld` | It has expired |
 | `revoked` | An organisation withdrew the device that wrote it |
 | `full` | Its writer has used its share, or this phone is full of messages that matter more, see "A Fair Share" |
