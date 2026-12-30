@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rescue/core/protocol/canonical_json.dart';
@@ -14,6 +13,7 @@ import 'package:rescue/core/security/envelope_signing.dart';
 typedef _Fixture = ({
   Map<String, Object?> envelope,
   Map<String, Object?> payload,
+  String? sealed,
   String? compact,
 });
 
@@ -24,6 +24,7 @@ _Fixture _fixture(String name) {
   return (
     envelope: json['envelope']! as Map<String, Object?>,
     payload: json['payload']! as Map<String, Object?>,
+    sealed: json['sealed'] as String?,
     compact: json['compact'] as String?,
   );
 }
@@ -57,8 +58,10 @@ void main() {
       final envelope = MessageEnvelope.fromJson(fixture.envelope);
 
       expect(await hasValidSignature(envelope), isTrue);
-      expect(envelope.matchesPayload(fixture.payload), isTrue);
+      final travels = fixture.sealed ?? fixture.payload;
+      expect(envelope.matchesPayload(travels), isTrue);
       expect(envelope.matchesPayload({...fixture.payload, 'x': 1}), isFalse);
+      expect(envelope.mayLeave, isTrue);
       expect(envelope.toJson(), fixture.envelope);
     });
   }
@@ -99,7 +102,6 @@ void main() {
       {'exercise': false},
       {'trustLevel': 4},
       {'expiresAt': '2027-08-05T08:00:00.000Z'},
-      {'note': 'added on the way'},
     ]) {
       test('rejects a message changed on the way: $change', () async {
         final json = {..._fixture('sos').envelope, ...change};
@@ -151,6 +153,7 @@ void main() {
     };
     final envelope = MessageEnvelope.fromJson(json);
 
+    expect(envelope.mayLeave, isFalse);
     expect(envelope.canBePassedOn(now), isFalse);
     expect(() => envelope.passedOn(now), throwsStateError);
   });
@@ -202,6 +205,26 @@ void main() {
       {
         'logicalClock': {'counter': 1},
       },
+      {'note': 'added on the way'},
+      {'createdAt': '2026-08-05T08:41:00Z'},
+      {'expiresAt': json['createdAt']},
+      {'priority': 'highest'},
+      {
+        'audience': {'type': 'device'},
+      },
+      {
+        'audience': {'type': 'everybody'},
+      },
+      // Only a public message may be readable by everybody.
+      {
+        'encryption': {'mode': 'none'},
+      },
+      {
+        'encryption': {'mode': 'xchacha20-poly1305', 'keyId': 'key_1'},
+      },
+      {
+        'encryption': {'mode': sealedMode, 'keyId': 'key_1', 'recipients': []},
+      },
     ]) {
       expect(
         () => MessageEnvelope.fromJson({...json, ...change}),
@@ -247,35 +270,20 @@ void main() {
         base64Url.decode(base64Url.normalize(fixture.compact!)),
       );
 
-      expect(decoded.payload, fixture.payload);
+      expect(decoded.payload, fixture.sealed);
       expect(await hasValidSignature(decoded.envelope), isTrue);
     });
 
-    test('keeps an encrypted SOS below 1 KB', () {
+    test('keeps a sealed SOS below 1 KB', () {
       final fixture = _fixture('sos');
-      String random(int bytes) {
-        final generator = Random(1);
-        return base64Url
-            .encode(List.generate(bytes, (_) => generator.nextInt(256)))
-            .replaceAll('=', '');
-      }
-
-      // Encrypted data cannot be compressed, so this is the largest case.
-      final envelope = MessageEnvelope.fromJson({
-        ...fixture.envelope,
-        'encryption': {
-          'mode': 'xchacha20-poly1305',
-          'keyId': 'key_${random(24)}',
-          'nonce': random(24),
-          'recipients': [
-            {'id': 'org_${random(16)}', 'type': 'organisation'},
-          ],
-        },
-      });
-      final plainBytes = utf8.encode(canonicalizeJson(fixture.payload)).length;
-      final compact = encodeCompact(envelope, random(plainBytes + 16));
+      final envelope = MessageEnvelope.fromJson(fixture.envelope);
+      final compact = encodeCompact((
+        envelope: envelope,
+        payload: fixture.sealed!,
+      ));
 
       expect(compact.length, lessThan(maxCompactBytes));
+      expect(compact.first, compactStart);
       expect(decodeCompact(compact).envelope.toJson(), envelope.toJson());
     });
 

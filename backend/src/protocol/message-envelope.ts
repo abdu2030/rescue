@@ -1,4 +1,12 @@
-import { createHash, createPublicKey, verify } from "node:crypto";
+import {
+  createDecipheriv,
+  createHash,
+  createHmac,
+  createPublicKey,
+  diffieHellman,
+  KeyObject,
+  verify,
+} from "node:crypto";
 import { inflateSync } from "node:zlib";
 
 export const messageEnvelopeSchemaVersion = "rescuemesh.message-envelope.v1.1";
@@ -44,11 +52,10 @@ export const audienceTypes = [
 ] as const;
 export type AudienceType = (typeof audienceTypes)[number];
 
-export const encryptionModes = [
-  "none",
-  "xchacha20-poly1305",
-  "aes-256-gcm",
-] as const;
+/** HPKE, RFC 9180. The name says which algorithms are used. */
+export const sealedMode = "hpke-x25519-sha256-chacha20-poly1305";
+
+export const encryptionModes = ["none", "unsealed", sealedMode] as const;
 export type EncryptionMode = (typeof encryptionModes)[number];
 
 export const receiptStates = [
@@ -129,7 +136,6 @@ export interface EncryptionRecipient {
 export interface EncryptionMetadata {
   mode: EncryptionMode;
   keyId?: string;
-  nonce?: string;
   recipients?: EncryptionRecipient[];
 }
 
@@ -312,7 +318,7 @@ export function validateMessageEnvelope(envelope: unknown): string[] {
   validateAudience(envelope.audience, failures);
   validatePayloadHash(envelope.payloadHash, failures);
   validateSignature(envelope.signature, failures);
-  validateEncryption(envelope.encryption, envelope.audience, failures);
+  validateEncryption(envelope, failures);
 
   if (isIsoDate(envelope.createdAt) && isIsoDate(envelope.expiresAt)) {
     if (Date.parse(envelope.expiresAt) <= Date.parse(envelope.createdAt)) {
@@ -399,6 +405,101 @@ export function hasValidSignature(envelope: MessageEnvelope): boolean {
   } catch {
     // Malformed input is an invalid signature, not a server error.
     return false;
+  }
+}
+
+/**
+ * Opens what a phone locked for the coordination centre, with HPKE (RFC 9180)
+ * in base mode. Throws when the text was changed or belongs to another envelope.
+ */
+export function openSealed(
+  envelope: MessageEnvelope,
+  sealed: string,
+  centreKey: KeyObject,
+): unknown {
+  const bytes = Buffer.from(sealed, "base64url");
+  const phoneKey = bytes.subarray(0, 32);
+  const ownKey = Buffer.from(
+    createPublicKey(centreKey).export({ format: "jwk" }).x ?? "",
+    "base64url",
+  );
+  const agreed = diffieHellman({
+    privateKey: centreKey,
+    publicKey: createPublicKey({
+      key: { kty: "OKP", crv: "X25519", x: phoneKey.toString("base64url") },
+      format: "jwk",
+    }),
+  });
+
+  const none = Buffer.alloc(0);
+  const kem = new LabelledHkdf(Buffer.from("KEM\0\x20", "latin1"));
+  const secret = kem.expand(
+    kem.extract(none, "eae_prk", agreed),
+    "shared_secret",
+    Buffer.concat([phoneKey, ownKey]),
+    32,
+  );
+  const suite = new LabelledHkdf(
+    Buffer.from("HPKE\0\x20\0\x01\0\x03", "latin1"),
+  );
+  const context = Buffer.concat([
+    Buffer.from([0]),
+    suite.extract(none, "psk_id_hash", none),
+    suite.extract(none, "info_hash", Buffer.from("rescuemesh-seal-v1")),
+  ]);
+  const schedule = suite.extract(secret, "secret", none);
+
+  // Everything that the phone signed, except the hash of this text.
+  const bound = Object.fromEntries(
+    Object.entries(envelope).filter(
+      ([field]) => !["signature", "hopsMade", "payloadHash"].includes(field),
+    ),
+  );
+  const cipher = createDecipheriv(
+    "chacha20-poly1305",
+    suite.expand(schedule, "key", context, 32),
+    suite.expand(schedule, "base_nonce", context, 12),
+    { authTagLength: 16 },
+  );
+  const text = bytes.subarray(32, -16);
+  cipher.setAuthTag(bytes.subarray(-16));
+  cipher.setAAD(Buffer.from(canonicalizeJson(bound)), {
+    plaintextLength: text.length,
+  });
+  const opened = Buffer.concat([cipher.update(text), cipher.final()]);
+  return JSON.parse(opened.toString("utf8")) as unknown;
+}
+
+/** HKDF-SHA256 with the labels of HPKE. One round gives up to 32 bytes. */
+class LabelledHkdf {
+  private readonly suite: Buffer;
+
+  constructor(suite: Buffer) {
+    this.suite = suite;
+  }
+
+  extract(salt: Buffer, label: string, input: Buffer): Buffer {
+    return this.hmac(salt, [this.labelled(label), input]);
+  }
+
+  expand(key: Buffer, label: string, info: Buffer, length: number): Buffer {
+    const parts = [this.labelled(label), info, Buffer.from([1])];
+    return this.hmac(key, [Buffer.from([0, length]), ...parts]).subarray(
+      0,
+      length,
+    );
+  }
+
+  private labelled(label: string): Buffer {
+    return Buffer.concat([
+      Buffer.from("HPKE-v1"),
+      this.suite,
+      Buffer.from(label),
+    ]);
+  }
+
+  private hmac(key: Buffer, parts: Buffer[]): Buffer {
+    return createHmac("sha256", key).update(Buffer.concat(parts)).digest();
   }
 }
 
@@ -522,19 +623,22 @@ function validateSignature(value: unknown, failures: string[]): void {
 }
 
 function validateEncryption(
-  value: unknown,
-  audience: unknown,
+  envelope: Record<string, unknown>,
   failures: string[],
 ): void {
+  const { encryption: value, audience } = envelope;
   if (!isRecord(value)) {
     failures.push("encryption must be an object.");
     return;
   }
 
   if (value.mode === "unsealed") {
-    failures.push(
-      "unsealed messages must not leave the phone that wrote them.",
-    );
+    // It says no more than that a phone or the centre has a message.
+    if (envelope.payloadType !== "message.receipt.v1") {
+      failures.push(
+        "unsealed messages must not leave the phone that wrote them.",
+      );
+    }
     return;
   }
 
@@ -556,7 +660,6 @@ function validateEncryption(
   }
 
   requireString(value, "keyId", failures, "encryption.keyId");
-  requireBase64Url(value, "nonce", failures, "encryption.nonce");
   if (!Array.isArray(value.recipients) || value.recipients.length === 0) {
     failures.push(
       "encryption.recipients must be a non-empty array for encrypted messages.",

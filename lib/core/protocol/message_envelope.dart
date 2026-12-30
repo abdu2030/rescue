@@ -102,11 +102,7 @@ class EnvelopeContent {
     'audience': audience,
     'hopLimit': hopLimit,
     'payloadType': payloadType,
-    'payloadHash': {
-      'algorithm': 'sha-256',
-      'canonicalization': 'json-c14n-v1',
-      'value': payloadHash,
-    },
+    'payloadHash': payloadHashJson(payloadHash),
     'encryption': encryption,
   };
 }
@@ -157,8 +153,8 @@ class MessageEnvelope {
     this.hopsMade = 0,
   });
 
-  /// Throws [FormatException] when a part that this phone relies on is not valid.
-  /// Anybody can sign nonsense with a key of their own.
+  /// Throws [FormatException] when the envelope is not exactly what the protocol
+  /// allows. Anybody can sign nonsense with a key of their own.
   factory MessageEnvelope.fromJson(Map<String, Object?> json) {
     final content = {...json}
       ..remove('signature')
@@ -168,16 +164,17 @@ class MessageEnvelope {
     if (json['schemaVersion'] != envelopeSchemaVersion) {
       throw const FormatException('The envelope version is not supported.');
     }
+    if (json.length != _fields.length || !json.keys.every(_fields.contains)) {
+      throw const FormatException('The envelope has other fields.');
+    }
     if (hopLimit is! int || hopLimit < 0 || hopLimit > maxHopLimit) {
       throw const FormatException('The hop limit is out of range.');
     }
     if (hopsMade is! int || hopsMade < 0 || hopsMade > hopLimit) {
       throw const FormatException('The hop count is above its signed limit.');
     }
-    for (final field in ['createdAt', 'expiresAt']) {
-      if (DateTime.tryParse('${json[field]}')?.isUtc != true) {
-        throw FormatException('The time in $field is not valid.');
-      }
+    if (!_isAfter(json['expiresAt'], json['createdAt'])) {
+      throw const FormatException('The times are not valid.');
     }
     final trustLevel = json['trustLevel'];
     if (json
@@ -186,11 +183,22 @@ class MessageEnvelope {
           'messageId': String _,
           'payloadType': String _,
           'exercise': bool _,
-          'logicalClock': {'nodeId': String _},
+          'logicalClock': {'nodeId': String _, 'counter': final int counter},
+          'payloadHash': {
+            'algorithm': 'sha-256',
+            'canonicalization': 'json-c14n-v1',
+            'value': String _,
+          },
+          'audience': final Map<String, Object?> audience,
+          'encryption': final Map<String, Object?> encryption,
         }
         when trustLevel is int &&
             trustLevel >= 0 &&
-            trustLevel < SenderTrustLevel.values.length) {
+            trustLevel < SenderTrustLevel.values.length &&
+            counter >= 0 &&
+            MessagePriority.values.asNameMap().containsKey(json['priority']) &&
+            _isAudience(audience) &&
+            _isEncryption(encryption, audience)) {
       // Complete.
     } else {
       throw const FormatException('The envelope is malformed.');
@@ -202,8 +210,56 @@ class MessageEnvelope {
     );
   }
 
-  /// The signed part, exactly as the creator wrote it. A field added on the way
-  /// lands here too, so it breaks the signature.
+  static const _fields = {
+    'schemaVersion',
+    'envelopeId',
+    'messageId',
+    'createdAt',
+    'expiresAt',
+    'logicalClock',
+    'priority',
+    'trustLevel',
+    'exercise',
+    'audience',
+    'hopLimit',
+    'payloadType',
+    'payloadHash',
+    'encryption',
+    'signature',
+    'hopsMade',
+  };
+
+  static bool _isAfter(Object? later, Object? earlier) {
+    final (end, start) = (_time(later), _time(earlier));
+    return end != null && start != null && end.isAfter(start);
+  }
+
+  /// Null unless it is written as [protocolTimestamp] writes it.
+  static DateTime? _time(Object? value) {
+    final time = value is String ? DateTime.tryParse(value) : null;
+    return time != null && protocolTimestamp(time) == value ? time : null;
+  }
+
+  static bool _isAudience(Map<String, Object?> audience) =>
+      switch (audience['type']) {
+        'public' || 'guest' => true,
+        'organisation' => audience['organisationId'] is String,
+        'incident' => audience['incidentId'] is String,
+        'device' => audience['deviceId'] is String,
+        _ => false,
+      };
+
+  static bool _isEncryption(
+    Map<String, Object?> encryption,
+    Map<String, Object?> audience,
+  ) => switch (encryption) {
+    {'mode': 'none'} => audience['type'] == 'public',
+    {'mode': 'unsealed'} => true,
+    {'mode': sealedMode, 'keyId': String _, 'recipients': [_, ...]} => true,
+    _ => false,
+  };
+
+  /// The signed part, exactly as the creator wrote it.
   final Map<String, Object?> content;
   final EnvelopeSignature signature;
 
@@ -234,18 +290,30 @@ class MessageEnvelope {
 
   List<int> get signingInput => signingInputFor(content);
 
-  /// Unsealed messages are still readable, so they stay on the phone that wrote
-  /// them.
-  bool get isSealed {
-    final encryption = content['encryption'];
-    return encryption is Map &&
-        encryption['mode'] != unsealedEncryption['mode'];
-  }
+  MessagePriority get priority =>
+      MessagePriority.values.byName(content['priority']! as String);
+
+  /// The device that a message is for. Null when it is for others.
+  String? get addressee => switch (content['audience']) {
+    {'type': 'device', 'deviceId': final String deviceId} => deviceId,
+    _ => null,
+  };
+
+  String get encryptionMode =>
+      (content['encryption']! as Map)['mode'] as String;
+
+  /// An unsealed report can be read by everybody, so it stays on the phone that
+  /// wrote it. A receipt can be read too, but it goes only to the phone that it
+  /// is for, and to the one that brought the message.
+  bool get mayLeave =>
+      encryptionMode != unsealedEncryption['mode'] ||
+      payloadType == PayloadType.messageReceipt;
 
   bool canBePassedOn(DateTime now) =>
-      isSealed && hopsMade < hopLimit && now.isBefore(expiresAt);
+      mayLeave && hopsMade < hopLimit && now.isBefore(expiresAt);
 
-  bool matchesPayload(Map<String, Object?> payload) {
+  /// Compares with what travels: the sealed text of a private message.
+  bool matchesPayload(Object payload) {
     final hash = content['payloadHash'];
     return hash is Map && hash['value'] == payloadHashOf(payload);
   }
@@ -269,17 +337,27 @@ class MessageEnvelope {
   };
 }
 
-/// Marks a private message that is not yet encrypted for its recipients. It may
-/// only exist in the encrypted outbox of the phone that created it.
+/// Marks a private message that can be read. See [MessageEnvelope.mayLeave].
 const unsealedEncryption = <String, Object?>{'mode': 'unsealed'};
+
+/// HPKE, RFC 9180. The name says which algorithms are used.
+const sealedMode = 'hpke-x25519-sha256-chacha20-poly1305';
 
 List<int> signingInputFor(Map<String, Object?> content) =>
     utf8.encode(canonicalizeJson(content));
 
-/// Content fingerprint: unpadded base64url SHA-256 of the canonical payload.
-String payloadHashOf(Map<String, Object?> payload) => base64Url
+/// Content fingerprint: unpadded base64url SHA-256 of the canonical payload. For
+/// a private message that is the sealed text, so that a phone which cannot read
+/// it can still check it.
+String payloadHashOf(Object payload) => base64Url
     .encode(sha256.convert(utf8.encode(canonicalizeJson(payload))).bytes)
     .replaceAll('=', '');
+
+Map<String, Object?> payloadHashJson(String value) => {
+  'algorithm': 'sha-256',
+  'canonicalization': 'json-c14n-v1',
+  'value': value,
+};
 
 /// UTC with exactly three decimals, the only time format the protocol accepts.
 String protocolTimestamp(DateTime time) => DateTime.fromMillisecondsSinceEpoch(

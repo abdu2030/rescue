@@ -11,6 +11,8 @@ RescueMesh has four supported environments: development, staging, exercise, and 
 | `exercise` | Controlled drills and demonstrations. | Exercise-labelled data. Must not be mixed with production. |
 | `production` | Real operational deployment. | Protected data, audited secrets, and truthful delivery states only. |
 
+`production` cannot pass reports on yet, because there is no coordination centre with a key. The other three lock reports with a test key, see `docs/security/device-security.md`.
+
 Invented alerts, the example authorisation, and the switch to other roles appear only in `development`. Everybody else could take them for real.
 
 ## Flutter Configuration

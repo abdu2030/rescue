@@ -15,14 +15,18 @@ class DeviceEnvelopeSigner {
   Future<DeviceIdentity> identity() => _identities.loadOrCreate();
 
   /// Throws when this phone has no usable signing key.
-  Future<MessageEnvelope> sign(EnvelopeContent content) async {
+  Future<MessageEnvelope> sign(EnvelopeContent content) =>
+      signJson(content.toJson());
+
+  /// The same for the signed part of an envelope that exists already.
+  Future<MessageEnvelope> signJson(Map<String, Object?> json) async {
     final material = await _identities.readKeyMaterialForSigning();
     if (material == null) throw StateError('This phone has no signing key.');
-    if (material.identity.deviceId != content.nodeId) {
+    if (material.identity.deviceId !=
+        (json['logicalClock']! as Map)['nodeId']) {
       throw StateError('The signing key changed while a message was written.');
     }
 
-    final json = content.toJson();
     final signature = await Ed25519().sign(
       signingInputFor(json),
       keyPair: SimpleKeyPairData(

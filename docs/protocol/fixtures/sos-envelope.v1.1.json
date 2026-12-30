@@ -1,6 +1,7 @@
 {
   "name": "signed guest SOS with place, battery, and compact form",
   "testKeyLabel": "rescuemesh test phone",
+  "centreKeyLabel": "rescuemesh test centre",
   "payload": {
     "incidentId": "inc_0b7e4a1d93c25f6880e4d7b1a2c93f56",
     "revisionId": "rev_64a1f8c02b7d4e39950de1c7b8a3f412",
@@ -17,6 +18,7 @@
     },
     "batteryPercent": 37
   },
+  "sealed": "MY54uVyxgWxkvH0Wxls45VqiIzeGm2CHJ9TIvqswBTuoWGYON8rFeF5T-oinbkLwrKrzslnxoxBZBN4CdX1CoGG4AY6Ji2yqoimLI4qxNSaT2DCBlG_91XD75VeOg1SW-F2zxtlBJc0-kghbAoxsHfzU8OkKOQqykSh0YzO9BSo0Acu5R5WrVVwrOG9NLUUa487RK4K-WabQsqAg2sAqLRdH7W10OG7-X5DEn0038ry6FcgSMG4ysdvqUy6fmshcgln85BZqJmratZQpTxqWQsA02Mer6FXy4YLwP0Bg4JJIs-qm7mT1Nc3BOkG1tGXYpCgQgzsjatLZcfuPsqZoGC5zk-6vDmpEueaIMDpnMynas0HPWQzx8CiI8b6k90K2lpwEmGLKUq-Slw47zBz-7eKVUDU8GcPgnEjkRhwClYagdxlk6D3pEliI6VdanUpz5IRYXS5R3W9xzErffV-4GddCnAcaNdFVLQsr04L6Ha3YzhdgmRjlSRQEavQKXYiK3vrHRLDakb1u86TtxC_d0zI5W3_q-oGNNUyALoB-FCl8lu8GqP__46ag9yHOsBUP",
   "envelope": {
     "schemaVersion": "rescuemesh.message-envelope.v1.1",
     "envelopeId": "env_e41c9a7702bd4c8f9a35f6d0187b2c64",
@@ -37,9 +39,8 @@
     "hopLimit": 7,
     "payloadType": "incident.sos.created.v1",
     "encryption": {
-      "mode": "xchacha20-poly1305",
-      "keyId": "key_org_addis_field_exercise_2026_08",
-      "nonce": "bm9uY2VfMjAyNjA4MDVfMDAx",
+      "mode": "hpke-x25519-sha256-chacha20-poly1305",
+      "keyId": "key_org_addis_field_exercise_x25519_326a60024a6634b9",
       "recipients": [
         {
           "type": "organisation",
@@ -50,15 +51,15 @@
     "payloadHash": {
       "algorithm": "sha-256",
       "canonicalization": "json-c14n-v1",
-      "value": "PB-Gi2_5kCrjIlqV0czYpz2LDQQwRhLKLQA7Z06QGvM"
+      "value": "8VmJ0Z3EeoT5atZt2XJ9zn2AtTK8XxYmjGut5s2QkKM"
     },
     "signature": {
       "algorithm": "ed25519",
       "keyId": "key_dev_63a872ee399ccefe66fd91c7_ed25519_3e6526d7c36753e7",
       "publicKey": "128ViHVjri0W4wBCRVOr4imXQLVFyuBvTEeR0IgBehY",
-      "value": "ZJ4RGHmvD9n4PMq0nteUnVOXiY8mbkkwQf-cgcS9lfKDqrimayOZa_zKescvbCaXfUEz8zObBMYi6CizRLugBA"
+      "value": "9amDZ37CM42UJmPQuVTj82WVBh9RGr4KOdTTpuB90pB8T7hDF8-dSAVgNkE1WkMDSLM1pop2Xuo1WI6AQTyvDw"
     },
     "hopsMade": 0
   },
-  "compact": "ePkqTjNy1dTLbtpAFAbgJ0I6c_FcurNxSlLsEruJg-nCmisxYFScAMVPX9GqUZs6KUHddHsWc0a_zv99_kuFQXNHFbKSGBx4JgQ4arlGChtJ_PcrO6niYgDBDYh36LSKH0uqrK0fKl-7la1-FrA6vlaBOJEA3chtiQufLsLDx0VI07jwaRx-fYWGvq1v4sJRZKTiHLC21AgvFQk8s4AE19gw-hsnj-22VxMxAPFHXGdoQskzThhRgmPniJTGOO8Y81Yiw_uYEZ5oZrFCYCR1AddcIQcmsNRLrIn49wxdR4NRjatgOWwXV6tNAaYrv3Q4ibNsn98n4yQL-QxYNtql_4tYLwX-JBlxLMDMckMYD4jjz2RDWBT1ZbFoa7ij-2iYF5OW1s00S4r3h220u7lwOVzNI3df_hLk7APNR5fNLpZrep1uYP3obtfFZFqXotHL5T7zAzM3n-TKj-NNWzfqMJmpqhu7B7PTQzX1txed6CY6SsuaDesuT7bzKDyJVsJ7uesF4Bxu3kQvhlc_A_hFewkGgB6BKfsxP9thRhXywgDW3NLjWQRgHTJcC0U8Rbjf6W_Hw8qp"
+  "compact": "ePkqTjNy1dTZzqM2AIbhe5lzJGOMMT0LkBACWSCsqarIYCAECFtIgKsftaNu03_UadWTnluy9Nnv8-PfJAxiKUWUZ7KQQDHDhIAUMSnmKUxkIfvll31X4oQDogvID_z3Jf5zpJSxYrhmRVqx668BXqcvzy9ATDEAEFGMBRTLv5Nwa8uU-3KKG24Uipj7CIlvyfDRpf9IixTxiUwlCcCYoYRkMhXEDDPAEymGCUZ_0uTZjx9iQjhA_rLWv8AECV9pggVKJJimgiwnSZqlGGdM5hPpI2VIJsSYQcqDREapKMUS5VOQiAxlMowF8t8rRPx6By7COm1ckT4vTxju5OUBV0_XJOEU1Xd9fIoDtEtz_38B61uD_waZkGIRYiYlApZEIZW-go2HxC-2_r0vQIDeiur4xx4VdWhb_mYelZe7Th1g5Ep6i_4wpExr7SJI6h5Bb1ef7NF37wQGvnKTHb1H5pG5bjsqMmgV4ko3bUM4dl75-aFc80G5187Wnm-bFoZjwwcGXtnu_NLeH8j6aR-JaPTnKQ-m8rUFwVQNSPS7wlhSvYbqdie7xqsb3oo7NoEeHQ-k36Qb0eWa4hGX1rs3-2WoHlMzKRflgFQW8mqj62gV4V0B564pastA3XQ4UxdqqlLpV5kPNUn002POnwNuA5fpWSm7BHBlfotXzTRss8Ujx9I82t1cnm8gWo6ycm7AKhlFRwx633_3R10-WJ5HEZEcE5lcQGN76FY5HFad5bCtFPDgqEtcKGrrBwAC6We8SfLzXkfzwF6dN-OsHm5JXj2IqFy6Xd3T58Vu3akL7GEF4D7t8SacUWS9T0DJ0W5nDFxXS7XLHxJBOZY6_9TDqFVzO1-GO31alyQbT0N3aXRVXEoOv7S6XY8pNfZa-9jPDzqA7Smwl4mohUFiXMrAhFX7Xte6ZXodd67eSFqUhZNS0_c0j-jJKX-s76Vze6tVRHM2VSXWhHZdFQb2GX147SIaThSeRUcI5GlZ91nmc0hnTH2sEnpgG9-yhx4gC2-pEC03ltfOvTo79pq-bDOMClN49VvH0mgZ8yPB7nNSrwwshhgI145r9MPBm1dWo3AbtSLVSPTudL0iTHN53h4HxTt9-ukzj7ocIg"
 }
