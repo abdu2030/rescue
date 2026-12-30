@@ -4,6 +4,10 @@ abstract final class SenderQuota {
   /// An SOS is open until its sender ends it, or until it expires.
   static const openSos = 3;
 
+  /// Over how many phones a message travels at most. Its writer can sign a higher
+  /// limit, but no phone follows that.
+  static const hops = 7;
+
   static const _day = Duration(hours: 24);
   static const reportsPerDay = 5;
 

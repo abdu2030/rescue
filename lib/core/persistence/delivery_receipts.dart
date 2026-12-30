@@ -5,12 +5,12 @@ import '../protocol/canonical_json.dart';
 import '../protocol/delivery_receipt.dart';
 import '../protocol/message_envelope.dart';
 import '../protocol/receipt_state.dart';
+import '../protocol/sender_quota.dart';
 import '../security/envelope_signing.dart';
 import 'audit_log.dart';
 import 'repositories.dart';
 
 const receiptLifetime = Duration(hours: 72);
-const receiptHopLimit = 7;
 
 /// Anybody can create keys and sign as many phones. More of them prove nothing
 /// new and would only fill the storage.
@@ -141,6 +141,9 @@ class DeliveryReceipts {
     if (envelope.isExercise != about.isExercise) {
       return ReceiptOutcome.exerciseMismatch;
     }
+    if (envelope.addressee != about.senderId) {
+      return ReceiptOutcome.notAuthorised;
+    }
 
     final minimum = receipt.minimumTrustLevel.level;
     final proven = minimum == SenderTrustLevel.guest.level
@@ -225,7 +228,7 @@ Future<MessageEnvelope> signReceipt(
       trustLevel: trustLevel,
       isExercise: about.isExercise,
       audience: {'type': 'device', 'deviceId': about.senderId},
-      hopLimit: receiptHopLimit,
+      hopLimit: SenderQuota.hops,
       payloadType: PayloadType.messageReceipt,
       payloadHash: payloadHashOf(receipt.toPayload()),
       encryption: unsealedEncryption,

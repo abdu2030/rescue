@@ -1,8 +1,10 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 
 import 'canonical_json.dart';
+import 'sender_quota.dart';
 
 const envelopeSchemaVersion = 'rescuemesh.message-envelope.v1.1';
 
@@ -48,6 +50,17 @@ const _minimumTrustLevels = <String, SenderTrustLevel>{
   // Most receipts need more. That depends on what they say.
   PayloadType.messageReceipt: SenderTrustLevel.guest,
   PayloadType.publicAlertIssued: SenderTrustLevel.organisation,
+};
+
+/// Who each kind of message is for. Nobody else gets one, whatever its writer
+/// says.
+const _audiences = <String, String>{
+  PayloadType.sosCreated: 'incident',
+  PayloadType.reportCreated: 'incident',
+  PayloadType.incidentCorrected: 'incident',
+  PayloadType.incidentCancelled: 'incident',
+  PayloadType.messageReceipt: 'device',
+  PayloadType.publicAlertIssued: 'public',
 };
 
 /// Everything the creator of a message signs.
@@ -269,6 +282,12 @@ class MessageEnvelope {
 
   int get hopLimit => content['hopLimit']! as int;
 
+  /// Over how many phones it really travels. See [SenderQuota.hops].
+  int get reach => min(hopLimit, SenderQuota.hops);
+
+  /// Whether this copy came over as many phones as it may.
+  bool get isSpent => hopsMade >= reach;
+
   String get envelopeId => content['envelopeId']! as String;
 
   String get messageId => content['messageId']! as String;
@@ -299,6 +318,10 @@ class MessageEnvelope {
     _ => null,
   };
 
+  /// Whether it is for those that its kind is made for.
+  bool get hasRightAudience =>
+      (content['audience']! as Map)['type'] == _audiences[payloadType];
+
   String get encryptionMode =>
       (content['encryption']! as Map)['mode'] as String;
 
@@ -310,7 +333,7 @@ class MessageEnvelope {
       payloadType == PayloadType.messageReceipt;
 
   bool canBePassedOn(DateTime now) =>
-      mayLeave && hopsMade < hopLimit && now.isBefore(expiresAt);
+      mayLeave && !isSpent && now.isBefore(expiresAt);
 
   /// Compares with what travels: the sealed text of a private message.
   bool matchesPayload(Object payload) {

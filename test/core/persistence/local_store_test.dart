@@ -64,6 +64,7 @@ void main() {
       String priority = 'critical',
       Duration lives = const Duration(hours: 72),
       int most = 1000,
+      String? incident,
     }) => store.storeInbound(
       inbound: _message(
         'env_$id',
@@ -72,7 +73,7 @@ void main() {
         payloadType: kind,
         priority: priority,
         expiresAt: now.add(lives),
-        audienceId: 'inc_$id',
+        audienceId: incident ?? 'inc_$id',
       ),
       receivedAt: now,
       mostMessages: most,
@@ -107,6 +108,31 @@ void main() {
       await keep('y', lives: const Duration(days: 9000), most: 5);
       await keep('z', most: 5);
       expect(await ids(), hasLength(5));
+    });
+
+    test('a cancelled report goes first', () async {
+      await keep('sos', kind: PayloadType.sosCreated, incident: 'i');
+      await keep('low', priority: 'low');
+      await keep('end', kind: PayloadType.incidentCancelled, incident: 'i');
+      expect(await keep('new', most: 3), InboundOutcome.stored);
+      expect(await ids(), ['end', 'low', 'new']);
+
+      // It also does not use up the share of its writer.
+      const reports = SenderQuota.carriedReports;
+      for (var i = 0; i < reports + 1; i++) {
+        await keep('r$i', kind: PayloadType.reportCreated);
+        if (i > 0) continue;
+        await keep(
+          'e',
+          kind: PayloadType.incidentCancelled,
+          incident: 'inc_r0',
+        );
+      }
+      expect(await ids(), isNot(contains('r0')));
+      expect(
+        (await ids()).where((id) => id.startsWith('r')),
+        hasLength(reports),
+      );
     });
 
     test('one writer never fills the phone', () async {

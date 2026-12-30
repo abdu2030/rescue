@@ -65,13 +65,13 @@ class StoredMessageStock implements MessageStock {
               CASE
                 WHEN expires_at <= ?1
                   OR (encryption_mode = ?2 AND payload_type != ?3)
-                  OR hops_made >= hop_limit
+                  OR hops_made >= hop_limit OR ${mustStaySql('message')}
                   THEN NULL
                 ELSE ?1
               END,
               CASE payload_type WHEN ?3 THEN audience_id END,
-              hops_made >= hop_limit
-            FROM inbound_messages
+              hops_made >= hop_limit AND NOT ${mustStaySql('message')}
+            FROM inbound_messages AS message
             UNION ALL
             -- Receipts for reports of this phone. They are at their goal.
             SELECT json_extract(envelope_json, '\$.signature.keyId'),

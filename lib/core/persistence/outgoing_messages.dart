@@ -48,7 +48,9 @@ class OutgoingMessages {
     required String messageId,
   }) async {
     final carried = await _store.inbound(keyId: keyId, messageId: messageId);
-    if (carried != null) return _passedOn(carried);
+    if (carried != null) {
+      return await _store.mustStay(carried) ? null : _passedOn(carried);
+    }
 
     final own = await _own(keyId, messageId);
     if (own == null || !await _lock(own)) return null;

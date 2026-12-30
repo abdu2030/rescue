@@ -74,10 +74,11 @@ An SOS is safe before that. Signing takes up to seconds on a slow phone, so `sto
 - `from_peer_id` stays empty. Otherwise the table would show who met whom.
 - They are deleted when they expire, and 72 hours after they arrived at the latest, at every start and before each connection. The receipts that this phone gave for them go too.
 - At most 10,000 are stored. None is larger than 16 KB, so they need less than 200 MB (NFR-015).
-- `storeInbound` keeps the limits in the same transaction. First the writer of the new message loses what is too much: only its newest 3 open SOS, its newest 15 reports, and 100 messages in all stay. Then, when more than 10,000 are stored, the least important ones go: the lowest priority, then receipts before reports, then what ends sooner. If the new message is among them, everything is undone and it is refused as `full`.
+- `storeInbound` keeps the limits in the same transaction. First the writer of the new message loses what is too much: only its newest 3 open SOS, its newest 15 reports, and 100 messages in all stay. Then, when more than 10,000 are stored, the least important ones go: cancelled reports and what withdrawn devices wrote, then the lowest priority, then receipts before reports, then what ends sooner. If the new message is among them, everything is undone and it is refused as `full`.
+- A report whose cancellation is here, and everything that a withdrawn device wrote, stays but does not leave the phone any more (`mustStay`). This is not stored in the row. It is read each time from the messages and from `trusted_devices`, so the order in which they came does not matter. A cancelled report is deleted together with its cancellation at the latest, because without it the report would travel again.
 - To find the least important ones, the phone looks at all rows. That took about half a second on a computer with 10,000 rows, so 100 more go at the same time and the next 100 messages need no search.
 - `bytes` and `hops_made` repeat what is in the envelope. So the list for another phone needs only an index and never opens the messages: 3,000 took 130 ms instead of 320 ms on a computer.
-- "What this phone keeps" and "Is this phone ready?" say that the phone carries them, and how many. The diagnostic report also says how many came more than once.
+- "What this phone keeps" and "Is this phone ready?" say that the phone carries them, and how many. Cancelled ones do not count. The diagnostic report also says how many were cancelled and how many messages came more than once.
 
 ## Correcting and Cancelling
 

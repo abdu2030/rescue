@@ -234,7 +234,7 @@ class MessageInbox {
         _reports.contains(envelope.payloadType) &&
         envelope.encryptionMode == sealedMode &&
         payload is String &&
-        _incidentOf(envelope) != null &&
+        envelope.hasRightAudience &&
         // No device can prove more yet, see [nobodyIsRegistered].
         envelope.claimedTrustLevel == SenderTrustLevel.guest &&
         envelope.senderId != (await _signer.identity()).deviceId;
@@ -312,7 +312,7 @@ class MessageInbox {
       priority: envelope.priority.name,
       audienceType: _audienceOf(envelope)['type']! as String,
       audienceId: envelope.addressee ?? _incidentOf(envelope),
-      hopLimit: envelope.hopLimit,
+      hopLimit: envelope.reach,
       payloadHash: payloadHashOf(payload),
       signatureKeyId: envelope.signature.keyId,
       encryptionMode: envelope.encryptionMode,
