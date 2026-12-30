@@ -83,6 +83,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('3 files with 5.0 MB'), findsOneWidget);
+    expect(find.textContaining('9 %. Battery saver'), findsOne);
     expect(find.textContaining('2 reports are only on this phone'), findsOne);
 
     for (final label in [
@@ -129,6 +130,23 @@ void main() {
     await open(tester);
     expect(find.textContaining('Reports stay on this phone'), findsOne);
     expect(find.textContaining('This phone carries'), findsNothing);
+  });
+
+  testWidgets('says what an almost empty phone still passes on', (
+    tester,
+  ) async {
+    for (final (percent, isSaid) in [(9, true), (12, false)]) {
+      final device = DeviceReading(batteryPercent: percent, isCharging: false);
+      await open(tester, phoneStatus(device: device), ReportTravel.forReal);
+      expect(
+        find.textContaining('only SOS and life-threatening reports now'),
+        isSaid ? findsOne : findsNothing,
+      );
+      expect(
+        find.textContaining('Battery saver makes'),
+        isSaid ? findsNothing : findsOne,
+      );
+    }
   });
 
   testWidgets('leads to the page about phones nearby', (tester) async {

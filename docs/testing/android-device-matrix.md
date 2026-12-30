@@ -89,6 +89,9 @@ With two phones, 10 m apart, both with the page open:
 - Leave both connected for 16 minutes. The phones part once and connect again by themselves, with another number.
 - Save an SOS while both are connected. After its 10 seconds the report page says "1 phone nearby is carrying it", and the other phone says on "Is this phone ready?" that it carries 1 locked report for somebody else. The other phone shows nothing of what the SOS says.
 - Answer a question of the SOS, then press "I am safe now". The page says that a phone nearby carries the cancellation.
+- Save six reports on one phone within an hour. The sixth says until when it waits, and the other phone carries five. An SOS after that goes over at once.
+- Give one phone 1,000 messages of others with a test start file, and connect it to an empty one. While they go over, save an SOS. It starts within 2 seconds (MESH-002).
+- With battery level 7 on one phone, see above, a report with "Information only" stays, and an SOS goes over. After `adb shell dumpsys battery reset` and a new connection the report follows.
 - Turn Bluetooth off on one phone while a long report is on its way. The report says "Could not be passed on. Trying again." Turn it on again: the report goes over without a touch.
 
 ### Results of 2026-12-28
@@ -171,3 +174,19 @@ The same two devices. A separate start file gave the app its own storage, so rea
 - Found and fixed: an SOS gave the radio more power at once, which ended the connection for about 15 seconds. Now the SOS and its end go to the connected phones first, and the radio changes 20 seconds later.
 - Found and fixed: a phone that says nothing gave up its place after 10 seconds. The largest report needs half of that, so it is 20 seconds now.
 - Not tested with devices: three real phones, 10 m distance, a phone that is full, and messages with the screen off.
+
+### Results of 2026-12-30: Lost Radio, Missing Permission, False Messages
+
+The same two devices, next to each other, with a separate start file and its own storage. The refused messages and the 20 rounds are in `docs/reviews/week-3-mesh-review.md`.
+
+| Test | Result |
+| --- | --- |
+| The permission to find phones is missing | The page asks for it, and an SOS is saved all the same |
+| Say no twice | The page says that Android does not ask again, and leads to the app permissions |
+| Allow it there, with a waiting SOS | The SOS went over by itself 18 seconds after coming back |
+| Turn Bluetooth off on the sending device during the largest report | Noted after 0.7 seconds. It went over 18 seconds after Bluetooth was back |
+| Turn Bluetooth off on the receiving device during the largest report | Noted after 11 seconds. It went over 28 seconds after Bluetooth was back |
+| The largest report with Wi-Fi off, several times | 0.7 to 2.8 seconds |
+
+- With Wi-Fi on, both devices also used the shared network, and the largest report needed 0.5 seconds. Turn Wi-Fi off for these tests, because a disaster has no router.
+- Still to do, with two healthy phones: 20 rounds each indoors, outdoors, and among many people, 10 m apart, with the screens on. The phone notes when it found the other one, when both had proved their device, and when the signed receipt was back. 57 of 60 must arrive, and 19 of 20 must be found within 30 seconds at each place.

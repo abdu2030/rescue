@@ -28,6 +28,9 @@ class FakeMessageStock implements MessageStock {
   bool isFull = false;
   int loads = 0;
 
+  /// How often it got something that is no message.
+  int unreadable = 0;
+
   /// The numbers of the messages that it gave, and that it got.
   final given = <String>[];
   final taken = <String>[];
@@ -91,6 +94,9 @@ class FakeMessageStock implements MessageStock {
   }
 
   @override
+  Future<void> gotUnreadable() async => unreadable++;
+
+  @override
   Future<void> wasTaken(
     SignedMessage message, {
     required SignedMessage? receipt,
@@ -109,6 +115,7 @@ StockItem stockItem(
   String messageId, {
   String keyId = 'key',
   String payloadType = PayloadType.sosCreated,
+  MessagePriority priority = MessagePriority.normal,
   String schemaVersion = envelopeSchemaVersion,
   int bytes = 1500,
   DateTime? leavesAt,
@@ -118,6 +125,7 @@ StockItem stockItem(
   keyId: keyId,
   messageId: messageId,
   payloadType: payloadType,
+  priority: priority,
   schemaVersion: schemaVersion,
   bytes: bytes,
   leavesAt: stays ? null : leavesAt ?? DateTime.utc(2026),

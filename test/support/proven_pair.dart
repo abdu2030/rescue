@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:rescue/core/device/supply_level.dart';
 import 'package:rescue/core/protocol/compact_form.dart';
 import 'package:rescue/core/protocol/message_envelope.dart';
 import 'package:rescue/core/protocol/phone_capabilities.dart';
@@ -34,8 +35,9 @@ class PairedPhone {
 
 /// Both phones take everything, unless told otherwise.
 Future<(PairedPhone, PairedPhone)> pairPhones({
-  PhoneCapabilities first = _takesAll,
-  PhoneCapabilities second = _takesAll,
+  PhoneCapabilities first = takesAll,
+  PhoneCapabilities second = takesAll,
+  SupplyLevel? firstBattery,
   (DeviceIdentity, DeviceIdentity)? devices,
 }) async {
   final frames = (FrameQueue(), FrameQueue());
@@ -52,6 +54,7 @@ Future<(PairedPhone, PairedPhone)> pairPhones({
   PairedPhone end(
     FakeSecureSession session,
     PhoneCapabilities other, {
+    SupplyLevel? battery,
     required DeviceIdentity? device,
     required FrameQueue own,
     required FrameQueue others,
@@ -68,6 +71,7 @@ Future<(PairedPhone, PairedPhone)> pairPhones({
             ),
         code: '123456',
         capabilities: other,
+        ownBattery: battery,
         talk: PhoneTalk(
           session: session,
           frames: own,
@@ -93,12 +97,19 @@ Future<(PairedPhone, PairedPhone)> pairPhones({
   }
 
   return (
-    end(a, second, device: devices?.$2, own: frames.$1, others: frames.$2),
+    end(
+      a,
+      second,
+      battery: firstBattery,
+      device: devices?.$2,
+      own: frames.$1,
+      others: frames.$2,
+    ),
     end(b, first, device: devices?.$1, own: frames.$2, others: frames.$1),
   );
 }
 
-const _takesAll = PhoneCapabilities.ofThisVersion(
+const takesAll = PhoneCapabilities.ofThisVersion(
   takes: {
     PayloadType.sosCreated,
     PayloadType.reportCreated,

@@ -161,6 +161,11 @@ TrackedIncident _incident(
       jsonDecode(report.envelopeJson) as Map<String, Object?>,
     ).isExercise,
     startedAt: startedAt,
+    waitsUntil:
+        report.payloadType == PayloadType.reportCreated &&
+            report.attemptCount == 0
+        ? report.nextAttemptAt
+        : null,
     details: details,
     updates: updates,
     canBeRemoved: messages.every(

@@ -27,6 +27,9 @@ class FakeDraftStore implements IncidentDraftAutosaveStore {
   bool failWrites = false;
   final List<IncidentReportDraft> completed = [];
 
+  /// How long a saved report waits before it may leave the phone.
+  Duration reportWait = Duration.zero;
+
   /// The one that was added last.
   IncidentReportDraft? get draft => _drafts.values.lastOrNull;
 
@@ -51,7 +54,7 @@ class FakeDraftStore implements IncidentDraftAutosaveStore {
   Future<SavedIncident> completeDraft(String draftId) async {
     if (failWrites) throw StateError('write failed');
     completed.add(_drafts.remove(draftId)!);
-    return _savedIncident('inc_report');
+    return _savedIncident('inc_report', wait: reportWait);
   }
 }
 

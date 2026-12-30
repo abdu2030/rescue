@@ -6,6 +6,7 @@ import '../protocol/canonical_json.dart';
 import '../protocol/incident_payload.dart';
 import '../protocol/message_envelope.dart';
 import '../protocol/receipt_state.dart';
+import '../protocol/sender_quota.dart';
 import '../security/envelope_signing.dart';
 import 'audit_log.dart';
 import 'emergency_reserve.dart';
@@ -111,7 +112,7 @@ class IncidentOutbox {
     UnsignedIncident incident,
     Map<String, Object?> moreDetails,
   ) async {
-    await reserve.guard(
+    final waitsFor = await reserve.guard(
       () => _save(
         incidentId: incident.incidentId,
         revisionNumber: 1,
@@ -128,13 +129,14 @@ class IncidentOutbox {
         },
       ),
     );
-    return (incidentId: incident.incidentId, waitsFor: incident.holdFor);
+    return (incidentId: incident.incidentId, waitsFor: waitsFor);
   }
 
   /// Stores the first revision, its message, and an audit event together or not
   /// at all. [alsoStore] runs in the same transaction.
   ///
-  /// The message waits for [holdFor] before it may be passed on. The waiting
+  /// The message waits for [holdFor] before it may be passed on. A report waits
+  /// longer when there were too many before it, see [SenderQuota]. The waiting
   /// time is stored too, so it also ends if the app is closed.
   Future<QueuedIncident> queue({
     required String payloadType,
@@ -144,7 +146,7 @@ class IncidentOutbox {
     Future<void> Function(String incidentId, DateTime now)? alsoStore,
   }) async {
     final incidentId = newOpaqueId('inc');
-    await reserve.guard(
+    final waitsFor = await reserve.guard(
       () => _save(
         incidentId: incidentId,
         revisionNumber: 1,
@@ -157,7 +159,7 @@ class IncidentOutbox {
         alsoStore: (_, now) async => alsoStore?.call(incidentId, now),
       ),
     );
-    return (incidentId: incidentId, waitsFor: holdFor);
+    return (incidentId: incidentId, waitsFor: waitsFor);
   }
 
   /// Ends the waiting time. Returns false when the incident is not waiting.
@@ -273,7 +275,8 @@ class IncidentOutbox {
     return rest > whole ? Duration.zero : rest;
   }
 
-  Future<void> _save({
+  /// Returns how long the message waits.
+  Future<Duration> _save({
     required String incidentId,
     required int revisionNumber,
     required String payloadType,
@@ -289,6 +292,15 @@ class IncidentOutbox {
     final nodeId = (await _signer.identity()).deviceId;
     final counter = await _store.nextLogicalCounter(nodeId);
     final now = (savedAt ?? _clock()).toUtc();
+    final waitsFor = payloadType == PayloadType.reportCreated
+        ? _longer(
+            holdFor,
+            SenderQuota.reportLeaves(
+              await _store.reportTimes(now),
+              now,
+            ).difference(now),
+          )
+        : holdFor;
     final revisionId = newOpaqueId('rev');
     const trustLevel = SenderTrustLevel.guest;
 
@@ -353,7 +365,7 @@ class IncidentOutbox {
           envelopeJson: canonicalizeJson(envelopeJson),
           payloadJson: canonicalizeJson(payload),
           // From now, because signing took a part of the time.
-          nextAttemptAt: _clock().toUtc().add(holdFor),
+          nextAttemptAt: _clock().toUtc().add(waitsFor),
           incidentId: incidentId,
           logicalCounter: counter,
         ),
@@ -372,5 +384,8 @@ class IncidentOutbox {
       );
       await alsoStore?.call(content.envelopeId, now);
     });
+    return waitsFor;
   }
+
+  static Duration _longer(Duration a, Duration b) => a > b ? a : b;
 }

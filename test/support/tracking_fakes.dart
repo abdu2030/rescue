@@ -31,6 +31,20 @@ IncidentUpdate trackedUpdate({
   );
 }
 
+/// A report that came after too many others.
+TrackedIncident waitingReport({
+  required DateTime waitsUntil,
+  List<IncidentUpdate>? updates,
+}) => TrackedIncident(
+  incidentId: 'inc_sos',
+  isSos: false,
+  isExercise: true,
+  details: const IncidentDetails(typeCode: 'flood'),
+  updates: updates ?? [trackedUpdate()],
+  canBeRemoved: true,
+  waitsUntil: waitsUntil,
+);
+
 TrackedIncident trackedSos({
   List<IncidentUpdate>? updates,
   bool canBeRemoved = true,

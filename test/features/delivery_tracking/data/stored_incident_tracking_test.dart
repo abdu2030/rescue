@@ -42,9 +42,9 @@ void main() {
     directory.deleteSync(recursive: true);
   });
 
-  Future<String> saveReport() async {
+  Future<String> saveReport({String draftId = 'drf_1'}) async {
     await storage.evidence.upsertDraft(
-      draftId: 'drf_1',
+      draftId: draftId,
       draftJson: '{}',
       now: now.subtract(const Duration(minutes: 4)),
     );
@@ -61,7 +61,7 @@ void main() {
         'hasImmediateHazard': true,
       },
       alsoStore: (incidentId, now) => storage.evidence.markDraftSaved(
-        'drf_1',
+        draftId,
         incidentId: incidentId,
         now: now,
       ),
@@ -113,6 +113,20 @@ void main() {
     expect(report.details.peopleAffected, 2);
     expect(report.stateAt(now), ReceiptState.queued);
     expect(report.canBeRemoved, isTrue);
+  });
+
+  test('the sixth report in a day waits for its turn', () async {
+    final start = now;
+    for (var i = 0; i < 6; i++) {
+      now = start.add(Duration(hours: i));
+      await saveReport(draftId: 'drf_day_$i');
+    }
+    now = start.add(const Duration(hours: 6));
+    final waiting = [
+      for (final incident in (await tracking.load()).incidents)
+        if (incident.waitsUntil case final time? when time.isAfter(now)) time,
+    ];
+    expect(waiting, [start.add(const Duration(hours: 24))]);
   });
 
   test('applies corrections in order, also after a restart', () async {

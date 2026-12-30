@@ -43,7 +43,7 @@ class RescueMeshDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => const [];
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -70,6 +70,9 @@ class RescueMeshDatabase extends GeneratedDatabase {
       if (from < 8) {
         await _createTransferSchema();
       }
+      if (from < 9) {
+        await _createRoomSchema();
+      }
     },
     beforeOpen: (_) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -89,6 +92,33 @@ class RescueMeshDatabase extends GeneratedDatabase {
     await _createUnsignedSchema();
     await _createSessionSchema();
     await _createTransferSchema();
+    await _createRoomSchema();
+  }
+
+  /// Added in schema version 9. The list of messages is read after every change,
+  /// so everything about it is in an index. Reading the messages themselves
+  /// takes more than twice as long.
+  Future<void> _createRoomSchema() async {
+    const number = 'INTEGER NOT NULL DEFAULT 0';
+    await _addColumn('inbound_messages', 'bytes', number);
+    await _addColumn('inbound_messages', 'hops_made', number);
+    await customStatement('''
+      UPDATE inbound_messages
+      SET bytes = length(CAST(envelope_json AS BLOB))
+          + length(CAST(payload_json AS BLOB)),
+        hops_made = coalesce(json_extract(envelope_json, '\$.hopsMade'), 0);
+    ''');
+    await customStatement('''
+      CREATE INDEX IF NOT EXISTS idx_inbound_list ON inbound_messages(
+        priority, payload_type, expires_at, received_at, signature_key_id,
+        message_id, schema_version, envelope_id, hop_limit, hops_made,
+        encryption_mode, audience_id, bytes
+      );
+    ''');
+    await customStatement('''
+      CREATE INDEX IF NOT EXISTS idx_inbound_audience
+      ON inbound_messages(audience_id, payload_type);
+    ''');
   }
 
   /// Added in schema version 8.

@@ -1453,6 +1453,12 @@ abstract class RescueLocalizations {
   /// **'Only this phone has it. A phone nearby with RescueMesh can carry it. Call an official emergency number if you can.'**
   String get travelQueuedNote;
 
+  /// After the note that only this phone has the report. An SOS never waits for this. Never promise that somebody will carry a report
+  ///
+  /// In en, this message translates to:
+  /// **'This phone may pass on {count} reports in 24 hours. This one waits until {time}. If somebody is in danger now, use SOS.'**
+  String reportWaitsTurn(int count, String time);
+
   /// What is proven about the way of a report. Never say sent, delivered or received unless the English text does
   ///
   /// In en, this message translates to:
@@ -2454,6 +2460,12 @@ abstract class RescueLocalizations {
   /// In en, this message translates to:
   /// **'{percent} %. Battery saver makes it last longer.'**
   String batteryNo(int percent);
+
+  /// Check of the phone, below 10 %. Each question has the answer yes or no. Life-threatening is the first choice for how urgent a report is
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} %. To save battery, this phone passes on only SOS and life-threatening reports now.'**
+  String batteryCritical(int percent);
 
   /// Check of the phone. Each question has the answer yes or no
   ///

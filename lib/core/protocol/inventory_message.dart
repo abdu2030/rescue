@@ -26,6 +26,10 @@ sealed class InventoryMessage {
       OfferMessage.type => OfferMessage(
         count: _number(json['count'], least: 1),
         digest: _match(_digest, json['digest']),
+        first: switch (json['first']) {
+          null => const [],
+          final first => _ids(first, least: 1),
+        },
       ),
       ShowMessage.type => ShowMessage(
         _number(json['from'], least: 0),
@@ -40,6 +44,8 @@ sealed class InventoryMessage {
         ids: _ids(json['ids'], least: 0),
       ),
       AskMessage.type => AskMessage(_ids(json['ids'], least: 1)),
+      AnswerMessage.type when json['id'] == null && json['here'] == false =>
+        const AnswerMessage.unreadable(),
       AnswerMessage.type => AnswerMessage(
         _match(_id, json['id']),
         isHere: json['here'] is bool
@@ -98,7 +104,11 @@ sealed class InventoryMessage {
 /// "I can give you [count] messages." It is said again when there are more. The
 /// earlier ones keep their place.
 class OfferMessage extends InventoryMessage {
-  const OfferMessage({required this.count, required this.digest});
+  const OfferMessage({
+    required this.count,
+    required this.digest,
+    this.first = const [],
+  });
 
   static const type = 'session.offer.v1';
 
@@ -107,11 +117,17 @@ class OfferMessage extends InventoryMessage {
   /// See [digestOfIds]. Two phones with the same messages need no list.
   final String digest;
 
+  /// The critical ones among the messages that are new in the list, or some of
+  /// them. The other phone may ask for them at once, before it has seen the
+  /// list.
+  final List<String> first;
+
   @override
   Map<String, Object?> toJson() => {
     'type': type,
     'count': count,
     'digest': digest,
+    if (first.isNotEmpty) 'first': first,
   };
 }
 
@@ -173,11 +189,15 @@ class AskMessage extends InventoryMessage {
 /// "You gave me this one, and it is here now." Or it is not, and the phone does
 /// not say why, because that would help somebody who tries things out.
 class AnswerMessage extends InventoryMessage {
-  const AnswerMessage(this.id, {required this.isHere, this.receipt});
+  const AnswerMessage(String this.id, {required this.isHere, this.receipt});
+
+  /// "I cannot even read which message that is."
+  const AnswerMessage.unreadable() : id = null, isHere = false, receipt = null;
 
   static const type = 'session.answer.v1';
 
-  final String id;
+  /// Null when the message could not be read. Only one is on its way at a time.
+  final String? id;
   final bool isHere;
 
   /// The signed receipt in the compact form. Without it, nobody else would
@@ -187,7 +207,7 @@ class AnswerMessage extends InventoryMessage {
   @override
   Map<String, Object?> toJson() => {
     'type': type,
-    'id': id,
+    'id': ?id,
     'here': isHere,
     if (receipt case final receipt?)
       'receipt': base64Url.encode(receipt).replaceAll('=', ''),

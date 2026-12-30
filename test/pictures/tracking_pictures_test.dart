@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rescue/l10n/report_travel.dart';
 import 'package:rescue/core/protocol/incident_payload.dart';
 import 'package:rescue/core/protocol/receipt_state.dart';
 import 'package:rescue/features/delivery_tracking/delivery_tracking.dart';
@@ -114,6 +115,24 @@ void main() {
         'report_page_carried',
         () => list(one([update(ReceiptState.relayed)])),
         act: () => open(tester),
+      ),
+    );
+
+    testWidgets(
+      'waits for its turn',
+      (tester) => takePictures(
+        tester,
+        'report_page_waits',
+        () => list(
+          FakeIncidentTracking([
+            waitingReport(
+              waitsUntil: now.add(const Duration(hours: 5)),
+              updates: [update(ReceiptState.queued)],
+            ),
+          ]),
+        ),
+        act: () => open(tester),
+        travel: ReportTravel.forReal,
       ),
     );
 

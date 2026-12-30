@@ -897,6 +897,11 @@ class RescueLocalizationsEn extends RescueLocalizations {
       'Only this phone has it. A phone nearby with RescueMesh can carry it. Call an official emergency number if you can.';
 
   @override
+  String reportWaitsTurn(int count, String time) {
+    return 'This phone may pass on $count reports in 24 hours. This one waits until $time. If somebody is in danger now, use SOS.';
+  }
+
+  @override
   String stateRelayed(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -1507,6 +1512,11 @@ class RescueLocalizationsEn extends RescueLocalizations {
   @override
   String batteryNo(int percent) {
     return '$percent %. Battery saver makes it last longer.';
+  }
+
+  @override
+  String batteryCritical(int percent) {
+    return '$percent %. To save battery, this phone passes on only SOS and life-threatening reports now.';
   }
 
   @override

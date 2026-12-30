@@ -1,4 +1,5 @@
 import '../../../core/protocol/compact_form.dart';
+import '../../../core/protocol/message_envelope.dart';
 import '../../../core/protocol/receipt_state.dart';
 
 /// A message on this phone, without what it says.
@@ -7,6 +8,7 @@ class StockItem {
     required this.keyId,
     required this.messageId,
     required this.payloadType,
+    required this.priority,
     required this.schemaVersion,
     required this.bytes,
     required this.leavesAt,
@@ -17,6 +19,7 @@ class StockItem {
   final String keyId;
   final String messageId;
   final String payloadType;
+  final MessagePriority priority;
   final String schemaVersion;
 
   /// The message with its payload. At least as much as it needs.
@@ -27,6 +30,11 @@ class StockItem {
 
   /// The only device that may get it. Null when every phone may carry it.
   final String? onlyFor;
+
+  /// Whether it still travels when a phone is almost empty (MESH-007).
+  bool get travelsAlways =>
+      priority == MessagePriority.critical ||
+      payloadType == PayloadType.messageReceipt;
 }
 
 /// Whether a message is here now, and the signed receipt that says so.
@@ -59,4 +67,7 @@ abstract interface class MessageStock {
 
   /// Checks a message of another phone and stores it.
   Future<TakenMessage> take(SignedMessage message);
+
+  /// Another phone gave something that is no message.
+  Future<void> gotUnreadable();
 }

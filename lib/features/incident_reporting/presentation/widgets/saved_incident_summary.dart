@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/protocol/sender_quota.dart';
 import '../../../../design_system/components/fact_strip.dart';
 import '../../../../design_system/components/info_band.dart';
 import '../../../../design_system/components/relay_line.dart';
@@ -8,6 +9,7 @@ import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
 import '../../../../l10n/report_travel.dart';
 import '../../../../l10n/texts.dart';
+import '../../../../l10n/time_text.dart';
 import '../../domain/entities/saved_incident.dart';
 
 /// What is true about delivery, and the short code that people can read out.
@@ -15,6 +17,18 @@ class SavedIncidentSummary extends StatelessWidget {
   const SavedIncidentSummary({super.key, required this.incident});
 
   final SavedIncident incident;
+
+  String _note(BuildContext context) {
+    final texts = context.texts;
+    if (!ReportTravel.of(context).works) return texts.stateQueuedNote;
+    final now = DateTime.now();
+    final time = clockText(context, now.add(incident.waitsFor), now);
+    return [
+      texts.travelQueuedNote,
+      if (incident.waitsForTurn)
+        texts.reportWaitsTurn(SenderQuota.reportsPerDay, time),
+    ].join(' ');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -25,9 +39,7 @@ class SavedIncidentSummary extends StatelessWidget {
         InfoBand(
           icon: RescueIcons.savedHere,
           title: texts.missingRelay,
-          body: ReportTravel.of(context).works
-              ? texts.travelQueuedNote
-              : texts.stateQueuedNote,
+          body: _note(context),
           tone: RescueTone.warning,
         ),
         const SizedBox(height: RescueSpace.edge),

@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rescue/l10n/report_travel.dart';
 import 'package:rescue/core/protocol/incident_payload.dart';
 import 'package:rescue/design_system/components/touch_pause.dart';
 import 'package:rescue/l10n/texts.dart';
 import 'package:rescue/core/identifiers/short_code.dart';
 import 'package:rescue/design_system/components/sos_key.dart';
+import 'package:rescue/features/incident_reporting/domain/entities/saved_incident.dart';
 import 'package:rescue/features/incident_reporting/domain/entities/evidence_policy.dart';
 import 'package:rescue/features/incident_reporting/domain/entities/incident_report_draft.dart';
 import 'package:rescue/features/incident_reporting/domain/incident_reporting_services.dart';
@@ -377,6 +379,35 @@ void main() {
       await tap(tester, 'Save report');
       expect(drafts.completed, hasLength(1));
     });
+  });
+
+  testWidgets('says when the saved report has to wait', (tester) async {
+    for (final (wait, isSaid) in [
+      (Duration.zero, false),
+      (const Duration(seconds: 10), false),
+      (const Duration(hours: 5), true),
+    ]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: RescueLocalizations.localizationsDelegates,
+          home: ReportTravelScope(
+            travel: ReportTravel.forReal,
+            child: OfflineConfirmationScreen(
+              incident: SavedIncident(
+                incidentId: 'inc_report',
+                waitsFor: wait,
+                isExercise: false,
+              ),
+              sosKey: const SizedBox(),
+            ),
+          ),
+        ),
+      );
+      expect(
+        find.textContaining('5 reports in 24 hours. This one waits until'),
+        isSaid ? findsOne : findsNothing,
+      );
+    }
   });
 
   testWidgets('confirms only after the report is saved', (tester) async {

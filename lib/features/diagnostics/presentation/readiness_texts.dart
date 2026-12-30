@@ -1,5 +1,6 @@
 import 'package:rescue_device/device_reading.dart';
 
+import '../../../core/device/supply_level.dart';
 import '../../../core/formatting/byte_size.dart';
 import '../../../l10n/report_travel.dart';
 import '../../../l10n/texts.dart';
@@ -41,7 +42,7 @@ String readinessExplanation(
   return switch (check.topic) {
     ReadinessTopic.saving => isReady ? texts.savingYes : texts.savingNo,
     ReadinessTopic.space => _space(texts, status, isReady),
-    ReadinessTopic.battery => _battery(texts, device, isReady),
+    ReadinessTopic.battery => _battery(texts, device, isReady, travel),
     ReadinessTopic.waiting =>
       isReady
           ? texts.waitingYes
@@ -72,9 +73,17 @@ String _space(RescueLocalizations texts, PhoneStatus status, bool isReady) {
   ].join(' ');
 }
 
-String _battery(RescueLocalizations texts, DeviceReading device, bool isReady) {
+String _battery(
+  RescueLocalizations texts,
+  DeviceReading device,
+  bool isReady,
+  ReportTravel travel,
+) {
   final percent = device.batteryPercent;
   if (percent == null) return texts.batteryCharging;
   if (device.isCharging ?? false) return texts.batteryChargingAt(percent);
-  return isReady ? texts.batteryYes(percent) : texts.batteryNo(percent);
+  if (isReady) return texts.batteryYes(percent);
+  return percent < criticalBatteryPercent && travel.works
+      ? texts.batteryCritical(percent)
+      : texts.batteryNo(percent);
 }
