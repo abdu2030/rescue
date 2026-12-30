@@ -145,7 +145,7 @@ describe("photos and recordings", () => {
     const data = Buffer.from(
       Array.from({ length: travels.file.bytes }, (_, place) => place % 251),
     );
-    const hash = (part: Uint8Array) =>
+    const hash = (part: Uint8Array): Buffer =>
       createHash("sha256").update(part).digest();
 
     expect(validateAttachedFile(travels)).toEqual([]);
