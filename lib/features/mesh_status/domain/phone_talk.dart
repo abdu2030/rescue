@@ -80,6 +80,11 @@ class PhoneTalk {
   final Future<void> Function(Uint8List frame) _send;
   Future<void> _last = Future.value();
 
+  /// Whether the last words were about a photo or recording only. Then this
+  /// conversation is the first one that ends when another phone needs the place,
+  /// because the file goes on later where it stopped.
+  bool isAboutFiles = false;
+
   Uint8List get ownKey => _session.ownKey;
 
   Future<Uint8List> get otherKey async => (await _session.facts()).otherKey!;

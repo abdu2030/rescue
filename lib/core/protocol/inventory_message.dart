@@ -1,12 +1,14 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 
 import 'canonical_json.dart';
+import 'compact_form.dart';
 
-/// What two phones say to find out which messages one of them is missing, and
-/// whether a message arrived. The messages themselves travel in between, in the
-/// compact form.
+/// What two phones say to find out which messages and files one of them is
+/// missing, and whether a message arrived. The messages themselves travel in
+/// between in the compact form, and the files as [FilePart]s.
 ///
 /// `docs/protocol/peer-session-v1.md` describes the order. Everything here is
 /// only a claim of the other phone.
@@ -59,6 +61,13 @@ sealed class InventoryMessage {
           ),
         },
       ),
+      FilesMessage.type => FilesMessage(_pieces(json['pieces'])),
+      FetchMessage.type => FetchMessage(
+        _match(_id, json['id']),
+        from: _number(json['from'], least: 0),
+        length: _number(json['length'], least: 1),
+      ),
+      WaitMessage.type => WaitMessage(_match(_id, json['id'])),
       _ => null,
     };
   }
@@ -89,6 +98,18 @@ sealed class InventoryMessage {
   static String _match(RegExp form, Object? value) {
     if (value is String && form.hasMatch(value)) return value;
     throw const FormatException('No id.');
+  }
+
+  static Map<String, int> _pieces(Object? value) {
+    if (value is Map<String, Object?> &&
+        value.isNotEmpty &&
+        value.length <= mostIds) {
+      return {
+        for (final MapEntry(:key, :value) in value.entries)
+          _match(_id, key): _number(value, least: 0),
+      };
+    }
+    throw const FormatException('No list of files.');
   }
 
   static List<String> _ids(Object? value, {required int least}) {
@@ -225,6 +246,92 @@ class AnswerMessage extends InventoryMessage {
     if (receipt case final receipt?)
       'receipt': base64Url.encode(receipt).replaceAll('=', ''),
   };
+}
+
+/// "I have so many pieces of these files, from the first one on." A later number
+/// replaces an earlier one.
+class FilesMessage extends InventoryMessage {
+  const FilesMessage(this.pieces);
+
+  static const type = 'session.files.v1';
+
+  /// By the id of the message that describes the file.
+  final Map<String, int> pieces;
+
+  @override
+  Map<String, Object?> toJson() => {'type': type, 'pieces': pieces};
+}
+
+/// "Give me this part of the file." It is inside of one piece.
+class FetchMessage extends InventoryMessage {
+  const FetchMessage(this.id, {required this.from, required this.length});
+
+  static const type = 'session.fetch.v1';
+
+  final String id;
+
+  /// The first byte.
+  final int from;
+  final int length;
+
+  @override
+  Map<String, Object?> toJson() => {
+    'type': type,
+    'id': id,
+    'from': from,
+    'length': length,
+  };
+}
+
+/// "You cannot get this file from me now." A new [FilesMessage] tells when that
+/// is over.
+class WaitMessage extends InventoryMessage {
+  const WaitMessage(this.id);
+
+  static const type = 'session.wait.v1';
+
+  final String id;
+
+  @override
+  Map<String, Object?> toJson() => {'type': type, 'id': id};
+}
+
+/// The answer to a [FetchMessage]: one byte that tells what it is, the id, the
+/// place in the file, and the locked data.
+class FilePart {
+  const FilePart({required this.id, required this.from, required this.data});
+
+  /// Throws a [FormatException] when no phone would say it.
+  factory FilePart.decode(Uint8List text) {
+    if (text.length <= _head || text.first != start) {
+      throw const FormatException('No part of a file.');
+    }
+    return FilePart(
+      id: base64Url.encode(Uint8List.sublistView(text, 1, 7)),
+      from: ByteData.sublistView(text).getUint32(7),
+      data: Uint8List.sublistView(text, _head),
+    );
+  }
+
+  /// Neither JSON nor a message in the compact form begins with it.
+  static const start = 0x70;
+  static const _head = 11;
+
+  /// As large as a message may be, so that a phone needs no more memory.
+  static const mostBytes = maxTextEnvelopeBytes;
+
+  final String id;
+  final int from;
+  final Uint8List data;
+
+  Uint8List encode() {
+    final text = Uint8List(_head + data.length)
+      ..[0] = start
+      ..setAll(1, base64Url.decode(id))
+      ..setAll(_head, data);
+    ByteData.sublistView(text).setUint32(7, from);
+    return text;
+  }
 }
 
 /// Stands for one message during one conversation. 48 bits.

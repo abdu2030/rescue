@@ -11,6 +11,7 @@ import 'package:rescue/core/security/envelope_signing.dart';
 import 'package:rescue/core/security/sealed_payload.dart';
 import 'package:rescue/features/mesh_status/mesh_status.dart';
 
+import '../../support/fake_message_stock.dart';
 import '../../support/memory_device_identities.dart';
 import '../../support/open_sealed.dart';
 
@@ -43,6 +44,7 @@ void main() {
         centreKey: key,
         clock: () => now,
       ),
+      files: FakeFileStock(),
       clock: () => now,
     );
     stock = stockWith(null);

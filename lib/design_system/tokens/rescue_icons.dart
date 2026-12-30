@@ -104,6 +104,15 @@ abstract final class RescueIcons {
   static const warning = Icons.warning;
   static const write = Icons.edit_note;
 
+  /// The sign of a photo or recording, by its kind in a report.
+  static IconData forFile(String kind) => switch (kind) {
+    'photo' => photo,
+    'video' => video,
+    'voiceNote' => microphone,
+    'audio' => audio,
+    _ => document,
+  };
+
   /// The sign of an emergency, by its code in a report.
   static IconData forIncident(String? type) => switch (type) {
     'medical' => medical,

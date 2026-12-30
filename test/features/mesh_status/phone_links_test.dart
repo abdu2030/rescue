@@ -173,6 +173,32 @@ void main() {
     links.dispose();
   });
 
+  testWidgets('a long video makes place for the next phone too', (
+    tester,
+  ) async {
+    begin();
+    for (final phone in ['a', 'b', 'c']) {
+      await connect(phone);
+    }
+    links.proven
+            .singleWhere((phone) => phone.device.deviceId == 'device b')
+            .talk
+            .isAboutFiles =
+        true;
+    // All three talk all the time, and one of them only about a file.
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(PhoneLinks.quietLimit * 0.4);
+      for (final phone in ['a', 'b', 'c']) {
+        links.handle(PeerWrote(phone, Uint8List(1)));
+      }
+    }
+    radio.calls.clear();
+    find('d');
+    await settle();
+    expect(radio.calls, ['disconnect b', 'connect d']);
+    links.dispose();
+  });
+
   testWidgets('a phone that asks from another address is the same phone', (
     tester,
   ) async {

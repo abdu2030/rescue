@@ -210,6 +210,8 @@ void main() {
         'Refused receipts',
         'Reports carried for others',
         'Cancelled reports of others',
+        'Files carried for others',
+        'Size of files carried for others',
         'Messages that came more than once',
         'Evidence files',
         'Evidence size',

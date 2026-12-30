@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import '../../../core/persistence/device_storage.dart';
+import '../../../core/persistence/evidence_store.dart';
 import '../../../core/persistence/repositories.dart';
 import '../../../core/protocol/delivery_receipt.dart';
 import '../../../core/protocol/incident_payload.dart';
@@ -26,8 +27,13 @@ class StoredIncidentTracking implements IncidentTracking {
     // One moment for all of it, so that a state never appears without its proof.
     return _storage.database.transaction(() async {
       final messages = <String, List<StoredMessage>>{};
+      final descriptions = <String, StoredMessage>{};
       for (final message in await _storage.messages.incidentMessages()) {
-        (messages[message.incidentId!] ??= []).add(message);
+        if (message.payloadType == PayloadType.attachmentAdded) {
+          descriptions[message.messageId] = message;
+        } else {
+          (messages[message.incidentId!] ??= []).add(message);
+        }
       }
       final receipts = <String, List<StoredReceipt>>{};
       for (final receipt in await _storage.messages.incidentReceipts()) {
@@ -35,10 +41,25 @@ class StoredIncidentTracking implements IncidentTracking {
       }
       final startTimes = await _storage.evidence.startTimesByIncident();
       final drafts = await _storage.evidence.editingDrafts();
+      final evidence = await _storage.evidence.evidenceByIncident();
 
       final incidents = [
         for (final MapEntry(:key, :value) in messages.entries)
-          _incident(key, value, receipts, startTimes[key]),
+          _incident(key, value, receipts, startTimes[key], [
+            for (final file in evidence[key] ?? const <EvidenceOfIncident>[])
+              TrackedFile(
+                kind: file.kind,
+                bytes: file.byteLength,
+                way: switch (descriptions[file.messageId]) {
+                  final message? => ProvenWay(
+                    expiresAt: message.expiresAt,
+                    state: ReceiptState.values.byName(message.receiptState),
+                    receipts: _checked(receipts[message.messageId]),
+                  ),
+                  null => null,
+                },
+              ),
+          ]),
       ]..sort((a, b) => b.savedAt.compareTo(a.savedAt));
       return (
         unfinished: [
@@ -133,6 +154,7 @@ TrackedIncident _incident(
   List<StoredMessage> messages,
   Map<String, List<StoredReceipt>> receipts,
   DateTime? startedAt,
+  List<TrackedFile> files,
 ) {
   final revisions = [
     for (final message in messages)
@@ -168,6 +190,7 @@ TrackedIncident _incident(
         : null,
     details: details,
     updates: updates,
+    files: files,
     canBeRemoved: messages.every(
       (message) =>
           message.receiptState == ReceiptState.queued.name &&
@@ -175,6 +198,16 @@ TrackedIncident _incident(
     ),
   );
 }
+
+List<CheckedReceipt> _checked(List<StoredReceipt>? receipts) => [
+  for (final receipt in receipts ?? const <StoredReceipt>[])
+    CheckedReceipt(
+      state: receipt.state,
+      signedAt: receipt.signedAt,
+      receivedAt: receipt.receivedAt,
+      reason: RefusalReason.values.asNameMap()[receipt.reason],
+    ),
+];
 
 IncidentUpdate _update(
   StoredMessage message,
@@ -202,15 +235,7 @@ IncidentUpdate _update(
     savedAt: message.createdAt,
     expiresAt: message.expiresAt,
     state: state,
-    receipts: [
-      for (final receipt in receipts[message.messageId] ?? const [])
-        CheckedReceipt(
-          state: receipt.state,
-          signedAt: receipt.signedAt,
-          receivedAt: receipt.receivedAt,
-          reason: RefusalReason.values.asNameMap()[receipt.reason],
-        ),
-    ],
+    receipts: _checked(receipts[message.messageId]),
     failedAt: state == ReceiptState.failed ? message.stateChangedAt : null,
     failure: PassOnFailure.values.asNameMap()[message.stateReason],
     changedFields: changedFields,

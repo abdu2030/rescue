@@ -46,6 +46,8 @@ String diagnosticReport(PhoneStatus status, NearbyStatus nearby) {
         'Phones turned away, $key': value,
       'Reports carried for others': stored.carriedReports,
       'Cancelled reports of others': stored.cancelledReports,
+      'Files carried for others': stored.carriedFiles,
+      'Size of files carried for others': _size(stored.carriedBytes),
       'Messages that came more than once': stored.arrivedAgain,
       for (final MapEntry(:key, :value) in stored.refusedMessages.entries)
         'Messages not taken, $key': value,

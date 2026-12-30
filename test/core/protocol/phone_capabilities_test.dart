@@ -43,7 +43,7 @@ void main() {
     const own = PhoneCapabilities.ofThisVersion(space: SupplyLevel.low);
     final read = PhoneCapabilities.decode(own.encode());
     expect(read.takes, isEmpty);
-    expect(read.maxChunkBytes, 0);
+    expect(read.maxChunkBytes, 256 * 1024);
     expect(read.battery, isNull);
     expect(read.space, SupplyLevel.low);
     expect(read.understands(own), isTrue);

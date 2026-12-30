@@ -123,6 +123,7 @@ const takesAll = PhoneCapabilities.ofThisVersion(
     PayloadType.sosCreated,
     PayloadType.reportCreated,
     PayloadType.incidentCorrected,
+    PayloadType.attachmentAdded,
     PayloadType.messageReceipt,
   },
 );

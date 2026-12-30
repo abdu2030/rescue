@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/formatting/byte_size.dart';
 import '../../../../core/protocol/incident_payload.dart';
 import '../../../../core/protocol/receipt_state.dart';
 import '../../../../core/protocol/sender_quota.dart';
@@ -104,6 +105,11 @@ class _ReportPageState extends State<ReportPage> {
         ),
       ..._details(incident),
       const SizedBox(height: RescueSpace.l),
+      if (incident.files.isNotEmpty) ...[
+        SectionTitle(texts.evidenceHeading),
+        ..._files(incident, now),
+        const SizedBox(height: RescueSpace.l),
+      ],
       if (events.isNotEmpty) ...[
         SectionTitle(texts.reportHistory),
         ReportEventRows(incident: incident, events: events, now: now),
@@ -211,6 +217,35 @@ class _ReportPageState extends State<ReportPage> {
           [for (final field in unsaid) fieldText(texts, field)].join(', '),
           RescueIcons.unknown,
         ),
+    ];
+  }
+
+  /// Each one has its own way, so a report can be further than its photos.
+  List<Widget> _files(TrackedIncident incident, DateTime now) {
+    final texts = context.texts;
+    final files = [
+      for (final file in incident.files)
+        (file: file, state: incident.fileStateAt(file, now)),
+    ];
+    return [
+      for (final (:file, :state) in files)
+        ReviewRow(
+          texts.evidenceSummary(
+            texts.evidenceKind(file.kind),
+            formatByteSize(file.bytes),
+          ),
+          stateText(texts, state, phoneCount: file.way?.carrierCount ?? 0),
+          RescueIcons.forFile(file.kind),
+        ),
+      if (ReportTravel.of(context).works &&
+          files.any(
+            (row) =>
+                row.state == ReceiptState.queued ||
+                row.state == ReceiptState.relayed,
+          )) ...[
+        const SizedBox(height: RescueSpace.s),
+        Text(texts.reportFilesNote),
+      ],
     ];
   }
 

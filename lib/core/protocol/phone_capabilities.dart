@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../device/supply_level.dart';
+import 'attached_file.dart';
 import 'canonical_json.dart';
 import 'compact_form.dart';
 import 'message_envelope.dart';
@@ -28,7 +29,7 @@ class PhoneCapabilities {
     this.space,
   }) : messageVersions = const {envelopeSchemaVersion},
        maxMessageBytes = maxTextEnvelopeBytes,
-       maxChunkBytes = 0;
+       maxChunkBytes = AttachedFile.pieceBytes;
 
   /// Reads the text of another phone. Throws a [FormatException] when it is not
   /// what this version expects. Fields that it does not know are ignored.

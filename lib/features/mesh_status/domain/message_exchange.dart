@@ -7,6 +7,8 @@ import '../../../core/protocol/inventory_message.dart';
 import '../../../core/protocol/message_envelope.dart';
 import '../../../core/protocol/receipt_state.dart';
 import 'fair_share.dart';
+import 'file_exchange.dart';
+import 'file_stock.dart';
 import 'known_phones.dart';
 import 'message_stock.dart';
 import 'phone_handshake.dart';
@@ -21,9 +23,12 @@ import 'phone_talk.dart';
 ///
 /// Each phone gives one message and waits for the answer before the next one. So
 /// a new SOS never waits behind a long queue, and a phone is never flooded.
+///
+/// Photos and recordings use the time in which no message waits, see
+/// [FileExchange].
 class MessageExchange {
-  /// [fingerprint] is the one of the conversation with [phone]. [limit] and
-  /// [pauses] outlast it.
+  /// [fingerprint] is the one of the conversation with [phone]. [limit],
+  /// [pauses], and [files] outlast it.
   MessageExchange(
     ProvenPhone phone, {
     required List<int> fingerprint,
@@ -31,6 +36,7 @@ class MessageExchange {
     required DateTime Function() clock,
     HandoverLimit? limit,
     RefusalPauses? pauses,
+    FileSharing? files,
   }) : _phone = phone,
        _fingerprint = fingerprint,
        _openStock = openStock,
@@ -39,6 +45,14 @@ class MessageExchange {
        _pauses = pauses ?? RefusalPauses() {
     // Nobody listens yet.
     _broken.future.ignore();
+    if (files == null) return;
+    _files = FileExchange(
+      phone,
+      sharing: files,
+      idOf: (name) => _idOf(name.keyId, name.messageId),
+      tell: (text) => _tellBytes(text, isAboutFiles: true),
+      isFree: () => !_isBusy,
+    );
   }
 
   /// How many it asks for at the same time, without the urgent ones.
@@ -48,6 +62,9 @@ class MessageExchange {
   /// other phones use it too.
   static const answerLimit = Duration(seconds: 40);
 
+  /// The other phone needs less to ask for a new SOS.
+  static const _patience = Duration(seconds: 3);
+
   final ProvenPhone _phone;
   final List<int> _fingerprint;
   final Future<MessageStock> Function() _openStock;
@@ -55,6 +72,7 @@ class MessageExchange {
   final HandoverLimit _limit;
   final RefusalPauses _pauses;
   final _broken = Completer<void>();
+  FileExchange? _files;
 
   /// By key and number of the message, because an id takes time to calculate.
   final _ids = <(String, String), String>{};
@@ -116,6 +134,19 @@ class MessageExchange {
   /// While a message is checked and stored.
   bool _isTaking = false;
 
+  /// Runs after this phone named a new critical message, until the other one
+  /// asks for it.
+  Timer? _urgentNews;
+
+  /// Whether a message is on its way, in either direction, or waits for that.
+  /// Before this phone has seen the list, it does not know what to ask for.
+  bool get _isBusy =>
+      _giving != null ||
+      _showing != null ||
+      _isTaking ||
+      (_urgentNews?.isActive ?? false) ||
+      _wanted.any(_mayGiveNow);
+
   /// What the other phone can give and this phone does not have.
   int get missing => _missing.length;
 
@@ -139,6 +170,8 @@ class MessageExchange {
       _hasEnded = true;
       _silence?.cancel();
       _pause?.cancel();
+      _urgentNews?.cancel();
+      _files?.close();
       if (_giving case (message: _?, :final item, id: _)) {
         await _lost(item);
       }
@@ -162,6 +195,10 @@ class MessageExchange {
       final first = urgent.reversed.take(HandoverLimit.forUrgent).toList();
       final latest = _announced.length + 1;
       _announced.addAll({for (final id in first) id: latest});
+      if (first.isNotEmpty) {
+        _urgentNews?.cancel();
+        _urgentNews = Timer(_patience, () => _files?.proceed());
+      }
       _parts = partsOfIds(_offered.keys);
       _tell(
         OfferMessage(
@@ -179,6 +216,9 @@ class MessageExchange {
     _ask();
     _giveNext();
   }
+
+  /// Tells which files are on this phone now.
+  void updateFiles(List<FileItem> files) => _files?.update(files);
 
   /// The other phone can go on with something that no third one has given yet.
   void _skip(List<String> ids) {
@@ -199,11 +239,27 @@ class MessageExchange {
   Future<void> _hearAll() async {
     while (true) {
       final text = await _phone.talk.hear(longest: maxPackedBytes);
+      _files?.heard();
+      _phone.talk.isAboutFiles = text.firstOrNull == FilePart.start;
+      if (_phone.talk.isAboutFiles) {
+        _files?.hearPart(FilePart.decode(text));
+        _files?.proceed();
+        continue;
+      }
       if (text.firstOrNull == compactStart) {
         _hearMessage(text);
         continue;
       }
       switch (InventoryMessage.decode(text)) {
+        case final FilesMessage message:
+          _hearAboutFiles((files) => files.hearFiles(message));
+          continue;
+        case final FetchMessage message:
+          _hearAboutFiles((files) => files.hearFetch(message));
+          continue;
+        case final WaitMessage message:
+          _hearAboutFiles((files) => files.hearWait(message));
+          continue;
         case OfferMessage(:final count, :final digest, :final first):
           if (count - _length < max(1, first.length)) {
             throw const FormatException('Nothing new.');
@@ -236,6 +292,7 @@ class MessageExchange {
           if (!ids.every(_offered.containsKey)) {
             throw const FormatException('Nobody offered that.');
           }
+          _urgentNews?.cancel();
           _wanted.addAll(ids);
           _giveNext();
         case SkipMessage(:final ids):
@@ -250,7 +307,16 @@ class MessageExchange {
           break;
       }
       _ask();
+      _files?.proceed();
     }
+  }
+
+  void _hearAboutFiles(void Function(FileExchange files) hear) {
+    _phone.talk.isAboutFiles = true;
+    final files = _files;
+    if (files == null) return;
+    hear(files);
+    files.proceed();
   }
 
   ListMessage _listFrom(int from) {
@@ -314,10 +380,10 @@ class MessageExchange {
     unawaited(_give(id, item));
   }
 
-  /// The newest critical ones first, then by priority, and a report before the news
-  /// that one arrived. The rest is in the order of the ids, which is another one
-  /// in each conversation. So phones that give the same messages to one phone do
-  /// not all begin with the same one.
+  /// The newest critical ones first, then by priority, and a report before its
+  /// files and before the news that one arrived. The rest is in the order of the
+  /// ids, which is another one in each conversation. So phones that give the same
+  /// messages to one phone do not all begin with the same one.
   int _byTurn(String a, String b) {
     final difference = _rankOf(a) - _rankOf(b);
     return difference != 0 ? difference : a.compareTo(b);
@@ -326,8 +392,8 @@ class MessageExchange {
   int _rankOf(String id) {
     if (_announced[id] case final latest?) return -latest;
     final item = _here[id]!;
-    final isReceipt = item.payloadType == PayloadType.messageReceipt;
-    return item.priority.index * 2 + (isReceipt ? 1 : 0);
+    const later = {PayloadType.attachmentAdded, PayloadType.messageReceipt};
+    return item.priority.index * 2 + (later.contains(item.payloadType) ? 1 : 0);
   }
 
   Future<void> _give(String id, StockItem item) async {
@@ -355,6 +421,7 @@ class MessageExchange {
     _wanted.remove(id);
     _giving = null;
     _giveNext();
+    _files?.proceed();
   }
 
   Future<void> _hearAnswer(AnswerMessage answer) async {
@@ -450,6 +517,7 @@ class MessageExchange {
       ),
     );
     _ask();
+    _files?.proceed();
   }
 
   /// A storage that does not work must not end the connection.
@@ -463,8 +531,10 @@ class MessageExchange {
 
   void _tell(InventoryMessage message) => _tellBytes(message.encode());
 
-  void _tellBytes(List<int> text) =>
-      unawaited(_phone.talk.tell(text).then<void>((_) {}, onError: _break));
+  void _tellBytes(List<int> text, {bool isAboutFiles = false}) {
+    _phone.talk.isAboutFiles = isAboutFiles;
+    unawaited(_phone.talk.tell(text).then<void>((_) {}, onError: _break));
+  }
 
   void _break(Object error) {
     if (!_broken.isCompleted) _broken.completeError(error);
@@ -502,16 +572,33 @@ class MessageExchanges {
   MessageExchanges({
     required Future<MessageStock> Function() openStock,
     required DateTime Function() clock,
+    Future<Supplies> Function()? readSupplies,
   }) : _openStock = openStock,
-       _clock = clock;
+       _clock = clock,
+       _readSupplies = readSupplies;
+
+  /// How often this phone looks whether it has enough battery and space for
+  /// files.
+  static const _supplyTime = Duration(seconds: 30);
 
   /// Several changes in this time lead to one look at the storage.
   static const _gathering = Duration(milliseconds: 100);
 
   final Future<MessageStock> Function() _openStock;
   final DateTime Function() _clock;
+  final Future<Supplies> Function()? _readSupplies;
   final _running = <MessageExchange>{};
   final _pauses = RefusalPauses();
+  late final _sharing = FileSharing(
+    openStock: () async => (await _open()).files,
+    readAgain: _updateFiles,
+    onFree: () {
+      for (final exchange in _running.toList()) {
+        exchange._files?.proceed();
+      }
+    },
+    clock: _clock,
+  );
 
   /// By device. Another random name does not help.
   final _limits = <String, HandoverLimit>{};
@@ -525,6 +612,11 @@ class MessageExchanges {
   Timer? _waiting;
   Future<void>? _updating;
   bool _isStale = false;
+
+  /// The same for files.
+  Future<void>? _updatingFiles;
+  bool _areFilesStale = false;
+  Timer? _supplyCheck;
   bool _isDisposed = false;
 
   /// What this phone stores for others. Nothing while its storage does not work.
@@ -550,11 +642,16 @@ class MessageExchanges {
         clock: _clock,
         limit: limit,
         pauses: _pauses,
+        files: _sharing,
       );
     } on Object catch (error) {
       throw RefusedException.after(error);
     }
     _running.add(exchange);
+    _supplyCheck ??= Timer.periodic(
+      _supplyTime,
+      (_) => unawaited(_checkSupplies()),
+    );
     try {
       // Without storage the connection stays. The next change of a message, or
       // the next phone, tries again.
@@ -563,6 +660,11 @@ class MessageExchanges {
     } finally {
       _running.remove(exchange);
       _limits[deviceId] = limit;
+      if (_running.isEmpty) {
+        _supplyCheck?.cancel();
+        _supplyCheck = null;
+        _sharing.supplies = null;
+      }
     }
   }
 
@@ -570,6 +672,7 @@ class MessageExchanges {
     _isDisposed = true;
     _changed?.cancel();
     _waiting?.cancel();
+    _supplyCheck?.cancel();
     unawaited(_changes?.cancel());
   }
 
@@ -603,8 +706,49 @@ class MessageExchanges {
       for (final exchange in _running.toList()) {
         exchange.update(stock);
       }
+      // An SOS must not wait for it.
+      unawaited(_updateFiles());
     }
     _updating = null;
+  }
+
+  Future<void> _updateFiles() {
+    _areFilesStale = true;
+    return _updatingFiles ??= _updateAllFiles();
+  }
+
+  Future<void> _updateAllFiles() async {
+    await null;
+    while (_areFilesStale && _running.isNotEmpty && !_isDisposed) {
+      _areFilesStale = false;
+      if (_sharing.supplies == null) await _askSupplies();
+      final List<FileItem> files;
+      try {
+        files = await (await _open()).files.load();
+      } on Object {
+        // The next change tries again.
+        continue;
+      }
+      for (final exchange in _running.toList()) {
+        exchange.updateFiles(files);
+      }
+    }
+    _updatingFiles = null;
+  }
+
+  Future<void> _askSupplies() async {
+    try {
+      _sharing.supplies = await _readSupplies?.call();
+    } on Object {
+      // Files wait, and messages do not need it.
+      _sharing.supplies = null;
+    }
+  }
+
+  Future<void> _checkSupplies() async {
+    final before = (_sharing.mayGive, _sharing.mayTake);
+    await _askSupplies();
+    if (before != (_sharing.mayGive, _sharing.mayTake)) await _updateFiles();
   }
 
   /// Null when the storage cannot be read.

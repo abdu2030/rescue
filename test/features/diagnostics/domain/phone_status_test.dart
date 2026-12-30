@@ -85,6 +85,8 @@ void main() {
         refusedSessions: {'wrongProof': 2},
         carriedReports: 3,
         cancelledReports: 1,
+        carriedFiles: 2,
+        carriedBytes: 3 * 1024 * 1024,
         arrivedAgain: 2,
         refusedMessages: {'notValid': 4, 'tooOld': 1},
         evidenceFiles: 0,
@@ -93,14 +95,16 @@ void main() {
     );
     expect(
       diagnosticReport(status, nearbyStatus()),
-      allOf(
+      allOf([
         contains('Phones turned away, wrongProof: 2\n'),
         contains('Reports carried for others: 3\n'),
         contains('Cancelled reports of others: 1\n'),
+        contains('Files carried for others: 2\n'),
+        contains('Size of files carried for others: 3.0 MB\n'),
         contains('Messages that came more than once: 2\n'),
         contains('Messages not taken, notValid: 4\n'),
         contains('Messages not taken, tooOld: 1\n'),
-      ),
+      ]),
     );
   });
 

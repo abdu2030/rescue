@@ -78,6 +78,8 @@ class StoredStatus {
     this.refusedSessions = const {},
     this.carriedReports = 0,
     this.cancelledReports = 0,
+    this.carriedFiles = 0,
+    this.carriedBytes = 0,
     this.arrivedAgain = 0,
     this.refusedMessages = const {},
     required this.evidenceFiles,
@@ -103,6 +105,10 @@ class StoredStatus {
 
   /// Of other people. Only their cancellation is still passed on.
   final int cancelledReports;
+
+  /// Photos and recordings of other people, also those that are not complete.
+  final int carriedFiles;
+  final int carriedBytes;
 
   /// Messages of others that more than one phone brought.
   final int arrivedAgain;

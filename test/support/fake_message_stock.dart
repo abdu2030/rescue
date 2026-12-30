@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'dart:typed_data';
 
+import 'package:rescue/core/protocol/attached_file.dart';
 import 'package:rescue/core/protocol/compact_form.dart';
 import 'package:rescue/core/protocol/message_envelope.dart';
 import 'package:rescue/core/protocol/receipt_state.dart';
+import 'package:rescue/features/mesh_status/domain/file_stock.dart';
 import 'package:rescue/features/mesh_status/domain/message_stock.dart';
 
 /// Messages that are only in memory. By default there are none, and this phone
@@ -11,6 +14,9 @@ class FakeMessageStock implements MessageStock {
   FakeMessageStock([List<StockItem> items = const []]) : items = [...items];
 
   final List<StockItem> items;
+
+  @override
+  final FakeFileStock files = FakeFileStock();
 
   /// The kinds that it says it takes.
   Set<String> kinds = const {};
@@ -113,6 +119,78 @@ class FakeMessageStock implements MessageStock {
   @override
   Future<void> wasNotTaken(StockItem item, PassOnFailure reason) async =>
       failures.add((item.messageId, reason));
+}
+
+/// Files that are only in memory. By default there are none.
+class FakeFileStock implements FileStock {
+  /// What is here, by the number of the message that describes the file.
+  final here = <String, Uint8List>{};
+
+  /// How it must be. This phone has a place for these.
+  final right = <String, Uint8List>{};
+
+  /// Stores nothing of what it gets.
+  bool isFull = false;
+
+  /// Changes what leaves this phone.
+  bool isDamaged = false;
+
+  /// The pieces that came, as the number of the message and the piece.
+  final taken = <(String, int)>[];
+
+  /// The bytes that left.
+  int given = 0;
+
+  void place(String messageId, Uint8List file, {bool isHere = false}) {
+    right[messageId] = file;
+    here[messageId] = isHere ? file : Uint8List(0);
+  }
+
+  bool has(String messageId) =>
+      here[messageId]!.length == right[messageId]!.length;
+
+  @override
+  Future<List<FileItem>> load() async => [
+    for (final MapEntry(:key, :value) in right.entries)
+      FileItem(
+        keyId: 'key',
+        messageId: key,
+        bytes: value.length,
+        pieces: AttachedFile.countFor(here[key]!.length),
+      ),
+  ];
+
+  @override
+  Future<Uint8List?> read(
+    FileItem item, {
+    required int from,
+    required int length,
+  }) async {
+    final file = here[item.messageId];
+    if (file == null || from + length > file.length) return null;
+    given += length;
+    final part = file.sublist(from, from + length);
+    if (isDamaged) part[0] ^= 1;
+    return part;
+  }
+
+  @override
+  Future<StoredPiece> add(
+    FileItem item, {
+    required int piece,
+    required Uint8List data,
+  }) async {
+    taken.add((item.messageId, piece));
+    if (isFull) return StoredPiece.notKept;
+    final before = here[item.messageId]!;
+    final whole = right[item.messageId]!;
+    if (piece != AttachedFile.countFor(before.length)) return StoredPiece.kept;
+    for (final (i, byte) in data.indexed) {
+      if (whole[before.length + i] != byte) return StoredPiece.damaged;
+    }
+    here[item.messageId] = Uint8List.fromList([...before, ...data]);
+    return StoredPiece.kept;
+  }
 }
 
 /// May leave at once, unless told otherwise.

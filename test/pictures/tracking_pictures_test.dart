@@ -34,6 +34,7 @@ void main() {
       String id,
       List<IncidentUpdate> updates, {
       String? type,
+      List<TrackedFile> files = const [],
     }) => TrackedIncident(
       incidentId: id,
       isSos: type == null,
@@ -49,6 +50,7 @@ void main() {
         hasImmediateHazard: true,
       ),
       updates: updates,
+      files: files,
       canBeRemoved: updates.first.receipts.isEmpty,
     );
 
@@ -115,6 +117,38 @@ void main() {
         'report_page_carried',
         () => list(one([update(ReceiptState.relayed)])),
         act: () => open(tester),
+      ),
+    );
+
+    testWidgets(
+      'photos and recordings on their own way',
+      (tester) => takePictures(
+        tester,
+        'report_page_files',
+        () => list(
+          FakeIncidentTracking([
+            incident(
+              'inc_one',
+              [update(ReceiptState.relayed)],
+              type: 'flood',
+              files: [
+                TrackedFile(
+                  kind: 'photo',
+                  bytes: 412000,
+                  way: update(ReceiptState.relayed),
+                ),
+                TrackedFile(
+                  kind: 'video',
+                  bytes: 19400000,
+                  way: update(ReceiptState.queued),
+                ),
+                const TrackedFile(kind: 'voiceNote', bytes: 88000),
+              ],
+            ),
+          ]),
+        ),
+        act: () => open(tester),
+        travel: ReportTravel.forReal,
       ),
     );
 

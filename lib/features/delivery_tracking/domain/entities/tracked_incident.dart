@@ -140,31 +140,17 @@ enum IncidentUpdateKind {
   cancelled,
 }
 
-/// One signed message about an incident, and what is proven about its way.
-class IncidentUpdate {
-  const IncidentUpdate({
-    required this.kind,
-    required this.savedAt,
+/// What is proven about the way of one signed message.
+class ProvenWay {
+  const ProvenWay({
     required this.expiresAt,
     required ReceiptState state,
     this.receipts = const [],
-    this.failedAt,
-    this.failure,
-    this.changedFields = const {},
-    this.cancellationReason,
   }) : _state = state;
 
-  final IncidentUpdateKind kind;
-  final DateTime savedAt;
   final DateTime expiresAt;
   final ReceiptState _state;
   final List<CheckedReceipt> receipts;
-  final DateTime? failedAt;
-  final PassOnFailure? failure;
-
-  /// What an addition or a correction changed.
-  final Set<IncidentField> changedFields;
-  final CancellationReason? cancellationReason;
 
   /// How many different phones signed that they carry it.
   int get carrierCount =>
@@ -180,6 +166,43 @@ class IncidentUpdate {
   };
 }
 
+/// One signed message about an incident, and what is proven about its way.
+class IncidentUpdate extends ProvenWay {
+  const IncidentUpdate({
+    required this.kind,
+    required this.savedAt,
+    required super.expiresAt,
+    required super.state,
+    super.receipts,
+    this.failedAt,
+    this.failure,
+    this.changedFields = const {},
+    this.cancellationReason,
+  });
+
+  final IncidentUpdateKind kind;
+  final DateTime savedAt;
+  final DateTime? failedAt;
+  final PassOnFailure? failure;
+
+  /// What an addition or a correction changed.
+  final Set<IncidentField> changedFields;
+  final CancellationReason? cancellationReason;
+}
+
+/// A photo or recording of a report. It leaves after the report.
+class TrackedFile {
+  const TrackedFile({required this.kind, required this.bytes, this.way});
+
+  /// Such as photo or voiceNote, as in the evidence of a report.
+  final String kind;
+  final int bytes;
+
+  /// Null until the report itself is on another phone. A receipt proves that a
+  /// phone has the whole file.
+  final ProvenWay? way;
+}
+
 /// An SOS or report that was written on this phone.
 class TrackedIncident {
   const TrackedIncident({
@@ -191,6 +214,7 @@ class TrackedIncident {
     required this.canBeRemoved,
     this.startedAt,
     this.waitsUntil,
+    this.files = const [],
   });
 
   final String incidentId;
@@ -204,6 +228,7 @@ class TrackedIncident {
 
   /// Oldest first. The first one is the SOS or report itself.
   final List<IncidentUpdate> updates;
+  final List<TrackedFile> files;
 
   /// True until the first attempt to pass it on. Then another phone may have it
   /// and only a signed cancellation can follow it.
@@ -247,6 +272,17 @@ class TrackedIncident {
   ReceiptState stateAt(DateTime now) => cancellation != null
       ? ReceiptState.cancelled
       : updates.first.stateAt(now);
+
+  /// A file has no way of its own any more once its report has ended.
+  ReceiptState fileStateAt(TrackedFile file, DateTime now) =>
+      switch (stateAt(now)) {
+        final state &&
+            (ReceiptState.cancelled ||
+                ReceiptState.expired ||
+                ReceiptState.rejected) =>
+          state,
+        _ => file.way?.stateAt(now) ?? ReceiptState.queued,
+      };
 
   /// True when somebody has the report, but not yet everything that it says on
   /// this phone.

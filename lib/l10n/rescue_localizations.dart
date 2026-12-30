@@ -1945,6 +1945,12 @@ abstract class RescueLocalizations {
   /// **'What it says'**
   String get reportContent;
 
+  /// Under the photos and recordings of a report. The state of each one is shown above
+  ///
+  /// In en, this message translates to:
+  /// **'Photos and recordings leave after the text and need more time. A phone counts once it has the whole file. They wait while a phone has less than 20 % battery.'**
+  String get reportFilesNote;
+
   /// Label above the things that the report does not say, such as urgency.
   ///
   /// In en, this message translates to:
@@ -2422,7 +2428,7 @@ abstract class RescueLocalizations {
   /// Check of the phone. Each question has the answer yes or no
   ///
   /// In en, this message translates to:
-  /// **'Photos and videos may be refused.'**
+  /// **'New photos and videos may be refused. This phone takes no photos and recordings of other people now.'**
   String get spaceRefused;
 
   /// Check of the phone. Each question has the answer yes or no
@@ -2458,7 +2464,7 @@ abstract class RescueLocalizations {
   /// Check of the phone. Each question has the answer yes or no
   ///
   /// In en, this message translates to:
-  /// **'{percent} %. Battery saver makes it last longer.'**
+  /// **'{percent} %. Photos and recordings stay on this phone until it has 20 % or is charging. Battery saver makes it last longer.'**
   String batteryNo(int percent);
 
   /// Check of the phone, below 10 %. Each question has the answer yes or no. Life-threatening is the first choice for how urgent a report is
@@ -2962,7 +2968,7 @@ abstract class RescueLocalizations {
   /// Page about phones nearby. Explains "Reports are locked before they leave"
   ///
   /// In en, this message translates to:
-  /// **'Other phones can carry them, but cannot read them. They see only whether it is an SOS or a report, when it was written, how urgent it is, and by which phone.'**
+  /// **'Other phones can carry them, but cannot read them. They see only whether it is an SOS or a report, when it was written, how urgent it is, by which phone, and how large its photos and recordings are.'**
   String get travelLockedNote;
 
   /// Page about phones nearby, in a practice version. Title
@@ -3244,7 +3250,7 @@ abstract class RescueLocalizations {
   /// Explains "Locked copies can leave this phone".
   ///
   /// In en, this message translates to:
-  /// **'Phones nearby can carry your reports. Only the coordination centre can open them. A diagnostic report leaves only when you share it.'**
+  /// **'Phones nearby can carry your reports with their photos and recordings. Only the coordination centre can open them. A photo that could not be made smaller can also contain the place where it was taken. A diagnostic report leaves only when you share it.'**
   String get travelPrivacyNote;
 
   /// Title about reports that this phone carries for others.
@@ -3256,7 +3262,7 @@ abstract class RescueLocalizations {
   /// Explains "Reports of other people".
   ///
   /// In en, this message translates to:
-  /// **'This phone can carry them. Nobody can read them here, and they are deleted after 72 hours.'**
+  /// **'This phone can carry them, also photos and recordings, with up to 200 MB. Nobody can read them here, and they are deleted after 72 hours.'**
   String get travelOthersNote;
 
   /// Advice to lock the phone.
