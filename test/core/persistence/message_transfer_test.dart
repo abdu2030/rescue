@@ -332,6 +332,109 @@ void main() {
       expect(await carrier.store.inboundCount(), 3);
     });
 
+    /// The messages that [phone] may hand to a phone that takes everything.
+    Future<List<String>> leaving(StoredPhone phone) async => [
+      for (final item in await phone.stock.load())
+        if (item.leavesAt != null && item.onlyFor == null) item.payloadType,
+    ];
+
+    test('a cancelled report goes no further, but its end does', () async {
+      final id = await author.writeSos();
+      await author.outbox.correct(id, changes: {'peopleAffected': 3});
+      final messages = <SignedMessage>[
+        for (final message in await author.store.messagesForIncident(id))
+          (await author.outgoing.give(
+            keyId: message.signatureKeyId,
+            messageId: message.messageId,
+          ))!,
+      ];
+      await author.outbox.cancel(id, reason: .noLongerNeeded);
+      expect(await leaving(author), [PayloadType.incidentCancelled]);
+      final end = (await author.store.messagesForIncident(
+        id,
+      )).singleWhere((it) => it.payloadType == PayloadType.incidentCancelled);
+      messages.add(
+        (await author.outgoing.give(
+          keyId: end.signatureKeyId,
+          messageId: end.messageId,
+        ))!,
+      );
+
+      // Whatever comes first. Everything stays here as the history, and so that
+      // the phone does not ask for it again.
+      for (final (phone, order) in [
+        (carrier, messages),
+        (third, messages.reversed),
+      ]) {
+        for (final message in order) {
+          expect(await refusalOf(message, by: phone), isNull);
+        }
+        expect(await phone.store.inboundCount(), 3);
+        expect(await leaving(phone), [PayloadType.incidentCancelled]);
+        final counts = await readStorageCounts(phone.database, now);
+        expect((counts.carriedReports, counts.cancelledReports), (0, 1));
+      }
+      // Also when it was cancelled after the list was made.
+      final sos = messages.first.envelope;
+      expect(
+        await carrier.outgoing.give(
+          keyId: sos.signature.keyId,
+          messageId: sos.messageId,
+        ),
+        isNull,
+      );
+    });
+
+    test('nobody can cancel the report of somebody else', () async {
+      expect(await refusalOf(await signed({})), isNull);
+      final end = {'payloadType': PayloadType.incidentCancelled};
+      expect(await refusalOf(await signed(end, seed: 8)), isNull);
+      expect(
+        await leaving(carrier),
+        unorderedEquals([
+          PayloadType.sosCreated,
+          PayloadType.incidentCancelled,
+        ]),
+      );
+      final counts = await readStorageCounts(carrier.database, now);
+      expect(counts.carriedReports, 1);
+    });
+
+    test('a report never outlives its cancellation', () async {
+      const hour = Duration(hours: 1);
+      await carrier.inbox.take(
+        await signed({'payloadType': PayloadType.incidentCancelled}),
+      );
+      // Its writer had the wrong time, and it came later.
+      now = now.add(hour * 10);
+      await carrier.inbox.take(
+        await signed({'messageId': 'msg_8', 'envelopeId': 'env_8'}),
+      );
+      expect(await leaving(carrier), [PayloadType.incidentCancelled]);
+      now = now.add(hour * 62);
+      await carrier.inbox.removeOld();
+      expect(await carrier.store.inboundCount(), 0);
+    });
+
+    test('what a withdrawn device wrote before goes no further', () async {
+      final given = (await author.give(await author.writeSos()))!;
+      final other = (await third.give(await third.writeSos()))!;
+      await carrier.inbox.take(given);
+      await carrier.inbox.take(other);
+      expect(await leaving(carrier), hasLength(2));
+      await StoredKnownPhones(
+        carrier.database,
+      ).decide(await author.signer.identity(), PhoneTrust.revoked);
+      expect(await leaving(carrier), hasLength(1));
+      Future<SignedMessage?> next(SignedMessage message) =>
+          carrier.outgoing.give(
+            keyId: message.envelope.signature.keyId,
+            messageId: message.envelope.messageId,
+          );
+      expect(await next(given), isNull);
+      expect(await next(other), isNotNull);
+    });
+
     test('a message reaches seven phones, whatever its writer wants', () async {
       for (final limit in [7, 32]) {
         SignedMessage? message = await signed({

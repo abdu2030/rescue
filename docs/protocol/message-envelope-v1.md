@@ -272,6 +272,8 @@ A report is never changed after it was signed. The person who wrote it adds a me
 - `incident.corrected.v1` carries `changes`, with only the fields that are different. An unmentioned field stays as it was. The answers to the questions after an SOS are such messages too. They may leave the phone only when the SOS itself may.
 - `incident.cancelled.v1` carries a `reason`: `mistake`, `noLongerNeeded`, or `duplicate`. For an SOS, `noLongerNeeded` means that the person said "I am safe now". Phones that have the report show it as cancelled and keep the history. Nothing can follow a cancellation.
 
+**A cancelled report travels no further.** A phone that has the cancellation does not offer or give the report and its corrections any more, whichever of them came first. It goes on passing the cancellation, so that every phone with the report learns about it. The messages stay on the phone until they expire, and a report never stays longer than its cancellation. Only a cancellation with the same signing key and the same `incidentId` counts.
+
 Both carry `parentRevisionId` and the next `revisionNumber`, and take `priority` and `exercise` from the report. A receiver applies them in the order of `revisionNumber`, and only when they are signed by the device that signed revision 1. A phone that carries them cannot read either, so this is a rule for the coordination centre.
 
 ## Payload Families

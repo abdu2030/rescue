@@ -79,6 +79,7 @@ class DevicePhoneDiagnostics implements PhoneDiagnostics {
       refusedReceipts: counts.refusedReceipts,
       refusedSessions: counts.refusedSessions,
       carriedReports: counts.carriedReports,
+      cancelledReports: counts.cancelledReports,
       arrivedAgain: counts.arrivedAgain,
       refusedMessages: counts.refusedMessages,
       evidenceFiles: counts.evidenceFiles,

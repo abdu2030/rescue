@@ -322,6 +322,11 @@ abstract interface class InboxRepository {
     required DateTime receivedBefore,
   });
 
+  /// Whether nobody else may get this message of another phone any more: its
+  /// writer cancelled the incident, or an organisation withdrew the device that
+  /// wrote it.
+  Future<bool> mustStay(StoredMessage message);
+
   Future<void> countRefusedMessage(String reason, DateTime now);
 
   Future<bool> isRevoked(String deviceId);
@@ -542,7 +547,10 @@ class DriftRescueMeshLocalStore
   }) async {
     final inbound = await database.customUpdate(
       '''
-        DELETE FROM inbound_messages WHERE expires_at <= ? OR received_at <= ?
+        DELETE FROM inbound_messages AS message
+        WHERE expires_at <= ?1 OR received_at <= ?2
+          -- Without its cancellation, a report would travel again.
+          OR ${_isCancelled('message', 'AND (ending.expires_at <= ?1 OR ending.received_at <= ?2)')}
       ''',
       variables: [
         Variable.withString(_encodeDate(now)),
@@ -558,6 +566,24 @@ class DriftRescueMeshLocalStore
       ],
     );
     if (receipts > 0) _announceChange();
+  }
+
+  @override
+  Future<bool> mustStay(StoredMessage message) async {
+    final rows = await database
+        .customSelect(
+          '''
+        SELECT 1 FROM inbound_messages AS message
+        WHERE signature_key_id = ? AND message_id = ?
+          AND ${mustStaySql('message')}
+      ''',
+          variables: [
+            Variable.withString(message.signatureKeyId),
+            Variable.withString(message.messageId),
+          ],
+        )
+        .get();
+    return rows.isNotEmpty;
   }
 
   @override
@@ -1077,7 +1103,7 @@ class DriftRescueMeshLocalStore
     '''
       WITH own AS (
         SELECT message_id, payload_type, audience_id, priority, expires_at,
-          received_at
+          received_at, signature_key_id
         FROM inbound_messages
         WHERE signature_key_id = ?1 AND payload_type != ?2
       )
@@ -1093,10 +1119,11 @@ class DriftRescueMeshLocalStore
         )
         UNION SELECT * FROM (
           SELECT message_id FROM own WHERE payload_type = ?6
-          ORDER BY expires_at DESC, message_id LIMIT -1 OFFSET ?7
+          ORDER BY ${mustStaySql('own')}, expires_at DESC, message_id
+          LIMIT -1 OFFSET ?7
         )
         UNION SELECT * FROM (
-          SELECT message_id FROM own ORDER BY $_leastImportantFirst
+          SELECT message_id FROM own ORDER BY ${_leastImportantFirst('own')}
           LIMIT max(0, (SELECT count(*) FROM own) - ?8)
         )
       )
@@ -1116,8 +1143,8 @@ class DriftRescueMeshLocalStore
   Future<void> _deleteLeastImportant(int count) => database.customUpdate(
     '''
       DELETE FROM inbound_messages WHERE rowid IN (
-        SELECT rowid FROM inbound_messages
-        ORDER BY $_leastImportantFirst LIMIT ?
+        SELECT rowid FROM inbound_messages AS message
+        ORDER BY ${_leastImportantFirst('message')} LIMIT ?
       )
     ''',
     variables: [Variable.withInt(count)],
@@ -1298,13 +1325,35 @@ const priorityRank = '''
     ELSE 3
   END''';
 
-/// Of messages of others. With the same priority, the news that a report arrived
+/// True for a message of others about an incident that its own writer cancelled,
+/// as SQL. The cancellation itself still has to reach everybody. Somebody else
+/// can use the number of an incident too, so only the same key counts.
+String _isCancelled(String message, [String when = '']) =>
+    '''
+  ($message.payload_type != '${PayloadType.incidentCancelled}' AND EXISTS (
+    SELECT 1 FROM inbound_messages AS ending
+    WHERE ending.audience_id = $message.audience_id
+      AND ending.payload_type = '${PayloadType.incidentCancelled}'
+      AND ending.signature_key_id = $message.signature_key_id $when
+  ))''';
+
+/// See [InboxRepository.mustStay]. The name of the device is in the name of its
+/// key.
+String mustStaySql(String message) =>
+    '''
+  (${_isCancelled(message)} OR substr(
+    $message.signature_key_id, 5,
+    instr($message.signature_key_id, '_ed25519_') - 5
+  ) IN (SELECT device_id FROM trusted_devices WHERE trust_state = 'revoked'))''';
+
+/// Of messages of others. What may not travel on is of no use to anybody else, so
+/// it goes first. With the same priority, the news that a report arrived
 /// counts less than a report, and then what ends sooner counts less. Nobody can
 /// use a message for longer than the three days that it stays here, so a date far
 /// in the future gives no better place.
-const _leastImportantFirst =
+String _leastImportantFirst(String message) =>
     '''
-  $priorityRank DESC, payload_type = '${PayloadType.messageReceipt}' DESC,
+  ${mustStaySql(message)} DESC, $priorityRank DESC, payload_type = '${PayloadType.messageReceipt}' DESC,
   min(expires_at, strftime('%Y-%m-%dT%H:%M:%fZ', received_at, '+3 days')),
   message_id''';
 

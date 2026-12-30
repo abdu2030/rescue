@@ -209,6 +209,7 @@ void main() {
         'Reports waiting',
         'Refused receipts',
         'Reports carried for others',
+        'Cancelled reports of others',
         'Messages that came more than once',
         'Evidence files',
         'Evidence size',
