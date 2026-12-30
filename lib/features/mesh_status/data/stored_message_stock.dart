@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../../../core/persistence/local_database.dart';
 import '../../../core/persistence/message_inbox.dart';
 import '../../../core/persistence/outgoing_messages.dart';
+import '../../../core/persistence/repositories.dart';
 import '../../../core/protocol/compact_form.dart';
 import '../../../core/protocol/message_envelope.dart';
 import '../../../core/protocol/receipt_state.dart';
@@ -59,12 +60,11 @@ class StoredMessageStock implements MessageStock {
             FROM outbound_messages
             UNION ALL
             SELECT signature_key_id, message_id, payload_type, schema_version,
-              priority, expires_at, 0, envelope_id,
-              ${_bytes('envelope_json', 'payload_json')},
+              priority, expires_at, 0, envelope_id, bytes,
               CASE
                 WHEN expires_at <= ?1
                   OR (encryption_mode = ?2 AND payload_type != ?3)
-                  OR json_extract(envelope_json, '\$.hopsMade') >= hop_limit
+                  OR hops_made >= hop_limit
                   THEN NULL
                 ELSE ?1
               END,
@@ -78,13 +78,7 @@ class StoredMessageStock implements MessageStock {
               envelope_id, ${_bytes('envelope_json', 'payload_json')}, NULL, NULL
             FROM message_receipts
           )
-          ORDER BY
-            CASE priority
-              WHEN 'critical' THEN 0
-              WHEN 'urgent' THEN 1
-              WHEN 'normal' THEN 2
-              ELSE 3
-            END,
+          ORDER BY $priorityRank,
             -- A report helps more people than the news that it arrived.
             payload_type = ?3, expires_at, place, envelope_id
           ''',
@@ -102,6 +96,7 @@ class StoredMessageStock implements MessageStock {
           keyId: row.read<String>('signature_key_id'),
           messageId: row.read<String>('message_id'),
           payloadType: row.read<String>('payload_type'),
+          priority: MessagePriority.values.byName(row.read<String>('priority')),
           schemaVersion: row.read<String>('schema_version'),
           bytes: row.read<int>('bytes'),
           leavesAt: switch (row.readNullable<String>('leaves_at')) {
@@ -165,4 +160,7 @@ class StoredMessageStock implements MessageStock {
       return (isHere: false, receipt: null);
     }
   }
+
+  @override
+  Future<void> gotUnreadable() => _inbox.countUnreadable();
 }

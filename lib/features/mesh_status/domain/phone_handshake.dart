@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:rescue_mesh_transport/secure_session.dart';
 
 import '../../../core/identifiers/short_code.dart';
+import '../../../core/device/supply_level.dart';
 import '../../../core/protocol/phone_capabilities.dart';
 import '../../../core/security/comparison_code.dart';
 import '../../../core/security/device_identity.dart';
@@ -20,6 +21,7 @@ class ProvenPhone {
     required this.code,
     required this.capabilities,
     required this.talk,
+    this.ownBattery,
   });
 
   final DeviceIdentity device;
@@ -30,6 +32,9 @@ class ProvenPhone {
   /// What the phone said about itself.
   final PhoneCapabilities capabilities;
   final PhoneTalk talk;
+
+  /// Of this phone, when the conversation began. Null when it is not known.
+  final SupplyLevel? ownBattery;
 
   /// Tells phones apart on the screen. It proves nothing.
   String get label => shortCodeFor(device.deviceId);
@@ -160,6 +165,7 @@ class PhoneHandshake {
       ),
       capabilities: capabilities,
       talk: talk,
+      ownBattery: own.battery,
     );
   }
 

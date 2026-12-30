@@ -353,7 +353,8 @@ void main() {
       phone,
       fingerprint: await phone.talk.fingerprint,
       openStock: () async => others,
-    )..update(others.items, now: DateTime.now());
+      clock: DateTime.now,
+    )..update(others.items);
     other.listen().ignore();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));

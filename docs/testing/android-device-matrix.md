@@ -89,6 +89,9 @@ With two phones, 10 m apart, both with the page open:
 - Leave both connected for 16 minutes. The phones part once and connect again by themselves, with another number.
 - Save an SOS while both are connected. After its 10 seconds the report page says "1 phone nearby is carrying it", and the other phone says on "Is this phone ready?" that it carries 1 locked report for somebody else. The other phone shows nothing of what the SOS says.
 - Answer a question of the SOS, then press "I am safe now". The page says that a phone nearby carries the cancellation.
+- Save six reports on one phone within an hour. The sixth says until when it waits, and the other phone carries five. An SOS after that goes over at once.
+- Give one phone 1,000 messages of others with a test start file, and connect it to an empty one. While they go over, save an SOS. It starts within 2 seconds (MESH-002).
+- With battery level 7 on one phone, see above, a report with "Information only" stays, and an SOS goes over. After `adb shell dumpsys battery reset` and a new connection the report follows.
 - Turn Bluetooth off on one phone while a long report is on its way. The report says "Could not be passed on. Trying again." Turn it on again: the report goes over without a touch.
 
 ### Results of 2026-12-28

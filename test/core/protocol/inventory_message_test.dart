@@ -64,6 +64,21 @@ void main() {
     }
   });
 
+  test('reads and writes the texts for a new SOS and for nonsense', () {
+    final messages = <InventoryMessage>[];
+    for (final step
+        in (fixture['later']! as List).cast<Map<String, Object?>>()) {
+      final message = decode(step['message']! as Map<String, Object?>)!;
+      final hash = base64Url.encode(sha256.convert(message.encode()).bytes);
+      expect(hash.replaceAll('=', ''), step['sha256']);
+      messages.add(message);
+    }
+    final sos = (fixture['newSos']! as Map)['id'];
+    expect((messages.first as OfferMessage).first, [sos]);
+    final answer = messages.last as AnswerMessage;
+    expect((answer.id, answer.isHere), (null, false));
+  });
+
   test('an answer brings the signed receipt of the other phone', () async {
     final message = ((fixture['conversation']! as List).last as Map)['message'];
     final answer = decode((message as Map).cast())! as AnswerMessage;
@@ -127,6 +142,14 @@ void main() {
       {'type': 1},
       {'type': OfferMessage.type, 'count': 0, 'digest': 'a' * 22},
       {'type': OfferMessage.type, 'count': 1, 'digest': 'a' * 21},
+      {
+        'type': OfferMessage.type,
+        'count': 1,
+        'digest': 'a' * 22,
+        'first': <String>[],
+      },
+      // Something is here, but nobody knows what.
+      {'type': AnswerMessage.type, 'here': true},
       {'type': OfferMessage.type, 'count': '1', 'digest': 'a' * 22},
       {'type': ShowMessage.type},
       {'type': ShowMessage.type, 'from': -1},

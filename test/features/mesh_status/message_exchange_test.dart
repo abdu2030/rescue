@@ -1,12 +1,16 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rescue/core/device/supply_level.dart';
 import 'package:rescue/core/protocol/compact_form.dart';
 import 'package:rescue/core/protocol/inventory_message.dart';
 import 'package:rescue/core/protocol/message_envelope.dart';
 import 'package:rescue/core/protocol/phone_capabilities.dart';
 import 'package:rescue/core/protocol/receipt_state.dart';
+import 'package:rescue/core/security/device_identity.dart';
 import 'package:rescue/features/mesh_status/domain/known_phones.dart';
 import 'package:rescue/features/mesh_status/domain/message_exchange.dart';
 import 'package:rescue/features/mesh_status/domain/message_stock.dart';
@@ -27,6 +31,14 @@ Future<void> _settle() async {
   }
 }
 
+/// A phone that takes everything, with this much left.
+PhoneCapabilities _level({SupplyLevel? battery, SupplyLevel? space}) =>
+    PhoneCapabilities.ofThisVersion(
+      takes: takesAll.takes,
+      battery: battery,
+      space: space,
+    );
+
 void main() {
   /// Lets two phones with these messages talk until nobody says anything. They
   /// never find a message that they should give, so all requests stay open.
@@ -34,18 +46,21 @@ void main() {
     List<StockItem> first,
     List<StockItem> second, {
     PhoneCapabilities? secondCan,
+    SupplyLevel? firstBattery,
   }) async {
-    final (a, b) = secondCan == null
-        ? await pairPhones()
-        : await pairPhones(second: secondCan);
+    final (a, b) = await pairPhones(
+      second: secondCan ?? takesAll,
+      firstBattery: firstBattery,
+    );
     final exchanges = [
       for (final (end, stock) in [(a, first), (b, second)])
         MessageExchange(
             end.phone,
             fingerprint: await end.phone.talk.fingerprint,
             openStock: () async => FakeMessageStock()..isSlow = true,
+            clock: () => _now,
           )
-          ..update(stock, now: _now)
+          ..update(stock)
           ..listen().ignore(),
     ];
     addTearDown(a.phone.talk.close);
@@ -144,7 +159,7 @@ void main() {
 
     // What comes later is found too, whatever the parts were before.
     final news = _numbered('news', 70);
-    first.update([...news, ...shared], now: _now);
+    first.update([...news, ...shared]);
     await _settle();
     expect(second.missing, 72);
   });
@@ -158,10 +173,11 @@ void main() {
     expect(asking.types, ['show', 'ask', 'show', 'ask']);
     expect(asking.said.first.containsKey('parts'), isFalse);
 
-    // Some of them are here now, so it asks for the next ones.
-    empty.update(news.take(150).toList(), now: _now);
+    // A third phone was faster. This one still gives all that it was asked for,
+    // so there is no room for more requests.
+    empty.update(news.take(150).toList());
     await _settle();
-    expect(wanted(full), hasLength(MessageExchange.mostAsked + 150));
+    expect(wanted(full), hasLength(MessageExchange.mostAsked));
     expect(b.types.where((type) => type == 'list'), hasLength(4));
   });
 
@@ -170,7 +186,7 @@ void main() {
     final (first, second, a, b) = await meet(shared, shared);
     a.said.clear();
     b.said.clear();
-    first.update([stockItem('new sos'), ...shared], now: _now);
+    first.update([stockItem('new sos'), ...shared]);
     await _settle();
     expect(second.missing, 1);
     expect(wanted(first), ['new sos']);
@@ -179,15 +195,63 @@ void main() {
 
     // The same stock once more is nothing new.
     a.said.clear();
-    first.update([stockItem('new sos'), ...shared], now: _now);
+    first.update([stockItem('new sos'), ...shared]);
     await _settle();
     expect(a.said, isEmpty);
+  });
+
+  test('a new SOS overtakes thousands of other messages', () async {
+    final old = _numbered('old', 3000);
+    final (first, second, a, b) = await meet(old, []);
+    expect(wanted(first), hasLength(MessageExchange.mostAsked));
+    b.said.clear();
+    first.update([
+      stockItem('new sos', priority: MessagePriority.critical),
+      ...old,
+      stockItem('new report'),
+    ]);
+    await _settle();
+    expect(wanted(first).first, 'new sos');
+    expect(wanted(first), hasLength(MessageExchange.mostAsked + 1));
+    // One word, although so much was asked for already.
+    expect(b.types, ['ask']);
+    expect(second.missing, greaterThan(MessageExchange.mostAsked));
+  });
+
+  for (final (what, full, own) in [
+    ('the other phone', _level(battery: SupplyLevel.critical), null),
+    ('this phone', _level(), SupplyLevel.critical),
+    ('the space of the other phone', _level(space: .critical), null),
+  ]) {
+    test('gives only what matters most when $what is almost empty', () async {
+      final (first, _, _, _) = await meet(
+        [
+          stockItem('sos', priority: MessagePriority.critical),
+          stockItem('receipt', payloadType: PayloadType.messageReceipt),
+          stockItem('report', priority: MessagePriority.urgent),
+        ],
+        [],
+        secondCan: full,
+        firstBattery: own,
+      );
+      expect(wanted(first), ['sos', 'receipt']);
+    });
+  }
+
+  test('gives everything when the battery is only low', () async {
+    final (first, _, _, _) = await meet(
+      [stockItem('report')],
+      [],
+      secondCan: _level(battery: SupplyLevel.low, space: SupplyLevel.low),
+      firstBattery: SupplyLevel.low,
+    );
+    expect(wanted(first), ['report']);
   });
 
   test('does not ask again for what came from a third phone', () async {
     final (first, second, _, b) = await meet([stockItem('x')], []);
     expect(second.missing, 1);
-    second.update([stockItem('x')], now: _now);
+    second.update([stockItem('x')]);
     await _settle();
     expect(second.missing, 0);
     expect(b.types.where((type) => type == 'ask'), hasLength(1));
@@ -204,7 +268,8 @@ void main() {
         a.phone,
         fingerprint: await a.phone.talk.fingerprint,
         openStock: () async => stock,
-      )..update(_numbered('own', own), now: _now);
+        clock: () => _now,
+      )..update(_numbered('own', own));
       final end = exchange.listen().then<Refusal>(
         (_) => throw StateError('ended'),
         onError: (Object error) => (error as RefusedException).reason,
@@ -263,10 +328,24 @@ void main() {
         ],
       ),
       ('gives something that nobody asked for', [message]),
-      ('gives something that cannot be read', [message.sublist(0, 40)]),
+      (
+        'gives something that nobody can read, and nobody asked for',
+        [message.sublist(0, 40)],
+      ),
       (
         'answers to something that it did not get',
         [const AnswerMessage(id, isHere: true)],
+      ),
+      ('cannot read what it did not get', [const AnswerMessage.unreadable()]),
+      (
+        'calls more messages new than there are',
+        [
+          OfferMessage(
+            count: 1,
+            digest: digestOfIds(const []),
+            first: const [id, 'abcdefgi'],
+          ),
+        ],
       ),
       (
         'makes no progress',
@@ -301,11 +380,65 @@ void main() {
     });
   });
 
+  group('something that nobody can read', () {
+    for (final (what, nonsense) in [
+      (
+        'is damaged',
+        encodeCompact(unsignedMessage(stockItem('m 0'))).sublist(0, 90),
+      ),
+      // 15 KB on the radio.
+      (
+        'unpacks to 15 MB',
+        ZLibEncoder(level: 9).convert(List.filled(15 << 20, 0)),
+      ),
+    ]) {
+      test('$what, and the others still arrive', () async {
+        final stock = FakeMessageStock();
+        final (a, b) = await pairPhones();
+        addTearDown(a.phone.talk.close);
+        var hasEnded = false;
+        final exchange = MessageExchange(
+          a.phone,
+          fingerprint: await a.phone.talk.fingerprint,
+          openStock: () async => stock,
+          clock: () => _now,
+        );
+        exchange.listen().whenComplete(() => hasEnded = true).ignore();
+        final fingerprint = await b.phone.talk.fingerprint;
+        final ids = [
+          for (final name in ['m 0', 'm 1'])
+            shortIdOf(fingerprint: fingerprint, keyId: 'key', messageId: name),
+        ];
+        for (final text in [
+          OfferMessage(count: 2, digest: digestOfIds(ids)).encode(),
+          ListMessage(from: 0, to: 2, ids: ids).encode(),
+          nonsense,
+          encodeCompact(unsignedMessage(stockItem('m 1'))),
+        ]) {
+          expect(text.length, lessThan(maxPackedBytes));
+          await b.phone.talk.tell(text);
+          await _settle();
+        }
+        expect(hasEnded, isFalse);
+        expect(stock.unreadable, 1);
+        expect(stock.taken, ['m 1']);
+        final [bad, good] = [
+          for (final word in a.said)
+            if (word['type'] == AnswerMessage.type) word,
+        ];
+        expect(bad, {'type': AnswerMessage.type, 'here': false});
+        expect((good['id'], good['here']), (ids[1], true));
+      });
+    }
+  });
+
   group('handing over:', () {
     late FakeMessageStock here;
     late FakeMessageStock there;
     late PairedPhone a;
     late PairedPhone b;
+    late List<MessageExchanges> both;
+    late DateTime now;
 
     /// Two phones with these messages, until both have everything.
     Future<void> meet(
@@ -315,15 +448,29 @@ void main() {
     }) async {
       here = FakeMessageStock(first);
       there = FakeMessageStock(second);
+      now = _now;
       (a, b) = await pairPhones();
-      for (final (phone, stock) in [(a, here), (b, there)]) {
-        final exchanges = MessageExchanges(
-          openStock: () async => stock,
-          clock: () => _now,
-        );
-        addTearDown(exchanges.dispose);
-        exchanges.run(phone.phone).ignore();
+      both = [
+        for (final stock in [here, there])
+          MessageExchanges(openStock: () async => stock, clock: () => now),
+      ];
+      for (final (i, phone) in [a, b].indexed) {
+        addTearDown(both[i].dispose);
+        both[i].run(phone.phone).ignore();
       }
+    }
+
+    /// The same two phones, or another one with the first.
+    Future<void> meetAgain({bool isSame = true}) async {
+      final other = isSame
+          ? a.phone.device
+          : DeviceIdentity.fromPublicKey(List.filled(32, 9), createdAt: now);
+      final devices = (b.phone.device, other);
+      a.phone.talk.close();
+      b.phone.talk.close();
+      (a, b) = await pairPhones(devices: devices);
+      both[0].run(a.phone).ignore();
+      both[1].run(b.phone).ignore();
     }
 
     Future<void> pass(WidgetTester tester) async {
@@ -395,6 +542,52 @@ void main() {
       ]);
       // It is not offered once more in the same conversation.
       expect(a.gave, ['m 0', 'm 1']);
+
+      // Nor soon to the same phone.
+      there.isFull = false;
+      await meetAgain();
+      await pass(tester);
+      expect(a.said, isEmpty);
+      now = now.add(const Duration(minutes: 15));
+      await meetAgain();
+      await pass(tester);
+      expect(there.taken, ['m 0', 'm 1', 'm 0', 'm 1']);
+      expect(here.proven, hasLength(2));
+    });
+
+    testWidgets('another phone may want what one refused', (tester) async {
+      await meet(tester, first: _numbered('m', 1));
+      there.isFull = true;
+      await pass(tester);
+      there.isFull = false;
+      await meetAgain(isSame: false);
+      await pass(tester);
+      expect(here.proven, ['m 0 > receipt m 0']);
+    });
+
+    testWidgets('one phone hands over 200 messages in a minute', (
+      tester,
+    ) async {
+      final old = _numbered('old', 400);
+      await meet(tester, first: old);
+      await pass(tester);
+      expect(there.taken, hasLength(MessageExchange.mostAsked));
+      // Another connection does not help, and an SOS still comes through.
+      await meetAgain();
+      here.items.insert(0, stockItem('sos', priority: .critical));
+      here.add(const []);
+      await pass(tester);
+      expect(there.taken.last, 'sos');
+      expect(there.taken, hasLength(MessageExchange.mostAsked + 1));
+
+      now = now.add(const Duration(minutes: 1));
+      await tester.pump(const Duration(minutes: 1));
+      await pass(tester);
+      expect(there.taken, hasLength(MessageExchange.mostAsked * 2 + 1));
+      // Nobody waits for the next minute when the phone has left.
+      a.phone.talk.close();
+      b.phone.talk.close();
+      await tester.pump();
     });
 
     testWidgets('a message that was withdrawn stays', (tester) async {
@@ -427,6 +620,7 @@ void main() {
             b.phone,
             fingerprint: await b.phone.talk.fingerprint,
             openStock: () async => FakeMessageStock(),
+            clock: () => _now,
           );
           await b.phone.talk.tell(const ShowMessage(0).encode());
           await tester.pump();
