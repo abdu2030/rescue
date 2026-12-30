@@ -164,6 +164,7 @@ const _tables = [
   'evidence_attachments',
   'evidence_variants',
   'inbound_messages',
+  'inbound_ways',
   'trusted_devices',
   'peer_checkpoints',
   'sync_cursors',

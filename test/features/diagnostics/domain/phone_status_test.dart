@@ -84,6 +84,7 @@ void main() {
         refusedReceipts: 0,
         refusedSessions: {'wrongProof': 2},
         carriedReports: 3,
+        arrivedAgain: 2,
         refusedMessages: {'notValid': 4, 'tooOld': 1},
         evidenceFiles: 0,
         evidenceBytes: 0,
@@ -94,6 +95,7 @@ void main() {
       allOf(
         contains('Phones turned away, wrongProof: 2\n'),
         contains('Reports carried for others: 3\n'),
+        contains('Messages that came more than once: 2\n'),
         contains('Messages not taken, notValid: 4\n'),
         contains('Messages not taken, tooOld: 1\n'),
       ),

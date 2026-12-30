@@ -173,6 +173,22 @@ void main() {
       'INSERT INTO trusted_devices VALUES (?, ?, ?, ?, ?)',
       ['dev_lost', 'key', 'revoked', '$now', '$now'],
     );
+    await storage.database.customStatement(
+      '''
+        INSERT INTO inbound_messages VALUES ('env', 'msg', '', '', 'critical',
+          '', NULL, 7, '', 'key', '', 'relayed', ?1, ?2, NULL, '{}', '{}', 4, 0)
+      ''',
+      [
+        now.toIso8601String(),
+        now.add(const Duration(hours: 72)).toIso8601String(),
+      ],
+    );
+    for (var way = 1; way <= 2; way++) {
+      await storage.database.customStatement(
+        "INSERT INTO inbound_ways VALUES ('key', 'msg', ?, ?, 0)",
+        [way, now.toIso8601String()],
+      );
+    }
     final auditPage = await pageOf(storage, 'audit_events');
     final receiptPage = await pageOf(storage, 'message_receipts');
     await close(storage);
@@ -186,6 +202,10 @@ void main() {
       // Another phone may have it, so it cannot disappear without a trace.
       expect(await reopened.outbox.withdraw(relayed), isFalse);
       expect(await reopened.messages.isRevoked('dev_lost'), isTrue);
+      expect(
+        await reopened.messages.waysOf(keyId: 'key', messageId: 'msg'),
+        hasLength(2),
+      );
       return (await reopened.messages.incidentMessages()).single.receiptState;
     }
 

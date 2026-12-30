@@ -43,7 +43,7 @@ class RescueMeshDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => const [];
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -73,6 +73,9 @@ class RescueMeshDatabase extends GeneratedDatabase {
       if (from < 9) {
         await _createRoomSchema();
       }
+      if (from < 10) {
+        await _createWaysSchema();
+      }
     },
     beforeOpen: (_) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -93,6 +96,29 @@ class RescueMeshDatabase extends GeneratedDatabase {
     await _createSessionSchema();
     await _createTransferSchema();
     await _createRoomSchema();
+    await _createWaysSchema();
+  }
+
+  /// Added in schema version 10. It does not say which phone brought a message.
+  Future<void> _createWaysSchema() async {
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS inbound_ways (
+        signature_key_id TEXT NOT NULL,
+        message_id TEXT NOT NULL,
+        number INTEGER NOT NULL CHECK (number BETWEEN 1 AND 3),
+        arrived_at TEXT NOT NULL,
+        hops_made INTEGER NOT NULL CHECK (hops_made >= 0),
+        PRIMARY KEY (signature_key_id, message_id, number),
+        FOREIGN KEY (signature_key_id, message_id)
+          REFERENCES inbound_messages(signature_key_id, message_id)
+          ON DELETE CASCADE
+      );
+    ''');
+    await customStatement('''
+      INSERT OR IGNORE INTO inbound_ways
+      SELECT signature_key_id, message_id, 1, received_at, hops_made
+      FROM inbound_messages WHERE payload_type != 'message.receipt.v1';
+    ''');
   }
 
   /// Added in schema version 9. The list of messages is read after every change,

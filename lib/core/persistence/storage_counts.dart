@@ -13,6 +13,7 @@ class StorageCounts {
     required this.refusedReceipts,
     required this.refusedSessions,
     required this.carriedReports,
+    required this.arrivedAgain,
     required this.refusedMessages,
     required this.evidenceFiles,
     required this.evidenceBytes,
@@ -33,6 +34,9 @@ class StorageCounts {
 
   /// Locked reports of other people. One report can have several messages.
   final int carriedReports;
+
+  /// Messages of others that more than one phone brought.
+  final int arrivedAgain;
 
   /// How often a message of another phone was not stored, by the name of the
   /// reason.
@@ -59,6 +63,7 @@ Future<StorageCounts> readStorageCounts(
             WHERE event_type = 'receipt.refused') AS refused,
           (SELECT count(DISTINCT audience_id) FROM inbound_messages
             WHERE payload_type != 'message.receipt.v1') AS carried,
+          (SELECT count(*) FROM inbound_ways WHERE number = 2) AS again,
           (SELECT count(*) FROM evidence_attachments) AS files,
           (SELECT coalesce(sum(stored_length), 0) FROM evidence_variants)
             AS bytes
@@ -93,6 +98,7 @@ Future<StorageCounts> readStorageCounts(
     refusedReceipts: totals.read<int>('refused'),
     refusedSessions: await refusalsIn('refused_sessions'),
     carriedReports: totals.read<int>('carried'),
+    arrivedAgain: totals.read<int>('again'),
     refusedMessages: await refusalsIn('refused_messages'),
     evidenceFiles: totals.read<int>('files'),
     evidenceBytes: totals.read<int>('bytes'),

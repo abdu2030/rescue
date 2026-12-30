@@ -77,6 +77,7 @@ class StoredStatus {
     required this.refusedReceipts,
     this.refusedSessions = const {},
     this.carriedReports = 0,
+    this.arrivedAgain = 0,
     this.refusedMessages = const {},
     required this.evidenceFiles,
     required this.evidenceBytes,
@@ -98,6 +99,9 @@ class StoredStatus {
 
   /// Locked reports of other people.
   final int carriedReports;
+
+  /// Messages of others that more than one phone brought.
+  final int arrivedAgain;
 
   /// How often a message of another phone was not stored, for each reason.
   final Map<String, int> refusedMessages;

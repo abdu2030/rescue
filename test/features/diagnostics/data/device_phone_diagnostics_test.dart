@@ -209,6 +209,7 @@ void main() {
         'Reports waiting',
         'Refused receipts',
         'Reports carried for others',
+        'Messages that came more than once',
         'Evidence files',
         'Evidence size',
         'Battery use with the app open',

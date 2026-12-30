@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rescue/core/persistence/message_inbox.dart';
+import 'package:rescue/core/persistence/storage_counts.dart';
+import 'package:rescue/core/protocol/canonical_json.dart';
 import 'package:rescue/core/protocol/compact_form.dart';
 import 'package:rescue/core/protocol/delivery_receipt.dart';
 import 'package:rescue/core/protocol/message_envelope.dart';
@@ -12,6 +14,11 @@ import 'package:rescue/features/mesh_status/mesh_status.dart';
 import '../../support/memory_device_identities.dart';
 import '../../support/open_sealed.dart';
 import '../../support/stored_phone.dart';
+
+Map<String, Object?> _laterClock(SignedMessage message) => {
+  ...message.envelope.content['logicalClock']! as Map<String, Object?>,
+  'counter': 2,
+};
 
 /// What leaves one phone, and what another one accepts, with the real storage.
 void main() {
@@ -200,8 +207,9 @@ void main() {
       Map<String, Object?> change, {
       Object? payload,
       bool isReadable = false,
+      int seed = 7,
     }) async {
-      final signer = DeviceEnvelopeSigner(MemoryDeviceIdentities(seed: 7));
+      final signer = DeviceEnvelopeSigner(MemoryDeviceIdentities(seed: seed));
       final content = {
         ...EnvelopeContent(
           envelopeId: 'env_7',
@@ -234,6 +242,95 @@ void main() {
         payload: payload ?? const {'a': 1},
       );
     }
+
+    /// The same message after a way over so many phones.
+    SignedMessage over(SignedMessage message, int phones) => (
+      envelope: MessageEnvelope.fromJson({
+        ...message.envelope.toJson(),
+        'hopsMade': phones,
+      }),
+      payload: message.payload,
+    );
+
+    Future<List<int>> waysOf(SignedMessage message) async => [
+      for (final way in await carrier.store.waysOf(
+        keyId: message.envelope.signature.keyId,
+        messageId: message.envelope.messageId,
+      ))
+        way.hopsMade,
+    ];
+
+    test('a report that comes again is here once, with three ways', () async {
+      final message = await signed({});
+      final receipts = <Object>{};
+      for (final phones in [2, 4, 3, 5]) {
+        final receipt = await carrier.inbox.take(over(message, phones));
+        receipts.add(canonicalizeJson(receipt!.envelope.toJson()));
+        now = now.add(const Duration(minutes: 1));
+      }
+      expect(receipts, hasLength(1));
+      expect(await carrier.store.inboundCount(), 1);
+      // The report and its receipt.
+      expect(await carrier.stock.load(), hasLength(2));
+      expect(await waysOf(message), [2, 4, 3]);
+      final counts = await readStorageCounts(carrier.database, now);
+      expect((counts.carriedReports, counts.arrivedAgain), (1, 1));
+      expect(await carrier.refusals, isEmpty);
+    });
+
+    test('the copy that came over the fewest phones stays', () async {
+      final message = await signed({});
+      final MessageEnvelope(:signature, :messageId) = message.envelope;
+      Future<int?> next() async => (await carrier.outgoing.give(
+        keyId: signature.keyId,
+        messageId: messageId,
+      ))?.envelope.hopsMade;
+      Future<bool> isSpent() async => (await carrier.stock.load())
+          .singleWhere((item) => item.messageId == messageId)
+          .isSpent;
+
+      await carrier.inbox.take(over(message, 7));
+      expect((await next(), await isSpent()), (null, true));
+      await carrier.inbox.take(over(message, 2));
+      expect((await next(), await isSpent()), (3, false));
+      await carrier.inbox.take(over(message, 6));
+      expect((await next(), await isSpent()), (3, false));
+    });
+
+    test('a number stands for one thing only', () async {
+      final first = await signed({});
+      expect(await refusalOf(first), isNull);
+      const other = {'messageId': 'msg_8', 'envelopeId': 'env_8'};
+      for (final (what, message) in [
+        ('other content', await signed({'logicalClock': _laterClock(first)})),
+        ('locked once more', await signed({})),
+        ('a second beginning', await signed(other)),
+        (
+          'a report that began as an SOS',
+          await signed({...other, 'payloadType': PayloadType.reportCreated}),
+        ),
+      ]) {
+        expect(await refusalOf(message), MessageRefusal.notValid, reason: what);
+      }
+      expect(await waysOf(first), [0]);
+      expect(await carrier.refusals, {'notValid': 4});
+
+      // A correction is no second beginning. And whoever uses the number of an
+      // incident of somebody else keeps nobody from being heard.
+      for (final (what, message) in [
+        (
+          'a correction',
+          await signed({
+            ...other,
+            'payloadType': PayloadType.incidentCorrected,
+          }),
+        ),
+        ('another writer', await signed({}, seed: 8)),
+      ]) {
+        expect(await refusalOf(message), isNull, reason: what);
+      }
+      expect(await carrier.store.inboundCount(), 3);
+    });
 
     test('what does not belong here is refused', () async {
       expect(await refusalOf(await signed({})), isNull);
@@ -449,8 +546,10 @@ void main() {
       await carrier.inbox.removeOld();
       expect(await carrier.stock.load(), hasLength(2));
       now = now.add(const Duration(hours: 1));
+      expect(await waysOf(given), hasLength(1));
       await carrier.inbox.removeOld();
       expect(await carrier.stock.load(), isEmpty);
+      expect(await waysOf(given), isEmpty);
       // The own report of the author stays.
       await author.inbox.removeOld();
       expect(await author.stock.load(), hasLength(1));

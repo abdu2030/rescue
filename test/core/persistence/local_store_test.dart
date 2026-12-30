@@ -72,6 +72,7 @@ void main() {
         payloadType: kind,
         priority: priority,
         expiresAt: now.add(lives),
+        audienceId: 'inc_$id',
       ),
       receivedAt: now,
       mostMessages: most,
@@ -344,6 +345,7 @@ StoredMessageDraft _message(
   String signatureKeyId = 'key_dev_1',
   String payloadType = 'incident.report.created.v1',
   DateTime? expiresAt,
+  String audienceId = 'org_1',
 }) {
   return StoredMessageDraft(
     envelopeId: envelopeId,
@@ -352,7 +354,7 @@ StoredMessageDraft _message(
     payloadType: payloadType,
     priority: priority,
     audienceType: 'organisation',
-    audienceId: 'org_1',
+    audienceId: audienceId,
     hopLimit: hopLimit,
     payloadHash: 'hash_$envelopeId',
     signatureKeyId: signatureKeyId,

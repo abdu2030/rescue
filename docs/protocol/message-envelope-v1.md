@@ -78,6 +78,18 @@ People can read a report to each other as a code such as `K7M-4QX`. It is calcul
 3. logical clock counter,
 4. envelope id.
 
+The counter puts the messages of one writer in order, also when its clock was wrong. A phone does not refuse a message because its counter was used before or is lower than expected: messages arrive in any order, a restored phone may count again, and an honest SOS must not be lost for that.
+
+## Duplicates
+
+The same rules hold for every phone and, later, for the server.
+
+- **One message** is one signing key together with one `messageId`. However often it arrives, it is stored once, and every sender gets the same receipt.
+- **The same content:** two copies may differ only in `hopsMade`, which nobody signed. The copy with the lowest number is kept.
+- **Other content** with the same key and `messageId` is refused. The first one stays. `payloadHash` and the signature cover the content, so nobody except the writer can cause this. There is one honest case: a phone that lost its locked copy, because its storage was damaged, locks the same report once more. Phones keep the first copy, and the centre can open both and compare what is inside.
+- **One incident** has one beginning: one `incident.sos.created.v1` or `incident.report.created.v1` for each signing key and `incidentId`. A second one is refused. Everything later is a correction or a cancellation with a message number of its own.
+- **An incident belongs to the key that began it.** The incident id is random and stays the same on every phone, but every phone that carries a report can read it. So somebody can write a message of their own with the same id. Phones carry both, and the centre must keep them apart by the signing key and never merge them by the id alone.
+
 ## Priority
 
 | Priority | Use |
@@ -106,7 +118,7 @@ Audience checks must include environment and organisation scope before display o
 - `expiresAt` prevents stale reports and old public alerts from circulating indefinitely.
 - `hopLimit` is set once by the creator. Reports and SOS use `7`.
 - Every relay hands on a copy with `hopsMade` raised by one. A message with `hopsMade >= hopLimit` may be retained locally but must not be relayed again.
-- `hopsMade` can be lowered by a dishonest relay, because it is not signed. Expiry, duplicate checks by `messageId`, and quotas per phone limit what that achieves. It can never raise the limit.
+- `hopsMade` can be lowered by a dishonest relay, because it is not signed. Expiry, the rules for [duplicates](#duplicates), and quotas per phone limit what that achieves. It can never raise the limit.
 - Reports and SOS expire after 72 hours.
 - Expiry does not delete audit history. It only stops new relay attempts.
 

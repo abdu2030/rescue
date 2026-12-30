@@ -13,6 +13,7 @@ class StockItem {
     required this.bytes,
     required this.leavesAt,
     this.onlyFor,
+    this.isSpent = false,
   });
 
   /// The key that signed it. Together with [messageId] it names one message.
@@ -30,6 +31,10 @@ class StockItem {
 
   /// The only device that may get it. Null when every phone may carry it.
   final String? onlyFor;
+
+  /// Carried over as many phones as it may. A copy that came over fewer phones
+  /// could still travel on.
+  final bool isSpent;
 
   /// Whether it still travels when a phone is almost empty (MESH-007).
   bool get travelsAlways =>

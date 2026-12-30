@@ -12,7 +12,8 @@ import 'repositories.dart';
 
 /// Why this phone did not store a message of another phone.
 enum MessageRefusal {
-  /// Somebody changed it, or it is not from the device that it names.
+  /// Somebody changed it, it is not from the device that it names, or its writer
+  /// used one number for two things.
   notValid,
 
   /// Something that this phone does not take, such as a readable report, a rank
@@ -92,6 +93,14 @@ class MessageInbox {
     await _checkReport(message);
 
     final now = _clock().toUtc();
+    final inbound = _draftOf(message, ReceiptState.relayed);
+    final again = await _store.storeAgain(inbound, now);
+    if (again == InboundOutcome.contradicts) throw _contradicts;
+    if (again != null) {
+      // Both phones that brought it get the same receipt.
+      final before = await _receiptFor(envelope);
+      if (before != null) return before;
+    }
     final receipt = DeliveryReceipt(
       messageId: envelope.messageId,
       state: ReceiptState.relayed,
@@ -107,7 +116,7 @@ class MessageInbox {
     );
     final answer = (envelope: signed, payload: receipt.toPayload());
     final outcome = await _store.storeInbound(
-      inbound: _draftOf(message, ReceiptState.relayed),
+      inbound: inbound,
       receivedAt: now,
       mostMessages: mostMessages,
       receipt: _draftOf(answer, ReceiptState.queued, logicalCounter: counter),
@@ -117,16 +126,24 @@ class MessageInbox {
         return answer;
       case InboundOutcome.noRoom:
         throw const MessageRefusedException(MessageRefusal.full);
+      case InboundOutcome.contradicts:
+        throw _contradicts;
       case InboundOutcome.alreadyHere:
-        break;
+        // Another phone brought it a moment ago.
+        return await _receiptFor(envelope) ?? answer;
     }
-    // It came from two phones. Both get the same receipt.
-    final before = await _store.sentReceipt(
+  });
+
+  static const _contradicts = MessageRefusedException(MessageRefusal.notValid);
+
+  /// What this phone said when the message came for the first time.
+  Future<SignedMessage?> _receiptFor(MessageEnvelope envelope) async {
+    final receipt = await _store.sentReceipt(
       messageId: envelope.messageId,
       authorId: envelope.senderId,
     );
-    return before == null ? answer : messageOf(before);
-  });
+    return receipt == null ? null : messageOf(receipt);
+  }
 
   /// A message came that nobody can read, not even who wrote it.
   Future<void> countUnreadable() =>
@@ -240,11 +257,16 @@ class MessageInbox {
     }
   }
 
-  /// Last, because a signature takes the most time.
+  /// Last, because a signature takes the most time. A message that is here was
+  /// checked when it came for the first time.
   Future<void> _checkAuthor(SignedMessage message) async {
     final (:envelope, :payload) = message;
-    if (!envelope.matchesPayload(payload) ||
-        !await hasValidSignature(envelope)) {
+    final isHere = await _store.hasSameInbound(
+      _draftOf(message, ReceiptState.relayed),
+    );
+    if (!isHere &&
+        (!envelope.matchesPayload(payload) ||
+            !await hasValidSignature(envelope))) {
       throw const MessageRefusedException(MessageRefusal.notValid);
     }
     if (await _store.isRevoked(envelope.senderId)) {
