@@ -63,8 +63,15 @@ void main() {
     await wrong.close();
   });
 
+  /// Turns the open database back into the version 9 layout.
+  Future<void> removeVersion10(RescueMeshDatabase database) async {
+    await database.customStatement('DROP TABLE inbound_ways');
+    await database.customStatement('PRAGMA user_version = 9');
+  }
+
   /// Turns the open database back into the version 8 layout.
   Future<void> removeVersion9(RescueMeshDatabase database) async {
+    await removeVersion10(database);
     for (final statement in [
       'DROP INDEX idx_inbound_list',
       'DROP INDEX idx_inbound_audience',
@@ -146,6 +153,23 @@ void main() {
       await database.customStatement(statement);
     }
   }
+
+  test('upgrades version 9', () async {
+    final original = open();
+    await DriftRescueMeshLocalStore(original).saveInbound(_message, now);
+    await removeVersion10(original);
+    await original.close();
+
+    // What is here already came at least once.
+    final upgraded = open();
+    expect(
+      await DriftRescueMeshLocalStore(
+        upgraded,
+      ).waysOf(keyId: 'key_1', messageId: 'msg_1'),
+      [(arrivedAt: now, hopsMade: 0)],
+    );
+    await upgraded.close();
+  });
 
   test('upgrades version 8', () async {
     final original = open();

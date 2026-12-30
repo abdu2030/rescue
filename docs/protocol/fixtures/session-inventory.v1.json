@@ -1,5 +1,5 @@
 {
-  "description": "One phone has three messages, and the other one lacks the answers to the SOS. The ids fit only the conversation with this fingerprint. `parts` are those of all three ids. Phones send them only for lists with more than 100 ids. Before the last word, the first phone hands over the compact form of the message in `sos-answer-envelope.v1.1.json`. The answer has a receipt in the compact form, signed with the key of `testKeyLabel`. Each hash is SHA-256 of the canonical text, in base64url. `later` has two more texts: the offer when a new SOS with the id in `newSos` was written meanwhile, and the answer to a message that cannot be read.",
+  "description": "One phone has three messages, and the other one lacks the answers to the SOS. The ids fit only the conversation with this fingerprint. `parts` are those of all three ids. Phones send them only for lists with more than 100 ids. Before the last word, the first phone hands over the compact form of the message in `sos-answer-envelope.v1.1.json`. The answer has a receipt in the compact form, signed with the key of `testKeyLabel`. Each hash is SHA-256 of the canonical text, in base64url. `later` has three more texts: the offer when a new SOS with the id in `newSos` was written meanwhile, the answer to a message that cannot be read, and what the other phone says when a third one brought that SOS.",
   "testKeyLabel": "rescuemesh test carrier",
   "fingerprint": "H4uAuNAEhJvIowhGrwHz8KqcY4CoSpReDth_VTeNOUg",
   "messages": [
@@ -99,6 +99,16 @@
         "here": false
       },
       "sha256": "mLmwcLiUpGXS_lKlKWxsh0n4rEudXSdtuHZ1p48UkAg"
+    },
+    {
+      "from": "the phone that asks",
+      "message": {
+        "type": "session.skip.v1",
+        "ids": [
+          "TSJbqSg_"
+        ]
+      },
+      "sha256": "ZbN8S7FhrYcP6j9wrRBNOwZfLHUCb9xOdonAJqwS_Fs"
     }
   ]
 }

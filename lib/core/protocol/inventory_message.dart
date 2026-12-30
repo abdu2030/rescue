@@ -44,6 +44,7 @@ sealed class InventoryMessage {
         ids: _ids(json['ids'], least: 0),
       ),
       AskMessage.type => AskMessage(_ids(json['ids'], least: 1)),
+      SkipMessage.type => SkipMessage(_ids(json['ids'], least: 1)),
       AnswerMessage.type when json['id'] == null && json['here'] == false =>
         const AnswerMessage.unreadable(),
       AnswerMessage.type => AnswerMessage(
@@ -179,6 +180,18 @@ class AskMessage extends InventoryMessage {
   const AskMessage(this.ids);
 
   static const type = 'session.ask.v1';
+
+  final List<String> ids;
+
+  @override
+  Map<String, Object?> toJson() => {'type': type, 'ids': ids};
+}
+
+/// "I got these from another phone. You need not give them to me any more."
+class SkipMessage extends InventoryMessage {
+  const SkipMessage(this.ids);
+
+  static const type = 'session.skip.v1';
 
   final List<String> ids;
 

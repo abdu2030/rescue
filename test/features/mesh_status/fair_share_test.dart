@@ -24,28 +24,37 @@ void main() {
     expect(limit.left(before), HandoverLimit.perMinute);
   });
 
+  final item = stockItem('x');
+
+  /// The other phone did not want it.
+  void refuse(RefusalPauses pauses, String deviceId, DateTime now) =>
+      pauses.add(
+        keyId: item.keyId,
+        messageId: item.messageId,
+        deviceId: deviceId,
+        now: now,
+      );
+
   test('a refused message pauses twice as long each time', () {
     final pauses = RefusalPauses();
-    final item = stockItem('x');
     bool isPaused(DateTime now, {String deviceId = 'dev'}) =>
         pauses.contains(item, deviceId: deviceId, now: now);
     var now = start;
     for (final minutes in [15, 30, 60, 120, 240, 480, 480]) {
-      pauses.add(item, deviceId: 'dev', now: now);
+      refuse(pauses, 'dev', now);
       expect(isPaused(now.add(Duration(minutes: minutes - 1))), isTrue);
       now = now.add(Duration(minutes: minutes));
       expect(isPaused(now), isFalse);
     }
-    pauses.add(item, deviceId: 'dev', now: now);
+    refuse(pauses, 'dev', now);
     expect(isPaused(now, deviceId: 'other'), isFalse);
     expect(isPaused(start), isFalse, reason: 'the clock was set back');
   });
 
   test('strangers do not fill the memory', () {
     final pauses = RefusalPauses();
-    final item = stockItem('x');
     for (var i = 0; i < 2001; i++) {
-      pauses.add(item, deviceId: '$i', now: start);
+      refuse(pauses, '$i', start);
     }
     bool has(String deviceId) =>
         pauses.contains(item, deviceId: deviceId, now: start);

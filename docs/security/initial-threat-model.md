@@ -92,7 +92,9 @@ Until registration exists, everybody is a guest. The switch to other roles, the 
 
 | Abuse case | Risk | Baseline control |
 | --- | --- | --- |
-| Changing or replaying a report on its way | Responders act on false details. | The device key signs the whole envelope including the original hop limit. Receivers drop changed, expired, and duplicate messages. |
+| Changing or replaying a report on its way | Responders act on false details. | The device key signs the whole envelope including the original hop limit. Receivers drop changed and expired messages, and keep one copy of each. |
+| Two reports under one number | Some phones and the centre know another report than the rest, or a real one is held back. | The key of the writer is part of the number, so nobody can take the number of somebody else. From the same writer, the first one stays and the other one is refused. |
+| Raising or lowering the count of phones on the way | A report stops too early or travels too long. | Nobody signed the count, but the limit is signed. A phone keeps the copy with the lowest count, so one false copy cannot stop an SOS. Expiry ends the one that travels too long. |
 | Reading a report on its way | Strangers learn where somebody is alone or hurt. | Reports leave the phone only locked with the key of the coordination centre. Phones that carry them see the time, the urgency, the device, and whether it is an SOS. |
 | Filling phones with invented messages | Real reports find no room. | Checks before storing, 3 open SOS and 15 reports for each writer, 200 messages in a minute from each phone, at most 10,000 in all, and deletion after 72 hours. A full phone gives up what matters least, so an SOS finds room. Device keys cost nothing, so somebody can still invent many writers. Only registered devices end that. |
 | A message that is made to break the app | The app runs out of memory, and nobody nearby can pass reports on. | At most 16 KB come over the radio, unpacking stops at 16 KB too, and a message that cannot be read is refused without ending the connection. |
@@ -119,7 +121,7 @@ Initial retention policy until jurisdiction-specific rules are defined:
 - Evidence of a cancelled or refused report: delete 30 days later. Evidence of a report that waits or expired is never deleted automatically. The rules are described in `docs/persistence/local-schema.md`.
 - Storage that could not be read: keep for 30 days, encrypted as before, then delete.
 - Battery levels: keep for seven days on this phone, to measure how much the app uses.
-- Locked messages of other people: delete when they expire, and 72 hours after they arrived at the latest.
+- Locked messages of other people: delete when they expire, and 72 hours after they arrived at the latest. The times when each one arrived go with it. They never say which phone brought it.
 - Delivery events: keep as audit evidence for the related report while the report remains active.
 - Diagnostics exports: generate redacted, user-initiated exports only; do not auto-upload.
 - Map packages: expire by package metadata and remove when revoked or superseded.

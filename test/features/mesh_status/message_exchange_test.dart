@@ -79,7 +79,7 @@ void main() {
       [stockItem('sos of a'), ...shared, stockItem('report of a')],
       [...shared, stockItem('sos of b')],
     );
-    expect(wanted(first), ['sos of a', 'report of a']);
+    expect(wanted(first), unorderedEquals(['sos of a', 'report of a']));
     expect(wanted(second), ['sos of b']);
     expect((first.missing, second.missing), (1, 2));
     // Offer, question, list and request, once for each direction.
@@ -151,7 +151,7 @@ void main() {
       [...shared, stockItem('sos of a'), stockItem('report of a')],
       [stockItem('sos of b'), ...shared],
     );
-    expect(wanted(first), ['sos of a', 'report of a']);
+    expect(wanted(first), unorderedEquals(['sos of a', 'report of a']));
     expect(wanted(second), ['sos of b']);
     // The whole list has more than 30000 bytes.
     expect(a.bytes, lessThan(3000));
@@ -167,17 +167,18 @@ void main() {
   test('a phone without messages asks for as many as it can take', () async {
     final news = _numbered('news', 3000);
     final (full, empty, b, asking) = await meet(news, []);
-    expect(wanted(full), [
-      for (final item in news.take(MessageExchange.mostAsked)) item.messageId,
+    Matcher isNewsFrom(int start) => unorderedEquals([
+      for (final item in news.skip(start).take(MessageExchange.mostAsked))
+        item.messageId,
     ]);
+    expect(wanted(full), isNewsFrom(0));
     expect(asking.types, ['show', 'ask', 'show', 'ask']);
     expect(asking.said.first.containsKey('parts'), isFalse);
 
-    // A third phone was faster. This one still gives all that it was asked for,
-    // so there is no room for more requests.
+    // A third phone was faster. This one goes on with what is still missing.
     empty.update(news.take(150).toList());
     await _settle();
-    expect(wanted(full), hasLength(MessageExchange.mostAsked));
+    expect(wanted(full), isNewsFrom(150));
     expect(b.types.where((type) => type == 'list'), hasLength(4));
   });
 
@@ -218,6 +219,32 @@ void main() {
     expect(second.missing, greaterThan(MessageExchange.mostAsked));
   });
 
+  test('the newest SOS goes first, however many there are', () async {
+    final old = [
+      for (var i = 0; i < 30; i++) stockItem('sos $i', priority: .critical),
+    ];
+    final (first, _, a, _) = await meet([...old, stockItem('report')], []);
+    // Those that are named at once are the last ones that came.
+    expect(a.said.first['first'], hasLength(20));
+    final newest = [for (var i = 10; i < 30; i++) 'sos $i'];
+    expect(wanted(first).take(20), unorderedEquals(newest));
+    expect(wanted(first).last, 'report');
+
+    first.update([...old, stockItem('new sos', priority: .critical)]);
+    await _settle();
+    expect(wanted(first).first, 'new sos');
+  });
+
+  test('a report goes before the news that one arrived', () async {
+    final (first, _, _, _) = await meet([
+      for (var i = 0; i < 9; i++)
+        stockItem('receipt $i', payloadType: PayloadType.messageReceipt),
+      stockItem('report'),
+      stockItem('small', priority: MessagePriority.low),
+    ], []);
+    expect((wanted(first).first, wanted(first).last), ('report', 'small'));
+  });
+
   for (final (what, full, own) in [
     ('the other phone', _level(battery: SupplyLevel.critical), null),
     ('this phone', _level(), SupplyLevel.critical),
@@ -248,14 +275,55 @@ void main() {
     expect(wanted(first), ['report']);
   });
 
-  test('does not ask again for what came from a third phone', () async {
-    final (first, second, _, b) = await meet([stockItem('x')], []);
-    expect(second.missing, 1);
+  test('does not want any more what came from a third phone', () async {
+    final (first, second, _, b) = await meet([
+      stockItem('x'),
+      stockItem('y'),
+    ], []);
+    expect(second.missing, 2);
     second.update([stockItem('x')]);
     await _settle();
-    expect(second.missing, 0);
+    expect(second.missing, 1);
+    expect(wanted(first), ['y']);
+    // It says so only once.
+    second.update([stockItem('x')]);
+    await _settle();
     expect(b.types.where((type) => type == 'ask'), hasLength(1));
-    expect(wanted(first), ['x']);
+    expect(b.types.where((type) => type == 'skip'), hasLength(1));
+  });
+
+  test('takes what was on its way already, but only once', () async {
+    final stock = FakeMessageStock();
+    final (a, b) = await pairPhones();
+    addTearDown(a.phone.talk.close);
+    final exchange = MessageExchange(
+      a.phone,
+      fingerprint: await a.phone.talk.fingerprint,
+      openStock: () async => stock,
+      clock: () => _now,
+    );
+    var hasEnded = false;
+    exchange.listen().whenComplete(() => hasEnded = true).ignore();
+    final id = shortIdOf(
+      fingerprint: await b.phone.talk.fingerprint,
+      keyId: 'key',
+      messageId: 'x',
+    );
+    await b.phone.talk.tell(
+      OfferMessage(count: 1, digest: digestOfIds([id]), first: [id]).encode(),
+    );
+    await _settle();
+    exchange.update([stockItem('x')]);
+    final message = encodeCompact(unsignedMessage(stockItem('x')));
+    await b.phone.talk.tell(message);
+    await _settle();
+    expect(a.types, containsAllInOrder(['ask', 'skip', 'answer']));
+    expect(stock.taken, ['x']);
+    expect(hasEnded, isFalse);
+    await b.phone.talk.tell(message);
+    await _settle();
+    expect(stock.taken, ['x']);
+    expect(hasEnded, isTrue);
   });
 
   group('turns away a phone that', () {
@@ -300,6 +368,12 @@ void main() {
         'asks for something that nobody offered',
         [
           const AskMessage([id]),
+        ],
+      ),
+      (
+        'does not need something that nobody offered',
+        [
+          const SkipMessage([id]),
         ],
       ),
       ('asks beyond the end of the list', [const ShowMessage(1)]),
@@ -489,9 +563,12 @@ void main() {
         second: [...shared, stockItem('other')],
       );
       await pass(tester);
-      expect(there.taken, ['sos', 'report']);
+      expect(there.taken, unorderedEquals(['sos', 'report']));
       expect(here.taken, ['other']);
-      expect(here.proven, ['sos > receipt sos', 'report > receipt report']);
+      expect(
+        here.proven,
+        unorderedEquals(['sos > receipt sos', 'report > receipt report']),
+      );
       expect(there.proven, ['other > receipt other']);
       expect([...here.failures, ...there.failures], isEmpty);
     });
@@ -500,15 +577,15 @@ void main() {
       await meet(tester, first: _numbered('old', 3));
       final storing = there.storing = Completer<void>();
       await pass(tester);
-      expect(a.gave, ['old 0']);
-      here.items.insert(0, stockItem('new sos'));
-      here.add(const []);
+      final before = a.gave.single;
+      here.add([stockItem('new sos', priority: .critical)]);
       await pass(tester);
-      expect(a.gave, ['old 0']);
+      expect(a.gave, [before]);
 
       storing.complete();
       await pass(tester);
-      expect(there.taken, ['old 0', 'new sos', 'old 1', 'old 2']);
+      expect(there.taken.take(2), [before, 'new sos']);
+      expect(there.taken, hasLength(4));
     });
 
     testWidgets('a receipt goes only to the device that it is for', (
@@ -534,14 +611,14 @@ void main() {
       await meet(tester, first: _numbered('m', 2));
       there.isFull = true;
       await pass(tester);
-      expect(there.taken, ['m 0', 'm 1']);
+      final both = unorderedEquals(['m 0', 'm 1']);
+      expect(there.taken, both);
       expect(here.proven, isEmpty);
       expect(here.failures, [
-        ('m 0', PassOnFailure.refusedByPhone),
-        ('m 1', PassOnFailure.refusedByPhone),
+        for (final id in there.taken) (id, PassOnFailure.refusedByPhone),
       ]);
       // It is not offered once more in the same conversation.
-      expect(a.gave, ['m 0', 'm 1']);
+      expect(a.gave, both);
 
       // Nor soon to the same phone.
       there.isFull = false;
@@ -551,8 +628,35 @@ void main() {
       now = now.add(const Duration(minutes: 15));
       await meetAgain();
       await pass(tester);
-      expect(there.taken, ['m 0', 'm 1', 'm 0', 'm 1']);
+      expect(there.taken.skip(2), both);
       expect(here.proven, hasLength(2));
+    });
+
+    testWidgets('a copy that may not travel on is worth another one', (
+      tester,
+    ) async {
+      await meet(
+        tester,
+        first: [stockItem('x')],
+        second: [stockItem('x', isSpent: true)],
+      );
+      // The other phone does not know that this one is no better.
+      here.hopsMade = 7;
+      await pass(tester);
+      expect(there.taken, ['x']);
+      await meetAgain();
+      await pass(tester);
+      expect(there.taken, ['x']);
+
+      now = now.add(const Duration(minutes: 15));
+      here.hopsMade = 2;
+      await meetAgain();
+      await pass(tester);
+      expect(there.taken, ['x', 'x']);
+      now = now.add(const Duration(hours: 9));
+      await meetAgain();
+      await pass(tester);
+      expect(there.taken, ['x', 'x']);
     });
 
     testWidgets('another phone may want what one refused', (tester) async {
@@ -684,6 +788,41 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       expect([for (final end in ends) end.said.length], [0, 1]);
       exchanges.dispose();
+    });
+
+    testWidgets('three phones with the same messages share the work', (
+      tester,
+    ) async {
+      final items = _numbered('m', 60);
+      final others = <PairedPhone>[];
+      final all = [exchanges];
+      for (var i = 0; i < 3; i++) {
+        final (own, other) = await pairPhones(bytesPerSecond: 2000, name: '$i');
+        others.add(other);
+        all.add(
+          MessageExchanges(
+            openStock: () async => FakeMessageStock(items),
+            clock: () => now,
+          ),
+        );
+        exchanges.run(own.phone).ignore();
+        all.last.run(other.phone).ignore();
+      }
+      for (var i = 0; i < 300; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(stock.items, hasLength(60));
+      // Only what two of them had already begun to give arrives twice.
+      final gave = [for (final other in others) other.gave.length];
+      expect(gave.fold(0, (sum, count) => sum + count), lessThan(75));
+      expect(gave.every((count) => count > 15), isTrue, reason: '$gave');
+      for (final it in all) {
+        it.dispose();
+      }
+      for (final other in others) {
+        other.phone.talk.close();
+      }
+      await tester.pump();
     });
 
     testWidgets('offers a message when its waiting time is over', (

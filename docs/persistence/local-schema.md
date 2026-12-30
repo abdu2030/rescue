@@ -15,6 +15,7 @@ Day 5 introduces the local-first persistence foundation for RescueMesh.
 | Table | Purpose |
 | --- | --- |
 | `inbound_messages` | Locked messages that this phone carries for others, and receipts for other phones. One row for each signing key and message number. |
+| `inbound_ways` | When such a message arrived, and over how many phones, for the first three times. It does not say which phone brought it. Deleted with the message. |
 | `outbound_messages` | Transactional outbox for queued local submissions and relay attempts, with the delivery state and the locked copy that travels. Linked to its incident. |
 | `message_receipts` | Checked receipts for messages of this phone, one per message, signer, and state. They cannot be changed or deleted. |
 | `incident_revisions` | Append-only immutable incident revisions. |
@@ -67,14 +68,16 @@ An SOS is safe before that. Signing takes up to seconds on a slow phone, so `sto
 
 - This phone cannot read them. They stay as they arrived, and only `hopsMade` goes up when they are passed on.
 - The key of a row is the signing key together with the message number. So nobody can take the place of a message by using its number.
-- A message that arrives again changes nothing, and gets the same receipt as the first time.
+- A message that arrives again is stored only once, and gets the same receipt as the first time. `storeAgain` adds a row to `inbound_ways`, up to three, and keeps the copy with the fewest hops. Everything else in the two copies must be equal. Its signature is not checked again, because it is the one that was checked the first time.
+- Receipts of other phones have no ways, because nobody needs to know how a receipt came back.
+- Other content under the same number, and a second beginning of the same incident by the same writer, change nothing and are refused.
 - `from_peer_id` stays empty. Otherwise the table would show who met whom.
 - They are deleted when they expire, and 72 hours after they arrived at the latest, at every start and before each connection. The receipts that this phone gave for them go too.
 - At most 10,000 are stored. None is larger than 16 KB, so they need less than 200 MB (NFR-015).
 - `storeInbound` keeps the limits in the same transaction. First the writer of the new message loses what is too much: only its newest 3 open SOS, its newest 15 reports, and 100 messages in all stay. Then, when more than 10,000 are stored, the least important ones go: the lowest priority, then receipts before reports, then what ends sooner. If the new message is among them, everything is undone and it is refused as `full`.
 - To find the least important ones, the phone looks at all rows. That took about half a second on a computer with 10,000 rows, so 100 more go at the same time and the next 100 messages need no search.
 - `bytes` and `hops_made` repeat what is in the envelope. So the list for another phone needs only an index and never opens the messages: 3,000 took 130 ms instead of 320 ms on a computer.
-- "What this phone keeps" and "Is this phone ready?" say that the phone carries them, and how many.
+- "What this phone keeps" and "Is this phone ready?" say that the phone carries them, and how many. The diagnostic report also says how many came more than once.
 
 ## Correcting and Cancelling
 
@@ -174,7 +177,7 @@ Folders of unreadable storage are deleted after 30 days.
 
 ## Migration Notes
 
-Schema version is currently `9`.
+Schema version is currently `10`.
 
 - Version 2 added the draft and evidence tables and left the version 1 tables unchanged.
 - Version 3 added `logical_clocks`, the incident links, and `outbound_messages.logical_counter`, and allowed deleting a cancelled report. Existing rows are kept. Every step can be repeated, because the app may be closed during an upgrade.
@@ -184,6 +187,7 @@ Schema version is currently `9`.
 - Version 7 added `trusted_devices` and `refused_sessions`. Existing tables are unchanged.
 - Version 8 added the two columns for the locked copy and the table `refused_messages`, and gave `inbound_messages` its new key. No earlier version received messages, but rows that exist are kept.
 - Version 9 added `bytes` and `hops_made` to `inbound_messages`, and two indexes. The columns are calculated for messages that are already there.
+- Version 10 added `inbound_ways`. Each report of others that is already there gets one way, from the time when it arrived.
 - Reports that version 2 only marked as saved are signed and queued at the next start, with their original time.
 
  Future migrations must preserve queued inbox/outbox state, immutable revisions, audit events, peer checkpoints, and sync cursors unless an explicit data migration and retention rule says otherwise.

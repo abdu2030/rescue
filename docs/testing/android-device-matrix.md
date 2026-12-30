@@ -190,3 +190,4 @@ The same two devices, next to each other, with a separate start file and its own
 
 - With Wi-Fi on, both devices also used the shared network, and the largest report needed 0.5 seconds. Turn Wi-Fi off for these tests, because a disaster has no router.
 - Still to do, with two healthy phones: 20 rounds each indoors, outdoors, and among many people, 10 m apart, with the screens on. The phone notes when it found the other one, when both had proved their device, and when the signed receipt was back. 57 of 60 must arrive, and 19 of 20 must be found within 30 seconds at each place.
+- Still to do, with four phones: three of them carry the same SOS, and the fourth one meets all three. It must show one more carried report, and "Messages that came more than once" in the diagnostic report must go up by one.

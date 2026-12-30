@@ -64,7 +64,7 @@ void main() {
     }
   });
 
-  test('reads and writes the texts for a new SOS and for nonsense', () {
+  test('reads and writes the texts that are rarely needed', () {
     final messages = <InventoryMessage>[];
     for (final step
         in (fixture['later']! as List).cast<Map<String, Object?>>()) {
@@ -74,9 +74,10 @@ void main() {
       messages.add(message);
     }
     final sos = (fixture['newSos']! as Map)['id'];
-    expect((messages.first as OfferMessage).first, [sos]);
-    final answer = messages.last as AnswerMessage;
-    expect((answer.id, answer.isHere), (null, false));
+    final [offer, answer, skip] = messages;
+    expect((offer as OfferMessage).first, [sos]);
+    expect(((answer as AnswerMessage).id, answer.isHere), (null, false));
+    expect((skip as SkipMessage).ids, [sos]);
   });
 
   test('an answer brings the signed receipt of the other phone', () async {
@@ -181,6 +182,7 @@ void main() {
         'ids': [1],
       },
       {'type': AskMessage.type, 'ids': id},
+      {'type': SkipMessage.type, 'ids': <Object?>[]},
       {
         'type': AskMessage.type,
         'ids': [for (var i = 0; i < 101; i++) '$i'.padLeft(8, '0')],

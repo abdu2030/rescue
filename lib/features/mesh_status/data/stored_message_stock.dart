@@ -56,7 +56,8 @@ class StoredMessageStock implements MessageStock {
                 WHEN next_attempt_at IS NULL OR queued_at > ?1 THEN ?1
                 ELSE next_attempt_at
               END AS leaves_at,
-              CASE payload_type WHEN ?3 THEN audience_id END AS only_for
+              CASE payload_type WHEN ?3 THEN audience_id END AS only_for,
+              0 AS is_spent
             FROM outbound_messages
             UNION ALL
             SELECT signature_key_id, message_id, payload_type, schema_version,
@@ -68,14 +69,16 @@ class StoredMessageStock implements MessageStock {
                   THEN NULL
                 ELSE ?1
               END,
-              CASE payload_type WHEN ?3 THEN audience_id END
+              CASE payload_type WHEN ?3 THEN audience_id END,
+              hops_made >= hop_limit
             FROM inbound_messages
             UNION ALL
             -- Receipts for reports of this phone. They are at their goal.
             SELECT json_extract(envelope_json, '\$.signature.keyId'),
               json_extract(envelope_json, '\$.messageId'), ?3,
               json_extract(envelope_json, '\$.schemaVersion'), 'low', '', 0,
-              envelope_id, ${_bytes('envelope_json', 'payload_json')}, NULL, NULL
+              envelope_id, ${_bytes('envelope_json', 'payload_json')}, NULL,
+              NULL, 0
             FROM message_receipts
           )
           ORDER BY $priorityRank,
@@ -104,6 +107,7 @@ class StoredMessageStock implements MessageStock {
             null => null,
           },
           onlyFor: row.readNullable<String>('only_for'),
+          isSpent: row.read<bool>('is_spent'),
         ),
     ];
   }

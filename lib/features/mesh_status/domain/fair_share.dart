@@ -12,6 +12,10 @@ class HandoverLimit {
 
   static const _minute = Duration(minutes: 1);
 
+  /// Messages that were on their way already when this phone said that it does
+  /// not need them any more.
+  static const _crossed = 20;
+
   DateTime? _since;
   int _count = 0;
 
@@ -25,6 +29,10 @@ class HandoverLimit {
 
   int left(DateTime now) => isUnused(now) ? perMinute : perMinute - _count;
 
+  /// A phone gives only what it was asked for, so none that keeps the rules gets
+  /// this far.
+  bool isBroken(DateTime now) => left(now) <= -_crossed;
+
   /// Until there are [perMinute] again.
   Duration pause(DateTime now) =>
       isUnused(now) ? Duration.zero : _minute - now.difference(_since!);
@@ -36,8 +44,9 @@ class HandoverLimit {
   };
 }
 
-/// Which messages a phone did not want. It is asked again later, because it may
-/// have room then, and other phones are not concerned.
+/// Which messages need not go between this phone and another one for a while,
+/// because it refused them, or because its copy could not travel on either. It is
+/// asked again later, and other phones are not concerned.
 class RefusalPauses {
   static const _first = Duration(minutes: 15);
   static const _longest = Duration(hours: 8);
@@ -48,8 +57,13 @@ class RefusalPauses {
   final _pauses =
       <(String, String, String), ({DateTime until, Duration length})>{};
 
-  void add(StockItem item, {required String deviceId, required DateTime now}) {
-    final key = _keyOf(item, deviceId);
+  void add({
+    required String keyId,
+    required String messageId,
+    required String deviceId,
+    required DateTime now,
+  }) {
+    final key = (deviceId, keyId, messageId);
     final before = _pauses.remove(key)?.length;
     final length = before == null
         ? _first
@@ -63,13 +77,10 @@ class RefusalPauses {
     required String deviceId,
     required DateTime now,
   }) {
-    final pause = _pauses[_keyOf(item, deviceId)];
+    final pause = _pauses[(deviceId, item.keyId, item.messageId)];
     if (pause == null) return false;
     final rest = pause.until.difference(now);
     // Longer than the whole pause means that the clock was set back.
     return rest > Duration.zero && rest <= pause.length;
   }
-
-  static (String, String, String) _keyOf(StockItem item, String deviceId) =>
-      (deviceId, item.keyId, item.messageId);
 }

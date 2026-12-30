@@ -282,12 +282,20 @@ class SyncCursorRecord extends SyncCursorDraft {
   });
 }
 
+/// When a message of another phone arrived, and over how many phones. Which phone
+/// brought it is not kept, because that would show who met whom.
+typedef MessageWay = ({DateTime arrivedAt, int hopsMade});
+
 /// What became of a message of another phone.
 enum InboundOutcome {
   stored,
 
-  /// It was here before. Nothing changed.
+  /// It was here before, and is still here once.
   alreadyHere,
+
+  /// Its writer used the number of a message or of an incident for something
+  /// else before. Nothing changed.
+  contradicts,
 
   /// Its sender has used its share, or this phone is full of messages that
   /// matter more. Nothing changed.
@@ -387,6 +395,23 @@ abstract interface class InboxOutboxRepository
     required DateTime receivedAt,
     required int mostMessages,
     StoredMessageDraft? receipt,
+  });
+
+  /// Notes that a message came once more, and keeps the copy that came over the
+  /// fewest phones. Null when it is not here.
+  Future<InboundOutcome?> storeAgain(
+    StoredMessageDraft message,
+    DateTime arrivedAt,
+  );
+
+  /// Whether the same message is here with the same content. Only the number of
+  /// phones on its way may differ, because nobody signed that.
+  Future<bool> hasSameInbound(StoredMessageDraft message);
+
+  /// The first ones, at most three.
+  Future<List<MessageWay>> waysOf({
+    required String keyId,
+    required String messageId,
   });
 
   /// How many receipts of others this phone carries for one message of the
@@ -900,9 +925,11 @@ class DriftRescueMeshLocalStore
   }) async {
     try {
       return await database.transaction(() async {
-        if (!await saveInbound(inbound, receivedAt)) {
-          return InboundOutcome.alreadyHere;
-        }
+        final again = await _storeAgain(inbound, receivedAt);
+        if (again != null) return again;
+        if (await _hasBegun(inbound)) return InboundOutcome.contradicts;
+        await saveInbound(inbound, receivedAt);
+        await _addWay(inbound, receivedAt);
         await _deleteSurplusOf(inbound.signatureKeyId);
         final surplus = await inboundCount() - mostMessages;
         if (surplus > 0) {
@@ -920,6 +947,128 @@ class DriftRescueMeshLocalStore
     } on _NoRoomException {
       return InboundOutcome.noRoom;
     }
+  }
+
+  @override
+  Future<InboundOutcome?> storeAgain(
+    StoredMessageDraft message,
+    DateTime arrivedAt,
+  ) => database.transaction(() => _storeAgain(message, arrivedAt));
+
+  Future<InboundOutcome?> _storeAgain(
+    StoredMessageDraft message,
+    DateTime arrivedAt,
+  ) async {
+    if (!await hasSameInbound(message)) {
+      final other = await inbound(
+        keyId: message.signatureKeyId,
+        messageId: message.messageId,
+      );
+      return other == null ? null : InboundOutcome.contradicts;
+    }
+    await _addWay(message, arrivedAt);
+    final improved = await database.customUpdate('''
+        UPDATE inbound_messages SET envelope_json = ?3,
+          hops_made = json_extract(?3, '\$.hopsMade'),
+          bytes = length(CAST(?3 AS BLOB)) + length(CAST(payload_json AS BLOB))
+        WHERE signature_key_id = ?1 AND message_id = ?2
+          AND hops_made > json_extract(?3, '\$.hopsMade')
+      ''', variables: _named(message));
+    if (improved > 0) _announceInbound();
+    return InboundOutcome.alreadyHere;
+  }
+
+  static List<Variable> _named(StoredMessageDraft message) => [
+    Variable.withString(message.signatureKeyId),
+    Variable.withString(message.messageId),
+    Variable.withString(message.envelopeJson),
+  ];
+
+  @override
+  Future<bool> hasSameInbound(StoredMessageDraft message) async {
+    final rows = await database
+        .customSelect(
+          '''
+        SELECT 1 FROM inbound_messages
+        WHERE signature_key_id = ?1 AND message_id = ?2
+          AND json_remove(envelope_json, '\$.hopsMade')
+            = json_remove(?3, '\$.hopsMade')
+          AND payload_json = ?4
+      ''',
+          variables: [
+            ..._named(message),
+            Variable.withString(message.payloadJson),
+          ],
+        )
+        .get();
+    return rows.isNotEmpty;
+  }
+
+  /// Whether the writer of this SOS or report has already begun the same incident
+  /// with another message. Somebody else can use its number too, and that must
+  /// not keep anybody from being heard.
+  Future<bool> _hasBegun(StoredMessageDraft message) async {
+    const beginnings = [PayloadType.sosCreated, PayloadType.reportCreated];
+    if (!beginnings.contains(message.payloadType)) return false;
+    final rows = await database
+        .customSelect(
+          '''
+        SELECT 1 FROM inbound_messages
+        WHERE audience_id = ? AND payload_type IN (?, ?)
+          AND signature_key_id = ?
+      ''',
+          variables: [
+            Variable.withString(message.audienceId!),
+            for (final type in beginnings) Variable.withString(type),
+            Variable.withString(message.signatureKeyId),
+          ],
+        )
+        .get();
+    return rows.isNotEmpty;
+  }
+
+  /// Only of reports. Nobody needs to know how a receipt came back.
+  Future<void> _addWay(StoredMessageDraft message, DateTime arrivedAt) async {
+    if (message.payloadType == PayloadType.messageReceipt) return;
+    await database.customUpdate(
+      '''
+        INSERT INTO inbound_ways
+        SELECT ?1, ?2, count(*) + 1, ?4,
+          coalesce(json_extract(?3, '\$.hopsMade'), 0)
+        FROM inbound_ways WHERE signature_key_id = ?1 AND message_id = ?2
+        HAVING count(*) < 3
+      ''',
+      variables: [
+        ..._named(message),
+        Variable.withString(_encodeDate(arrivedAt)),
+      ],
+    );
+  }
+
+  @override
+  Future<List<MessageWay>> waysOf({
+    required String keyId,
+    required String messageId,
+  }) async {
+    final rows = await database
+        .customSelect(
+          '''
+        SELECT arrived_at, hops_made FROM inbound_ways
+        WHERE signature_key_id = ? AND message_id = ? ORDER BY number
+      ''',
+          variables: [
+            Variable.withString(keyId),
+            Variable.withString(messageId),
+          ],
+        )
+        .get();
+    return [
+      for (final row in rows)
+        (
+          arrivedAt: _decodeDate(row.read('arrived_at')),
+          hopsMade: row.read('hops_made'),
+        ),
+    ];
   }
 
   /// Of one writer. The newest of each kind stay. A person who calls for help
