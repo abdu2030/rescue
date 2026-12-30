@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../protocol/attached_file.dart';
 import '../protocol/receipt_state.dart';
 import 'local_database.dart';
 import 'repositories.dart';
@@ -15,6 +16,8 @@ class StorageCounts {
     required this.refusedSessions,
     required this.carriedReports,
     required this.cancelledReports,
+    required this.carriedFiles,
+    required this.carriedBytes,
     required this.arrivedAgain,
     required this.refusedMessages,
     required this.evidenceFiles,
@@ -41,6 +44,12 @@ class StorageCounts {
   /// Of other people. Only their cancellation is still passed on.
   final int cancelledReports;
 
+  /// Photos and recordings of other people, also those that are not complete.
+  final int carriedFiles;
+
+  /// How much of them is here.
+  final int carriedBytes;
+
   /// Messages of others that more than one phone brought.
   final int arrivedAgain;
 
@@ -60,7 +69,8 @@ Future<StorageCounts> readStorageCounts(
         '''
         SELECT
           (SELECT count(DISTINCT incident_id) FROM outbound_messages
-            WHERE receipt_state IN ('queued', 'failed') AND expires_at > ?)
+            WHERE receipt_state IN ('queued', 'failed') AND expires_at > ?
+              AND payload_type != 'incident.attachment.added.v1')
             + (SELECT count(*) FROM unsigned_incidents)
             AS waiting,
           (SELECT count(*) FROM incident_drafts WHERE status = 'editing')
@@ -68,12 +78,21 @@ Future<StorageCounts> readStorageCounts(
           (SELECT count(*) FROM audit_events
             WHERE event_type = 'receipt.refused') AS refused,
           (SELECT count(DISTINCT audience_id) FROM inbound_messages AS message
-            WHERE payload_type NOT IN
-                ('message.receipt.v1', 'incident.cancelled.v1')
+            WHERE payload_type NOT IN ('message.receipt.v1',
+                'incident.cancelled.v1', 'incident.attachment.added.v1')
               AND NOT ${mustStaySql('message')}) AS carried,
           (SELECT count(*) FROM inbound_messages
             WHERE payload_type = 'incident.cancelled.v1') AS cancelled,
           (SELECT count(*) FROM inbound_ways WHERE number = 2) AS again,
+          (SELECT count(*) FROM carried_files WHERE checked_pieces > 0)
+            AS carried_files,
+          (SELECT coalesce(sum(min(
+              json_extract(payload_json, '\$.file.bytes'),
+              checked_pieces * ${AttachedFile.pieceBytes}
+            )), 0)
+            FROM carried_files
+            JOIN inbound_messages USING (signature_key_id, message_id))
+            AS carried_bytes,
           (SELECT count(*) FROM evidence_attachments) AS files,
           (SELECT coalesce(sum(stored_length), 0) FROM evidence_variants)
             AS bytes
@@ -83,7 +102,8 @@ Future<StorageCounts> readStorageCounts(
       .getSingle();
   final states = await database.customSelect('''
     SELECT receipt_state, count(*) AS n FROM outbound_messages
-    WHERE payload_type != 'message.receipt.v1'
+    WHERE payload_type NOT IN
+      ('message.receipt.v1', 'incident.attachment.added.v1')
     GROUP BY receipt_state
   ''').get();
   Future<Map<String, int>> refusalsIn(String table) async {
@@ -109,6 +129,8 @@ Future<StorageCounts> readStorageCounts(
     refusedSessions: await refusalsIn('refused_sessions'),
     carriedReports: totals.read<int>('carried'),
     cancelledReports: totals.read<int>('cancelled'),
+    carriedFiles: totals.read<int>('carried_files'),
+    carriedBytes: totals.read<int>('carried_bytes'),
     arrivedAgain: totals.read<int>('again'),
     refusedMessages: await refusalsIn('refused_messages'),
     evidenceFiles: totals.read<int>('files'),

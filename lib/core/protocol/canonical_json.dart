@@ -22,6 +22,10 @@ String canonicalizeJson(Object? value) {
   };
 }
 
+/// Without the empty places at the end, as the protocol writes it.
+String base64UrlOf(List<int> bytes) =>
+    base64Url.encode(bytes).replaceAll('=', '');
+
 String _canonicalizeMap(Map<String, Object?> map) {
   final keys = map.keys.toList()..sort();
   final fields = keys.map(

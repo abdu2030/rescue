@@ -16,6 +16,8 @@ Day 5 introduces the local-first persistence foundation for RescueMesh.
 | --- | --- |
 | `inbound_messages` | Locked messages that this phone carries for others, and receipts for other phones. One row for each signing key and message number. |
 | `inbound_ways` | When such a message arrived, and over how many phones, for the first three times. It does not say which phone brought it. Deleted with the message. |
+| `carried_files` | How many pieces of a photo or recording of somebody else are here and checked, and the name of its file. Deleted with the message that describes it. |
+| `described_files` | Which message describes a photo or recording of this phone, and which copy travels. Deleted with the evidence. |
 | `outbound_messages` | Transactional outbox for queued local submissions and relay attempts, with the delivery state and the locked copy that travels. Linked to its incident. |
 | `message_receipts` | Checked receipts for messages of this phone, one per message, signer, and state. They cannot be changed or deleted. |
 | `incident_revisions` | Append-only immutable incident revisions. |
@@ -79,6 +81,25 @@ An SOS is safe before that. Signing takes up to seconds on a slow phone, so `sto
 - To find the least important ones, the phone looks at all rows. That took about half a second on a computer with 10,000 rows, so 100 more go at the same time and the next 100 messages need no search.
 - `bytes` and `hops_made` repeat what is in the envelope. So the list for another phone needs only an index and never opens the messages: 3,000 took 130 ms instead of 320 ms on a computer.
 - "What this phone keeps" and "Is this phone ready?" say that the phone carries them, and how many. Cancelled ones do not count. The diagnostic report also says how many were cancelled and how many messages came more than once.
+
+## Files of Other Phones
+
+`CarriedFiles` keeps them in `<application support>/rescuemesh/carried`, one file for each description, with a random name. This phone cannot open them. How they come is in `docs/protocol/peer-session-v1.md`.
+
+- A piece is checked first, then written and flushed to the disk, and only then counted in `checked_pieces`. So a piece that counts is there, also when the app or the phone stops in between. What was written and not counted is overwritten.
+- At the first use after a start, the phone compares the length of each file with the number. If the disk lost something, the number goes back.
+- After the last piece, the whole file is read once more. The state becomes `complete` in the same transaction that queues the receipt. A file that can never be right becomes `refused`, and its content is deleted.
+- **The room:** 200 MB together with the messages of others, which come first (NFR-015), and 64 MB for the files of one writer. The place goes to the more important reports, and then to files that have begun. Everything without a place is deleted.
+- Cancelled, expired, and withdrawn: the file is deleted the next time the phone looks at its files. That is at every start, and while another phone is connected with every change of the messages. Files without a row are deleted then too.
+- They are not taken over from damaged storage, because other phones have them.
+
+## Files of This Phone
+
+`OutgoingFiles` writes the description of a file once another phone has signed for its report. It reads the encrypted file once, for the hashes. The stored file itself travels, so nothing is copied.
+
+- The copy that travels is `transfer` when it exists, and `original` otherwise. `thumbnail` never leaves.
+- A file is given only while its report is neither cancelled, refused, nor expired.
+- "Is every report passed on?" counts reports, not files. The page of a report shows each file with the state of its own description.
 
 ## Correcting and Cancelling
 
@@ -157,7 +178,7 @@ If the clean-up fails, for example on a full phone, reports and SOS still work a
 `EvidenceRetention` keeps the evidence of every other report:
 
 - A report that waits, or that expired without reaching anyone, keeps it. This phone may have the only copy.
-- A receipt for a report does not cover its files. Once files have receipts of their own, evidence that a server has confirmed can be added to this rule.
+- A receipt for a report does not cover its files. A file has a receipt of its own, but until now only from phones. Once a server confirms files, that can be added to this rule (MEDIA-004).
 
 The 30 days are a starting value until the deploying organisation sets its schedule.
 
@@ -178,7 +199,7 @@ Folders of unreadable storage are deleted after 30 days.
 
 ## Migration Notes
 
-Schema version is currently `10`.
+Schema version is currently `11`.
 
 - Version 2 added the draft and evidence tables and left the version 1 tables unchanged.
 - Version 3 added `logical_clocks`, the incident links, and `outbound_messages.logical_counter`, and allowed deleting a cancelled report. Existing rows are kept. Every step can be repeated, because the app may be closed during an upgrade.
@@ -189,6 +210,7 @@ Schema version is currently `10`.
 - Version 8 added the two columns for the locked copy and the table `refused_messages`, and gave `inbound_messages` its new key. No earlier version received messages, but rows that exist are kept.
 - Version 9 added `bytes` and `hops_made` to `inbound_messages`, and two indexes. The columns are calculated for messages that are already there.
 - Version 10 added `inbound_ways`. Each report of others that is already there gets one way, from the time when it arrived.
+- Version 11 added `described_files` and `carried_files`, and an index for descriptions of files. Photos of reports that another phone has already are described at the next connection.
 - Reports that version 2 only marked as saved are signed and queued at the next start, with their original time.
 
  Future migrations must preserve queued inbox/outbox state, immutable revisions, audit events, peer checkpoints, and sync cursors unless an explicit data migration and retention rule says otherwise.

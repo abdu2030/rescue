@@ -16,6 +16,7 @@ import 'unsigned_incidents.dart';
 const _followUps = {
   PayloadType.incidentCorrected,
   PayloadType.incidentCancelled,
+  PayloadType.attachmentAdded,
 };
 
 /// [waitsFor] is how long the incident still stays on this phone.

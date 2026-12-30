@@ -43,7 +43,7 @@ class RescueMeshDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => const [];
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -76,6 +76,9 @@ class RescueMeshDatabase extends GeneratedDatabase {
       if (from < 10) {
         await _createWaysSchema();
       }
+      if (from < 11) {
+        await _createFilesSchema();
+      }
     },
     beforeOpen: (_) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -97,6 +100,40 @@ class RescueMeshDatabase extends GeneratedDatabase {
     await _createTransferSchema();
     await _createRoomSchema();
     await _createWaysSchema();
+    await _createFilesSchema();
+  }
+
+  /// Added in schema version 11. The files themselves are next to the database.
+  Future<void> _createFilesSchema() async {
+    // Which message describes a photo or recording of this phone.
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS described_files (
+        attachment_id TEXT PRIMARY KEY NOT NULL
+          REFERENCES evidence_attachments(attachment_id) ON DELETE CASCADE,
+        variant TEXT NOT NULL,
+        message_id TEXT NOT NULL UNIQUE
+      );
+    ''');
+    // How much of a file of somebody else is here and was checked.
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS carried_files (
+        signature_key_id TEXT NOT NULL,
+        message_id TEXT NOT NULL,
+        file_name TEXT NOT NULL UNIQUE,
+        checked_pieces INTEGER NOT NULL DEFAULT 0 CHECK (checked_pieces >= 0),
+        state TEXT NOT NULL DEFAULT 'open'
+          CHECK (state IN ('open', 'complete', 'refused')),
+        PRIMARY KEY (signature_key_id, message_id),
+        FOREIGN KEY (signature_key_id, message_id)
+          REFERENCES inbound_messages(signature_key_id, message_id)
+          ON DELETE CASCADE
+      );
+    ''');
+    await customStatement('''
+      CREATE INDEX IF NOT EXISTS idx_inbound_files
+      ON inbound_messages(received_at)
+      WHERE payload_type = 'incident.attachment.added.v1';
+    ''');
   }
 
   /// Added in schema version 10. It does not say which phone brought a message.

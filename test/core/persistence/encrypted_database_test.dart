@@ -8,6 +8,7 @@ import 'package:rescue/core/persistence/battery_log.dart';
 import 'package:rescue/core/persistence/evidence_store.dart';
 import 'package:rescue/core/persistence/local_database.dart';
 import 'package:rescue/core/persistence/repositories.dart';
+import 'package:rescue/core/persistence/storage_counts.dart';
 import 'package:rescue/core/persistence/unsigned_incidents.dart';
 import 'package:rescue/core/security/database_key.dart';
 import 'package:rescue/features/mesh_status/mesh_status.dart';
@@ -64,7 +65,15 @@ void main() {
   });
 
   /// Turns the open database back into the version 9 layout.
+  Future<void> removeVersion11(RescueMeshDatabase database) async {
+    await database.customStatement('DROP TABLE described_files');
+    await database.customStatement('DROP TABLE carried_files');
+    await database.customStatement('DROP INDEX idx_inbound_files');
+    await database.customStatement('PRAGMA user_version = 10');
+  }
+
   Future<void> removeVersion10(RescueMeshDatabase database) async {
+    await removeVersion11(database);
     await database.customStatement('DROP TABLE inbound_ways');
     await database.customStatement('PRAGMA user_version = 9');
   }
@@ -167,6 +176,34 @@ void main() {
         upgraded,
       ).waysOf(keyId: 'key_1', messageId: 'msg_1'),
       [(arrivedAt: now, hopsMade: 0)],
+    );
+    await upgraded.close();
+  });
+
+  test('upgrades version 10, also when an upgrade was interrupted', () async {
+    final original = open();
+    await DriftRescueMeshLocalStore(original).saveInbound(_message, now);
+    await removeVersion11(original);
+    await original.customStatement(
+      'CREATE TABLE described_files (attachment_id TEXT PRIMARY KEY NOT NULL '
+      'REFERENCES evidence_attachments(attachment_id) ON DELETE CASCADE, '
+      'variant TEXT NOT NULL, message_id TEXT NOT NULL UNIQUE)',
+    );
+    await original.close();
+
+    final upgraded = open();
+    final counts = await readStorageCounts(upgraded, now);
+    expect((counts.schemaVersion, counts.carriedFiles), (11, 0));
+    expect(await DriftRescueMeshLocalStore(upgraded).inboundCount(), 1);
+    await upgraded.customStatement(
+      'INSERT INTO carried_files (signature_key_id, message_id, file_name) '
+      "SELECT signature_key_id, message_id, 'a' FROM inbound_messages",
+    );
+    // Nothing about a file stays without its message.
+    await upgraded.customStatement('DELETE FROM inbound_messages');
+    expect(
+      await upgraded.customSelect('SELECT * FROM carried_files').get(),
+      isEmpty,
     );
     await upgraded.close();
   });

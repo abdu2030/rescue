@@ -38,6 +38,10 @@ abstract final class PayloadType {
   static const reportCreated = 'incident.report.created.v1';
   static const incidentCorrected = 'incident.corrected.v1';
   static const incidentCancelled = 'incident.cancelled.v1';
+
+  /// Describes one locked file of an incident. The file itself travels in pieces,
+  /// see `AttachedFile`.
+  static const attachmentAdded = 'incident.attachment.added.v1';
   static const messageReceipt = 'message.receipt.v1';
   static const publicAlertIssued = 'public.alert.issued.v1';
 }
@@ -47,6 +51,7 @@ const _minimumTrustLevels = <String, SenderTrustLevel>{
   PayloadType.reportCreated: SenderTrustLevel.guest,
   PayloadType.incidentCorrected: SenderTrustLevel.guest,
   PayloadType.incidentCancelled: SenderTrustLevel.guest,
+  PayloadType.attachmentAdded: SenderTrustLevel.guest,
   // Most receipts need more. That depends on what they say.
   PayloadType.messageReceipt: SenderTrustLevel.guest,
   PayloadType.publicAlertIssued: SenderTrustLevel.organisation,
@@ -59,6 +64,7 @@ const _audiences = <String, String>{
   PayloadType.reportCreated: 'incident',
   PayloadType.incidentCorrected: 'incident',
   PayloadType.incidentCancelled: 'incident',
+  PayloadType.attachmentAdded: 'incident',
   PayloadType.messageReceipt: 'device',
   PayloadType.publicAlertIssued: 'public',
 };

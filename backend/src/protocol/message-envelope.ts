@@ -15,12 +15,17 @@ export const maxHopLimit = 32;
 export const maxTrustLevel = 4;
 export const maxTextEnvelopeBytes = 16 * 1024;
 
+/** Phones check and keep this much of a photo or recording at once. */
+export const pieceBytes = 256 * 1024;
+export const maxFileBytes = 64 * 1024 * 1024;
+
 /** Payload families this version accepts, with the lowest level that may send them. */
 export const minimumTrustLevels: Readonly<Record<string, number>> = {
   "incident.sos.created.v1": 0,
   "incident.report.created.v1": 0,
   "incident.corrected.v1": 0,
   "incident.cancelled.v1": 0,
+  "incident.attachment.added.v1": 0,
   // Most receipts need more. That depends on what they say.
   "message.receipt.v1": 0,
   "public.alert.issued.v1": 4,
@@ -360,6 +365,61 @@ export function validateDeliveryReceipt(
     }
   }
   return failures;
+}
+
+/**
+ * What everybody can read about a locked photo or recording. The key is in the
+ * sealed half of the message, for {@link openSealed}.
+ */
+export interface AttachedFile {
+  bytes: number;
+  hash: string;
+  pieceBytes: number;
+
+  /** The SHA-256 hashes of all pieces, one after the other. */
+  pieces: string;
+}
+
+/** Checks the payload of an `incident.attachment.added.v1` message. */
+export function validateAttachedFile(payload: unknown): string[] {
+  if (!isRecord(payload) || !isRecord(payload.file)) {
+    return ["file must be an object."];
+  }
+  const failures: string[] = [];
+  const { file } = payload;
+
+  requireBase64Url(payload, "sealed", failures);
+  requireIntegerRange(file, "bytes", 1, maxFileBytes, failures);
+  if (file.pieceBytes !== pieceBytes) {
+    failures.push(`pieceBytes must be ${pieceBytes}.`);
+  }
+  requireBase64Url(file, "hash", failures);
+  requireBase64Url(file, "pieces", failures);
+  if (failures.length > 0) return failures;
+
+  if (hashCount(file.hash) !== 1) failures.push("hash must be one hash.");
+  if (hashCount(file.pieces) !== Math.ceil(Number(file.bytes) / pieceBytes)) {
+    failures.push("pieces must have one hash for each piece.");
+  }
+  const fields = [...Object.keys(payload), ...Object.keys(file)];
+  for (const field of fields) {
+    if (!attachedFileFields.has(field))
+      failures.push(`${field} is not allowed.`);
+  }
+  return failures;
+}
+
+const attachedFileFields = new Set<string>([
+  "file",
+  "sealed",
+  "bytes",
+  "hash",
+  "pieceBytes",
+  "pieces",
+]);
+
+function hashCount(text: unknown): number {
+  return Buffer.from(String(text), "base64url").length / 32;
 }
 
 export function isTerminalReceiptState(state: ReceiptState): boolean {

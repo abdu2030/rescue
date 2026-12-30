@@ -97,9 +97,11 @@ Until registration exists, everybody is a guest. The switch to other roles, the 
 | Raising or lowering the count of phones on the way | A report stops too early or travels too long. | Nobody signed the count, but the limit is signed. A phone keeps the copy with the lowest count, so one false copy cannot stop an SOS. Expiry ends the one that travels too long. |
 | A message that travels without end | It uses radio and battery that an SOS needs. | A message of a guest travels over 7 phones at most, also when its writer signed a higher limit or a time in the future. |
 | Stopping the report of somebody else | An SOS does not reach the people who help. | Only a cancellation with the key that signed the report stops it. Every carrier can read the number of the incident, so a cancellation with another key changes nothing. |
-| Reading a report on its way | Strangers learn where somebody is alone or hurt. | Reports leave the phone only locked with the key of the coordination centre. Phones that carry them see the time, the urgency, the device, and whether it is an SOS. |
+| Reading a report on its way | Strangers learn where somebody is alone or hurt. | Reports leave the phone only locked with the key of the coordination centre. Phones that carry them see the time, the urgency, the device, whether it is an SOS, and how large its photos and recordings are. |
 | Filling phones with invented messages | Real reports find no room. | Checks before storing, 3 open SOS and 15 reports for each writer, 200 messages in a minute from each phone, at most 10,000 in all, and deletion after 72 hours. A full phone gives up what matters least, so an SOS finds room. Device keys cost nothing, so somebody can still invent many writers. Only registered devices end that. |
 | A message that is made to break the app | The app runs out of memory, and nobody nearby can pass reports on. | At most 16 KB come over the radio, unpacking stops at 16 KB too, and a message that cannot be read is refused without ending the connection. |
+| Damaged or false pieces of a photo | The centre gets a picture that nobody took, or none. | The writer signs the hash of every piece and of the whole file. A phone keeps only pieces that fit, whoever brings them. |
+| Filling phones with videos | An SOS finds no room, or waits behind a video. | 64 MB for each writer and 200 MB in all, messages before files, small parts that an SOS overtakes, and no files with a low battery or little space. |
 | Forging a confirmation | Someone waits for help that nobody sends. | A state changes only with a receipt signed by the phone or server it speaks about. A carrier cannot sign for the coordination centre. Refused receipts are logged. |
 | Pretending that many phones carry a report | The sender trusts a number that one person made up. | The app says that carrying does not mean that help is coming, and keeps at most 50 such receipts per message. |
 | False emergency report spam | Responders waste time or miss real incidents. | Rate-limit backend submissions, preserve local queued state, flag repeated reports, and require authority acknowledgement before escalation labels. |
@@ -124,6 +126,7 @@ Initial retention policy until jurisdiction-specific rules are defined:
 - Storage that could not be read: keep for 30 days, encrypted as before, then delete.
 - Battery levels: keep for seven days on this phone, to measure how much the app uses.
 - Locked messages of other people: delete when they expire, and 72 hours after they arrived at the latest. The times when each one arrived go with it. They never say which phone brought it.
+- Locked photos and recordings of other people: delete with their report, and as soon as it was cancelled.
 - Delivery events: keep as audit evidence for the related report while the report remains active.
 - Diagnostics exports: generate redacted, user-initiated exports only; do not auto-upload.
 - Map packages: expire by package metadata and remove when revoked or superseded.
@@ -153,9 +156,10 @@ Photos, videos, voice notes, audio files, and documents are sensitive personal d
 - Content is encrypted before it is listed as added. Encryption is described in `docs/persistence/local-schema.md`.
 - The camera, microphone, and pickers write an unencrypted temporary file inside the app's private storage. It is deleted once stored or refused, and the folder is emptied when the app starts, which covers a crash in between.
 - File types are checked from the content, not only the file name. Executables, archives, and unknown types are refused.
-- Originals are kept unchanged for their evidential value and may contain a GPS position. Transfer copies and thumbnails of photos are re-encoded without metadata. Future sync or relay must use the transfer copy unless the user agrees to share the original.
+- Originals are kept unchanged for their evidential value and may contain a GPS position. Transfer copies and thumbnails of photos are re-encoded without metadata. Other phones get the transfer copy. Only when there is none, the original travels: always for voice notes, audio, and documents, and for a photo or video that could not be made smaller. Both are locked, so only the coordination centre can open them. "What this phone keeps" says that such a photo can contain the place where it was taken.
 - Files chosen from the device are marked as imported, and the app makes no claim about when or where they were captured.
 - Deleting evidence removes it from this phone only.
+- Photos and recordings leave the phone after the text of their report, and never before another phone has signed for it. So a report that nobody has yet can be deleted with everything in it.
 
 Remaining risks: flash storage may keep fragments of the temporary file until they are overwritten, and an attacker who controls an unlocked phone can read evidence through the app.
 

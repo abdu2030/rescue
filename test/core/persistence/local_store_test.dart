@@ -157,6 +157,18 @@ void main() {
         left.where((id) => id.startsWith('r')),
         hasLength(SenderQuota.carriedReports),
       );
+
+      for (var i = 0; i < SenderQuota.carriedFiles + 1; i++) {
+        await keep(
+          'f$i',
+          writer: 'dev_4',
+          kind: PayloadType.attachmentAdded,
+          lives: Duration(hours: 1, minutes: i),
+        );
+      }
+      final files = (await ids()).where((id) => id.startsWith('f'));
+      expect(files, isNot(contains('f0')));
+      expect(files, hasLength(SenderQuota.carriedFiles));
     });
   });
 

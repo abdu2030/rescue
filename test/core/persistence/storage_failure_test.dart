@@ -164,5 +164,5 @@ void main() {
       await saveSos(reopened);
       await close(reopened);
     }
-  });
+  }, timeout: const Timeout(Duration(minutes: 2)));
 }

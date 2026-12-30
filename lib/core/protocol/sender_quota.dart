@@ -14,8 +14,13 @@ abstract final class SenderQuota {
   /// Of one sender, on one other phone. A report lives for three days.
   static const carriedReports = reportsPerDay * 3;
 
-  /// The same, together with all answers, corrections, and cancellations.
+  /// The same, together with all answers, corrections, cancellations, and
+  /// descriptions of files.
   static const carriedMessages = 100;
+
+  /// Descriptions of photos and recordings of one sender, on one other phone. A
+  /// report has up to 10.
+  static const carriedFiles = 20;
 
   /// When a report that is written [now] may leave its phone. [earlier] are the
   /// times of the ones before it, the oldest first.

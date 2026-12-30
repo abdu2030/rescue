@@ -1,0 +1,64 @@
+{
+  "name": "signed description of a photo",
+  "testKeyLabel": "rescuemesh test phone",
+  "centreKeyLabel": "rescuemesh test centre",
+  "file": "300000 bytes. Each one is its place in the file modulo 251, beginning with 0. A real file is encrypted.",
+  "payload": {
+    "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+    "attachmentId": "att_3f9c0a1b2c3d4e5f60718293a4b5c6d7",
+    "variant": "original",
+    "format": "rmev-v1",
+    "key": "TQeSrx2P0-qI-ksPUCO3v8e8rN1Wst1KuwKQm9aLNrI"
+  },
+  "sealed": {
+    "file": {
+      "bytes": 300000,
+      "hash": "PGXqk0JKnDYv7A46aeo2Ax6KNYRBR53WZcxhEOq-ewg",
+      "pieceBytes": 262144,
+      "pieces": "MaH53qAWlVEJLQXov0pEYijIw-tMm3E8Zq3Lf9U8ib43HlYaSgOqdZnegFq2aV4VaAn829KmpAS2XgtlGAI51Q"
+    },
+    "sealed": "v_jV7njZs6WZouNvNmT0u6uweDy52NeBQxu6krJ8QT9tBOOcdUbn02NG1Tr2gYWUDUW4yJTzO6PHyRXp3rIo-pfwpF7mSDddD3gNqDz3CXOmVY--gXdS3mFnMsy_A7e-J64pLWf_LRzaLeKEkEYTzmXOJsKptbtiSFEC0IvfO6qLmJAK_lSqi5dUYs6uEqMgHgiRXRs9e3e4w0A-H4rWCHwzIH58FaFiLs0a0EwF79_3hnF8vGsyP5iC0bZN1f1uIaK-GFEDxh0tFc6g1Mr9f_AnNufwgrNaXYCkUL4MyXs2WNh4GSZ7VfIhkbxVAWttELvfRn2pJz2OiWi4wqoL8ka5qdsf6EUREbTZnbvHD7GcTWIlemlHhQoTKw1flIjaiWEd7Lt3t5kX3D0gFTdTbA"
+  },
+  "envelope": {
+    "schemaVersion": "rescuemesh.message-envelope.v1.1",
+    "envelopeId": "env_2c5e8f1a4b7d40369c0f3e6a9b2d5c81",
+    "messageId": "msg_e4f5061728394a5b6c7d8e9f0a1b2c3d",
+    "createdAt": "2026-08-05T08:20:00.000Z",
+    "expiresAt": "2026-08-08T08:00:00.000Z",
+    "logicalClock": {
+      "nodeId": "dev_63a872ee399ccefe66fd91c7",
+      "counter": 45
+    },
+    "priority": "normal",
+    "trustLevel": 0,
+    "exercise": true,
+    "audience": {
+      "type": "incident",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10"
+    },
+    "hopLimit": 7,
+    "payloadType": "incident.attachment.added.v1",
+    "encryption": {
+      "mode": "hpke-x25519-sha256-chacha20-poly1305",
+      "keyId": "key_org_addis_field_exercise_x25519_326a60024a6634b9",
+      "recipients": [
+        {
+          "type": "organisation",
+          "id": "org_addis_field_exercise"
+        }
+      ]
+    },
+    "payloadHash": {
+      "algorithm": "sha-256",
+      "canonicalization": "json-c14n-v1",
+      "value": "D-eMKariX9UTKKCgLEBu-9HxUDZws-QT6MZh1QKZNDI"
+    },
+    "signature": {
+      "algorithm": "ed25519",
+      "keyId": "key_dev_63a872ee399ccefe66fd91c7_ed25519_3e6526d7c36753e7",
+      "publicKey": "128ViHVjri0W4wBCRVOr4imXQLVFyuBvTEeR0IgBehY",
+      "value": "tjnB8bK3PjzUGflr9Cxngi9a4YRyEBOuUGpecrJPGeBiEc7bpScm1_MMO_mgpVHAmdK8O3XNOmdZVZ6_wdRxBQ"
+    },
+    "hopsMade": 0
+  }
+}

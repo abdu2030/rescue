@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../protocol/attached_file.dart';
 import '../protocol/canonical_json.dart';
 import '../protocol/compact_form.dart';
 import '../protocol/delivery_receipt.dart';
@@ -57,6 +58,7 @@ class MessageInbox {
     PayloadType.reportCreated,
     PayloadType.incidentCorrected,
     PayloadType.incidentCancelled,
+    PayloadType.attachmentAdded,
   };
 
   /// None has more than 16 KB, so all together stay below 200 MB (NFR-015).
@@ -81,7 +83,9 @@ class MessageInbox {
   }
 
   /// Checks a message and stores it. Returns the receipt of this phone, which
-  /// says that the message is here. A receipt does not get a receipt.
+  /// says that the message is here. A receipt does not get a receipt. The
+  /// description of a file gets one once the whole file is here too, see
+  /// [confirmFile].
   ///
   /// Throws a [MessageRefusedException], and counts the reason.
   Future<SignedMessage?> take(SignedMessage message) => _counted(() async {
@@ -94,45 +98,75 @@ class MessageInbox {
 
     final now = _clock().toUtc();
     final inbound = _draftOf(message, ReceiptState.relayed);
+    final isFile = envelope.payloadType == PayloadType.attachmentAdded;
     final again = await _store.storeAgain(inbound, now);
     if (again == InboundOutcome.contradicts) throw _contradicts;
     if (again != null) {
       // Both phones that brought it get the same receipt.
       final before = await _receiptFor(envelope);
-      if (before != null) return before;
+      if (before != null || isFile) return before;
     }
-    final receipt = DeliveryReceipt(
-      messageId: envelope.messageId,
-      state: ReceiptState.relayed,
-    );
-    final ownId = (await _signer.identity()).deviceId;
-    final counter = await _store.nextLogicalCounter(ownId);
-    final signed = await signReceipt(
-      _signer,
-      receipt,
-      about: envelope,
-      logicalCounter: counter,
-      now: now,
-    );
-    final answer = (envelope: signed, payload: receipt.toPayload());
+    final receipt = isFile ? null : await _newReceipt(envelope, now);
     final outcome = await _store.storeInbound(
       inbound: inbound,
       receivedAt: now,
       mostMessages: mostMessages,
-      receipt: _draftOf(answer, ReceiptState.queued, logicalCounter: counter),
+      receipt: receipt?.stored,
     );
     switch (outcome) {
       case InboundOutcome.stored:
-        return answer;
+        return receipt?.message;
       case InboundOutcome.noRoom:
         throw const MessageRefusedException(MessageRefusal.full);
       case InboundOutcome.contradicts:
         throw _contradicts;
       case InboundOutcome.alreadyHere:
         // Another phone brought it a moment ago.
-        return await _receiptFor(envelope) ?? answer;
+        return await _receiptFor(envelope) ?? receipt?.message;
     }
   });
+
+  Future<({SignedMessage message, StoredMessageDraft stored})> _newReceipt(
+    MessageEnvelope about,
+    DateTime now,
+  ) async {
+    final receipt = DeliveryReceipt(
+      messageId: about.messageId,
+      state: ReceiptState.relayed,
+    );
+    final ownId = (await _signer.identity()).deviceId;
+    final counter = await _store.nextLogicalCounter(ownId);
+    final envelope = await signReceipt(
+      _signer,
+      receipt,
+      about: about,
+      logicalCounter: counter,
+      now: now,
+    );
+    final message = (envelope: envelope, payload: receipt.toPayload());
+    return (
+      message: message,
+      stored: _draftOf(message, ReceiptState.queued, logicalCounter: counter),
+    );
+  }
+
+  /// This phone has the whole file that [description] is about, and compared it.
+  /// The receipt goes to the writer of the file. [alsoStore] runs in the same
+  /// transaction.
+  Future<void> confirmFile(
+    StoredMessage description, {
+    required Future<void> Function() alsoStore,
+  }) async {
+    final about = messageOf(description).envelope;
+    final now = _clock().toUtc();
+    final receipt = await _receiptFor(about) == null
+        ? await _newReceipt(about, now)
+        : null;
+    await _store.database.transaction(() async {
+      await alsoStore();
+      if (receipt != null) await _store.enqueueOutbound(receipt.stored, now);
+    });
+  }
 
   static const _contradicts = MessageRefusedException(MessageRefusal.notValid);
 
@@ -145,7 +179,8 @@ class MessageInbox {
     return receipt == null ? null : messageOf(receipt);
   }
 
-  /// A message came that nobody can read, not even who wrote it.
+  /// Something came that is no message, or not the piece of a file that its
+  /// writer signed.
   Future<void> countUnreadable() =>
       _store.countRefusedMessage(MessageRefusal.notValid.name, _clock());
 
@@ -233,7 +268,7 @@ class MessageInbox {
     final mayComeHere =
         _reports.contains(envelope.payloadType) &&
         envelope.encryptionMode == sealedMode &&
-        payload is String &&
+        _isLocked(envelope.payloadType, payload) &&
         envelope.hasRightAudience &&
         // No device can prove more yet, see [nobodyIsRegistered].
         envelope.claimedTrustLevel == SenderTrustLevel.guest &&
@@ -243,6 +278,18 @@ class MessageInbox {
     }
     _checkFrame(envelope);
     await _checkAuthor(message);
+  }
+
+  /// Of a file, its size and the hashes of its pieces can be read. They say
+  /// nothing about what it shows.
+  static bool _isLocked(String payloadType, Object payload) {
+    if (payloadType != PayloadType.attachmentAdded) return payload is String;
+    try {
+      AttachedFile.fromPayload(payload);
+      return true;
+    } on FormatException {
+      return false;
+    }
   }
 
   void _checkFrame(MessageEnvelope envelope) {

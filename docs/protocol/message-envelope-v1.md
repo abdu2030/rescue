@@ -117,7 +117,7 @@ Each kind of message has one audience. A phone neither stores nor passes on a me
 
 | Payload type | Audience |
 | --- | --- |
-| `incident.sos.created.v1`, `incident.report.created.v1`, `incident.corrected.v1`, `incident.cancelled.v1` | `incident` |
+| `incident.sos.created.v1`, `incident.report.created.v1`, `incident.corrected.v1`, `incident.cancelled.v1`, `incident.attachment.added.v1` | `incident` |
 | `message.receipt.v1` | `device`. It is offered only to this device, and proves nothing when it names another one than the writer of the message |
 | `public.alert.issued.v1` | `public` |
 
@@ -177,7 +177,7 @@ A valid signature means that the message is unchanged and comes from that device
 | `mode` | Used for | Other fields |
 | --- | --- | --- |
 | `none` | Messages for the `public` audience, and only for them | None |
-| `hpke-x25519-sha256-chacha20-poly1305` | SOS, reports, corrections, and cancellations that travel | `keyId`, `recipients` |
+| `hpke-x25519-sha256-chacha20-poly1305` | SOS, reports, corrections, cancellations, and descriptions of files that travel | `keyId`, `recipients` |
 | `unsealed` | `message.receipt.v1`. Any other message only inside the phone that wrote it | None |
 
 Any other mode or field makes the message invalid. A readable private message is refused by phones and by the backend.
@@ -196,7 +196,7 @@ Only the coordination centre can open an SOS or a report. Phones that carry it c
 
 A report is stored readable and signed first, with `mode: unsealed`, because that must work without any key. When another phone asks for it for the first time, the phone locks the payload and signs a new envelope: a new `envelopeId`, the same `messageId`, the same number in `logicalClock`, and the same times. It keeps that copy, so every phone gets the same one.
 
-**What stays readable** for each phone that carries it: when the message was written and expires, how urgent it is, which device wrote it, the number of the incident, and whether it is an SOS, a report, a correction, or a cancellation. It does not see a place, the kind of emergency, or anything that the person said.
+**What stays readable** for each phone that carries it: when the message was written and expires, how urgent it is, which device wrote it, the number of the incident, and whether it is an SOS, a report, a correction, or a cancellation. Of a photo or recording it sees how large the locked file is. It does not see a place, the kind of emergency, or anything that the person said.
 
 Where the key of the centre comes from is in `docs/security/device-security.md`. A version without a key locks nothing, and no report leaves the phone.
 
@@ -276,6 +276,26 @@ A report is never changed after it was signed. The person who wrote it adds a me
 
 Both carry `parentRevisionId` and the next `revisionNumber`, and take `priority` and `exercise` from the report. A receiver applies them in the order of `revisionNumber`, and only when they are signed by the device that signed revision 1. A phone that carries them cannot read either, so this is a rule for the coordination centre.
 
+## Photos, Videos, and Recordings
+
+A file does not fit into a message. So `incident.attachment.added.v1` describes one file, and the file itself follows in pieces, see `peer-session-v1.md`. The payload is the only one with two halves:
+
+| Field | Who can read it | Content |
+| --- | --- | --- |
+| `file` | Everybody | `bytes`, the size of the locked file. `hash`, its SHA-256. `pieceBytes`, always 262144. `pieces`, the SHA-256 hashes of all pieces, one after the other. Both are base64url without `=` |
+| `sealed` | The coordination centre | `incidentId`, `attachmentId`, `variant`, `format` (`rmev-v1`), and `key`, locked like every other private message |
+
+- **The file is locked already.** It lies on the phone encrypted with a random key of its own, and travels exactly like that. The format is in `docs/persistence/local-schema.md`. Its context is `<attachmentId>/<variant>`.
+- **A phone that carries it can check it, and cannot open it.** The signature covers both halves. So each piece is proven before it is kept, whoever gives it, and the pieces can come from several phones.
+- `payloadHash` covers the whole payload with both halves. A payload with any other field is refused.
+- A file has at most 64 MB. That is 256 pieces, whose hashes need 11 KB, so the description stays below 16 KB. The largest video of a report has 60 MB.
+- **What travels:** the smaller copy without the data of the camera, when there is one. Otherwise the original, for example for a voice note. Thumbnails stay on the phone.
+- **When:** the phone writes the description once another phone has signed for the report. Until then the person can delete the report without a trace.
+- **Priority:** `normal` for a critical or urgent report, `low` for others. So a file never goes before the text of any urgent report. It expires together with its report.
+- **The receipt** of the description says `relayed` only when the phone has the whole file and has compared its hash. A phone that has only the description gives no receipt. So "1 phone nearby is carrying it" is true for each photo.
+- A cancellation of the report stops its files too.
+- The centre finds the file by `attachmentId` in `evidence` of the report. After it opened a file, it must compare the content with `contentHash` there.
+
 ## Payload Families
 
 | `payloadType` | Lowest level | Content |
@@ -284,6 +304,7 @@ Both carry `parentRevisionId` and the next `revisionNumber`, and take `priority`
 | `incident.report.created.v1` | 0 | `capturedAt`, `location`, `visibility`, `evidence`, and what the person said: `incidentType`, `urgency`, `description`, `peopleAffected`, and three yes-or-no answers |
 | `incident.corrected.v1` | 0 | `changes` and `parentRevisionId` |
 | `incident.cancelled.v1` | 0 | `reason` and `parentRevisionId` |
+| `incident.attachment.added.v1` | 0 | `file` and `sealed`, see [Photos, Videos, and Recordings](#photos-videos-and-recordings) |
 | `message.receipt.v1` | 0, see [Receipts](#receipts) | `messageId`, `state`, and `reason` for a refusal |
 | `public.alert.issued.v1` | 4 | Alert text, category, severity, and region |
 
@@ -301,7 +322,7 @@ Both carry `parentRevisionId` and the next `revisionNumber`, and take `priority`
 - The app derives nothing from an answer. "I am trapped" does not set `hasInjuredOrTrapped`, so a coordinator can see what the person said.
 - A value that the receiver does not know changes nothing it shows. The message itself is kept.
 
-The incident families also carry `incidentId`, `revisionId`, `revisionNumber`, and `reporterScope`.
+The other incident families also carry `incidentId`, `revisionId`, `revisionNumber`, and `reporterScope`.
 
 - `capturedAt` is when the person reported it. `createdAt` in the envelope is when the phone saved it.
 - `location.source` says where the place comes from: `gps` with `latitudeE7`, `longitudeE7`, `accuracyMeters`, and its own `capturedAt`; `reporterDescription` with the person's words; or `unknown`. A phone must never fill in a place, accuracy, or battery level that it did not measure.
@@ -322,11 +343,12 @@ Fixtures live in `docs/protocol/fixtures/` and are checked by the backend and th
 - `incident-report-envelope.v1.1.json`: guest incident report, with Amharic text, an emoji, quotes, and a line break.
 - `incident-correction-envelope.v1.1.json`: correction of that report by the same phone.
 - `incident-cancellation-envelope.v1.1.json`: cancellation that follows the correction.
+- `incident-attachment-envelope.v1.1.json`: description of the photo of that report. `file` says how to make the bytes that it describes.
 - `sos-envelope.v1.1.json`: guest SOS, also in compact form.
 - `sos-answer-envelope.v1.1.json`: answers that were added to that SOS by the same phone.
 - `delivery-receipt-envelope.v1.1.json`: receipt of the coordination centre for that SOS.
 - `public-alert-envelope.v1.1.json`: public alert with `encryption.mode: none`.
 
-Each fixture contains both `payload` and `envelope`. Locked ones also have `sealed`, the text that travels in place of the payload.
+Each fixture contains both `payload` and `envelope`. Locked ones also have `sealed`, which travels in place of the payload.
 
 The signatures and locks are real. The seed of a signing key is `sha256(testKeyLabel)`, the secret key of the centre is `sha256(centreKeyLabel)`, and the one-time key of each file is `sha256("rescuemesh test ephemeral " + messageId)`. So all these keys are public and must never be trusted outside tests. No build of the app uses them.

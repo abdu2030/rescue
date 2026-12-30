@@ -7,8 +7,8 @@ import 'repositories.dart';
 ///
 /// Only a report that was cancelled or refused gives up its evidence. A report
 /// that waits, or that expired without reaching anyone, keeps it: this phone may
-/// have the only copy. A receipt for a report does not cover its files either,
-/// so evidence of a received report stays until files have receipts of their own.
+/// have the only copy. A receipt for a report does not cover its files either, and
+/// the receipts of files come only from other phones, until a server confirms them.
 class EvidenceRetention {
   const EvidenceRetention({
     required DriftRescueMeshLocalStore store,

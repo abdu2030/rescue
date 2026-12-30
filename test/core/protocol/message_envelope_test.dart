@@ -13,7 +13,7 @@ import 'package:rescue/core/security/envelope_signing.dart';
 typedef _Fixture = ({
   Map<String, Object?> envelope,
   Map<String, Object?> payload,
-  String? sealed,
+  Object? sealed,
   String? compact,
 });
 
@@ -24,7 +24,7 @@ _Fixture _fixture(String name) {
   return (
     envelope: json['envelope']! as Map<String, Object?>,
     payload: json['payload']! as Map<String, Object?>,
-    sealed: json['sealed'] as String?,
+    sealed: json['sealed'],
     compact: json['compact'] as String?,
   );
 }
@@ -48,6 +48,7 @@ void main() {
     'incident-report',
     'incident-correction',
     'incident-cancellation',
+    'incident-attachment',
     'sos',
     'sos-answer',
     'delivery-receipt',
