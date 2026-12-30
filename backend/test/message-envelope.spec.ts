@@ -5,6 +5,7 @@ import { deflateSync } from "node:zlib";
 
 import {
   assertPayloadMatchesHash,
+  AttachedFile,
   canonicalizeJson,
   canTransitionReceiptState,
   decodeCompact,
@@ -14,8 +15,10 @@ import {
   openSealed,
   passedOn,
   payloadHashFor,
+  pieceBytes,
   receiptStates,
   receiptTrustLevels,
+  validateAttachedFile,
   validateDeliveryReceipt,
   validateMessageEnvelope,
 } from "../src/protocol/message-envelope";
@@ -25,7 +28,7 @@ interface ProtocolFixture {
   payload: unknown;
 
   /** What travels instead of the payload. */
-  sealed?: string;
+  sealed?: unknown;
   envelope: MessageEnvelope;
   compact?: string;
 }
@@ -38,6 +41,7 @@ const alertFile = "public-alert-envelope.v1.1.json";
 const receiptFile = "delivery-receipt-envelope.v1.1.json";
 const correctionFile = "incident-correction-envelope.v1.1.json";
 const cancellationFile = "incident-cancellation-envelope.v1.1.json";
+const attachmentFile = "incident-attachment-envelope.v1.1.json";
 
 function readFixture(fileName: string): ProtocolFixture {
   return JSON.parse(
@@ -61,6 +65,7 @@ describe("message envelope fixtures", () => {
     incidentFile,
     correctionFile,
     cancellationFile,
+    attachmentFile,
     sosFile,
     sosAnswerFile,
     receiptFile,
@@ -108,13 +113,14 @@ describe("sealed messages", () => {
   ])("the centre can read %s", (fileName) => {
     const { envelope, sealed, payload } = readFixture(fileName);
 
-    expect(openSealed(envelope, sealed ?? "", testCentreKey())).toEqual(
+    expect(openSealed(envelope, String(sealed), testCentreKey())).toEqual(
       payload,
     );
   });
 
   it("nobody else can, and nobody can put it into another envelope", () => {
-    const { envelope, sealed = "" } = readFixture(sosFile);
+    const { envelope, sealed: text } = readFixture(sosFile);
+    const sealed = String(text);
     const other = readFixture(incidentFile);
 
     expect(() =>
@@ -128,6 +134,47 @@ describe("sealed messages", () => {
         testCentreKey(),
       ),
     ).toThrow();
+  });
+});
+
+describe("photos and recordings", () => {
+  const fixture = readFixture(attachmentFile);
+  const travels = fixture.sealed as { file: AttachedFile; sealed: string };
+
+  it("anybody can check the pieces, and only the centre gets the key", () => {
+    const data = Buffer.from(
+      Array.from({ length: travels.file.bytes }, (_, place) => place % 251),
+    );
+    const hash = (part: Uint8Array): Buffer =>
+      createHash("sha256").update(part).digest();
+
+    expect(validateAttachedFile(travels)).toEqual([]);
+    expect(hash(data).toString("base64url")).toBe(travels.file.hash);
+    expect(
+      Buffer.concat([
+        hash(data.subarray(0, pieceBytes)),
+        hash(data.subarray(pieceBytes)),
+      ]).toString("base64url"),
+    ).toBe(travels.file.pieces);
+    expect(
+      openSealed(fixture.envelope, travels.sealed, testCentreKey()),
+    ).toEqual(fixture.payload);
+  });
+
+  it.each([
+    null,
+    "text",
+    { file: travels.file },
+    { ...travels, note: "x" },
+    { ...travels, file: { ...travels.file, kind: "photo" } },
+    { ...travels, file: { ...travels.file, bytes: 0 } },
+    { ...travels, file: { ...travels.file, bytes: 64 * 1024 * 1024 + 1 } },
+    { ...travels, file: { ...travels.file, bytes: pieceBytes } },
+    { ...travels, file: { ...travels.file, pieceBytes: 1024 } },
+    { ...travels, file: { ...travels.file, hash: "abc" } },
+    { ...travels, file: { ...travels.file, pieces: "" } },
+  ])("refuses another form: %j", (payload) => {
+    expect(validateAttachedFile(payload)).not.toEqual([]);
   });
 });
 

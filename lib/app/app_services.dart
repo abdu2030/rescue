@@ -53,6 +53,10 @@ class AppServices {
           opened.database,
           inbox: opened.inbox,
           outgoing: opened.outgoing,
+          files: StoredFileStock(
+            own: opened.outgoingFiles,
+            carried: opened.carriedFiles,
+          ),
         );
       },
     );

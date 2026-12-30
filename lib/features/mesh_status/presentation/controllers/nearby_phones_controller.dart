@@ -41,7 +41,17 @@ class NearbyPhonesController extends ChangeNotifier {
        _notice = notice,
        _usualProfile = profile,
        _clock = clock,
-       _exchanges = MessageExchanges(openStock: openStock, clock: clock),
+       _exchanges = MessageExchanges(
+         openStock: openStock,
+         clock: clock,
+         readSupplies: () async {
+           final device = await readDevice();
+           return (
+             battery: batteryLevelOf(device),
+             space: spaceLevelOf(device),
+           );
+         },
+       ),
        _random = random ?? Random.secure() {
     _handshake = PhoneHandshake(
       sessions: sessions,

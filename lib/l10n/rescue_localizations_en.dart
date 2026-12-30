@@ -1197,6 +1197,10 @@ class RescueLocalizationsEn extends RescueLocalizations {
   String get reportContent => 'What it says';
 
   @override
+  String get reportFilesNote =>
+      'Photos and recordings leave after the text and need more time. A phone counts once it has the whole file. They wait while a phone has less than 20 % battery.';
+
+  @override
   String get reportUnsaid => 'Not said yet';
 
   @override
@@ -1480,7 +1484,8 @@ class RescueLocalizationsEn extends RescueLocalizations {
   }
 
   @override
-  String get spaceRefused => 'Photos and videos may be refused.';
+  String get spaceRefused =>
+      'New photos and videos may be refused. This phone takes no photos and recordings of other people now.';
 
   @override
   String get spaceReserve => 'Some space is kept for an SOS.';
@@ -1511,7 +1516,7 @@ class RescueLocalizationsEn extends RescueLocalizations {
 
   @override
   String batteryNo(int percent) {
-    return '$percent %. Battery saver makes it last longer.';
+    return '$percent %. Photos and recordings stay on this phone until it has 20 % or is charging. Battery saver makes it last longer.';
   }
 
   @override
@@ -1831,7 +1836,7 @@ class RescueLocalizationsEn extends RescueLocalizations {
 
   @override
   String get travelLockedNote =>
-      'Other phones can carry them, but cannot read them. They see only whether it is an SOS or a report, when it was written, how urgent it is, and by which phone.';
+      'Other phones can carry them, but cannot read them. They see only whether it is an SOS or a report, when it was written, how urgent it is, by which phone, and how large its photos and recordings are.';
 
   @override
   String get travelPractice => 'No rescue team gets these reports';
@@ -1987,14 +1992,14 @@ class RescueLocalizationsEn extends RescueLocalizations {
 
   @override
   String get travelPrivacyNote =>
-      'Phones nearby can carry your reports. Only the coordination centre can open them. A diagnostic report leaves only when you share it.';
+      'Phones nearby can carry your reports with their photos and recordings. Only the coordination centre can open them. A photo that could not be made smaller can also contain the place where it was taken. A diagnostic report leaves only when you share it.';
 
   @override
   String get travelOthers => 'Reports of other people';
 
   @override
   String get travelOthersNote =>
-      'This phone can carry them. Nobody can read them here, and they are deleted after 72 hours.';
+      'This phone can carry them, also photos and recordings, with up to 200 MB. Nobody can read them here, and they are deleted after 72 hours.';
 
   @override
   String get privacyLock => 'Use a screen lock';

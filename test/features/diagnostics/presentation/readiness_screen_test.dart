@@ -83,7 +83,10 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('3 files with 5.0 MB'), findsOneWidget);
-    expect(find.textContaining('9 %. Battery saver'), findsOne);
+    expect(
+      find.textContaining('9 %. Photos and recordings stay on this phone'),
+      findsOne,
+    );
     expect(find.textContaining('2 reports are only on this phone'), findsOne);
 
     for (final label in [

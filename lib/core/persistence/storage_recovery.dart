@@ -32,6 +32,10 @@ class StorageFolder {
 
   File get databaseFile => _databaseIn(root);
   Directory get evidenceDirectory => _evidenceIn(root);
+
+  /// Files of other people. They are not taken over from damaged storage, because
+  /// other phones have them too.
+  Directory get carriedDirectory => Directory(p.join(root.path, 'carried'));
   File get reserveFile => File(p.join(root.path, 'reserve.bin'));
 
   /// When storage was put aside most recently, or null if there is none.
@@ -163,6 +167,7 @@ const _tables = [
   'incident_drafts',
   'evidence_attachments',
   'evidence_variants',
+  'described_files',
   'inbound_messages',
   'inbound_ways',
   'trusted_devices',

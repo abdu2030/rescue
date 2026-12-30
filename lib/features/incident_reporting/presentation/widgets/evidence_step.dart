@@ -300,13 +300,7 @@ class _EvidenceTile extends StatelessWidget {
     if (confirmed ?? false) await controller.remove(attachment.attachmentId);
   }
 
-  static IconData _iconFor(EvidenceKind kind) => switch (kind) {
-    EvidenceKind.photo => RescueIcons.photo,
-    EvidenceKind.video => RescueIcons.video,
-    EvidenceKind.voiceNote => RescueIcons.microphone,
-    EvidenceKind.audio => RescueIcons.audio,
-    EvidenceKind.document => RescueIcons.document,
-  };
+  static IconData _iconFor(EvidenceKind kind) => RescueIcons.forFile(kind.name);
 }
 
 class _Thumbnail extends StatelessWidget {

@@ -1757,6 +1757,11 @@
     "description": "My reports, and the page of one report",
     "x-safety": true
   },
+  "reportFilesNote": "Photos and recordings leave after the text and need more time. A phone counts once it has the whole file. They wait while a phone has less than 20 % battery.",
+  "@reportFilesNote": {
+    "description": "Under the photos and recordings of a report. The state of each one is shown above",
+    "x-safety": true
+  },
   "reportUnsaid": "Not said yet",
   "@reportUnsaid": {
     "description": "Label above the things that the report does not say, such as urgency.",
@@ -2191,7 +2196,7 @@
       }
     }
   },
-  "spaceRefused": "Photos and videos may be refused.",
+  "spaceRefused": "New photos and videos may be refused. This phone takes no photos and recordings of other people now.",
   "@spaceRefused": {
     "description": "Check of the phone. Each question has the answer yes or no",
     "x-safety": true
@@ -2239,7 +2244,7 @@
       }
     }
   },
-  "batteryNo": "{percent} %. Battery saver makes it last longer.",
+  "batteryNo": "{percent} %. Photos and recordings stay on this phone until it has 20 % or is charging. Battery saver makes it last longer.",
   "@batteryNo": {
     "description": "Check of the phone. Each question has the answer yes or no",
     "x-safety": true,
@@ -2705,7 +2710,7 @@
     "description": "Page about phones nearby. Title",
     "x-safety": true
   },
-  "travelLockedNote": "Other phones can carry them, but cannot read them. They see only whether it is an SOS or a report, when it was written, how urgent it is, and by which phone.",
+  "travelLockedNote": "Other phones can carry them, but cannot read them. They see only whether it is an SOS or a report, when it was written, how urgent it is, by which phone, and how large its photos and recordings are.",
   "@travelLockedNote": {
     "description": "Page about phones nearby. Explains \"Reports are locked before they leave\"",
     "x-safety": true
@@ -2911,7 +2916,7 @@
     "description": "Title about who has the reports.",
     "x-safety": true
   },
-  "travelPrivacyNote": "Phones nearby can carry your reports. Only the coordination centre can open them. A diagnostic report leaves only when you share it.",
+  "travelPrivacyNote": "Phones nearby can carry your reports with their photos and recordings. Only the coordination centre can open them. A photo that could not be made smaller can also contain the place where it was taken. A diagnostic report leaves only when you share it.",
   "@travelPrivacyNote": {
     "description": "Explains \"Locked copies can leave this phone\".",
     "x-safety": true
@@ -2920,7 +2925,7 @@
   "@travelOthers": {
     "description": "Title about reports that this phone carries for others."
   },
-  "travelOthersNote": "This phone can carry them. Nobody can read them here, and they are deleted after 72 hours.",
+  "travelOthersNote": "This phone can carry them, also photos and recordings, with up to 200 MB. Nobody can read them here, and they are deleted after 72 hours.",
   "@travelOthersNote": {
     "description": "Explains \"Reports of other people\".",
     "x-safety": true

@@ -73,7 +73,7 @@ class RefusalPauses {
   }
 
   bool contains(
-    StockItem item, {
+    NamedMessage item, {
     required String deviceId,
     required DateTime now,
   }) {

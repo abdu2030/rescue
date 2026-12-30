@@ -7,6 +7,8 @@ import 'package:path/path.dart' as p;
 import 'package:rescue/core/persistence/delivery_receipts.dart';
 import 'package:rescue/core/persistence/device_storage.dart';
 import 'package:rescue/core/persistence/evidence_store.dart';
+import 'package:rescue/core/persistence/repositories.dart';
+import 'package:rescue/core/persistence/storage_counts.dart';
 import 'package:rescue/core/protocol/incident_payload.dart';
 import 'package:rescue/core/protocol/message_envelope.dart';
 import 'package:rescue/core/protocol/receipt_state.dart';
@@ -224,6 +226,82 @@ void main() {
     expect(carried.stateAt(now), ReceiptState.relayed);
     expect(carried.updates.single.carrierCount, 1);
     expect(carried.canBeRemoved, isFalse);
+  });
+
+  test('each photo has its own way, which begins after the report', () async {
+    final id = await saveReport();
+    await storage.evidence.insertAttachment(
+      EvidenceAttachmentRecord(
+        attachmentId: 'att_1',
+        draftId: 'drf_1',
+        kind: 'photo',
+        origin: 'camera',
+        displayName: 'a.jpg',
+        addedAt: now,
+        variants: [
+          for (final (variant, bytes) in [
+            ('original', 900),
+            ('thumbnail', 5),
+            ('transfer', 300),
+          ])
+            EvidenceVariantRecord(
+              variant: variant,
+              mimeType: 'image/jpeg',
+              byteLength: bytes,
+              storedLength: bytes + 50,
+              contentHash: '',
+              fileName: '$variant.rmev',
+              fileKey: Uint8List(32),
+            ),
+        ],
+      ),
+    );
+    var file = (await incident()).files.single;
+    expect((file.kind, file.bytes, file.way), ('photo', 300, null));
+    expect((await incident()).fileStateAt(file, now), ReceiptState.queued);
+
+    // Its description, as OutgoingFiles writes it.
+    final report = (await storage.messages.messagesForIncident(id)).single;
+    await storage.messages.enqueueOutbound(
+      StoredMessageDraft(
+        envelopeId: 'env_file',
+        messageId: 'msg_file',
+        schemaVersion: report.schemaVersion,
+        payloadType: PayloadType.attachmentAdded,
+        priority: report.priority,
+        audienceType: report.audienceType,
+        audienceId: report.audienceId,
+        hopLimit: report.hopLimit,
+        payloadHash: report.payloadHash,
+        signatureKeyId: report.signatureKeyId,
+        encryptionMode: report.encryptionMode,
+        receiptState: ReceiptState.queued.name,
+        expiresAt: report.expiresAt,
+        envelopeJson: report.envelopeJson,
+        payloadJson: '{}',
+        incidentId: id,
+        logicalCounter: 99,
+      ),
+      now,
+    );
+    await storage.database.customStatement(
+      "INSERT INTO described_files VALUES ('att_1', 'transfer', 'msg_file')",
+    );
+    final tracked = await incident();
+    file = tracked.files.single;
+    expect(tracked.updates, hasLength(1));
+    expect(file.way?.stateAt(now), ReceiptState.queued);
+    expect(file.way?.stateAt(report.expiresAt), ReceiptState.expired);
+    // It is no report of its own.
+    final counts = await readStorageCounts(storage.database, now);
+    expect(counts.waitingReports, 1);
+    expect(counts.messages, {ReceiptState.queued: 1});
+
+    await tracking.cancel(id, CancellationReason.mistake);
+    expect(
+      (await incident()).fileStateAt((await incident()).files.single, now),
+      ReceiptState.cancelled,
+    );
   });
 
   test('removing deletes the report with its evidence', () async {

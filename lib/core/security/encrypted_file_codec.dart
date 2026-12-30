@@ -8,6 +8,10 @@ import 'package:crypto/crypto.dart' show Digest, sha256;
 import 'package:cryptography/cryptography.dart'
     show Mac, SecretBox, SecretBoxAuthenticationError, SecretKey, Xchacha20;
 
+/// Tells the coordination centre how a file is encrypted, see
+/// [EncryptedFileCodec].
+const encryptedFileFormat = 'rmev-v1';
+
 class EncryptedFileInfo {
   const EncryptedFileInfo({
     required this.plainLength,

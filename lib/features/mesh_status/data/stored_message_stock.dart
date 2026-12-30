@@ -7,6 +7,7 @@ import '../../../core/persistence/repositories.dart';
 import '../../../core/protocol/compact_form.dart';
 import '../../../core/protocol/message_envelope.dart';
 import '../../../core/protocol/receipt_state.dart';
+import '../domain/file_stock.dart';
 import '../domain/message_stock.dart';
 
 /// The messages in the encrypted storage of this phone.
@@ -15,6 +16,7 @@ class StoredMessageStock implements MessageStock {
     this._database, {
     required MessageInbox inbox,
     required OutgoingMessages outgoing,
+    required this.files,
     this.clock = DateTime.now,
   }) : _inbox = inbox,
        _outgoing = outgoing;
@@ -22,6 +24,8 @@ class StoredMessageStock implements MessageStock {
   final RescueMeshDatabase _database;
   final MessageInbox _inbox;
   final OutgoingMessages _outgoing;
+  @override
+  final FileStock files;
   final DateTime Function() clock;
 
   @override
@@ -144,7 +148,10 @@ class StoredMessageStock implements MessageStock {
     final isProven =
         receipt != null &&
         await _inbox.takeAnswer(receipt, about: envelope, deviceId: deviceId);
-    if (isProven) return;
+    // The receipt for a file comes once all of it is there.
+    final comesLater =
+        receipt == null && envelope.payloadType == PayloadType.attachmentAdded;
+    if (isProven || comesLater) return;
     await _outgoing.failed(
       keyId: envelope.signature.keyId,
       messageId: envelope.messageId,

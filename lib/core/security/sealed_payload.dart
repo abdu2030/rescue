@@ -30,11 +30,14 @@ class CentreKey {
 ///
 /// [content] is the signed part of the envelope. All of it is bound to the sealed
 /// text, so nobody can put that into an envelope of their own.
+///
+/// What is [readable] travels next to the sealed text. The signature covers both.
 Future<SignedMessage> sealFor(
   CentreKey key, {
   required DeviceEnvelopeSigner signer,
   required Map<String, Object?> content,
   required Map<String, Object?> payload,
+  Map<String, Object?>? readable,
   SimpleKeyPair? ephemeralKey,
 }) async {
   final bound = {
@@ -55,12 +58,13 @@ Future<SignedMessage> sealFor(
     ephemeralKey: ephemeralKey ?? await X25519().newKeyPair(),
   );
   final text = base64Url.encode(sealed).replaceAll('=', '');
+  final travelling = readable == null ? text : {...readable, 'sealed': text};
   return (
     envelope: await signer.signJson({
       ...bound,
-      'payloadHash': payloadHashJson(payloadHashOf(text)),
+      'payloadHash': payloadHashJson(payloadHashOf(travelling)),
     }),
-    payload: text,
+    payload: travelling,
   );
 }
 

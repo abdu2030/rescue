@@ -5,6 +5,7 @@ import 'package:rescue/l10n/texts.dart';
 import 'package:rescue/app/theme/rescue_theme.dart';
 import 'package:rescue/core/protocol/incident_payload.dart';
 import 'package:rescue/core/protocol/receipt_state.dart';
+import 'package:rescue/design_system/components/form_tiles.dart';
 import 'package:rescue/features/delivery_tracking/delivery_tracking.dart';
 import 'package:rescue/features/delivery_tracking/presentation/pages/correction_page.dart';
 
@@ -198,6 +199,67 @@ void main() {
     for (final claim in ['Sent', 'Delivered', 'Received']) {
       expect(find.textContaining(claim), findsNothing);
     }
+  });
+
+  testWidgets('says for each file what is proven about it', (tester) async {
+    ProvenWay way(ReceiptState state, [int phones = 0]) => trackedUpdate(
+      state: state,
+      receipts: List.filled(phones, (ReceiptState.relayed, trackingNow)),
+    );
+    TrackedIncident report(ReceiptState state) => TrackedIncident(
+      incidentId: 'inc_sos',
+      isSos: false,
+      isExercise: true,
+      details: const IncidentDetails(typeCode: 'flood'),
+      updates: [
+        trackedUpdate(state: state),
+        if (state == ReceiptState.cancelled)
+          trackedUpdate(kind: IncidentUpdateKind.cancelled),
+      ],
+      files: [
+        TrackedFile(
+          kind: 'photo',
+          bytes: 2048,
+          way: way(ReceiptState.relayed, 3),
+        ),
+        TrackedFile(
+          kind: 'video',
+          bytes: 20 * 1024 * 1024,
+          way: way(ReceiptState.queued),
+        ),
+        const TrackedFile(kind: 'voiceNote', bytes: 100),
+      ],
+      canBeRemoved: false,
+    );
+    List<String> rows() => [
+      for (final row in tester.widgetList<ReviewRow>(
+        find.byType(ReviewRow, skipOffstage: false),
+      ))
+        if (row.label.contains(RegExp('Photo|Video|Voice')))
+          '${row.label}: ${row.value}',
+    ];
+    final note = find.textContaining(
+      'A phone counts once it has the whole file',
+      skipOffstage: false,
+    );
+
+    tracking = FakeIncidentTracking([report(ReceiptState.received)]);
+    await openList(tester, travel: ReportTravel.forReal);
+    await tester.tap(find.textContaining(trackedSos().shortCode));
+    await tester.pumpAndSettle();
+    // The centre has the text, which says nothing about the files.
+    expect(rows(), [
+      'Photo, 2 KB: 3 phones nearby are carrying it',
+      'Video, 20.0 MB: Saved on this phone',
+      'Voice note, 100 B: Saved on this phone',
+    ]);
+    expect(note, findsOne);
+
+    tracking.incidents = [report(ReceiptState.cancelled)];
+    tracking.announce();
+    await tester.pumpAndSettle();
+    expect(rows(), everyElement(endsWith(': Cancelled by you')));
+    expect(note, findsNothing);
   });
 
   testWidgets('deletes a report that only this phone has', (tester) async {

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -78,6 +79,44 @@ void main() {
     expect((offer as OfferMessage).first, [sos]);
     expect(((answer as AnswerMessage).id, answer.isHere), (null, false));
     expect((skip as SkipMessage).ids, [sos]);
+  });
+
+  test('reads and writes what two phones say about a file', () {
+    final file = fixture['file']! as Map<String, Object?>;
+    final id = file['id']! as String;
+    final fingerprint = fixture['fingerprint']! as String;
+    expect(
+      shortIdOf(
+        fingerprint: base64Url.decode(base64Url.normalize(fingerprint)),
+        keyId: file['keyId']! as String,
+        messageId: file['messageId']! as String,
+      ),
+      id,
+    );
+    final messages = [
+      for (final step in (file['steps']! as List).cast<Map<String, Object?>>())
+        (decode(step['message']! as Map<String, Object?>)!, step['sha256']),
+    ];
+    for (final (message, hash) in messages) {
+      final found = base64Url.encode(sha256.convert(message.encode()).bytes);
+      expect(found.replaceAll('=', ''), hash);
+    }
+    final [(has, _), (fetch, _), (wait, _)] = messages;
+    expect((has as FilesMessage).pieces, {id: 2});
+    expect((wait as WaitMessage).id, id);
+    fetch as FetchMessage;
+    expect((fetch.id, fetch.from, fetch.length), (id, 262144, 12));
+
+    final text = base64Url.decode(base64Url.normalize(file['part']! as String));
+    final part = FilePart.decode(text);
+    expect((part.id, part.from), (id, fetch.from));
+    expect(part.data, [
+      for (var i = 0; i < fetch.length; i++) (fetch.from + i) % 251,
+    ]);
+    expect(part.encode(), text);
+    for (final wrong in [text.sublist(0, 11), text.sublist(1), Uint8List(0)]) {
+      expect(() => FilePart.decode(wrong), throwsFormatException);
+    }
   });
 
   test('an answer brings the signed receipt of the other phone', () async {
@@ -193,6 +232,25 @@ void main() {
       {'type': AnswerMessage.type, 'id': id, 'here': true, 'receipt': ''},
       {'type': AnswerMessage.type, 'id': id, 'here': true, 'receipt': 'a b'},
       {'type': AnswerMessage.type, 'id': id, 'here': true, 'receipt': 7},
+      {'type': FilesMessage.type},
+      {'type': FilesMessage.type, 'pieces': <String, Object?>{}},
+      {
+        'type': FilesMessage.type,
+        'pieces': {'short': 1},
+      },
+      {
+        'type': FilesMessage.type,
+        'pieces': {id: -1},
+      },
+      {
+        'type': FilesMessage.type,
+        'pieces': {for (var i = 0; i < 101; i++) '$i'.padLeft(8, '0'): 1},
+      },
+      {'type': FetchMessage.type, 'id': id, 'from': 0},
+      {'type': FetchMessage.type, 'id': id, 'from': 0, 'length': 0},
+      {'type': FetchMessage.type, 'id': id, 'from': -1, 'length': 1},
+      {'type': FetchMessage.type, 'from': 0, 'length': 1},
+      {'type': WaitMessage.type},
     ]) {
       expect(() => decode(json), throwsFormatException, reason: '$json');
     }

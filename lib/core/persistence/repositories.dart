@@ -1123,6 +1123,11 @@ class DriftRescueMeshLocalStore
           LIMIT -1 OFFSET ?7
         )
         UNION SELECT * FROM (
+          SELECT message_id FROM own WHERE payload_type = ?9
+          ORDER BY ${mustStaySql('own')}, expires_at DESC, message_id
+          LIMIT -1 OFFSET ?10
+        )
+        UNION SELECT * FROM (
           SELECT message_id FROM own ORDER BY ${_leastImportantFirst('own')}
           LIMIT max(0, (SELECT count(*) FROM own) - ?8)
         )
@@ -1137,6 +1142,8 @@ class DriftRescueMeshLocalStore
       Variable.withString(PayloadType.reportCreated),
       Variable.withInt(SenderQuota.carriedReports),
       Variable.withInt(SenderQuota.carriedMessages),
+      Variable.withString(PayloadType.attachmentAdded),
+      Variable.withInt(SenderQuota.carriedFiles),
     ],
   );
 

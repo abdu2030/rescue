@@ -124,7 +124,7 @@ class PhoneLinks {
       case PeerWrote(:final data):
         final phone = _linkedAt(peer);
         phone?.frames?.add(data);
-        if (phone?.proven != null) _keepPlace(phone!);
+        if (phone?.proven?.talk.isAboutFiles == false) _keepPlace(phone!);
         return;
       case ConnectionFailed():
         // A phone that was turned away for lack of a place keeps its turn.
@@ -171,7 +171,10 @@ class PhoneLinks {
         isFirst: _isFirst(phone.name),
         frames: frames,
         send: (frame) {
-          if (phone.frames == frames && phone.proven != null) _keepPlace(phone);
+          if (phone.frames == frames &&
+              phone.proven?.talk.isAboutFiles == false) {
+            _keepPlace(phone);
+          }
           return _transport.send(peer, frame);
         },
       );
@@ -366,7 +369,7 @@ class _Phone {
   FrameQueue? frames;
   ProvenPhone? proven;
 
-  /// True when neither phone said anything for some time.
+  /// True when neither phone said anything for some time, except about files.
   bool isQuiet = false;
 
   bool get isFound => foundAt != null;

@@ -1,9 +1,17 @@
 import '../../../core/protocol/compact_form.dart';
 import '../../../core/protocol/message_envelope.dart';
 import '../../../core/protocol/receipt_state.dart';
+import 'file_stock.dart';
+
+/// Something that a signed message names.
+abstract interface class NamedMessage {
+  /// The key that signed it. Together with [messageId] it names one message.
+  String get keyId;
+  String get messageId;
+}
 
 /// A message on this phone, without what it says.
-class StockItem {
+class StockItem implements NamedMessage {
   const StockItem({
     required this.keyId,
     required this.messageId,
@@ -16,8 +24,9 @@ class StockItem {
     this.isSpent = false,
   });
 
-  /// The key that signed it. Together with [messageId] it names one message.
+  @override
   final String keyId;
+  @override
   final String messageId;
   final String payloadType;
   final MessagePriority priority;
@@ -60,7 +69,7 @@ abstract interface class MessageStock {
   Future<SignedMessage?> give(StockItem item);
 
   /// The device [deviceId] has the message now. [receipt] proves it, unless the
-  /// message was itself a receipt.
+  /// message was itself a receipt, or describes a file that is not there yet.
   Future<void> wasTaken(
     SignedMessage message, {
     required SignedMessage? receipt,
@@ -75,4 +84,7 @@ abstract interface class MessageStock {
 
   /// Another phone gave something that is no message.
   Future<void> gotUnreadable();
+
+  /// The files that some of the messages describe.
+  FileStock get files;
 }

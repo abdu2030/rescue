@@ -77,6 +77,25 @@ class EvidenceUsage {
   final int totalBytes;
 }
 
+/// The copy of a file that other phones get: the smaller one when there is one.
+/// It comes last in the alphabet.
+const travellingVariant = '''
+  SELECT max(variant) FROM evidence_variants
+  WHERE attachment_id = file.attachment_id
+    AND variant IN ('original', 'transfer')
+''';
+
+/// A photo or recording of a report, and the message that describes it.
+typedef EvidenceOfIncident = ({
+  String kind,
+
+  /// Of the copy that travels.
+  int byteLength,
+
+  /// Null until the report itself is on another phone.
+  String? messageId,
+});
+
 abstract interface class IncidentDraftRepository {
   /// Creates or updates a draft that is still being edited.
   Future<void> upsertDraft({
@@ -125,6 +144,9 @@ abstract interface class EvidenceAttachmentRepository {
   Future<EvidenceUsage> usage(String draftId);
 
   Future<Set<String>> allFileNames();
+
+  /// The photos and recordings of each report, in the order of the person.
+  Future<Map<String, List<EvidenceOfIncident>>> evidenceByIncident();
 
   /// Reports with evidence that were cancelled or refused before [cutoff].
   Future<List<String>> closedIncidentsWithEvidence(DateTime cutoff);
@@ -357,6 +379,31 @@ class DriftEvidenceStore
         .customSelect('SELECT file_name FROM evidence_variants')
         .get();
     return _fileNames(rows).toSet();
+  }
+
+  @override
+  Future<Map<String, List<EvidenceOfIncident>>> evidenceByIncident() async {
+    final rows = await database.customSelect('''
+      SELECT draft.incident_id, file.kind, copy.byte_length, done.message_id
+      FROM evidence_attachments AS file
+      JOIN incident_drafts AS draft ON draft.draft_id = file.draft_id
+      JOIN evidence_variants AS copy
+        ON copy.attachment_id = file.attachment_id
+        AND copy.variant = ($travellingVariant)
+      LEFT JOIN described_files AS done
+        ON done.attachment_id = file.attachment_id
+      WHERE draft.incident_id IS NOT NULL
+      ORDER BY file.added_at, file.attachment_id
+    ''').get();
+    final files = <String, List<EvidenceOfIncident>>{};
+    for (final row in rows) {
+      (files[row.read<String>('incident_id')] ??= []).add((
+        kind: row.read('kind'),
+        byteLength: row.read('byte_length'),
+        messageId: row.readNullable('message_id'),
+      ));
+    }
+    return files;
   }
 
   @override

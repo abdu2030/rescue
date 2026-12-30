@@ -48,11 +48,11 @@ After the proof, and never before (PEER-003), each phone sends the canonical JSO
 | `messageVersions` | The versions of the message envelope that it reads |
 | `takes` | The payload types that it takes over from other phones |
 | `maxMessageBytes` | The largest message with its payload, unpacked. At least 1024, because every phone must be able to take an SOS |
-| `maxChunkBytes` | The largest piece of a photo or video. `0` means none |
+| `maxChunkBytes` | The largest piece of a photo or recording that it checks and keeps at once, `262144`. `0` means that it takes none |
 | `battery` | `enough`, `low` below 20 %, `critical` below 10 %. A phone that charges has enough. Left out when it is not known |
 | `space` | `enough`, `low` below 500 MB, `critical` below 200 MB. Left out when it is not known |
 
-- `takes` holds the four kinds of locked reports and `message.receipt.v1`. A phone whose storage does not work leaves out what it cannot store. A full phone leaves nothing out, because it can make room for an SOS. Public alerts are missing, because no phone can check yet that an organisation wrote one. `maxChunkBytes` is `0`. A phone must not say more than it does, or others would send for nothing.
+- `takes` holds the five kinds of locked messages about an incident and `message.receipt.v1`. A phone whose storage does not work leaves out what it cannot store. A full phone leaves nothing out, because it can make room for an SOS. Public alerts are missing, because no phone can check yet that an organisation wrote one. A phone must not say more than it does, or others would send for nothing.
 - Between two phones, the smaller limit counts. A phone sends only what the other one takes.
 - These are claims. They help to choose, and never prove that something was taken. Only a signed receipt does that.
 - Battery and space are rough, because exact numbers would help to follow a phone.
@@ -124,16 +124,48 @@ The table `peer_checkpoints` is not used for this. It would be a list of all pho
 
 The example with its hashes is in `fixtures/session-inventory.v1.json`. The last text of `conversation` is a real answer with a signed receipt. `later` has an offer with a new SOS, the answer to a message that cannot be read, and what a phone says when it got that SOS from a third one.
 
+## Photos, Videos, and Recordings
+
+Their descriptions are messages like all others, see `message-envelope-v1.md`. The files follow after all messages, in two sizes (MESH-006, MEDIA-005):
+
+- **A piece** has 256 KB. It is what a phone checks against the signed hash, stores, and never needs again.
+- **A part** has 1 to 16 KB. It is what goes over the radio at once.
+
+| `type` | From | Fields | Meaning |
+| --- | --- | --- | --- |
+| `session.files.v1` | Both | `pieces` | "I have so many pieces of these files, from the first one on." Up to 100 files, by the id of the description. A later number replaces an earlier one, and `0` takes it back |
+| `session.fetch.v1` | The phone that asks | `id`, `from`, `length` | "Give me this part of the file." It is inside of one piece |
+| `session.wait.v1` | The phone that gives | `id` | "You cannot get this file from me now." A new `session.files.v1` tells when that is over |
+
+The answer to `session.fetch.v1` is no JSON: the byte `0x70`, the six bytes of the id, `from` as four bytes with the highest first, and then the data.
+
+- **One part at a time.** The phone asks for the next part only when it has the last one. So nothing large waits inside of the radio, where a new SOS could not pass it.
+- **Messages first.** No part is asked for or given while a message is on its way or wanted, in either direction (MESH-002). After a phone has named a new critical message, it gives no part for up to 3 seconds, so that the other phone can ask for it.
+- **The size of a part** begins with 1 KB. It doubles when a part needed less than 250 ms, and halves when it needed more than 600 ms. In a test without a radio, with 2 KB in a second, a new SOS was on its way in less than 2 seconds during a video, from either phone.
+- **The pieces come in their order.** So one number says how far a file came. It is stored after each piece, and belongs to the file, not to a phone. After a break, any phone with more pieces can go on with the next one. At most the piece that was on its way is lost.
+- **A phone passes on what it has,** also before the file is complete.
+- **Every piece is checked** before it is stored. A wrong one is thrown away and asked for again. After three wrong pieces of a file, the phone does not ask the same phone for it for 15 minutes, then for 30, and so on up to 8 hours. The same happens when no answer comes for 40 seconds, or when the piece could not be stored.
+- **At the end** the phone reads the whole file once more and compares its hash. When a piece got damaged on the phone itself, the transfer goes back to it. When all pieces are right and the whole is not, its writer signed something wrong: the file is deleted and never asked for again.
+- **Several phones** never give the same piece at the same time. The phone asks only one of them for each file.
+- **Which file first:** by priority. Then one that has begun goes before a new one.
+- **Low battery or little space (MESH-007).** Below 20 % and without a charger, a phone takes back what it said about its files and asks for none. With less than 500 MB of free space, it asks for none, and still gives its own. A piece that has begun may end. The phone looks every 30 seconds, and goes on by itself.
+- **A crowd:** a conversation that is only about files does not count as busy. So its phone gives up its place when another one waits, see "When a Phone Is Turned Away", and the file goes on later.
+- One phone gets the same file at most four times in one conversation. Otherwise somebody could empty the battery of others.
+
+A phone is turned away with `otherVersion` when it asks for a file that it was not told about, for parts of two pieces at once, or for more than 16 KB, when it gives a part that nobody asked for or another length, or when it names more than 5000 files.
+
+`file` in `fixtures/session-inventory.v1.json` is an example.
+
 ## What Travels No Further
 
 The phone checks this when it makes its list and once more when it hands a message over (MESH-004). `message-envelope-v1.md` has the reasons.
 
 | Message | What happens |
 | --- | --- |
-| Expired | Not given. Deleted before the next connection |
+| Expired | Not given. Deleted before the next connection, with its file |
 | Came over 7 phones, or over as many as its writer allowed | Stays, and is not given |
-| A report that its writer cancelled, with its corrections | Stays, and is not given. The cancellation is |
-| Written by a device that an organisation withdrew later | Stays, and is not given |
+| A report that its writer cancelled, with its corrections | Stays, and is not given. The cancellation is. Its files are deleted |
+| Written by a device that an organisation withdrew later | Stays, and is not given. Its files are deleted |
 | Readable, or for another audience than its kind has | Never stored |
 
 What stays is not offered. A cancelled or withdrawn message still counts as here, so the phone does not ask for it again, and it goes first when the phone needs room. A copy that came over 7 phones can be replaced by a better one, see the next part.
@@ -164,11 +196,15 @@ Every phone nearby is a guest that nobody has checked. So no single one may take
 | Reports of one writer | 15, which is 5 a day for the 3 days that a report lives |
 | All messages of one writer, without receipts | 100 |
 | Receipts that this phone carries about one message | 3 |
+| Descriptions of files of one writer | 20 |
+| Files of one writer | 64 MB together |
 | All messages of others | 10,000, less than 200 MB (NFR-015) |
+| All files of others | What the messages leave of 200 MB |
 
 - **The writer's own phone waits too.** The sixth report in 24 hours leaves when the first of the five before it is 24 hours old. The page of the report says so, with the time, and that an SOS is right when somebody is in danger. An SOS never waits for this, and neither do corrections and cancellations.
 - **A full phone makes room.** What goes first: cancelled reports and what withdrawn devices wrote, then the lowest priority, then receipts before reports, then what ends sooner. If the new message itself would be the first to go, it is refused as `full`. So an SOS always finds room among normal messages.
-- **Almost no battery or space.** When one of the two phones is below 10 % and does not charge, or the one that gets messages has less than 200 MB, only critical messages and receipts are given (MESH-007). This also holds for the own reports of the person. "Is this phone ready?" says so. Below 20 % only photos and videos stop, and there are none on the way yet.
+- **Files make room for messages,** never the other way round. When the room gets less, the files of the least important reports are deleted first.
+- **Almost no battery or space.** When one of the two phones is below 10 % and does not charge, or the one that gets messages has less than 200 MB, only critical messages and receipts are given (MESH-007). This also holds for the own reports of the person. "Is this phone ready?" says so. Below 20 % only photos and recordings stop.
 - The limits count a device key, not a person. See "Known Limits".
 
 ## The Short Number
@@ -217,6 +253,10 @@ There is no server that registers devices yet. So nothing sets `revoked` today, 
 - When a phone gives up a message to make room, its receipt is already on the way. The writer may still read "1 phone nearby is carrying it". The app never says more than that, and other phones get the report too.
 - Who saves more than 15 reports in 72 hours waits so long for the last ones that they end before their turn.
 - A full phone refuses a normal message only after it came over the radio.
+- A video of 20 MB needs about three hours at 2 KB in a second. So most videos travel only when phones are near each other for a long time, or when the radio is faster. Text always goes first, and a photo of 300 KB needs about three minutes.
+- A phone that carries a file learns its size, and so can guess whether it is a photo or a video.
+- The receipt for a file is given only to the writer of the report, when the two phones meet. Carriers do not take it along yet, so the page can show fewer phones than there are.
+- When the coordination centre refused a report, phones that carry its files do not learn that. The files go on until they expire.
 - Two phones with thousands of different messages need many minutes, and keep their places for that time. After 15 minutes they part, and others get a turn.
 - Two phones can hand over the same message at the same moment. It is stored once, and the second time costs only radio.
 - The number of ways says little about how many phones carry a report. A phone that comes later and has the same report is not asked for it, and one phone with a better copy can count twice.
@@ -237,6 +277,9 @@ There is no server that registers devices yet. So nothing sets `revoked` today, 
 - `phone_capabilities_test.dart`: the example, later versions, and texts that no phone would send.
 - `phone_talk_test.dart`: a phone that writes more than anybody can read.
 - `inventory_message_test.dart`: the example, and texts that no phone would send.
+- `attached_file_test.dart`: the example of a description, and the largest one.
+- `file_exchange_test.dart`: five breaks without a piece sent twice, a new SOS during a video, damaged pieces, a low battery, little space, several phones, a silent phone, and phones that break the rules.
+- `files_between_phones_test.dart`: 20 MB with five breaks and closed apps, what the centre opens, damage on the phone itself, wrong hashes, the room for files, cancellations, and expiry, with real storage and keys.
 - `message_exchange_test.dart`: what two phones ask for, long lists, a new SOS that overtakes them, limits, an almost empty battery, a message that unpacks to 15 MB, handing over, three phones that share the work, copies that may not travel on, and phones that break the rules.
 - `fair_share_test.dart` and `sender_quota_test.dart`: the limits and pauses themselves.
 - `stored_message_stock_test.dart`: which messages may leave the phone.

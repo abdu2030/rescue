@@ -8,6 +8,7 @@ import '../security/device_identity.dart';
 import '../security/envelope_signing.dart';
 import '../security/sealed_payload.dart';
 import 'battery_log.dart';
+import 'carried_files.dart';
 import 'delivery_receipts.dart';
 import 'emergency_reserve.dart';
 import 'evidence_retention.dart';
@@ -15,6 +16,7 @@ import 'evidence_store.dart';
 import 'incident_outbox.dart';
 import 'local_database.dart';
 import 'message_inbox.dart';
+import 'outgoing_files.dart';
 import 'outgoing_messages.dart';
 import 'repositories.dart';
 import 'storage_recovery.dart';
@@ -24,6 +26,7 @@ class DeviceStorage {
   DeviceStorage._({
     required this.database,
     required this.evidenceDirectory,
+    required Directory carriedDirectory,
     required this.reserve,
     required this.putAsideAt,
     required DeviceEnvelopeSigner signer,
@@ -54,6 +57,19 @@ class DeviceStorage {
       centreKey: centreKey,
       clock: clock,
     );
+    outgoingFiles = OutgoingFiles(
+      store: messages,
+      signer: signer,
+      centreKey: centreKey,
+      directory: evidenceDirectory,
+      clock: clock,
+    );
+    carriedFiles = CarriedFiles(
+      store: messages,
+      inbox: inbox,
+      directory: carriedDirectory,
+      clock: clock,
+    );
     retention = EvidenceRetention(
       store: messages,
       evidence: evidence,
@@ -78,6 +94,8 @@ class DeviceStorage {
   late final DeliveryReceipts receipts;
   late final MessageInbox inbox;
   late final OutgoingMessages outgoing;
+  late final OutgoingFiles outgoingFiles;
+  late final CarriedFiles carriedFiles;
   late final EvidenceRetention retention;
 
   /// Fires after a report, its state, or the unfinished draft changed. A change
@@ -92,8 +110,16 @@ class DeviceStorage {
     _signing = outbox.queueEarlier(await outbox.unsigned());
   }
 
+  Future<void> _tidying = Future.value();
+
+  /// In the background too, because it may have to read large files.
+  void _tidy() {
+    _tidying = carriedFiles.load().then<void>((_) {}, onError: (_) {});
+  }
+
   Future<void> close() async {
     await _signing;
+    await _tidying;
     await database.close();
   }
 }
@@ -152,6 +178,7 @@ Future<DeviceStorage> openDeviceStorage({
   final storage = DeviceStorage._(
     database: database,
     evidenceDirectory: folder.evidenceDirectory,
+    carriedDirectory: folder.carriedDirectory,
     reserve: reserve,
     putAsideAt: await folder.putAsideAt,
     signer: signer,
@@ -160,6 +187,7 @@ Future<DeviceStorage> openDeviceStorage({
     clock: clock,
   );
   await storage.inbox.removeOld();
+  storage._tidy();
   await storage._queueEarlier();
   return storage;
 }

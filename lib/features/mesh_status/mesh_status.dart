@@ -1,5 +1,7 @@
+export 'data/stored_file_stock.dart' show StoredFileStock;
 export 'data/stored_known_phones.dart' show StoredKnownPhones;
 export 'data/stored_message_stock.dart' show StoredMessageStock;
+export 'domain/file_stock.dart';
 export 'domain/known_phones.dart';
 export 'domain/message_stock.dart';
 export 'domain/search_profile.dart';
