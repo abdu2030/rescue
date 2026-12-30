@@ -73,6 +73,14 @@ class StoredPhone {
     holdFor: holdFor,
   )).incidentId;
 
+  Future<String> writeReport({
+    MessagePriority priority = MessagePriority.normal,
+  }) async => (await outbox.queue(
+    payloadType: PayloadType.reportCreated,
+    priority: priority,
+    details: {'description': 'a wall fell'},
+  )).incidentId;
+
   /// The first message about [incidentId].
   Future<StoredMessage> message(String incidentId) async =>
       (await store.messagesForIncident(incidentId)).first;

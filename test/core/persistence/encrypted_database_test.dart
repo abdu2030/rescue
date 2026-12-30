@@ -63,8 +63,22 @@ void main() {
     await wrong.close();
   });
 
+  /// Turns the open database back into the version 8 layout.
+  Future<void> removeVersion9(RescueMeshDatabase database) async {
+    for (final statement in [
+      'DROP INDEX idx_inbound_list',
+      'DROP INDEX idx_inbound_audience',
+      'ALTER TABLE inbound_messages DROP COLUMN bytes',
+      'ALTER TABLE inbound_messages DROP COLUMN hops_made',
+      'PRAGMA user_version = 8',
+    ]) {
+      await database.customStatement(statement);
+    }
+  }
+
   /// Turns the open database back into the version 7 layout.
   Future<void> removeVersion8(RescueMeshDatabase database) async {
+    await removeVersion9(database);
     for (final statement in [
       'DROP TABLE refused_messages',
       'ALTER TABLE outbound_messages DROP COLUMN sealed_envelope_json',
@@ -132,6 +146,32 @@ void main() {
       await database.customStatement(statement);
     }
   }
+
+  test('upgrades version 8', () async {
+    final original = open();
+    await DriftRescueMeshLocalStore(original).saveInbound(_message, now);
+    await removeVersion9(original);
+    await original.close();
+
+    final upgraded = open();
+    final row = await upgraded
+        .customSelect('SELECT bytes, hops_made FROM inbound_messages')
+        .getSingle();
+    expect(
+      row.read<int>('bytes'),
+      _message.envelopeJson.length + _message.payloadJson.length,
+    );
+    expect(row.read<int>('hops_made'), 0);
+    // The list must not read the messages themselves.
+    final plan = await upgraded
+        .customSelect(
+          'EXPLAIN QUERY PLAN '
+          'SELECT priority, bytes, hops_made FROM inbound_messages',
+        )
+        .getSingle();
+    expect(plan.read<String>('detail'), contains('idx_inbound_list'));
+    await upgraded.close();
+  });
 
   test('upgrades version 7, also when an upgrade was interrupted', () async {
     final original = open();

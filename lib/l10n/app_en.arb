@@ -1282,6 +1282,19 @@
     "description": "When this version can pass reports on. Never promise that somebody will carry a report, or that help comes",
     "x-safety": true
   },
+  "reportWaitsTurn": "This phone may pass on {count} reports in 24 hours. This one waits until {time}. If somebody is in danger now, use SOS.",
+  "@reportWaitsTurn": {
+    "description": "After the note that only this phone has the report. An SOS never waits for this. Never promise that somebody will carry a report",
+    "x-safety": true,
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "stateRelayed": "{count, plural, =1{1 phone nearby is carrying it} other{{count} phones nearby are carrying it}}",
   "@stateRelayed": {
     "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
@@ -2229,6 +2242,16 @@
   "batteryNo": "{percent} %. Battery saver makes it last longer.",
   "@batteryNo": {
     "description": "Check of the phone. Each question has the answer yes or no",
+    "x-safety": true,
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "batteryCritical": "{percent} %. To save battery, this phone passes on only SOS and life-threatening reports now.",
+  "@batteryCritical": {
+    "description": "Check of the phone, below 10 %. Each question has the answer yes or no. Life-threatening is the first choice for how urgent a report is",
     "x-safety": true,
     "placeholders": {
       "percent": {

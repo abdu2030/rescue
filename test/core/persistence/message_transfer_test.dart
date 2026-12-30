@@ -99,6 +99,24 @@ void main() {
       expect(await author.give(waiting), isNull);
     });
 
+    test('the sixth report in a day waits, and an SOS never does', () async {
+      final ids = [for (var i = 0; i < 6; i++) await author.writeReport()];
+      for (final id in ids.take(5)) {
+        expect(await author.give(id), isNotNull);
+      }
+      expect(await author.give(ids.last), isNull);
+      expect(await author.give(await author.writeSos()), isNotNull);
+      // A change does not overtake its report.
+      await author.outbox.correct(ids.last, changes: {'peopleAffected': 3});
+      final waiting = await author.store.messagesForIncident(ids.last);
+      expect(
+        {for (final it in waiting) it.nextAttemptAt},
+        {now.add(const Duration(hours: 24))},
+      );
+      now = now.add(const Duration(hours: 24));
+      expect(await author.give(ids.last), isNotNull);
+    });
+
     test('failing hides no proof', () async {
       final id = await author.writeSos();
       final given = (await author.give(id))!;
@@ -252,6 +270,13 @@ void main() {
         ),
         (
           MessageRefusal.notAllowed,
+          'nobody knows what it is about',
+          await signed({
+            'audience': {'type': 'public'},
+          }),
+        ),
+        (
+          MessageRefusal.notAllowed,
           'a message that never ends',
           await signed({'expiresAt': '2036-01-01T00:00:00.000Z'}),
         ),
@@ -266,7 +291,7 @@ void main() {
       ]) {
         expect(await refusalOf(message), reason, reason: what);
       }
-      expect(await carrier.refusals, {'notAllowed': 6, 'tooOld': 1});
+      expect(await carrier.refusals, {'notAllowed': 7, 'tooOld': 1});
       expect(await carrier.store.inboundCount(), 1);
     });
 
@@ -306,15 +331,15 @@ void main() {
       expect(next.envelope.hopsMade, 2);
     });
 
-    test('a full phone takes only news about its own reports', () async {
-      expect(await carrier.inbox.takes(), contains(PayloadType.sosCreated));
+    test('a full phone gives up what matters least for an SOS', () async {
       await carrier.database.customStatement(
         '''
           WITH RECURSIVE n(i) AS
             (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?1)
           INSERT INTO inbound_messages
-          SELECT i, i, '', '', 'low', '', NULL, 7, '', 'k', '', 'relayed', ?2,
-            ?3, NULL, '{}', '{}' FROM n
+          SELECT i, i, '', '', iif(i = 7, 'normal', 'critical'), '', NULL, 7,
+            '', 'k' || i, '', 'relayed', ?2, ?3, NULL, '{}', '{}', 4, 0
+            FROM n
         ''',
         [
           MessageInbox.mostMessages,
@@ -322,14 +347,99 @@ void main() {
           now.add(const Duration(hours: 1)).toIso8601String(),
         ],
       );
-      expect(await carrier.inbox.takes(), {PayloadType.messageReceipt});
-      final given = (await author.give(await author.writeSos()))!;
-      expect(await refusalOf(given), MessageRefusal.full);
+      expect(await carrier.inbox.takes(), contains(PayloadType.sosCreated));
+      final report = (await author.give(
+        await author.writeReport(priority: MessagePriority.low),
+      ))!;
+      expect(await refusalOf(report), MessageRefusal.full);
+      expect(
+        await carrier.store.inbound(keyId: 'k7', messageId: '7'),
+        isNotNull,
+      );
+      expect(await carrier.store.reportTimes(now), isEmpty);
+
+      final sos = (await author.give(await author.writeSos()))!;
+      expect(await refusalOf(sos), isNull);
+      expect(await carrier.store.inbound(keyId: 'k7', messageId: '7'), isNull);
+      expect(
+        await carrier.store.inboundCount(),
+        MessageInbox.mostMessages * 0.99,
+      );
+      expect(await carrier.refusals, {'full': 1});
 
       // Old messages make place by themselves.
       now = now.add(const Duration(hours: 1));
-      expect(await refusalOf(given), isNull);
-      expect(await carrier.store.inboundCount(), 1);
+      await carrier.inbox.takes();
+      expect(await refusalOf(report), isNull);
+      expect(await carrier.store.inboundCount(), 2);
+    });
+
+    test('one writer has three open SOS, and the newest stay', () async {
+      final given = <SignedMessage>[];
+      final ids = <String>[];
+      for (var i = 0; i < 4; i++) {
+        now = now.add(const Duration(minutes: 1));
+        ids.add(await author.writeSos());
+        given.add((await author.give(ids.last))!);
+      }
+      for (final message in given) {
+        expect(await refusalOf(message), isNull);
+      }
+      Future<bool> has(SignedMessage message) async =>
+          await carrier.store.inbound(
+            keyId: message.envelope.signature.keyId,
+            messageId: message.envelope.messageId,
+          ) !=
+          null;
+      expect(
+        [for (final it in given) await has(it)],
+        [false, true, true, true],
+      );
+      expect(await refusalOf(given.first), MessageRefusal.full);
+      // The one that is here gets its receipt again.
+      expect(await refusalOf(given.last), isNull);
+      // Another writer is not concerned.
+      expect(
+        await refusalOf((await third.give(await third.writeSos()))!),
+        isNull,
+      );
+
+      // An SOS that ended leaves its place.
+      await author.outbox.cancel(ids.last, reason: .noLongerNeeded);
+      final end = (await author.store.messagesForIncident(
+        ids.last,
+      )).singleWhere((it) => it.payloadType == PayloadType.incidentCancelled);
+      final ending = (await author.outgoing.give(
+        keyId: end.signatureKeyId,
+        messageId: end.messageId,
+      ))!;
+      expect(await refusalOf(ending), isNull);
+      expect(await refusalOf(given.first), isNull);
+    });
+
+    test('three receipts of others are enough for one message', () async {
+      final given = (await author.give(await author.writeSos()))!;
+      await carrier.inbox.take(given);
+      for (var seed = 20; seed < 24; seed++) {
+        final phone = StoredPhone(
+          seed,
+          centreKey: centre.key,
+          clock: () => now,
+        );
+        addTearDown(phone.close);
+        final receipt = (await phone.inbox.take(given))!;
+        // Whoever took it has it, also when nobody keeps the proof.
+        expect(
+          await carrier.inbox.takeAnswer(
+            receipt,
+            about: given.envelope,
+            deviceId: await phone.deviceId,
+          ),
+          isTrue,
+        );
+      }
+      expect(await carrier.store.inboundCount(), 4);
+      expect(await carrier.refusals, isEmpty);
     });
 
     test('messages of others stay for 72 hours at most', () async {

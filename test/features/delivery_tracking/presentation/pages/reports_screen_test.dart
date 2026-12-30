@@ -82,6 +82,34 @@ void main() {
     }
   });
 
+  testWidgets('says until when a report waits for its turn', (tester) async {
+    final later = trackingNow.add(const Duration(hours: 2));
+    final carried = trackedUpdate(
+      state: ReceiptState.relayed,
+      receipts: [(ReceiptState.relayed, trackingNow)],
+    );
+    for (final (report, travel, isSaid) in [
+      (waitingReport(waitsUntil: later), ReportTravel.forReal, true),
+      (waitingReport(waitsUntil: later), ReportTravel.staysHere, false),
+      (waitingReport(waitsUntil: trackingNow), ReportTravel.forReal, false),
+      (
+        waitingReport(waitsUntil: later, updates: [carried]),
+        ReportTravel.forReal,
+        false,
+      ),
+      (trackedSos(), ReportTravel.forReal, false),
+    ]) {
+      tracking = FakeIncidentTracking([report]);
+      await openList(tester, travel: travel);
+      await tester.tap(find.textContaining(report.shortCode));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('5 reports in 24 hours. This one waits until'),
+        isSaid ? findsOne : findsNothing,
+      );
+    }
+  });
+
   testWidgets('says so when there is nothing yet', (tester) async {
     tracking = FakeIncidentTracking([]);
     await openList(tester);

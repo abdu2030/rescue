@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/protocol/incident_payload.dart';
 import '../../../../core/protocol/receipt_state.dart';
+import '../../../../core/protocol/sender_quota.dart';
 import '../../../../design_system/components/age_builder.dart';
 import '../../../../design_system/components/choice_dialog.dart';
 import '../../../../design_system/components/form_tiles.dart';
@@ -176,8 +177,17 @@ class _ReportPageState extends State<ReportPage> {
         }
       }
     }
+    final travel = ReportTravel.of(context);
     return [
-      stateNote(texts, state, ReportTravel.of(context)),
+      stateNote(texts, state, travel),
+      if (incident.waitsUntil case final time?
+          when time.isAfter(now) &&
+              state == ReceiptState.queued &&
+              travel.works)
+        texts.reportWaitsTurn(
+          SenderQuota.reportsPerDay,
+          clockText(context, time, now),
+        ),
       if (incident.isCorrectionBehind(now)) texts.reportCorrectionBehind,
     ].join(' ');
   }

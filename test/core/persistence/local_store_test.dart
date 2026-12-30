@@ -2,7 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:rescue/core/persistence/local_database.dart';
 import 'package:rescue/core/persistence/repositories.dart';
+import 'package:rescue/core/protocol/message_envelope.dart';
 import 'package:rescue/core/protocol/receipt_state.dart';
+import 'package:rescue/core/protocol/sender_quota.dart';
 
 void main() {
   late RescueMeshDatabase database;
@@ -19,15 +21,15 @@ void main() {
   });
 
   test('stores inbound envelope and queued receipt transactionally', () async {
-    Future<bool> save(String receiptId) => store.storeInboundAndQueueReceipt(
+    Future<InboundOutcome> save(String receiptId) => store.storeInbound(
       inbound: _message('env_in_1', 'msg_1', receiptState: 'received'),
       receivedAt: now,
       receipt: _message(receiptId, 'msg_receipt_1'),
-      queuedAt: now,
+      mostMessages: 10,
     );
-    expect(await save('env_out_receipt_1'), isTrue);
+    expect(await save('env_out_receipt_1'), InboundOutcome.stored);
     // Two phones hand over the same message.
-    expect(await save('env_out_receipt_2'), isFalse);
+    expect(await save('env_out_receipt_2'), InboundOutcome.alreadyHere);
 
     final inbound = await store.inbound(keyId: 'key_dev_1', messageId: 'msg_1');
     final dueOutbound = await store.dueOutbound(now);
@@ -41,17 +43,94 @@ void main() {
 
   test('rolls back inbox write when outbox insert fails', () async {
     await expectLater(
-      store.storeInboundAndQueueReceipt(
+      store.storeInbound(
         inbound: _message('env_in_rollback', 'msg_rollback'),
         receivedAt: now,
         receipt: _message('env_bad_receipt', 'msg_bad', hopLimit: -1),
-        queuedAt: now,
+        mostMessages: 10,
       ),
       throwsA(anything),
     );
 
     expect(await store.inboundCount(), 0);
     expect(await store.dueOutbound(now), isEmpty);
+  });
+
+  group('makes room', () {
+    Future<InboundOutcome> keep(
+      String id, {
+      String writer = 'dev_1',
+      String kind = PayloadType.incidentCorrected,
+      String priority = 'critical',
+      Duration lives = const Duration(hours: 72),
+      int most = 1000,
+    }) => store.storeInbound(
+      inbound: _message(
+        'env_$id',
+        id,
+        signatureKeyId: 'key_$writer',
+        payloadType: kind,
+        priority: priority,
+        expiresAt: now.add(lives),
+      ),
+      receivedAt: now,
+      mostMessages: most,
+    );
+
+    Future<List<String>> ids() async => [
+      for (final row
+          in await database
+              .customSelect(
+                'SELECT message_id FROM inbound_messages ORDER BY message_id',
+              )
+              .get())
+        row.read<String>('message_id'),
+    ];
+
+    test('by giving up what matters least', () async {
+      const hour = Duration(hours: 1);
+      await keep('a', priority: 'low');
+      await keep('b', priority: 'normal');
+      await keep('c', kind: PayloadType.messageReceipt);
+      await keep('d', lives: hour);
+      await keep('e');
+      for (final (i, left) in ['bcde', 'cde', 'de', 'e'].indexed) {
+        expect(await keep('x$i', most: 5), InboundOutcome.stored);
+        expect((await ids()).where((id) => id.length == 1).join(), left);
+      }
+
+      // What ends sooner than all others does not come in. A date far in the
+      // future does not help either.
+      expect(await keep('f', lives: hour, most: 5), InboundOutcome.noRoom);
+      expect(await ids(), isNot(contains('f')));
+      await keep('y', lives: const Duration(days: 9000), most: 5);
+      await keep('z', most: 5);
+      expect(await ids(), hasLength(5));
+    });
+
+    test('one writer never fills the phone', () async {
+      await keep('other', writer: 'dev_2', priority: 'low');
+      for (var i = 0; i < SenderQuota.carriedMessages + 5; i++) {
+        await keep('m$i', lives: Duration(hours: 1, minutes: i));
+      }
+      expect(await store.inboundCount(), SenderQuota.carriedMessages + 1);
+      expect(await ids(), contains('other'));
+
+      for (var i = 0; i < SenderQuota.carriedReports + 1; i++) {
+        await keep(
+          'r$i',
+          writer: 'dev_3',
+          kind: PayloadType.reportCreated,
+          lives: Duration(hours: 1, minutes: i),
+        );
+      }
+      final left = await ids();
+      expect(left, isNot(contains('r0')));
+      expect(
+        left.where((id) => id.startsWith('r')),
+        hasLength(SenderQuota.carriedReports),
+      );
+    });
   });
 
   test('hands out the most important message first', () async {
@@ -262,21 +341,24 @@ StoredMessageDraft _message(
   int hopLimit = 4,
   int logicalCounter = 0,
   DateTime? nextAttemptAt,
+  String signatureKeyId = 'key_dev_1',
+  String payloadType = 'incident.report.created.v1',
+  DateTime? expiresAt,
 }) {
   return StoredMessageDraft(
     envelopeId: envelopeId,
     messageId: messageId,
     schemaVersion: 'rescuemesh.message-envelope.v1',
-    payloadType: 'incident.report.created.v1',
+    payloadType: payloadType,
     priority: priority,
     audienceType: 'organisation',
     audienceId: 'org_1',
     hopLimit: hopLimit,
     payloadHash: 'hash_$envelopeId',
-    signatureKeyId: 'key_dev_1',
+    signatureKeyId: signatureKeyId,
     encryptionMode: 'xchacha20-poly1305',
     receiptState: receiptState,
-    expiresAt: DateTime.utc(2026, 8, 6),
+    expiresAt: expiresAt ?? DateTime.utc(2026, 8, 6),
     envelopeJson: '{"envelopeId":"$envelopeId"}',
     payloadJson: '{"messageId":"$messageId"}',
     fromPeerId: 'peer_alpha',

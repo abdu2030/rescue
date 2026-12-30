@@ -190,6 +190,7 @@ class TrackedIncident {
     required this.updates,
     required this.canBeRemoved,
     this.startedAt,
+    this.waitsUntil,
   });
 
   final String incidentId;
@@ -207,6 +208,10 @@ class TrackedIncident {
   /// True until the first attempt to pass it on. Then another phone may have it
   /// and only a signed cancellation can follow it.
   final bool canBeRemoved;
+
+  /// When a report may leave this phone that came after too many others. Null
+  /// for an SOS, and once somebody was asked to carry it.
+  final DateTime? waitsUntil;
 
   /// What the report does not say yet.
   List<IncidentField> get unsaidFields => [

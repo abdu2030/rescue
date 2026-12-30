@@ -1,6 +1,7 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rescue/l10n/report_travel.dart';
 import 'package:rescue/l10n/texts.dart';
 
 import 'filler_texts.dart';
@@ -37,13 +38,15 @@ const _phone = Size(360, 640);
 
 /// Draws [screen] in each style, checks that no text is cut off, and compares it
 /// with the stored picture. [act] brings the screen into the right state. A
-/// finger is on [held] while the picture is taken.
+/// finger is on [held] while the picture is taken. [travel] is true for all
+/// pages that open.
 Future<void> takePictures(
   WidgetTester tester,
   String name,
   Widget Function() screen, {
   Future<void> Function()? act,
   Finder? held,
+  ReportTravel travel = ReportTravel.staysHere,
 }) async {
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -63,12 +66,15 @@ Future<void> takePictures(
           ...RescueLocalizations.localizationsDelegates,
         ],
         theme: style.isNight ? RescueTheme.night() : RescueTheme.light(),
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(
-            textScaler: TextScaler.linear(style.textScale),
-            alwaysUse24HourFormat: true,
+        builder: (context, child) => ReportTravelScope(
+          travel: travel,
+          child: MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: TextScaler.linear(style.textScale),
+              alwaysUse24HourFormat: true,
+            ),
+            child: child!,
           ),
-          child: child!,
         ),
         home: screen(),
       ),

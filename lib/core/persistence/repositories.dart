@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../protocol/message_envelope.dart';
 import '../protocol/receipt_state.dart';
+import '../protocol/sender_quota.dart';
 import 'local_database.dart';
 
 class StoredMessageDraft {
@@ -281,6 +282,18 @@ class SyncCursorRecord extends SyncCursorDraft {
   });
 }
 
+/// What became of a message of another phone.
+enum InboundOutcome {
+  stored,
+
+  /// It was here before. Nothing changed.
+  alreadyHere,
+
+  /// Its sender has used its share, or this phone is full of messages that
+  /// matter more. Nothing changed.
+  noRoom,
+}
+
 abstract interface class InboxRepository {
   /// Returns false, and changes nothing, when it is already here.
   Future<bool> saveInbound(StoredMessageDraft message, DateTime receivedAt);
@@ -310,6 +323,10 @@ abstract interface class OutboxRepository {
   /// Adding the same envelope again changes nothing, so it cannot undo a state
   /// that was reached in the meantime.
   Future<void> enqueueOutbound(StoredMessageDraft message, DateTime queuedAt);
+
+  /// When the reports of this phone were written that did not expire yet, the
+  /// oldest first. Times after [now] mean that the clock was set back.
+  Future<List<DateTime>> reportTimes(DateTime now);
 
   /// Messages that may be passed on now, most important first.
   Future<List<StoredMessage>> dueOutbound(DateTime now, {int limit = 50});
@@ -363,13 +380,20 @@ abstract interface class OutboxRepository {
 
 abstract interface class InboxOutboxRepository
     implements InboxRepository, OutboxRepository {
-  /// Both or neither. Returns false, and changes nothing, when the message is
-  /// already here.
-  Future<bool> storeInboundAndQueueReceipt({
+  /// Both or neither. Afterwards nobody has more than a [SenderQuota] here, and
+  /// there are at most [mostMessages]. What matters least is deleted for that.
+  Future<InboundOutcome> storeInbound({
     required StoredMessageDraft inbound,
     required DateTime receivedAt,
-    required StoredMessageDraft receipt,
-    required DateTime queuedAt,
+    required int mostMessages,
+    StoredMessageDraft? receipt,
+  });
+
+  /// How many receipts of others this phone carries for one message of the
+  /// device [authorId].
+  Future<int> carriedReceiptCount({
+    required String messageId,
+    required String authorId,
   });
 
   /// The receipt that this phone signed for a message of the device [authorId].
@@ -585,6 +609,24 @@ class DriftRescueMeshLocalStore
   }
 
   @override
+  Future<List<DateTime>> reportTimes(DateTime now) async {
+    final rows = await database
+        .customSelect(
+          '''
+        SELECT queued_at FROM outbound_messages
+        WHERE payload_type = ?1 AND queued_at <= ?2 AND expires_at > ?2
+        ORDER BY queued_at
+      ''',
+          variables: [
+            Variable.withString(PayloadType.reportCreated),
+            Variable.withString(_encodeDate(now)),
+          ],
+        )
+        .get();
+    return [for (final row in rows) _decodeDate(row.read('queued_at'))];
+  }
+
+  @override
   Future<List<StoredMessage>> dueOutbound(
     DateTime now, {
     int limit = 50,
@@ -599,14 +641,7 @@ class DriftRescueMeshLocalStore
           AND (next_attempt_at IS NULL OR next_attempt_at <= ?1
             OR queued_at > ?1)
           AND receipt_state IN ('queued', 'failed')
-        ORDER BY
-          CASE priority
-            WHEN 'critical' THEN 0
-            WHEN 'urgent' THEN 1
-            WHEN 'normal' THEN 2
-            ELSE 3
-          END,
-          expires_at, logical_counter, envelope_id
+        ORDER BY $priorityRank, expires_at, logical_counter, envelope_id
         LIMIT ?2
       ''',
           variables: [
@@ -857,17 +892,108 @@ class DriftRescueMeshLocalStore
   }
 
   @override
-  Future<bool> storeInboundAndQueueReceipt({
+  Future<InboundOutcome> storeInbound({
     required StoredMessageDraft inbound,
     required DateTime receivedAt,
-    required StoredMessageDraft receipt,
-    required DateTime queuedAt,
-  }) {
-    return database.transaction(() async {
-      if (!await saveInbound(inbound, receivedAt)) return false;
-      await enqueueOutbound(receipt, queuedAt);
-      return true;
-    });
+    required int mostMessages,
+    StoredMessageDraft? receipt,
+  }) async {
+    try {
+      return await database.transaction(() async {
+        if (!await saveInbound(inbound, receivedAt)) {
+          return InboundOutcome.alreadyHere;
+        }
+        await _deleteSurplusOf(inbound.signatureKeyId);
+        final surplus = await inboundCount() - mostMessages;
+        if (surplus > 0) {
+          // Some more, because looking for them takes long.
+          await _deleteLeastImportant(surplus + mostMessages ~/ 100);
+        }
+        final stored = await this.inbound(
+          keyId: inbound.signatureKeyId,
+          messageId: inbound.messageId,
+        );
+        if (stored == null) throw const _NoRoomException();
+        if (receipt != null) await enqueueOutbound(receipt, receivedAt);
+        return InboundOutcome.stored;
+      });
+    } on _NoRoomException {
+      return InboundOutcome.noRoom;
+    }
+  }
+
+  /// Of one writer. The newest of each kind stay. A person who calls for help
+  /// again is most likely where the newest SOS says.
+  Future<void> _deleteSurplusOf(String keyId) => database.customUpdate(
+    '''
+      WITH own AS (
+        SELECT message_id, payload_type, audience_id, priority, expires_at,
+          received_at
+        FROM inbound_messages
+        WHERE signature_key_id = ?1 AND payload_type != ?2
+      )
+      DELETE FROM inbound_messages
+      WHERE signature_key_id = ?1 AND message_id IN (
+        SELECT * FROM (
+          SELECT message_id FROM own AS sos WHERE payload_type = ?3
+            AND NOT EXISTS (
+              SELECT 1 FROM own
+              WHERE payload_type = ?4 AND audience_id = sos.audience_id
+            )
+          ORDER BY expires_at DESC, message_id LIMIT -1 OFFSET ?5
+        )
+        UNION SELECT * FROM (
+          SELECT message_id FROM own WHERE payload_type = ?6
+          ORDER BY expires_at DESC, message_id LIMIT -1 OFFSET ?7
+        )
+        UNION SELECT * FROM (
+          SELECT message_id FROM own ORDER BY $_leastImportantFirst
+          LIMIT max(0, (SELECT count(*) FROM own) - ?8)
+        )
+      )
+    ''',
+    variables: [
+      Variable.withString(keyId),
+      Variable.withString(PayloadType.messageReceipt),
+      Variable.withString(PayloadType.sosCreated),
+      Variable.withString(PayloadType.incidentCancelled),
+      Variable.withInt(SenderQuota.openSos),
+      Variable.withString(PayloadType.reportCreated),
+      Variable.withInt(SenderQuota.carriedReports),
+      Variable.withInt(SenderQuota.carriedMessages),
+    ],
+  );
+
+  Future<void> _deleteLeastImportant(int count) => database.customUpdate(
+    '''
+      DELETE FROM inbound_messages WHERE rowid IN (
+        SELECT rowid FROM inbound_messages
+        ORDER BY $_leastImportantFirst LIMIT ?
+      )
+    ''',
+    variables: [Variable.withInt(count)],
+  );
+
+  @override
+  Future<int> carriedReceiptCount({
+    required String messageId,
+    required String authorId,
+  }) async {
+    final row = await database
+        .customSelect(
+          '''
+        SELECT count(*) AS n FROM inbound_messages
+        WHERE audience_id = ? AND payload_type = ?
+          AND json_extract(payload_json, '\$.messageId') = ?
+      ''',
+          variables: [
+            Variable.withString(authorId),
+            Variable.withString(PayloadType.messageReceipt),
+            Variable.withString(messageId),
+          ],
+        )
+        .getSingle();
+    return row.read<int>('n');
   }
 
   @override
@@ -1009,13 +1135,39 @@ class DriftRescueMeshLocalStore
   }
 }
 
+/// Undoes a transaction.
+class _NoRoomException implements Exception {
+  const _NoRoomException();
+}
+
+/// The place of a priority in the order of messages, as SQL.
+const priorityRank = '''
+  CASE priority
+    WHEN 'critical' THEN 0
+    WHEN 'urgent' THEN 1
+    WHEN 'normal' THEN 2
+    ELSE 3
+  END''';
+
+/// Of messages of others. With the same priority, the news that a report arrived
+/// counts less than a report, and then what ends sooner counts less. Nobody can
+/// use a message for longer than the three days that it stays here, so a date far
+/// in the future gives no better place.
+const _leastImportantFirst =
+    '''
+  $priorityRank DESC, payload_type = '${PayloadType.messageReceipt}' DESC,
+  min(expires_at, strftime('%Y-%m-%dT%H:%M:%fZ', received_at, '+3 days')),
+  message_id''';
+
 const _insertInboundSql = '''
   INSERT INTO inbound_messages (
     envelope_id, message_id, schema_version, payload_type, priority,
     audience_type, audience_id, hop_limit, payload_hash, signature_key_id,
     encryption_mode, receipt_state, received_at, expires_at, from_peer_id,
-    envelope_json, payload_json
-  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    envelope_json, payload_json, bytes, hops_made
+  ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15,
+    ?16, ?17, length(CAST(?16 AS BLOB)) + length(CAST(?17 AS BLOB)),
+    coalesce(json_extract(?16, '\$.hopsMade'), 0))
   ON CONFLICT DO NOTHING
 ''';
 

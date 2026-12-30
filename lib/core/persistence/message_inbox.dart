@@ -22,6 +22,9 @@ enum MessageRefusal {
 
   /// An organisation withdrew the device that wrote it.
   revoked,
+
+  /// Its writer has used its share, or this phone is full of messages that
+  /// matter more.
   full,
   failed,
 }
@@ -58,6 +61,9 @@ class MessageInbox {
   /// None has more than 16 KB, so all together stay below 200 MB (NFR-015).
   static const mostMessages = 10000;
 
+  /// For one message of another phone. More would not help its writer.
+  static const _mostReceipts = 3;
+
   /// Others stop needing a message then, whatever its writer says.
   static const lifetime = incidentLifetime;
 
@@ -70,14 +76,8 @@ class MessageInbox {
   /// The kinds of messages that this phone has a place for.
   Future<Set<String>> takes() async {
     await removeOld();
-    return {
-      if (!await _isFull) ..._reports,
-      // About its own reports, so they are always welcome.
-      PayloadType.messageReceipt,
-    };
+    return const {..._reports, PayloadType.messageReceipt};
   }
-
-  Future<bool> get _isFull async => await _store.inboundCount() >= mostMessages;
 
   /// Checks a message and stores it. Returns the receipt of this phone, which
   /// says that the message is here. A receipt does not get a receipt.
@@ -106,13 +106,20 @@ class MessageInbox {
       now: now,
     );
     final answer = (envelope: signed, payload: receipt.toPayload());
-    final isNew = await _store.storeInboundAndQueueReceipt(
+    final outcome = await _store.storeInbound(
       inbound: _draftOf(message, ReceiptState.relayed),
       receivedAt: now,
+      mostMessages: mostMessages,
       receipt: _draftOf(answer, ReceiptState.queued, logicalCounter: counter),
-      queuedAt: now,
     );
-    if (isNew) return answer;
+    switch (outcome) {
+      case InboundOutcome.stored:
+        return answer;
+      case InboundOutcome.noRoom:
+        throw const MessageRefusedException(MessageRefusal.full);
+      case InboundOutcome.alreadyHere:
+        break;
+    }
     // It came from two phones. Both get the same receipt.
     final before = await _store.sentReceipt(
       messageId: envelope.messageId,
@@ -120,6 +127,10 @@ class MessageInbox {
     );
     return before == null ? answer : messageOf(before);
   });
+
+  /// A message came that nobody can read, not even who wrote it.
+  Future<void> countUnreadable() =>
+      _store.countRefusedMessage(MessageRefusal.notValid.name, _clock());
 
   /// Checks what the device [deviceId] answered to the message [about], which
   /// this phone gave it. Returns false when that proves nothing.
@@ -146,9 +157,15 @@ class MessageInbox {
         }
         _checkFrame(envelope);
         await _checkAuthor(answer);
-        await _store.saveInbound(
-          _draftOf(answer, ReceiptState.relayed),
-          _clock().toUtc(),
+        final carried = await _store.carriedReceiptCount(
+          messageId: about.messageId,
+          authorId: about.senderId,
+        );
+        if (carried >= _mostReceipts) return;
+        await _store.storeInbound(
+          inbound: _draftOf(answer, ReceiptState.relayed),
+          receivedAt: _clock().toUtc(),
+          mostMessages: mostMessages,
         );
       });
       return true;
@@ -200,6 +217,7 @@ class MessageInbox {
         _reports.contains(envelope.payloadType) &&
         envelope.encryptionMode == sealedMode &&
         payload is String &&
+        _incidentOf(envelope) != null &&
         // No device can prove more yet, see [nobodyIsRegistered].
         envelope.claimedTrustLevel == SenderTrustLevel.guest &&
         envelope.senderId != (await _signer.identity()).deviceId;
@@ -208,12 +226,6 @@ class MessageInbox {
     }
     _checkFrame(envelope);
     await _checkAuthor(message);
-    if (await _isFull) {
-      await removeOld();
-      if (await _isFull) {
-        throw const MessageRefusedException(MessageRefusal.full);
-      }
-    }
   }
 
   void _checkFrame(MessageEnvelope envelope) {
@@ -257,21 +269,27 @@ class MessageInbox {
     }
   }
 
+  static Map<String, Object?> _audienceOf(MessageEnvelope envelope) =>
+      envelope.content['audience']! as Map<String, Object?>;
+
+  /// What the message is about. The limits for each writer need it.
+  static String? _incidentOf(MessageEnvelope envelope) =>
+      _audienceOf(envelope)['incidentId'] as String?;
+
   static StoredMessageDraft _draftOf(
     SignedMessage message,
     ReceiptState state, {
     int logicalCounter = 0,
   }) {
     final (:envelope, :payload) = message;
-    final audience = envelope.content['audience']! as Map<String, Object?>;
     return StoredMessageDraft(
       envelopeId: envelope.envelopeId,
       messageId: envelope.messageId,
       schemaVersion: envelopeSchemaVersion,
       payloadType: envelope.payloadType,
       priority: envelope.priority.name,
-      audienceType: audience['type']! as String,
-      audienceId: envelope.addressee ?? audience['incidentId'] as String?,
+      audienceType: _audienceOf(envelope)['type']! as String,
+      audienceId: envelope.addressee ?? _incidentOf(envelope),
       hopLimit: envelope.hopLimit,
       payloadHash: payloadHashOf(payload),
       signatureKeyId: envelope.signature.keyId,
