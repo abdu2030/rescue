@@ -1,22 +1,34 @@
 import 'dart:async';
 import 'dart:math';
 
+import '../../../core/protocol/compact_form.dart';
 import '../../../core/protocol/inventory_message.dart';
+import '../../../core/protocol/message_envelope.dart';
+import '../../../core/protocol/receipt_state.dart';
 import 'known_phones.dart';
 import 'message_stock.dart';
 import 'phone_handshake.dart';
 import 'phone_talk.dart';
 
-/// Finds out which messages this phone and one other phone are missing.
+/// Finds out which messages this phone and one other phone are missing, and
+/// hands them over.
 ///
 /// Each phone offers what it may give, and looks through the list of the other
 /// one. A message never changes: a correction is a message of its own. So what
 /// is newer there is simply missing here.
+///
+/// Each phone gives one message and waits for the answer before the next one. So
+/// a new SOS never waits behind a long queue, and a phone that cannot store more
+/// is not flooded.
 class MessageExchange {
   /// [fingerprint] is the one of the conversation with [phone].
-  MessageExchange(ProvenPhone phone, {required List<int> fingerprint})
-    : _phone = phone,
-      _fingerprint = fingerprint {
+  MessageExchange(
+    ProvenPhone phone, {
+    required List<int> fingerprint,
+    required Future<MessageStock> Function() openStock,
+  }) : _phone = phone,
+       _fingerprint = fingerprint,
+       _openStock = openStock {
     // Nobody listens yet.
     _broken.future.ignore();
   }
@@ -24,8 +36,13 @@ class MessageExchange {
   /// At the same time. A phone that asked for more could not store it.
   static const mostAsked = 200;
 
+  /// The largest report needs about 5 seconds over the radio, and more when
+  /// other phones use it too.
+  static const answerLimit = Duration(seconds: 40);
+
   final ProvenPhone _phone;
   final List<int> _fingerprint;
+  final Future<MessageStock> Function() _openStock;
   final _broken = Completer<void>();
 
   /// By key and number of the message, because an id takes time to calculate.
@@ -44,8 +61,16 @@ class MessageExchange {
   int _shown = 0;
   final _wanted = <String>{};
 
-  /// Everything that is on this phone.
-  Set<String> _here = const {};
+  /// Everything that is on this phone, the most important first.
+  Map<String, StockItem> _here = const {};
+
+  /// When [_here] was read.
+  late DateTime _seenAt;
+
+  /// The message that the other phone gets now, once it left the storage.
+  ({String id, StockItem item, SignedMessage? message})? _giving;
+  Timer? _silence;
+  bool _hasEnded = false;
 
   /// The list of the other phone: how long it is, and how much of it this phone
   /// knows.
@@ -60,13 +85,20 @@ class MessageExchange {
   final _missing = <String>{};
   final _asked = <String>{};
 
+  /// Asked for and not given yet. Also when a third phone was faster.
+  final _expected = <String>{};
+
+  /// While a message is checked and stored.
+  bool _isTaking = false;
+
   /// What the other phone can give and this phone does not have.
   int get missing => _missing.length;
 
-  /// What the other phone asked for, the most important first.
+  /// What the other phone asked for and did not get yet, the most important
+  /// first.
   List<StockItem> get wanted => [
-    for (final MapEntry(key: id, value: item) in _offered.entries)
-      if (_wanted.contains(id)) item,
+    for (final MapEntry(key: id, value: item) in _here.entries)
+      if (_wanted.contains(id) && _mayGive(item)) item,
   ];
 
   /// Ends with a [RefusedException] when the connection ends, or when the other
@@ -78,16 +110,23 @@ class MessageExchange {
       throw const RefusedException(Refusal.otherVersion);
     } on Object catch (error) {
       throw RefusedException.after(error);
+    } finally {
+      _hasEnded = true;
+      _silence?.cancel();
+      if (_giving case (message: _?, :final item, id: _)) {
+        await _lost(item);
+      }
     }
   }
 
   /// Tells what is on this phone now. Again after a change, and when another
   /// message may leave.
   void update(List<StockItem> stock, {required DateTime now}) {
-    _here = {for (final item in stock) _idOf(item)};
+    _seenAt = now;
+    _here = {for (final item in stock) _idOf(item.keyId, item.messageId): item};
     final before = _offered.length;
-    for (final item in stock) {
-      if (_mayGive(item, now)) _offered.putIfAbsent(_idOf(item), () => item);
+    for (final MapEntry(key: id, value: item) in _here.entries) {
+      if (_mayGive(item)) _offered.putIfAbsent(id, () => item);
     }
     if (_offered.length > before) {
       _parts = partsOfIds(_offered.keys);
@@ -98,14 +137,21 @@ class MessageExchange {
         ),
       );
     }
-    _missing.removeAll(_here);
-    _asked.removeAll(_here);
+    _missing.removeWhere(_here.containsKey);
+    _asked.removeWhere(_here.containsKey);
     _ask();
+    _giveNext();
   }
 
   Future<void> _hearAll() async {
     while (true) {
-      final text = await _phone.talk.hear(longest: InventoryMessage.maxBytes);
+      final text = await _phone.talk.hear(longest: maxPackedBytes);
+      if (text.firstOrNull == compactStart) {
+        final message = decodeCompact(text);
+        // It goes on listening, so that it hears of a new SOS meanwhile.
+        unawaited(_take(_expect(message.envelope), message));
+        continue;
+      }
       switch (InventoryMessage.decode(text)) {
         case OfferMessage(:final count, :final digest):
           if (count <= _length) throw const FormatException('Nothing new.');
@@ -129,12 +175,15 @@ class MessageExchange {
           }
           _showing = null;
           _known = max(_known, to);
-          _missing.addAll(ids.where((id) => !_here.contains(id)));
+          _missing.addAll(ids.where((id) => !_here.containsKey(id)));
         case AskMessage(:final ids):
           if (!ids.every(_offered.containsKey)) {
             throw const FormatException('Nobody offered that.');
           }
           _wanted.addAll(ids);
+          _giveNext();
+        case final AnswerMessage answer:
+          await _hearAnswer(answer);
         case null:
           // A later version may say more.
           break;
@@ -162,6 +211,7 @@ class MessageExchange {
         .toList();
     if (ids.isNotEmpty) {
       _asked.addAll(ids);
+      _expected.addAll(ids);
       _tell(AskMessage(ids));
     }
     if (_showing != null || _known >= _length || _missing.length >= mostAsked) {
@@ -177,31 +227,135 @@ class MessageExchange {
     _tell(ShowMessage(_known, parts: tellsParts ? _parts : null));
   }
 
-  void _tell(InventoryMessage message) => unawaited(
-    _phone.talk
-        .tell(message.encode())
-        .then<void>(
-          (_) {},
-          onError: (Object error) {
-            if (!_broken.isCompleted) _broken.completeError(error);
-          },
-        ),
+  void _giveNext() {
+    if (_giving != null) return;
+    for (final MapEntry(key: id, value: item) in _here.entries) {
+      if (!_wanted.contains(id) || !_mayGive(item)) continue;
+      _giving = (id: id, item: item, message: null);
+      unawaited(_give(id, item));
+      return;
+    }
+  }
+
+  Future<void> _give(String id, StockItem item) async {
+    final SignedMessage? message;
+    final List<int> packed;
+    try {
+      message = await (await _openStock()).give(item);
+      packed = message == null ? const [] : encodeCompact(message);
+    } on Object {
+      // Only this message has a problem.
+      return _finish(id);
+    }
+    if (message == null) return _finish(id);
+    if (_hasEnded) return _lost(item);
+    _giving = (id: id, item: item, message: message);
+    _silence = Timer(
+      answerLimit,
+      () => _break(const RefusedException(Refusal.silent)),
+    );
+    _tellBytes(packed);
+  }
+
+  void _finish(String id) {
+    _silence?.cancel();
+    _wanted.remove(id);
+    _giving = null;
+    _giveNext();
+  }
+
+  Future<void> _hearAnswer(AnswerMessage answer) async {
+    final giving = _giving;
+    final message = giving?.message;
+    if (giving == null || message == null || giving.id != answer.id) {
+      throw const FormatException('Nobody gave that.');
+    }
+    final receipt = switch (answer.receipt) {
+      final packed? => decodeCompact(packed),
+      null => null,
+    };
+    // Before the storage is asked, so that the end of the connection does not
+    // count as a failure any more.
+    _finish(answer.id);
+    await _quietly(
+      (stock) => answer.isHere
+          ? stock.wasTaken(
+              message,
+              receipt: receipt,
+              deviceId: _phone.device.deviceId,
+            )
+          : stock.wasNotTaken(giving.item, PassOnFailure.refusedByPhone),
+    );
+  }
+
+  Future<void> _lost(StockItem item) => _quietly(
+    (stock) => stock.wasNotTaken(item, PassOnFailure.connectionLost),
   );
 
-  bool _mayGive(StockItem item, DateTime now) {
+  /// The id of a message that this phone asked for.
+  String _expect(MessageEnvelope envelope) {
+    final id = _idOf(envelope.signature.keyId, envelope.messageId);
+    if (_isTaking || !_expected.remove(id)) {
+      throw const FormatException('Nobody asked for that now.');
+    }
+    _isTaking = true;
+    return id;
+  }
+
+  /// One message with a mistake does not end the connection. Otherwise somebody
+  /// could keep two honest phones apart with a message that only one of them
+  /// accepts.
+  Future<void> _take(String id, SignedMessage message) async {
+    var isHere = false;
+    SignedMessage? receipt;
+    await _quietly(
+      (stock) async => (:isHere, :receipt) = await stock.take(message),
+    );
+    _isTaking = false;
+    _missing.remove(id);
+    _asked.remove(id);
+    _tell(
+      AnswerMessage(
+        id,
+        isHere: isHere,
+        receipt: switch (receipt) {
+          final receipt? => encodeCompact(receipt),
+          null => null,
+        },
+      ),
+    );
+    _ask();
+  }
+
+  /// A storage that does not work must not end the connection.
+  Future<void> _quietly(Future<void> Function(MessageStock stock) use) async {
+    try {
+      await use(await _openStock());
+    } on Object {
+      return;
+    }
+  }
+
+  void _tell(InventoryMessage message) => _tellBytes(message.encode());
+
+  void _tellBytes(List<int> text) =>
+      unawaited(_phone.talk.tell(text).then<void>((_) {}, onError: _break));
+
+  void _break(Object error) {
+    if (!_broken.isCompleted) _broken.completeError(error);
+  }
+
+  bool _mayGive(StockItem item) {
     final other = _phone.capabilities;
-    return !(item.leavesAt?.isAfter(now) ?? true) &&
+    return !(item.leavesAt?.isAfter(_seenAt) ?? true) &&
+        (item.onlyFor ?? _phone.device.deviceId) == _phone.device.deviceId &&
         other.takes.contains(item.payloadType) &&
         other.messageVersions.contains(item.schemaVersion) &&
         item.bytes <= other.maxMessageBytes;
   }
 
-  String _idOf(StockItem item) =>
-      _ids[(item.keyId, item.messageId)] ??= shortIdOf(
-        fingerprint: _fingerprint,
-        keyId: item.keyId,
-        messageId: item.messageId,
-      );
+  String _idOf(String keyId, String messageId) => _ids[(keyId, messageId)] ??=
+      shortIdOf(fingerprint: _fingerprint, keyId: keyId, messageId: messageId);
 }
 
 /// The exchanges with all phones that are connected now.
@@ -233,7 +387,7 @@ class MessageExchanges {
   /// What this phone stores for others. Nothing while its storage does not work.
   Future<Set<String>> takes() async {
     try {
-      return (await _open()).takes;
+      return await (await _open()).takes();
     } on Object {
       return const {};
     }
@@ -246,6 +400,7 @@ class MessageExchanges {
       exchange = MessageExchange(
         phone,
         fingerprint: await phone.talk.fingerprint,
+        openStock: _open,
       );
     } on Object catch (error) {
       throw RefusedException.after(error);

@@ -19,14 +19,17 @@ void main() {
   });
 
   test('stores inbound envelope and queued receipt transactionally', () async {
-    await store.storeInboundAndQueueReceipt(
+    Future<bool> save(String receiptId) => store.storeInboundAndQueueReceipt(
       inbound: _message('env_in_1', 'msg_1', receiptState: 'received'),
       receivedAt: now,
-      receipt: _message('env_out_receipt_1', 'msg_receipt_1'),
+      receipt: _message(receiptId, 'msg_receipt_1'),
       queuedAt: now,
     );
+    expect(await save('env_out_receipt_1'), isTrue);
+    // Two phones hand over the same message.
+    expect(await save('env_out_receipt_2'), isFalse);
 
-    final inbound = await store.inboundByEnvelopeId('env_in_1');
+    final inbound = await store.inbound(keyId: 'key_dev_1', messageId: 'msg_1');
     final dueOutbound = await store.dueOutbound(now);
 
     expect(inbound?.receiptState, 'received');
@@ -47,7 +50,7 @@ void main() {
       throwsA(anything),
     );
 
-    expect(await store.inboundByEnvelopeId('env_in_rollback'), isNull);
+    expect(await store.inboundCount(), 0);
     expect(await store.dueOutbound(now), isEmpty);
   });
 

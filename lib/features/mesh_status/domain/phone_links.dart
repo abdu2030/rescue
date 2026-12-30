@@ -24,7 +24,9 @@ typedef Converse = Future<void> Function(ProvenPhone phone);
 ///
 /// Every connection costs battery and radio time, so there are never more than
 /// [most]. The other phones wait, and the one that waits longest is next. A
-/// phone that does not prove which device it is loses its place.
+/// phone that does not prove which device it is loses its place. So does one that
+/// has nothing more to say, as soon as another one waits. Otherwise four phones
+/// that found each other would never hear of a fifth.
 class PhoneLinks {
   PhoneLinks({
     required MeshTransport transport,
@@ -53,6 +55,10 @@ class PhoneLinks {
 
   /// The same for a phone that is connected and does not prove itself.
   static const proofLimit = Duration(seconds: 10);
+
+  /// Two phones that hand something over are never silent for so long. The
+  /// largest report needed 5 seconds, when nobody else used the radio.
+  static const quietLimit = Duration(seconds: 20);
 
   /// Also the pause after a phone left. Its old address stays known for almost a
   /// minute. An attempt there blocks the radio for 10 seconds and more, also for
@@ -112,7 +118,9 @@ class PhoneLinks {
         }
         unawaited(_proveTo(phone!, peer));
       case PeerWrote(:final data):
-        _linkedAt(peer)?.frames?.add(data);
+        final phone = _linkedAt(peer);
+        phone?.frames?.add(data);
+        if (phone?.proven != null) _keepPlace(phone!);
         return;
       case ConnectionFailed():
         // A phone that was turned away for lack of a place keeps its turn.
@@ -158,7 +166,10 @@ class PhoneLinks {
       proven = await _prove(
         isFirst: _isFirst(phone.name),
         frames: frames,
-        send: (frame) => _transport.send(peer, frame),
+        send: (frame) {
+          if (phone.frames == frames && phone.proven != null) _keepPlace(phone);
+          return _transport.send(peer, frame);
+        },
       );
     } on RefusedException catch (error) {
       if (phone.frames == frames) _refuse(phone, error.reason);
@@ -176,9 +187,9 @@ class PhoneLinks {
       _end(before, longestPause);
     }
     phone
-      ..timer?.cancel()
       ..failures = 0
       ..proven = proven;
+    _keepPlace(phone);
     _onProven(proven);
     _askNext();
     _onChange();
@@ -188,6 +199,29 @@ class PhoneLinks {
       // Otherwise it ended because the phone left.
       if (phone.frames == frames) _refuse(phone, error.reason);
     }
+  }
+
+  /// For some more seconds.
+  void _keepPlace(_Phone phone) {
+    phone
+      ..isQuiet = false
+      ..timer?.cancel()
+      ..timer = Timer(quietLimit, () {
+        phone.isQuiet = true;
+        _askNext();
+        _onChange();
+      });
+  }
+
+  /// Whether there is a place for one more phone. The one that is connected for
+  /// the longest time gives up its place first.
+  bool _makePlace() {
+    if (_hasPlace) return true;
+    final quiet = _where((phone) => phone.isQuiet);
+    if (quiet == null) return false;
+    unawaited(_transport.disconnect(quiet.linkedAt!));
+    _end(quiet, longestPause);
+    return _hasPlace;
   }
 
   void _refuse(_Phone phone, Refusal reason) {
@@ -209,7 +243,7 @@ class PhoneLinks {
   void _answer(String peer, String name) {
     final phone = _phones[name] ?? _Phone(name);
     final canAccept = switch (phone.link) {
-      _Link.none => _hasPlace,
+      _Link.none => _makePlace(),
       // Its answer, or both asked at the same moment. Then only one of the two
       // attempts may go on, and it must be the same one on both phones.
       _Link.asking => phone.linkedAt == peer || !_isFirst(name),
@@ -231,13 +265,13 @@ class PhoneLinks {
   /// One after the other, because the radio makes only one attempt at a time. A
   /// phone that never failed goes first: the others may not be here any more.
   void _askNext() {
-    if (!_hasPlace || _count(_Link.asking) > 0) return;
+    if (_count(_Link.asking) > 0) return;
     _Phone? next;
     for (final phone in _phones.values) {
       if (!phone.isFound || !phone.isDue || phone.link != _Link.none) continue;
       if (next == null || phone.failures < next.failures) next = phone;
     }
-    if (next == null) return;
+    if (next == null || !_makePlace()) return;
     final peer = next.foundAt!;
     _startAsking(next, peer);
     unawaited(_transport.connect(peer));
@@ -317,6 +351,9 @@ class _Phone {
   FrameQueue? frames;
   ProvenPhone? proven;
 
+  /// True when neither phone said anything for some time.
+  bool isQuiet = false;
+
   bool get isFound => foundAt != null;
 
   bool isDevice(String deviceId) => proven?.device.deviceId == deviceId;
@@ -326,5 +363,6 @@ class _Phone {
     proven?.talk.close();
     frames = null;
     proven = null;
+    isQuiet = false;
   }
 }

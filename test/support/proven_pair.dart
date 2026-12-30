@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:rescue/core/protocol/compact_form.dart';
 import 'package:rescue/core/protocol/message_envelope.dart';
 import 'package:rescue/core/protocol/phone_capabilities.dart';
 import 'package:rescue/core/security/device_identity.dart';
@@ -12,13 +13,16 @@ import 'fake_secure_sessions.dart';
 
 /// One end of a connection between two phones that proved themselves.
 class PairedPhone {
-  PairedPhone(this.phone, this.said);
+  PairedPhone(this.phone, this.said, this.gave);
 
   /// The other phone, as this one sees it.
   final ProvenPhone phone;
 
   /// What this phone said, in the order in which it was sent. Without nonsense.
   final List<Map<String, Object?>> said;
+
+  /// The numbers of the messages that it handed over.
+  final List<String> gave;
 
   List<String> get types => [
     for (final message in said) (message['type']! as String).split('.')[1],
@@ -32,6 +36,7 @@ class PairedPhone {
 Future<(PairedPhone, PairedPhone)> pairPhones({
   PhoneCapabilities first = _takesAll,
   PhoneCapabilities second = _takesAll,
+  (DeviceIdentity, DeviceIdentity)? devices,
 }) async {
   final frames = (FrameQueue(), FrameQueue());
   final a = await FakeSecureSessions(
@@ -47,16 +52,20 @@ Future<(PairedPhone, PairedPhone)> pairPhones({
   PairedPhone end(
     FakeSecureSession session,
     PhoneCapabilities other, {
+    required DeviceIdentity? device,
     required FrameQueue own,
     required FrameQueue others,
   }) {
     final said = <Map<String, Object?>>[];
+    final gave = <String>[];
     return PairedPhone(
       ProvenPhone(
-        device: DeviceIdentity.fromPublicKey(
-          session.ownKey,
-          createdAt: DateTime.utc(2026),
-        ),
+        device:
+            device ??
+            DeviceIdentity.fromPublicKey(
+              session.ownKey,
+              createdAt: DateTime.utc(2026),
+            ),
         code: '123456',
         capabilities: other,
         talk: PhoneTalk(
@@ -66,18 +75,26 @@ Future<(PairedPhone, PairedPhone)> pairPhones({
             others.add(Uint8List.fromList(frame));
             // Version, key, text, hash. See [FakeSecureSession].
             final text = frame.sublist(33, frame.length - 32);
+            if (text.firstOrNull == compactStart) {
+              try {
+                gave.add(decodeCompact(text).envelope.messageId);
+              } on FormatException {
+                gave.add('nonsense');
+              }
+            }
             if (text.firstOrNull != 0x7b) return;
             said.add(jsonDecode(utf8.decode(text)) as Map<String, Object?>);
           },
         ),
       ),
       said,
+      gave,
     );
   }
 
   return (
-    end(a, second, own: frames.$1, others: frames.$2),
-    end(b, first, own: frames.$2, others: frames.$1),
+    end(a, second, device: devices?.$2, own: frames.$1, others: frames.$2),
+    end(b, first, device: devices?.$1, own: frames.$2, others: frames.$1),
   );
 }
 
@@ -86,5 +103,6 @@ const _takesAll = PhoneCapabilities.ofThisVersion(
     PayloadType.sosCreated,
     PayloadType.reportCreated,
     PayloadType.incidentCorrected,
+    PayloadType.messageReceipt,
   },
 );

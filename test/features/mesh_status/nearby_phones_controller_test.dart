@@ -134,6 +134,53 @@ void main() {
     expect(radio.notice, isNull);
   });
 
+  testWidgets('the SOS goes first, and then the radio gets more power', (
+    tester,
+  ) async {
+    await begin(tester);
+    radio.tell(const PeerFound('a', name: 'a'));
+    await NearbyPhone('a').connectTo(radio);
+    await tester.pumpAndSettle();
+    expect(nearby.connected, 1);
+
+    nearby.hurry(isUrgent: true);
+    await tester.pump(const Duration(seconds: 19));
+    expect(radio.notice, testNotice);
+    expect(radio.searches, hasLength(1));
+    expect(nearby.connected, 1);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(radio.searches, hasLength(2));
+    expect(radio.searches.last.isLowPower, isFalse);
+
+    // Its end reaches the phones that are connected, too.
+    await NearbyPhone('a').connectTo(radio);
+    await tester.pumpAndSettle();
+    nearby.hurry(isUrgent: false);
+    await tester.pump(const Duration(seconds: 5));
+    expect(radio.searches, hasLength(2));
+
+    // Nobody is left to wait for.
+    radio.tell(const PeerLeft('a'));
+    await tester.pump();
+    await tester.pump();
+    expect(radio.searches, hasLength(3));
+    expect(radio.searches.last.isLowPower, isTrue);
+  });
+
+  testWidgets('an SOS in an exercise changes nothing for the radio', (
+    tester,
+  ) async {
+    await begin(tester, profile: SearchProfile.exercise);
+    nearby.hurry(isUrgent: true);
+    await tester.pump();
+    expect(radio.searches, hasLength(1));
+    expect(radio.notice, testNotice);
+    nearby.showApp(isVisible: false);
+    await tester.pump();
+    expect(radio.isSearching, isTrue);
+  });
+
   testWidgets('an SOS does not turn on what the person turned off', (
     tester,
   ) async {
@@ -289,12 +336,10 @@ void main() {
     expect(nearby.connected, 1);
   });
 
-  testWidgets('compares its messages with those of a phone nearby', (
-    tester,
-  ) async {
+  testWidgets('swaps messages with a phone nearby', (tester) async {
     const kinds = {PayloadType.sosCreated};
     final stock = FakeMessageStock([stockItem('own'), stockItem('both')])
-      ..takes = kinds;
+      ..kinds = kinds;
     radio = FakeMeshTransport(state: TransportState.ready);
     nearby = lookNearby(radio, stock: stock);
     await tester.pump();
@@ -303,14 +348,18 @@ void main() {
       capabilities: const PhoneCapabilities.ofThisVersion(takes: kinds),
     ).connectTo(radio);
     expect(phone!.capabilities.takes, kinds);
+    final others = FakeMessageStock([stockItem('both'), stockItem('other')]);
     final other = MessageExchange(
       phone,
       fingerprint: await phone.talk.fingerprint,
-    )..update([stockItem('both'), stockItem('other')], now: DateTime.now());
+      openStock: () async => others,
+    )..update(others.items, now: DateTime.now());
     other.listen().ignore();
     await tester.pump();
-    expect([for (final item in other.wanted) item.messageId], ['other']);
-    expect(other.missing, 1);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(stock.taken, ['other']);
+    expect(others.taken, ['own']);
+    expect(stock.proven, ['own > receipt own']);
     expect(nearby.connected, 1);
 
     // Nonsense ends the connection, and the page can say why.

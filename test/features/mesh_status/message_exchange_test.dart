@@ -2,9 +2,11 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rescue/core/protocol/compact_form.dart';
 import 'package:rescue/core/protocol/inventory_message.dart';
 import 'package:rescue/core/protocol/message_envelope.dart';
 import 'package:rescue/core/protocol/phone_capabilities.dart';
+import 'package:rescue/core/protocol/receipt_state.dart';
 import 'package:rescue/features/mesh_status/domain/known_phones.dart';
 import 'package:rescue/features/mesh_status/domain/message_exchange.dart';
 import 'package:rescue/features/mesh_status/domain/message_stock.dart';
@@ -26,7 +28,8 @@ Future<void> _settle() async {
 }
 
 void main() {
-  /// Lets two phones with these messages talk until nobody says anything.
+  /// Lets two phones with these messages talk until nobody says anything. They
+  /// never find a message that they should give, so all requests stay open.
   Future<(MessageExchange, MessageExchange, PairedPhone, PairedPhone)> meet(
     List<StockItem> first,
     List<StockItem> second, {
@@ -40,6 +43,7 @@ void main() {
         MessageExchange(
             end.phone,
             fingerprint: await end.phone.talk.fingerprint,
+            openStock: () async => FakeMessageStock()..isSlow = true,
           )
           ..update(stock, now: _now)
           ..listen().ignore(),
@@ -193,20 +197,24 @@ void main() {
   group('turns away a phone that', () {
     /// What a phone with one message does when the other one says this.
     Future<Refusal> answerTo(List<Object> words, {int own = 1}) async {
+      final stock = FakeMessageStock()..isSlow = true;
       final (a, b) = await pairPhones();
       addTearDown(a.phone.talk.close);
       final exchange = MessageExchange(
         a.phone,
         fingerprint: await a.phone.talk.fingerprint,
+        openStock: () async => stock,
       )..update(_numbered('own', own), now: _now);
       final end = exchange.listen().then<Refusal>(
         (_) => throw StateError('ended'),
         onError: (Object error) => (error as RefusedException).reason,
       );
       for (final word in words) {
-        await b.phone.talk.tell(
-          word is InventoryMessage ? word.encode() : utf8.encode('$word'),
-        );
+        await b.phone.talk.tell(switch (word) {
+          final InventoryMessage message => message.encode(),
+          final List<int> bytes => bytes,
+          _ => utf8.encode('$word'),
+        });
         await _settle();
       }
       b.phone.talk.close();
@@ -217,6 +225,7 @@ void main() {
     }
 
     const id = 'abcdefgh';
+    final message = encodeCompact(unsignedMessage(stockItem('x')));
     final offer = OfferMessage(count: 2, digest: digestOfIds(const []));
 
     for (final (what, words) in <(String, List<Object>)>[
@@ -253,6 +262,12 @@ void main() {
           const ListMessage(from: 0, to: 1, ids: [id, 'abcdefgi']),
         ],
       ),
+      ('gives something that nobody asked for', [message]),
+      ('gives something that cannot be read', [message.sublist(0, 40)]),
+      (
+        'answers to something that it did not get',
+        [const AnswerMessage(id, isHere: true)],
+      ),
       (
         'makes no progress',
         [
@@ -269,7 +284,7 @@ void main() {
 
     test('floods it', () async {
       expect(
-        await answerTo(['x' * (InventoryMessage.maxBytes + 1000)]),
+        await answerTo(['y' * (maxPackedBytes + 1000)]),
         Refusal.notProven,
       );
     });
@@ -284,6 +299,155 @@ void main() {
         Refusal.silent,
       );
     });
+  });
+
+  group('handing over:', () {
+    late FakeMessageStock here;
+    late FakeMessageStock there;
+    late PairedPhone a;
+    late PairedPhone b;
+
+    /// Two phones with these messages, until both have everything.
+    Future<void> meet(
+      WidgetTester tester, {
+      List<StockItem> first = const [],
+      List<StockItem> second = const [],
+    }) async {
+      here = FakeMessageStock(first);
+      there = FakeMessageStock(second);
+      (a, b) = await pairPhones();
+      for (final (phone, stock) in [(a, here), (b, there)]) {
+        final exchanges = MessageExchanges(
+          openStock: () async => stock,
+          clock: () => _now,
+        );
+        addTearDown(exchanges.dispose);
+        exchanges.run(phone.phone).ignore();
+      }
+    }
+
+    Future<void> pass(WidgetTester tester) async {
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    testWidgets('both get what they miss, with a receipt for each', (
+      tester,
+    ) async {
+      final shared = _numbered('shared', 5);
+      await meet(
+        tester,
+        first: [stockItem('sos'), ...shared, stockItem('report')],
+        second: [...shared, stockItem('other')],
+      );
+      await pass(tester);
+      expect(there.taken, ['sos', 'report']);
+      expect(here.taken, ['other']);
+      expect(here.proven, ['sos > receipt sos', 'report > receipt report']);
+      expect(there.proven, ['other > receipt other']);
+      expect([...here.failures, ...there.failures], isEmpty);
+    });
+
+    testWidgets('one at a time, and a new SOS goes first', (tester) async {
+      await meet(tester, first: _numbered('old', 3));
+      final storing = there.storing = Completer<void>();
+      await pass(tester);
+      expect(a.gave, ['old 0']);
+      here.items.insert(0, stockItem('new sos'));
+      here.add(const []);
+      await pass(tester);
+      expect(a.gave, ['old 0']);
+
+      storing.complete();
+      await pass(tester);
+      expect(there.taken, ['old 0', 'new sos', 'old 1', 'old 2']);
+    });
+
+    testWidgets('a receipt goes only to the device that it is for', (
+      tester,
+    ) async {
+      final device = (await pairPhones()).$1.phone.device.deviceId;
+      const kind = PayloadType.messageReceipt;
+      await meet(
+        tester,
+        first: [
+          stockItem('for you', payloadType: kind, onlyFor: device),
+          stockItem('for others', payloadType: kind, onlyFor: 'dev_other'),
+        ],
+      );
+      await pass(tester);
+      expect(there.taken, ['for you']);
+      expect(here.proven, ['for you']);
+    });
+
+    testWidgets('one message that is refused does not stop the others', (
+      tester,
+    ) async {
+      await meet(tester, first: _numbered('m', 2));
+      there.isFull = true;
+      await pass(tester);
+      expect(there.taken, ['m 0', 'm 1']);
+      expect(here.proven, isEmpty);
+      expect(here.failures, [
+        ('m 0', PassOnFailure.refusedByPhone),
+        ('m 1', PassOnFailure.refusedByPhone),
+      ]);
+      // It is not offered once more in the same conversation.
+      expect(a.gave, ['m 0', 'm 1']);
+    });
+
+    testWidgets('a message that was withdrawn stays', (tester) async {
+      final items = _numbered('m', 2);
+      await meet(tester, first: items);
+      here.items.remove(items.first);
+      await pass(tester);
+      expect(there.taken, ['m 1']);
+    });
+
+    for (final leaves in [true, false]) {
+      testWidgets(
+        'tells when the other phone ${leaves ? 'leaves' : 'stays silent'}',
+        (tester) async {
+          here = FakeMessageStock([stockItem('sos')]);
+          (a, b) = await pairPhones();
+          final exchanges = MessageExchanges(
+            openStock: () async => here,
+            clock: () => _now,
+          );
+          addTearDown(exchanges.dispose);
+          Object? error;
+          unawaited(
+            exchanges
+                .run(a.phone)
+                .then<void>((_) {}, onError: (Object it) => error = it),
+          );
+          await tester.pump();
+          final other = MessageExchange(
+            b.phone,
+            fingerprint: await b.phone.talk.fingerprint,
+            openStock: () async => FakeMessageStock(),
+          );
+          await b.phone.talk.tell(const ShowMessage(0).encode());
+          await tester.pump();
+          final id = (a.said.last['ids']! as List).single as String;
+          await b.phone.talk.tell(AskMessage([id]).encode());
+          await tester.pump();
+          expect(a.gave, ['sos']);
+          expect(other.missing, 0);
+
+          if (leaves) {
+            a.phone.talk.close();
+            await tester.pump();
+          } else {
+            await tester.pump(MessageExchange.answerLimit);
+          }
+          await tester.pump();
+          expect((error! as RefusedException).reason, Refusal.silent);
+          expect(here.failures, [('sos', PassOnFailure.connectionLost)]);
+        },
+      );
+    }
   });
 
   group('all phones together:', () {
@@ -367,7 +531,7 @@ void main() {
     });
 
     test('takes nothing when the storage cannot be opened', () async {
-      stock.takes = const {PayloadType.sosCreated};
+      stock.kinds = const {PayloadType.sosCreated};
       expect(await exchanges.takes(), {PayloadType.sosCreated});
       final broken = MessageExchanges(
         openStock: () async => throw StateError('locked'),

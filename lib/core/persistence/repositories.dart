@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../protocol/message_envelope.dart';
 import '../protocol/receipt_state.dart';
 import 'local_database.dart';
 
@@ -73,6 +74,8 @@ class StoredMessage {
     this.incidentId,
     this.stateChangedAt,
     this.stateReason,
+    this.sealedEnvelopeJson,
+    this.sealedPayloadJson,
   });
 
   final String envelopeId;
@@ -99,6 +102,11 @@ class StoredMessage {
   /// Set when a state was reached without a receipt: failed or cancelled.
   final DateTime? stateChangedAt;
   final String? stateReason;
+
+  /// The copy that only the coordination centre can open. Null until it is
+  /// needed for the first time.
+  final String? sealedEnvelopeJson;
+  final String? sealedPayloadJson;
 }
 
 /// A checked receipt together with the signed message that proves it.
@@ -274,11 +282,28 @@ class SyncCursorRecord extends SyncCursorDraft {
 }
 
 abstract interface class InboxRepository {
-  Future<void> saveInbound(StoredMessageDraft message, DateTime receivedAt);
+  /// Returns false, and changes nothing, when it is already here.
+  Future<bool> saveInbound(StoredMessageDraft message, DateTime receivedAt);
 
-  Future<StoredMessage?> inboundByEnvelopeId(String envelopeId);
+  /// A message is known by its number and the key that signed it. Anybody can
+  /// repeat a number.
+  Future<StoredMessage?> inbound({
+    required String keyId,
+    required String messageId,
+  });
 
-  Future<List<StoredMessage>> pendingInboundReceipts();
+  Future<int> inboundCount();
+
+  /// Deletes messages of others, and own receipts for them, that expired or
+  /// arrived before [receivedBefore].
+  Future<void> removeOldMessages({
+    required DateTime now,
+    required DateTime receivedBefore,
+  });
+
+  Future<void> countRefusedMessage(String reason, DateTime now);
+
+  Future<bool> isRevoked(String deviceId);
 }
 
 abstract interface class OutboxRepository {
@@ -300,6 +325,13 @@ abstract interface class OutboxRepository {
     required PassOnFailure reason,
     required DateTime now,
     DateTime? nextAttemptAt,
+  });
+
+  /// Keeps the copy of a message that may leave this phone. The first one stays.
+  Future<void> keepSealed(
+    String envelopeId, {
+    required String envelopeJson,
+    required String payloadJson,
   });
 
   /// All messages about one incident of this phone, in no special order. Their
@@ -331,11 +363,19 @@ abstract interface class OutboxRepository {
 
 abstract interface class InboxOutboxRepository
     implements InboxRepository, OutboxRepository {
-  Future<void> storeInboundAndQueueReceipt({
+  /// Both or neither. Returns false, and changes nothing, when the message is
+  /// already here.
+  Future<bool> storeInboundAndQueueReceipt({
     required StoredMessageDraft inbound,
     required DateTime receivedAt,
     required StoredMessageDraft receipt,
     required DateTime queuedAt,
+  });
+
+  /// The receipt that this phone signed for a message of the device [authorId].
+  Future<StoredMessage?> sentReceipt({
+    required String messageId,
+    required String authorId,
   });
 }
 
@@ -400,39 +440,137 @@ class DriftRescueMeshLocalStore
       database.notifyUpdates({const TableUpdate('outbound_messages')});
 
   @override
-  Future<void> saveInbound(
+  Future<bool> saveInbound(
     StoredMessageDraft message,
     DateTime receivedAt,
   ) async {
-    await database.customStatement(
+    final added = await database.customUpdate(
       _insertInboundSql,
-      _inboundValues(message, receivedAt),
+      variables: [
+        for (final value in _inboundValues(message, receivedAt))
+          Variable(value),
+      ],
     );
-    database.notifyUpdates({const TableUpdate('inbound_messages')});
+    if (added > 0) _announceInbound();
+    return added > 0;
+  }
+
+  void _announceInbound() =>
+      database.notifyUpdates({const TableUpdate('inbound_messages')});
+
+  @override
+  Future<StoredMessage?> inbound({
+    required String keyId,
+    required String messageId,
+  }) async {
+    final row = await database
+        .customSelect(
+          '''
+        SELECT * FROM inbound_messages
+        WHERE signature_key_id = ? AND message_id = ?
+      ''',
+          variables: [
+            Variable.withString(keyId),
+            Variable.withString(messageId),
+          ],
+        )
+        .getSingleOrNull();
+    return row == null ? null : _storedInbound(row);
   }
 
   @override
-  Future<StoredMessage?> inboundByEnvelopeId(String envelopeId) async {
-    final rows = await database
-        .customSelect(
-          'SELECT * FROM inbound_messages WHERE envelope_id = ?',
-          variables: [Variable.withString(envelopeId)],
-        )
-        .get();
-
-    return rows.isEmpty ? null : _storedInbound(rows.single);
+  Future<int> inboundCount() async {
+    final row = await database
+        .customSelect('SELECT count(*) AS n FROM inbound_messages')
+        .getSingle();
+    return row.read<int>('n');
   }
 
   @override
-  Future<List<StoredMessage>> pendingInboundReceipts() async {
+  Future<void> removeOldMessages({
+    required DateTime now,
+    required DateTime receivedBefore,
+  }) async {
+    final inbound = await database.customUpdate(
+      '''
+        DELETE FROM inbound_messages WHERE expires_at <= ? OR received_at <= ?
+      ''',
+      variables: [
+        Variable.withString(_encodeDate(now)),
+        Variable.withString(_encodeDate(receivedBefore)),
+      ],
+    );
+    if (inbound > 0) _announceInbound();
+    final receipts = await database.customUpdate(
+      'DELETE FROM outbound_messages WHERE payload_type = ? AND expires_at <= ?',
+      variables: [
+        Variable.withString(PayloadType.messageReceipt),
+        Variable.withString(_encodeDate(now)),
+      ],
+    );
+    if (receipts > 0) _announceChange();
+  }
+
+  @override
+  Future<void> countRefusedMessage(String reason, DateTime now) =>
+      database.customStatement(
+        '''
+          INSERT INTO refused_messages (reason, times, last_at)
+          VALUES (?1, 1, ?2)
+          ON CONFLICT (reason) DO UPDATE SET times = times + 1, last_at = ?2
+        ''',
+        [reason, _encodeDate(now)],
+      );
+
+  @override
+  Future<bool> isRevoked(String deviceId) async {
     final rows = await database
         .customSelect(
-          "SELECT * FROM inbound_messages WHERE receipt_state IN ('queued', 'received')",
+          '''
+        SELECT 1 FROM trusted_devices
+        WHERE device_id = ? AND trust_state = 'revoked'
+      ''',
+          variables: [Variable.withString(deviceId)],
         )
         .get();
-
-    return rows.map(_storedInbound).toList(growable: false);
+    return rows.isNotEmpty;
   }
+
+  @override
+  Future<StoredMessage?> sentReceipt({
+    required String messageId,
+    required String authorId,
+  }) async {
+    final rows = await database
+        .customSelect(
+          '''
+        SELECT * FROM outbound_messages
+        WHERE payload_type = ? AND audience_id = ?
+          AND json_extract(payload_json, '\$.messageId') = ?
+      ''',
+          variables: [
+            Variable.withString(PayloadType.messageReceipt),
+            Variable.withString(authorId),
+            Variable.withString(messageId),
+          ],
+        )
+        .get();
+    return rows.isEmpty ? null : _storedOutbound(rows.first);
+  }
+
+  @override
+  Future<void> keepSealed(
+    String envelopeId, {
+    required String envelopeJson,
+    required String payloadJson,
+  }) => database.customStatement(
+    '''
+      UPDATE outbound_messages
+      SET sealed_envelope_json = ?, sealed_payload_json = ?
+      WHERE envelope_id = ? AND sealed_envelope_json IS NULL
+    ''',
+    [envelopeJson, payloadJson, envelopeId],
+  );
 
   @override
   Future<void> enqueueOutbound(
@@ -719,15 +857,16 @@ class DriftRescueMeshLocalStore
   }
 
   @override
-  Future<void> storeInboundAndQueueReceipt({
+  Future<bool> storeInboundAndQueueReceipt({
     required StoredMessageDraft inbound,
     required DateTime receivedAt,
     required StoredMessageDraft receipt,
     required DateTime queuedAt,
   }) {
     return database.transaction(() async {
-      await saveInbound(inbound, receivedAt);
+      if (!await saveInbound(inbound, receivedAt)) return false;
       await enqueueOutbound(receipt, queuedAt);
+      return true;
     });
   }
 
@@ -877,10 +1016,7 @@ const _insertInboundSql = '''
     encryption_mode, receipt_state, received_at, expires_at, from_peer_id,
     envelope_json, payload_json
   ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  ON CONFLICT(envelope_id) DO UPDATE SET
-    receipt_state = excluded.receipt_state,
-    received_at = excluded.received_at,
-    from_peer_id = excluded.from_peer_id
+  ON CONFLICT DO NOTHING
 ''';
 
 const _insertOutboundSql = '''
@@ -1024,6 +1160,8 @@ StoredMessage _storedOutbound(QueryRow row) {
       row.readNullable<String>('state_changed_at'),
     ),
     stateReason: row.readNullable<String>('state_reason'),
+    sealedEnvelopeJson: row.readNullable<String>('sealed_envelope_json'),
+    sealedPayloadJson: row.readNullable<String>('sealed_payload_json'),
   );
 }
 

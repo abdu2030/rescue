@@ -12,6 +12,8 @@ class StorageCounts {
     required this.messages,
     required this.refusedReceipts,
     required this.refusedSessions,
+    required this.carriedReports,
+    required this.refusedMessages,
     required this.evidenceFiles,
     required this.evidenceBytes,
   });
@@ -21,11 +23,20 @@ class StorageCounts {
   /// Reports with a message that is still only on this phone and not expired.
   final int waitingReports;
   final int unfinishedDrafts;
+
+  /// Those of this phone about its own reports.
   final Map<ReceiptState, int> messages;
   final int refusedReceipts;
 
   /// How often a phone nearby was turned away, by the name of the reason.
   final Map<String, int> refusedSessions;
+
+  /// Locked reports of other people. One report can have several messages.
+  final int carriedReports;
+
+  /// How often a message of another phone was not stored, by the name of the
+  /// reason.
+  final Map<String, int> refusedMessages;
   final int evidenceFiles;
   final int evidenceBytes;
 }
@@ -46,6 +57,8 @@ Future<StorageCounts> readStorageCounts(
             AS drafts,
           (SELECT count(*) FROM audit_events
             WHERE event_type = 'receipt.refused') AS refused,
+          (SELECT count(DISTINCT audience_id) FROM inbound_messages
+            WHERE payload_type != 'message.receipt.v1') AS carried,
           (SELECT count(*) FROM evidence_attachments) AS files,
           (SELECT coalesce(sum(stored_length), 0) FROM evidence_variants)
             AS bytes
@@ -55,13 +68,19 @@ Future<StorageCounts> readStorageCounts(
       .getSingle();
   final states = await database.customSelect('''
     SELECT receipt_state, count(*) AS n FROM outbound_messages
+    WHERE payload_type != 'message.receipt.v1'
     GROUP BY receipt_state
   ''').get();
-  final refusals = await database
-      .customSelect(
-        'SELECT reason, times FROM refused_sessions ORDER BY reason',
-      )
-      .get();
+  Future<Map<String, int>> refusalsIn(String table) async {
+    final rows = await database
+        .customSelect('SELECT reason, times FROM $table ORDER BY reason')
+        .get();
+    return {
+      for (final row in rows)
+        row.read<String>('reason'): row.read<int>('times'),
+    };
+  }
+
   final names = ReceiptState.values.asNameMap();
   return StorageCounts(
     schemaVersion: database.schemaVersion,
@@ -72,10 +91,9 @@ Future<StorageCounts> readStorageCounts(
         ?names[row.read<String>('receipt_state')]: row.read<int>('n'),
     },
     refusedReceipts: totals.read<int>('refused'),
-    refusedSessions: {
-      for (final row in refusals)
-        row.read<String>('reason'): row.read<int>('times'),
-    },
+    refusedSessions: await refusalsIn('refused_sessions'),
+    carriedReports: totals.read<int>('carried'),
+    refusedMessages: await refusalsIn('refused_messages'),
     evidenceFiles: totals.read<int>('files'),
     evidenceBytes: totals.read<int>('bytes'),
   );

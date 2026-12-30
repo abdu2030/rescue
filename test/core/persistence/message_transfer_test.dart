@@ -1,0 +1,454 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rescue/core/persistence/message_inbox.dart';
+import 'package:rescue/core/protocol/compact_form.dart';
+import 'package:rescue/core/protocol/delivery_receipt.dart';
+import 'package:rescue/core/protocol/message_envelope.dart';
+import 'package:rescue/core/protocol/receipt_state.dart';
+import 'package:rescue/core/security/device_identity.dart';
+import 'package:rescue/core/security/envelope_signing.dart';
+import 'package:rescue/core/security/sealed_payload.dart';
+import 'package:rescue/features/mesh_status/mesh_status.dart';
+
+import '../../support/memory_device_identities.dart';
+import '../../support/open_sealed.dart';
+import '../../support/stored_phone.dart';
+
+/// What leaves one phone, and what another one accepts, with the real storage.
+void main() {
+  late TestCentre centre;
+  late DateTime now;
+  late StoredPhone author;
+  late StoredPhone carrier;
+  late StoredPhone third;
+
+  setUp(() async {
+    centre = await TestCentre.create();
+    now = DateTime.utc(2026, 12, 30, 12);
+    StoredPhone phone(int seed) =>
+        StoredPhone(seed, centreKey: centre.key, clock: () => now);
+    (author, carrier, third) = (phone(1), phone(2), phone(3));
+    for (final phone in [author, carrier, third]) {
+      addTearDown(phone.close);
+    }
+  });
+
+  Future<MessageRefusal?> refusalOf(
+    SignedMessage message, {
+    StoredPhone? by,
+  }) async {
+    try {
+      await (by ?? carrier).inbox.take(message);
+      return null;
+    } on MessageRefusedException catch (error) {
+      return error.reason;
+    }
+  }
+
+  group('leaving this phone:', () {
+    test('a report is locked, and only the centre can read it', () async {
+      final id = await author.writeSos(description: 'on the roof');
+      final given = (await author.give(id))!;
+      expect(given.payload, isA<String>());
+      expect(given.envelope.encryptionMode, sealedMode);
+      expect(given.envelope.hopsMade, 1);
+      expect(await hasValidSignature(given.envelope), isTrue);
+      final opened = await centre.open(given);
+      expect(opened['description'], 'on the roof');
+      expect(opened['incidentId'], id);
+
+      // The own copy stays readable here, and the number stays the same.
+      final own = await author.message(id);
+      expect(own.payloadJson, contains('on the roof'));
+      expect(own.messageId, given.envelope.messageId);
+      expect(own.envelopeId, isNot(given.envelope.envelopeId));
+      expect(own.attemptCount, 1);
+    });
+
+    test('every phone gets the same locked copy', () async {
+      final id = await author.writeSos();
+      final first = (await author.give(id))!;
+      final second = (await author.give(id))!;
+      expect(second.payload, first.payload);
+      expect(second.envelope.toJson(), first.envelope.toJson());
+    });
+
+    test('nothing leaves without the key of a centre', () async {
+      final alone = StoredPhone(9, centreKey: null, clock: () => now);
+      addTearDown(alone.close);
+      final id = await alone.writeSos();
+      expect(await alone.give(id), isNull);
+      expect((await alone.message(id)).attemptCount, 0);
+      expect((await alone.stock.load()).single.leavesAt, isNull);
+      // It can still be removed without a trace.
+      expect(await alone.outbox.withdraw(id), isTrue);
+    });
+
+    test('nothing leaves before its time or after its end', () async {
+      final waiting = await author.writeSos(
+        holdFor: const Duration(seconds: 10),
+      );
+      expect(await author.give(waiting), isNull);
+      now = now.add(const Duration(seconds: 10));
+      expect(await author.give(waiting), isNotNull);
+
+      final cancelled = await author.writeSos();
+      await author.outbox.cancel(cancelled, reason: .mistake);
+      expect(await author.give(cancelled), isNull);
+
+      now = now.add(const Duration(hours: 72));
+      expect(await author.give(waiting), isNull);
+    });
+
+    test('failing hides no proof', () async {
+      final id = await author.writeSos();
+      final given = (await author.give(id))!;
+      Future<void> fail() => author.outgoing.failed(
+        keyId: given.envelope.signature.keyId,
+        messageId: given.envelope.messageId,
+        reason: PassOnFailure.connectionLost,
+      );
+      await fail();
+      expect(await author.stateOf(id), ReceiptState.failed);
+      final receipt = (await carrier.inbox.take(given))!;
+      await author.inbox.takeAnswer(
+        receipt,
+        about: given.envelope,
+        deviceId: await carrier.deviceId,
+      );
+      expect(await author.stateOf(id), ReceiptState.relayed);
+      await fail();
+      expect(await author.stateOf(id), ReceiptState.relayed);
+    });
+  });
+
+  group('coming from another phone:', () {
+    test('a valid report is stored, and the receipt proves it', () async {
+      final id = await author.writeSos();
+      final given = (await author.give(id))!;
+      final receipt = (await carrier.inbox.take(given))!;
+      expect(receipt.envelope.senderId, await carrier.deviceId);
+      expect(receipt.envelope.addressee, await author.deviceId);
+      expect(await hasValidSignature(receipt.envelope), isTrue);
+      expect(await carrier.store.inboundCount(), 1);
+      expect(await carrier.refusals, isEmpty);
+
+      // From a second phone, the same message gets the same receipt.
+      final again = (await carrier.inbox.take(given))!;
+      expect(again.envelope.toJson(), receipt.envelope.toJson());
+      expect(await carrier.store.inboundCount(), 1);
+
+      // Nobody can find out here where it came from.
+      final stored = await carrier.store.inbound(
+        keyId: given.envelope.signature.keyId,
+        messageId: given.envelope.messageId,
+      );
+      expect(stored!.peerId, isNull);
+      expect(stored.payloadJson, isNot(contains('roof')));
+    });
+
+    test('a changed report is refused, whatever was changed', () async {
+      final given = (await author.give(await author.writeSos()))!;
+      final json = given.envelope.toJson();
+      MessageEnvelope changed(Map<String, Object?> change) =>
+          MessageEnvelope.fromJson({...json, ...change});
+      final other = (await third.give(await third.writeSos()))!;
+      final messages = <SignedMessage>[
+        (envelope: given.envelope, payload: other.payload),
+        (envelope: changed({'priority': 'low'}), payload: given.payload),
+        (envelope: changed({'hopLimit': 32}), payload: given.payload),
+        (envelope: changed({'messageId': 'msg_2'}), payload: given.payload),
+        (
+          envelope: changed({'signature': other.envelope.signature.toJson()}),
+          payload: given.payload,
+        ),
+        (
+          envelope: changed({
+            'payloadHash': other.envelope.content['payloadHash'],
+          }),
+          payload: other.payload,
+        ),
+      ];
+      for (final message in messages) {
+        expect(await refusalOf(message), MessageRefusal.notValid);
+      }
+      expect(await carrier.refusals, {'notValid': messages.length});
+      expect(await carrier.store.inboundCount(), 0);
+      // The real one is still welcome.
+      expect(await refusalOf(given), isNull);
+    });
+
+    /// Signed correctly by a phone with another version of the app.
+    Future<SignedMessage> signed(
+      Map<String, Object?> change, {
+      Object? payload,
+      bool isReadable = false,
+    }) async {
+      final signer = DeviceEnvelopeSigner(MemoryDeviceIdentities(seed: 7));
+      final content = {
+        ...EnvelopeContent(
+          envelopeId: 'env_7',
+          messageId: 'msg_7',
+          createdAt: now,
+          expiresAt: now.add(const Duration(hours: 72)),
+          nodeId: (await signer.identity()).deviceId,
+          logicalCounter: 1,
+          priority: MessagePriority.critical,
+          trustLevel: SenderTrustLevel.guest,
+          isExercise: true,
+          audience: const {'type': 'incident', 'incidentId': 'inc_7'},
+          hopLimit: 7,
+          payloadType: PayloadType.sosCreated,
+          payloadHash: payloadHashOf(payload ?? const {'a': 1}),
+          encryption: unsealedEncryption,
+        ).toJson(),
+        ...change,
+      };
+      if (!isReadable) {
+        return sealFor(
+          centre.key,
+          signer: signer,
+          content: content,
+          payload: const {'a': 1},
+        );
+      }
+      return (
+        envelope: await signer.signJson(content),
+        payload: payload ?? const {'a': 1},
+      );
+    }
+
+    test('what does not belong here is refused', () async {
+      expect(await refusalOf(await signed({})), isNull);
+      for (final (reason, what, message) in [
+        (
+          MessageRefusal.notAllowed,
+          'readable by everybody',
+          await signed({}, isReadable: true),
+        ),
+        (
+          MessageRefusal.notAllowed,
+          'an alert that anybody could write',
+          await signed({
+            'payloadType': PayloadType.publicAlertIssued,
+            'trustLevel': 4,
+            'audience': {'type': 'public'},
+            'encryption': {'mode': 'none'},
+          }, isReadable: true),
+        ),
+        (
+          MessageRefusal.notAllowed,
+          'a rank without a proof',
+          await signed({'trustLevel': 3}),
+        ),
+        (
+          MessageRefusal.notAllowed,
+          'an unknown kind',
+          await signed({'payloadType': 'incident.song.v1'}),
+        ),
+        (
+          MessageRefusal.notAllowed,
+          'real use between practice',
+          await signed({'exercise': false}),
+        ),
+        (
+          MessageRefusal.notAllowed,
+          'a message that never ends',
+          await signed({'expiresAt': '2036-01-01T00:00:00.000Z'}),
+        ),
+        (
+          MessageRefusal.tooOld,
+          'expired',
+          await signed({
+            'createdAt': '2026-12-01T00:00:00.000Z',
+            'expiresAt': '2026-12-02T00:00:00.000Z',
+          }),
+        ),
+      ]) {
+        expect(await refusalOf(message), reason, reason: what);
+      }
+      expect(await carrier.refusals, {'notAllowed': 6, 'tooOld': 1});
+      expect(await carrier.store.inboundCount(), 1);
+    });
+
+    test('a phone does not carry its own report as that of another', () async {
+      final given = (await author.give(await author.writeSos()))!;
+      expect(await refusalOf(given, by: author), MessageRefusal.notAllowed);
+    });
+
+    test('a report of a withdrawn device is refused', () async {
+      final given = (await author.give(await author.writeSos()))!;
+      final device = await author.signer.identity();
+      await StoredKnownPhones(
+        carrier.database,
+      ).decide(device, PhoneTrust.revoked);
+      expect(await refusalOf(given), MessageRefusal.revoked);
+      // One that the person blocked only may not connect. Its SOS still counts.
+      await StoredKnownPhones(
+        third.database,
+      ).decide(device, PhoneTrust.blocked);
+      expect(await refusalOf(given, by: third), isNull);
+    });
+
+    test('nobody can keep a place for a message of somebody else', () async {
+      final given = (await author.give(await author.writeSos()))!;
+      final copied = await signed({
+        'envelopeId': given.envelope.envelopeId,
+        'messageId': given.envelope.messageId,
+      });
+      expect(await refusalOf(copied), isNull);
+      expect(await refusalOf(given), isNull);
+      expect(await carrier.store.inboundCount(), 2);
+      final next = (await carrier.outgoing.give(
+        keyId: given.envelope.signature.keyId,
+        messageId: given.envelope.messageId,
+      ))!;
+      expect(next.payload, given.payload);
+      expect(next.envelope.hopsMade, 2);
+    });
+
+    test('a full phone takes only news about its own reports', () async {
+      expect(await carrier.inbox.takes(), contains(PayloadType.sosCreated));
+      await carrier.database.customStatement(
+        '''
+          WITH RECURSIVE n(i) AS
+            (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ?1)
+          INSERT INTO inbound_messages
+          SELECT i, i, '', '', 'low', '', NULL, 7, '', 'k', '', 'relayed', ?2,
+            ?3, NULL, '{}', '{}' FROM n
+        ''',
+        [
+          MessageInbox.mostMessages,
+          now.toIso8601String(),
+          now.add(const Duration(hours: 1)).toIso8601String(),
+        ],
+      );
+      expect(await carrier.inbox.takes(), {PayloadType.messageReceipt});
+      final given = (await author.give(await author.writeSos()))!;
+      expect(await refusalOf(given), MessageRefusal.full);
+
+      // Old messages make place by themselves.
+      now = now.add(const Duration(hours: 1));
+      expect(await refusalOf(given), isNull);
+      expect(await carrier.store.inboundCount(), 1);
+    });
+
+    test('messages of others stay for 72 hours at most', () async {
+      final given = (await author.give(await author.writeSos()))!;
+      await carrier.inbox.take(given);
+      now = now.add(const Duration(hours: 71));
+      await carrier.inbox.removeOld();
+      expect(await carrier.stock.load(), hasLength(2));
+      now = now.add(const Duration(hours: 1));
+      await carrier.inbox.removeOld();
+      expect(await carrier.stock.load(), isEmpty);
+      // The own report of the author stays.
+      await author.inbox.removeOld();
+      expect(await author.stock.load(), hasLength(1));
+    });
+  });
+
+  group('answers:', () {
+    late SignedMessage given;
+    late String incidentId;
+
+    setUp(() async {
+      incidentId = await author.writeSos();
+      given = (await author.give(incidentId))!;
+    });
+
+    test('the author sees that its report travels', () async {
+      final receipt = (await carrier.inbox.take(given))!;
+      expect(await author.stateOf(incidentId), ReceiptState.queued);
+      final isProven = await author.inbox.takeAnswer(
+        receipt,
+        about: given.envelope,
+        deviceId: await carrier.deviceId,
+      );
+      expect(isProven, isTrue);
+      expect(await author.stateOf(incidentId), ReceiptState.relayed);
+    });
+
+    test('a carrier brings the receipt of the next phone back', () async {
+      await carrier.inbox.take(given);
+      final next = (await carrier.outgoing.give(
+        keyId: given.envelope.signature.keyId,
+        messageId: given.envelope.messageId,
+      ))!;
+      final receipt = (await third.inbox.take(next))!;
+      expect(
+        await carrier.inbox.takeAnswer(
+          receipt,
+          about: next.envelope,
+          deviceId: await third.deviceId,
+        ),
+        isTrue,
+      );
+      final items = [
+        for (final item in await carrier.stock.load())
+          if (item.payloadType == PayloadType.messageReceipt) item,
+      ];
+      expect(items, hasLength(2));
+      for (final item in items) {
+        // Nobody else needs to know who met whom.
+        expect(item.onlyFor, await author.deviceId);
+        final message = (await carrier.stock.give(item))!;
+        expect((await author.stock.take(message)).isHere, isTrue);
+      }
+      final messageId = given.envelope.messageId;
+      expect(await author.store.receiptCount(messageId, .relayed), 2);
+      // They are at their goal, so the author does not ask for them again.
+      expect(
+        (await author.stock.load()).map((item) => item.messageId),
+        containsAll(items.map((item) => item.messageId)),
+      );
+    });
+
+    test('an answer that proves nothing changes nothing', () async {
+      final receipt = (await carrier.inbox.take(given))!;
+      Future<bool> accept(SignedMessage answer, {String? from}) async =>
+          author.inbox.takeAnswer(
+            answer,
+            about: given.envelope,
+            deviceId: from ?? await carrier.deviceId,
+          );
+      Future<SignedMessage> say(
+        ReceiptState state, {
+        MessageEnvelope? about,
+      }) async {
+        final text = DeliveryReceipt(
+          messageId: (about ?? given.envelope).messageId,
+          state: state,
+        );
+        return (
+          envelope: await signReceiptOf(carrier, text, about ?? given.envelope),
+          payload: text.toPayload(),
+        );
+      }
+
+      expect(await accept(receipt, from: await third.deviceId), isFalse);
+      expect(await accept(given), isFalse);
+      expect(await accept(await say(ReceiptState.received)), isFalse);
+      final other = (await third.give(await third.writeSos()))!;
+      expect(
+        await accept(await say(ReceiptState.relayed, about: other.envelope)),
+        isFalse,
+      );
+      expect(
+        await accept((
+          envelope: receipt.envelope,
+          payload: {...receipt.payload as Map<String, Object?>, 'x': 1},
+        )),
+        isFalse,
+      );
+      expect(await author.stateOf(incidentId), ReceiptState.queued);
+      expect(await author.refusals, {'notValid': 5});
+    });
+  });
+
+  test('the device that signs is the one that is named', () async {
+    // Guards the helper, because the tests above depend on it.
+    expect(await author.deviceId, isNot(await carrier.deviceId));
+    final DeviceIdentity identity = await author.signer.identity();
+    expect(identity.keyId, startsWith('key_${identity.deviceId}'));
+  });
+}

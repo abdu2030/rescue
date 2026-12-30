@@ -84,6 +84,10 @@ void main() {
     final storage = await open();
     final saved = {for (var i = 0; i < 6; i++) await saveSos(storage)};
     final highest = await highestNumber(storage);
+    final contents = await number(
+      storage,
+      "SELECT count(*) FROM dbstat WHERE name = 'sqlite_schema'",
+    );
     await close(storage);
 
     final pages = databaseFile().lengthSync() ~/ databasePageSize;
@@ -122,7 +126,7 @@ void main() {
     // Without the start of the file and its table of contents nothing in it can
     // be found. An SOS can still be saved then.
     expect(unreadable, contains(1));
-    expect(unreadable.length, lessThanOrEqualTo(4));
+    expect(unreadable.length, lessThanOrEqualTo(contents));
   }, timeout: const Timeout(Duration(minutes: 5)));
 
   test('storage that is cut short does not stop an SOS', () async {
@@ -165,6 +169,10 @@ void main() {
       at: now,
     );
     await storage.receipts.accept(receipt.envelope, receipt.payload);
+    await storage.database.customStatement(
+      'INSERT INTO trusted_devices VALUES (?, ?, ?, ?, ?)',
+      ['dev_lost', 'key', 'revoked', '$now', '$now'],
+    );
     final auditPage = await pageOf(storage, 'audit_events');
     final receiptPage = await pageOf(storage, 'message_receipts');
     await close(storage);
@@ -177,6 +185,7 @@ void main() {
       expect(reopened.putAsideAt, now);
       // Another phone may have it, so it cannot disappear without a trace.
       expect(await reopened.outbox.withdraw(relayed), isFalse);
+      expect(await reopened.messages.isRevoked('dev_lost'), isTrue);
       return (await reopened.messages.incidentMessages()).single.receiptState;
     }
 

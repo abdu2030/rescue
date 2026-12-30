@@ -30,6 +30,7 @@ class AppServices {
     final storage = SharedDeviceStorage(
       // Only production builds may create reports that count as real.
       isExercise: !config.usesProductionData,
+      centreKey: config.centreKey,
     );
     final secureStore = FlutterSecureKeyValueStore();
     return AppServices(
@@ -46,8 +47,14 @@ class AppServices {
       identities: SecureStorageDeviceIdentityRepository(store: secureStore),
       openKnownPhones: () async =>
           StoredKnownPhones((await storage.open()).database),
-      openMessageStock: () async =>
-          StoredMessageStock((await storage.open()).database),
+      openMessageStock: () async {
+        final opened = await storage.open();
+        return StoredMessageStock(
+          opened.database,
+          inbox: opened.inbox,
+          outgoing: opened.outgoing,
+        );
+      },
     );
   }
 

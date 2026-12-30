@@ -1,5 +1,6 @@
 {
-  "description": "One phone has three messages, and the other one lacks the answers to the SOS. The ids fit only the conversation with this fingerprint. `parts` are those of all three ids. Phones send them only for lists with more than 100 ids. Each hash is SHA-256 of the canonical text, in base64url.",
+  "description": "One phone has three messages, and the other one lacks the answers to the SOS. The ids fit only the conversation with this fingerprint. `parts` are those of all three ids. Phones send them only for lists with more than 100 ids. Before the last word, the first phone hands over the compact form of the message in `sos-answer-envelope.v1.1.json`. The answer has a receipt in the compact form, signed with the key of `testKeyLabel`. Each hash is SHA-256 of the canonical text, in base64url.",
+  "testKeyLabel": "rescuemesh test carrier",
   "fingerprint": "H4uAuNAEhJvIowhGrwHz8KqcY4CoSpReDth_VTeNOUg",
   "messages": [
     {
@@ -61,6 +62,16 @@
         ]
       },
       "sha256": "0YA4cSZo6sjPkN91FZcHVq2p-VkHPKIZI159JIvmqaM"
+    },
+    {
+      "from": "the phone that asks",
+      "message": {
+        "type": "session.answer.v1",
+        "id": "mR_LgaDy",
+        "here": true,
+        "receipt": "ePkqTjNyxdTbbtNAFAXQf-HdaO4X3prEpE2DLWhRLlWFzsycSUKdxHFst8nXo0JFaeq-ICQ-4EhHW3vtm5eEA7Yr_1w-xcFohsit9R4jKhWDpV4_-_l10M3aJEReE_NBsjdZPzluNnuEAsO7Ln_aU7QggnQ8CkYMqMC8QRKp41YL-cJnXTWdPE1CzKtf_oYnO_GpjFY6QHCKg-fMGmoNcSZ0uWXOBBUJCE9RaMudBB2s50gjYUKZf-8aq-NRDz8PKBXVZLcfDTJ3PvdVmS5o9TE7PLSs-ZZUcTWZz15PwNP77yv0uCrr_6__rax_rwK1VHNNrSVUgjN4shL6U5uPVnkmerpwX8tmvZ-06qyYZIeQwhS-TzfLMFDnZb-9-CPDsQV992V7tY5JvazK-36P7GQD6n6jkrS_HU15irNsvrgkdHmx9sXi0oxhfVcfawNXIibbNB9u8t1xN9yScXYtZnnZ9s46Z-q0MGBFJBq5U4EKJr0hyKK0jnodOJDHLuxrqPFn4gUcHgXd_gBznzZ9"
+      },
+      "sha256": "PIomMzErzNljfGn7MLu229YmBAgRF72oluUwMM6Q2zQ"
     }
   ]
 }
