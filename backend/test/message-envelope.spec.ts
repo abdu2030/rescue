@@ -120,9 +120,7 @@ describe("sealed messages", () => {
     expect(() =>
       openSealed(envelope, sealed, testCentreKey("another")),
     ).toThrow();
-    expect(() =>
-      openSealed(other.envelope, sealed, testCentreKey()),
-    ).toThrow();
+    expect(() => openSealed(other.envelope, sealed, testCentreKey())).toThrow();
     expect(() =>
       openSealed(
         { ...envelope, messageId: "msg_other" },
