@@ -13,23 +13,36 @@ import '../../support/stored_phone.dart';
 void main() {
   final now = DateTime.utc(2026, 12, 30, 12);
 
-  /// Two phones are near each other until neither has anything more to say.
-  Future<(PairedPhone, PairedPhone)> meet(StoredPhone a, StoredPhone b) async {
+  /// The phone [a] is near [others] until nobody has anything more to say. The
+  /// others are too far from each other.
+  Future<List<(PairedPhone, PairedPhone)>> meetAll(
+    StoredPhone a,
+    List<StoredPhone> others,
+  ) async {
     PhoneCapabilities whatItTakes(Set<String> takes) =>
         PhoneCapabilities.ofThisVersion(takes: takes);
-    final (first, second) = await pairPhones(
-      first: whatItTakes(await a.stock.takes()),
-      second: whatItTakes(await b.stock.takes()),
-      devices: (await a.signer.identity(), await b.signer.identity()),
-    );
     final exchanges = [
-      for (final phone in [a, b])
+      for (final phone in [a, ...others])
         MessageExchanges(openStock: () async => phone.stock, clock: () => now),
     ];
-    exchanges[0].run(first.phone).ignore();
-    exchanges[1].run(second.phone).ignore();
+    final pairs = [
+      for (final (i, b) in others.indexed)
+        await pairPhones(
+          first: whatItTakes(await a.stock.takes()),
+          second: whatItTakes(await b.stock.takes()),
+          devices: (await a.signer.identity(), await b.signer.identity()),
+          name: '$i',
+        ),
+    ];
+    for (final (i, (first, second)) in pairs.indexed) {
+      exchanges[0].run(first.phone).ignore();
+      exchanges[i + 1].run(second.phone).ignore();
+    }
     var said = -1;
-    int count() => first.said.length + second.said.length;
+    int count() => pairs.fold(
+      0,
+      (sum, pair) => sum + pair.$1.said.length + pair.$2.said.length,
+    );
     while (said != count()) {
       said = count();
       await Future<void>.delayed(const Duration(milliseconds: 400));
@@ -37,10 +50,15 @@ void main() {
     for (final exchange in exchanges) {
       exchange.dispose();
     }
-    first.phone.talk.close();
-    second.phone.talk.close();
-    return (first, second);
+    for (final (first, second) in pairs) {
+      first.phone.talk.close();
+      second.phone.talk.close();
+    }
+    return pairs;
   }
+
+  Future<(PairedPhone, PairedPhone)> meet(StoredPhone a, StoredPhone b) async =>
+      (await meetAll(a, [b])).single;
 
   test('an SOS travels over two phones, and its proofs come back', () async {
     final centre = await TestCentre.create();
@@ -86,6 +104,51 @@ void main() {
       expect(await phone.refusals, isEmpty);
     }
   });
+
+  test(
+    'the same SOS from three phones is here once, with three ways',
+    () async {
+      final centre = await TestCentre.create();
+      final phones = [
+        for (var seed = 1; seed <= 5; seed++)
+          StoredPhone(seed, centreKey: centre.key, clock: () => now),
+      ];
+      for (final phone in phones) {
+        addTearDown(phone.close);
+      }
+      final [author, first, second, third, last] = phones;
+      final id = await author.writeSos();
+      await meetAll(author, [first, second]);
+      await meet(second, third);
+      final pairs = await meetAll(last, [first, second, third]);
+
+      // Each of the three handed it over and has the same proof now.
+      expect([
+        for (final (_, other) in pairs) other.gave,
+      ], everyElement(isNotEmpty));
+      final own = await author.message(id);
+      final ways = await last.store.waysOf(
+        keyId: own.signatureKeyId,
+        messageId: own.messageId,
+      );
+      expect([
+        for (final way in ways) way.hopsMade,
+      ], unorderedEquals([2, 2, 3]));
+      final items = await last.stock.load();
+      final sos = items.where((it) => it.payloadType == PayloadType.sosCreated);
+      expect((await last.stock.give(sos.single))!.envelope.hopsMade, 3);
+      for (final phone in phones) {
+        expect(await phone.refusals, isEmpty);
+      }
+
+      // Whoever meets the author brings the proof of the last phone too.
+      await meet(third, author);
+      expect(
+        await author.store.receiptCount(own.messageId, ReceiptState.relayed),
+        4,
+      );
+    },
+  );
 
   test('phones of a practice and of real use do not mix', () async {
     final centre = await TestCentre.create();

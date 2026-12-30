@@ -26,6 +26,9 @@ class FakeMessageStock implements MessageStock {
 
   /// Stores nothing of what it gets.
   bool isFull = false;
+
+  /// Over how many phones the messages came that it gives.
+  int hopsMade = 0;
   int loads = 0;
 
   /// How often it got something that is no message.
@@ -63,7 +66,7 @@ class FakeMessageStock implements MessageStock {
     if (isSlow) return Completer<SignedMessage>().future;
     if (!items.contains(item)) return null;
     given.add(item.messageId);
-    return unsignedMessage(item);
+    return unsignedMessage(item, hopsMade: hopsMade);
   }
 
   @override
@@ -72,11 +75,13 @@ class FakeMessageStock implements MessageStock {
     taken.add(envelope.messageId);
     await storing?.future;
     if (isFull) return (isHere: false, receipt: null);
+    items.removeWhere((item) => item.messageId == envelope.messageId);
     add([
       stockItem(
         envelope.messageId,
         keyId: envelope.signature.keyId,
         payloadType: envelope.payloadType,
+        isSpent: envelope.hopsMade >= envelope.hopLimit,
       ),
     ]);
     if (envelope.payloadType == PayloadType.messageReceipt) {
@@ -121,6 +126,7 @@ StockItem stockItem(
   DateTime? leavesAt,
   bool stays = false,
   String? onlyFor,
+  bool isSpent = false,
 }) => StockItem(
   keyId: keyId,
   messageId: messageId,
@@ -128,12 +134,13 @@ StockItem stockItem(
   priority: priority,
   schemaVersion: schemaVersion,
   bytes: bytes,
-  leavesAt: stays ? null : leavesAt ?? DateTime.utc(2026),
+  leavesAt: stays || isSpent ? null : leavesAt ?? DateTime.utc(2026),
   onlyFor: onlyFor,
+  isSpent: isSpent,
 );
 
 /// In the right form, but with a signature that nobody made.
-SignedMessage unsignedMessage(StockItem item) {
+SignedMessage unsignedMessage(StockItem item, {int hopsMade = 0}) {
   const payload = {'n': 1};
   return (
     envelope: MessageEnvelope(
@@ -158,6 +165,7 @@ SignedMessage unsignedMessage(StockItem item) {
         publicKey: 'x',
         value: 'x',
       ),
+      hopsMade: hopsMade,
     ),
     payload: payload,
   );

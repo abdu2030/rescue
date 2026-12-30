@@ -74,13 +74,14 @@ A phone never sends everything it has. It offers a list of short ids, and the ot
 | `session.show.v1` | The phone that asks | `from`, `parts` | "Show me your list from this place on." |
 | `session.list.v1` | The phone that gives | `from`, `to`, `ids` | The list between two places, up to 100 ids, the most important message first |
 | `session.ask.v1` | The phone that asks | `ids` | "I do not have these. Please give them to me." |
+| `session.skip.v1` | The phone that asks | `ids` | "I got these from another phone. You need not give them to me any more." |
 
 - **Id:** the first six bytes, as base64url, of SHA-256 over `rescuemesh-inventory-v1:`, the handshake hash of Noise, and the canonical JSON of `[keyId, messageId]`. The key of the sender is in it, so nobody can hide a message by using its number for another one. The hash of the conversation is in it, so a list is worth nothing in another conversation, and nobody can prepare two messages with the same id. If two messages have the same id by chance, the next connection has other ids.
 - **Digest:** the first 16 bytes, as base64url without `=`, of SHA-256 over all ids of the list, sorted and joined. A phone whose own list has the same digest needs nothing more. That is the usual case when two phones meet again.
 - **Parts:** the radio is slow. Two phones measured about 2 KB in a second in each direction, so a list of 3000 ids took 16 seconds. When the list needs more than one message, the phone that asks once sends `parts` of its own list. The first letter of an id tells its part, so there are 64, in the order of the base64url alphabet. Each has four letters: the first three bytes of SHA-256 over the ids in it, sorted and joined. The other phone then leaves out all ids in parts that are the same. `to` says where the rest of the list begins, because places are left out.
 - **What is newer:** a message never changes. A correction or a cancellation is a message of its own, so a phone that has only the report is missing it, and asks for it alone.
 - **New messages:** the list only grows during a connection. When a phone gets one more message, it makes a new offer, and the other phone asks for the list from the place it knows. None of these texts is longer than 2 KB, so nothing waits long behind a list.
-- **A new SOS overtakes the list:** an offer names up to 20 new critical messages in `first`. The other phone asks for them at once, also when it has seen only the beginning of a long list. So a new SOS needs two short texts, however much is still missing. `first` is left out when there is none, and naming more ids than the list grew by is an error.
+- **A new SOS overtakes the list:** an offer names up to 20 new critical messages in `first`. When there are more, these are the ones that came last. The other phone asks for them at once, also when it has seen only the beginning of a long list. So a new SOS needs two short texts, however much is still missing. `first` is left out when there is none, and naming more ids than the list grew by is an error.
 - **In the list** are only messages that may leave the phone now and that the other phone takes: locked, or a receipt for the other phone, not expired, with hops left, their waiting time over, of a kind in `takes`, and not larger than `maxMessageBytes`. A phone that has nothing to give says nothing.
 - A message that a coordinator has confirmed is not offered any more. `uploaded` does not stop it, because that is only the word of another phone.
 - A receipt is offered only to the device that it is for.
@@ -94,13 +95,14 @@ The phone that was asked gives one message, as the compact form of `message-enve
 | --- | --- | --- | --- |
 | `session.answer.v1` | The phone that got it | `id`, `here`, `receipt` | "It is stored here", with a signed receipt in the compact form, or "I did not store it". A receipt does not get a receipt. Without `id`, and with `here` false: "I cannot read that" |
 
-- **Order:** before each message, the phone looks for the most important one that was asked for. So a new SOS waits for one message at most. The largest report needed 5 seconds between two phones.
+- **Order:** before each message, the phone looks for the most important one that was asked for. First come those that it named in `first`, the latest offer before the earlier ones. Then it goes by priority, and a report goes before a receipt. So a new SOS waits for one message at most. The largest report needed 5 seconds between two phones.
+- **What is equally important** goes in the order of the ids, and these are different in each conversation. So phones that have the same messages do not all begin with the same one, see "The Same Message From Several Phones".
 - **Before the first byte leaves,** the phone notes the attempt in its storage. Then a report cannot be removed without a trace any more, see `docs/persistence/local-schema.md`.
 - **Before it is stored,** the other phone checks everything it can without opening the message:
 
 | Reason | When |
 | --- | --- |
-| `notValid` | It cannot be unpacked or read, the hash or the signature is wrong, a field is missing or unknown, or the device ids do not fit the key |
+| `notValid` | It cannot be unpacked or read, the hash or the signature is wrong, a field is missing or unknown, the device ids do not fit the key, or its writer used the number of a message or of an incident for something else before |
 | `notAllowed` | A readable report, another kind of message, a rank above guest that nobody can prove, practice mixed with real use, a message that lives longer than 72 hours, one without the number of its incident, or one that this phone wrote itself |
 | `tooOld` | It has expired |
 | `revoked` | An organisation withdrew the device that wrote it |
@@ -116,11 +118,26 @@ The phone that was asked gives one message, as the compact form of `message-enve
 - **After a refusal,** the phone does not offer this message to the same phone for 15 minutes, then for 30, and so on up to 8 hours. Other phones get it at once. The pauses are kept in memory, and a restart of the app ends them.
 - **An SOS goes first, then the radio gets more power.** Another power needs a new start of the radio, which ends all connections for about 15 seconds. So a phone that is connected when an SOS begins or ends waits 20 seconds with that, or until nobody is connected any more. The SOS leaves after its 10 seconds, over the connection that is already there.
 
-A phone is turned away with `otherVersion` when it says what no phone would say: a list that nobody asked for, a request for something that was not offered, the same place of the list twice, an offer without anything new, a message that nobody asked for, a second message before the answer to the first, or an answer to nothing. Texts with an unknown `type` are ignored, so a later version can say more.
+A phone is turned away with `otherVersion` when it says what no phone would say: a list that nobody asked for, a request for something that was not offered, the same place of the list twice, a word that it does not need what was never offered, an offer without anything new, a message that nobody asked for, a second message before the answer to the first, or an answer to nothing. Texts with an unknown `type` are ignored, so a later version can say more.
 
 The table `peer_checkpoints` is not used for this. It would be a list of all phones that were ever nearby, and the digest does the same without it.
 
-The example with its hashes is in `fixtures/session-inventory.v1.json`. The last text of `conversation` is a real answer with a signed receipt. `later` has an offer with a new SOS, and the answer to a message that cannot be read.
+The example with its hashes is in `fixtures/session-inventory.v1.json`. The last text of `conversation` is a real answer with a signed receipt. `later` has an offer with a new SOS, the answer to a message that cannot be read, and what a phone says when it got that SOS from a third one.
+
+## The Same Message From Several Phones
+
+A phone can be connected to three others, and all of them may carry the same reports. Each report must be there once (MESH-003, NFR-004).
+
+- **What is the same:** the signing key and the message number. A message with both of them that is already here is not stored again, and the phone that brought it gets the first receipt again.
+- **The ways:** the phone notes when a report arrived and over how many phones, for the first three times. It does not note which phone brought it, because that would be a list of who met whom. A way is an arrival, not a proof of another phone.
+- **The best copy stays.** `hopsMade` can differ between two copies, and nobody signed it. The phone keeps the copy with the lowest number, so a report travels as far as it can.
+- **A copy that may not travel on** counts as missing when another phone offers the same message. If the new copy is no better, the phone does not ask the same phone for it again for 15 minutes, then for 30, and so on up to 8 hours.
+- **Different content under the same number** is refused as `notValid`, and the first one stays. So is a second SOS or report of the same writer about the same incident. Somebody else who uses the number of an incident blocks nobody: the rule counts only for the same signing key.
+- **Phones share the work.** A phone asks everybody for what is missing. As soon as one of them has given a message, it tells the others with `session.skip.v1`. They give everything in another order, so they rarely give the same message at the same time. In a test without a radio, with 2 KB in a second for each connection, one phone got the same 150 messages from three others. Before, they handed over 450 messages in 45 seconds. Now it is 162 in 20 seconds.
+- **A message may cross with the word** that it is not needed any more. It is taken like every other one, but only once, and it counts for the limit of the phone that gave it. At most 20 may come on top of that limit.
+- A phone with an earlier version ignores `session.skip.v1` and gives everything that it was asked for. That costs only radio.
+
+An SOS usually has several ways, because everybody who has it gives it at once. A normal report often has only one, because the phone that is second does not have to give it.
 
 ## A Fair Share
 
@@ -188,6 +205,8 @@ There is no server that registers devices yet. So nothing sets `revoked` today, 
 - A full phone refuses a normal message only after it came over the radio.
 - Two phones with thousands of different messages need many minutes, and keep their places for that time. After 15 minutes they part, and others get a turn.
 - Two phones can hand over the same message at the same moment. It is stored once, and the second time costs only radio.
+- The number of ways says little about how many phones carry a report. A phone that comes later and has the same report is not asked for it, and one phone with a better copy can count twice.
+- A dishonest phone can lower `hopsMade`. Its copy is then kept as the best one and travels further than its writer wanted, until it expires.
 - A phone whose clock is more than 72 hours behind writes reports that others refuse as too old.
 - When somebody cancels a report that another phone has just asked for, that phone does not get it and is not told why.
 - A phone that carries a report and its cancellation goes on carrying both until they expire. Leaving out the report then comes with the rules for passing on.
@@ -202,11 +221,11 @@ There is no server that registers devices yet. So nothing sets `revoked` today, 
 - `phone_capabilities_test.dart`: the example, later versions, and texts that no phone would send.
 - `phone_talk_test.dart`: a phone that writes more than anybody can read.
 - `inventory_message_test.dart`: the example, and texts that no phone would send.
-- `message_exchange_test.dart`: what two phones ask for, long lists, a new SOS that overtakes them, limits, an almost empty battery, a message that unpacks to 15 MB, handing over, and phones that break the rules.
+- `message_exchange_test.dart`: what two phones ask for, long lists, a new SOS that overtakes them, limits, an almost empty battery, a message that unpacks to 15 MB, handing over, three phones that share the work, copies that may not travel on, and phones that break the rules.
 - `fair_share_test.dart` and `sender_quota_test.dart`: the limits and pauses themselves.
 - `stored_message_stock_test.dart`: which messages may leave the phone.
-- `message_transfer_test.dart`: what is checked before a message is stored, every reason for a refusal, and how a full phone makes room.
-- `passing_on_test.dart`: an SOS travels over two phones and its receipts come back, with real storage and keys. Only the radio is missing.
+- `message_transfer_test.dart`: what is checked before a message is stored, every reason for a refusal, how a full phone makes room, the ways and the best copy of a message, and numbers that were used twice.
+- `passing_on_test.dart`: an SOS travels over two phones and its receipts come back, and the same SOS arrives from three phones at once, with real storage and keys. Only the radio is missing.
 - `phone_links_test.dart`: who gets a place, and who gives it up.
 - `session_proof_test.dart`: proofs, weak keys, and a fixed example of the six digits.
 

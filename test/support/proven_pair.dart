@@ -33,19 +33,23 @@ class PairedPhone {
       said.fold(0, (sum, message) => sum + jsonEncode(message).length);
 }
 
-/// Both phones take everything, unless told otherwise.
+/// Both phones take everything, unless told otherwise. A radio that needs time
+/// for each byte has a number of [bytesPerSecond]. Another [name] gives them
+/// another conversation.
 Future<(PairedPhone, PairedPhone)> pairPhones({
   PhoneCapabilities first = takesAll,
   PhoneCapabilities second = takesAll,
   SupplyLevel? firstBattery,
   (DeviceIdentity, DeviceIdentity)? devices,
+  int? bytesPerSecond,
+  String name = '',
 }) async {
   final frames = (FrameQueue(), FrameQueue());
   final a = await FakeSecureSessions(
-    'a',
+    'a$name',
   ).open(isFirst: true, binding: const []);
   final b = await FakeSecureSessions(
-    'b',
+    'b$name',
   ).open(isFirst: false, binding: const []);
   await b.read(await a.write(const []));
   await a.read(await b.write(const []));
@@ -76,6 +80,11 @@ Future<(PairedPhone, PairedPhone)> pairPhones({
           session: session,
           frames: own,
           send: (frame) async {
+            if (bytesPerSecond != null) {
+              await Future<void>.delayed(
+                Duration(seconds: 1) * (frame.length / bytesPerSecond),
+              );
+            }
             others.add(Uint8List.fromList(frame));
             // Version, key, text, hash. See [FakeSecureSession].
             final text = frame.sublist(33, frame.length - 32);
