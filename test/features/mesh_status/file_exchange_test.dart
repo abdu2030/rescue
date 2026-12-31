@@ -167,6 +167,101 @@ void main() {
     await meeting.end();
   });
 
+  testWidgets('a photo arrives although the phones never meet for long', (
+    tester,
+  ) async {
+    final meeting = _Meeting(tester);
+    final photo = _file(2 * _piece);
+    meeting.here.files.place('photo', photo, isHere: true);
+    meeting.there.files.place('photo', photo);
+    var meetings = 0;
+    while (!meeting.there.files.has('photo')) {
+      expect(++meetings, lessThan(8));
+      // Not enough for one piece over Bluetooth.
+      await meeting.meet(bytesPerSecond: 2000);
+      await meeting.pass(const Duration(minutes: 1));
+      meeting.part();
+      await meeting.pass(const Duration(seconds: 20));
+    }
+    // Only the part that was on its way got lost each time.
+    expect(meeting.here.files.given, lessThan(photo.length + 7 * 2048));
+    await meeting.end();
+  });
+
+  testWidgets('forgets a piece that came from somewhere else meanwhile', (
+    tester,
+  ) async {
+    final meeting = _Meeting(tester);
+    final photo = _file(_piece + 5000);
+    meeting.here.files.place('photo', photo, isHere: true);
+    meeting.there.files.place('photo', photo);
+    await meeting.meet(bytesPerSecond: 2000);
+    await meeting.pass(const Duration(minutes: 1));
+    meeting.part();
+    await meeting.pass(const Duration(seconds: 20));
+
+    meeting.there.files.here['photo'] = photo.sublist(0, _piece);
+    await meeting.meet(bytesPerSecond: 2000);
+    await meeting.pass(const Duration(seconds: 20));
+    expect(meeting.asked.first, _piece);
+    expect(meeting.there.files.taken, [('photo', 1)]);
+    expect(meeting.there.files.has('photo'), isTrue);
+    await meeting.end();
+  });
+
+  testWidgets('keeps the beginning of three pieces in memory, not more', (
+    tester,
+  ) async {
+    final meeting = _Meeting(tester);
+    final photos = [for (var i = 0; i < 4; i++) _file(_piece + i)];
+    Future<int> begin(int photo) async {
+      for (final end in [meeting.here, meeting.there]) {
+        end.files.right.clear();
+      }
+      meeting.here.files.place('photo $photo', photos[photo], isHere: true);
+      meeting.there.files.place('photo $photo', photos[photo]);
+      await meeting.meet(bytesPerSecond: 2000);
+      await meeting.pass(const Duration(seconds: 10));
+      meeting.part();
+      await meeting.pass(const Duration(seconds: 20));
+      return meeting.asked.first;
+    }
+
+    for (var i = 0; i < 4; i++) {
+      expect(await begin(i), 0);
+    }
+    expect(await begin(1), greaterThan(0));
+    expect(await begin(0), 0);
+    await meeting.end();
+  });
+
+  testWidgets('a piece that one phone began wrongly can be asked for again', (
+    tester,
+  ) async {
+    final meeting = _Meeting(tester);
+    final photo = _file(_piece + 5);
+    meeting.here.files
+      ..place('photo', photo, isHere: true)
+      ..isDamaged = true;
+    meeting.there.files.place('photo', photo);
+    await meeting.meet(bytesPerSecond: 2000);
+    await meeting.pass(const Duration(minutes: 1));
+    expect(meeting.there.files.taken, isEmpty);
+    meeting.part();
+    await meeting.pass(const Duration(seconds: 20));
+
+    meeting.here.files.isDamaged = false;
+    await meeting.meet(bytesPerSecond: 20000);
+    await meeting.pass(const Duration(minutes: 1));
+    expect(meeting.there.files.taken, [
+      ('photo', 0),
+      ('photo', 0),
+      ('photo', 1),
+    ]);
+    expect(meeting.there.files.has('photo'), isTrue);
+    await meeting.end();
+  });
+
   for (final (name, isGiver) in [
     ('of the phone that gives the video', true),
     ('of the phone that gets the video', false),
