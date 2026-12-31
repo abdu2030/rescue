@@ -5,9 +5,8 @@ import 'dart:typed_data';
 import '../../../core/device/supply_level.dart';
 import '../../../core/protocol/attached_file.dart';
 import '../../../core/protocol/inventory_message.dart';
-import 'fair_share.dart';
+import '../../../core/protocol/refusal_pauses.dart';
 import 'file_stock.dart';
-import 'message_stock.dart';
 import 'phone_handshake.dart';
 
 /// How much battery and space this phone has now. Null when it does not say.

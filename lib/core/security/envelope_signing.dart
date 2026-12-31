@@ -20,13 +20,31 @@ class DeviceEnvelopeSigner {
 
   /// The same for the signed part of an envelope that exists already.
   Future<MessageEnvelope> signJson(Map<String, Object?> json) async {
-    final material = await _identities.readKeyMaterialForSigning();
-    if (material == null) throw StateError('This phone has no signing key.');
+    final material = await _material();
     if (material.identity.deviceId !=
         (json['logicalClock']! as Map)['nodeId']) {
       throw StateError('The signing key changed while a message was written.');
     }
+    return MessageEnvelope(
+      content: json,
+      signature: await _sign(json, material),
+    );
+  }
 
+  /// For something that is no message and says so in itself.
+  Future<EnvelopeSignature> signatureOf(Map<String, Object?> json) async {
+    await identity();
+    return _sign(json, await _material());
+  }
+
+  Future<DeviceKeyMaterial> _material() async =>
+      await _identities.readKeyMaterialForSigning() ??
+      (throw StateError('This phone has no signing key.'));
+
+  static Future<EnvelopeSignature> _sign(
+    Map<String, Object?> json,
+    DeviceKeyMaterial material,
+  ) async {
     final signature = await Ed25519().sign(
       signingInputFor(json),
       keyPair: SimpleKeyPairData(
@@ -38,13 +56,10 @@ class DeviceEnvelopeSigner {
         type: KeyPairType.ed25519,
       ),
     );
-    return MessageEnvelope(
-      content: json,
-      signature: EnvelopeSignature(
-        keyId: material.identity.keyId,
-        publicKey: material.identity.publicKey,
-        value: base64Url.encode(signature.bytes).replaceAll('=', ''),
-      ),
+    return EnvelopeSignature(
+      keyId: material.identity.keyId,
+      publicKey: material.identity.publicKey,
+      value: base64Url.encode(signature.bytes).replaceAll('=', ''),
     );
   }
 }

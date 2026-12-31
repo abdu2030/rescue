@@ -41,6 +41,12 @@ class PrivacyPage extends StatelessWidget {
                   texts.travelPrivacy,
                   [texts.travelPrivacyNote],
                 ),
+                if (ReportTravel.of(context).usesInternet)
+                  (
+                    RescueIcons.uploaded,
+                    texts.onlinePrivacy,
+                    [texts.onlinePrivacyNote],
+                  ),
                 (
                   RescueIcons.network,
                   texts.travelOthers,

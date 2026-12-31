@@ -9,6 +9,7 @@ import '../design_system/components/key_side.dart';
 import '../features/delivery_tracking/delivery_tracking.dart';
 import '../features/diagnostics/diagnostics.dart';
 import '../features/mesh_status/mesh_status.dart';
+import '../features/server_upload/server_upload.dart';
 import '../l10n/report_travel.dart';
 import '../l10n/texts.dart';
 import 'app_services.dart';
@@ -40,6 +41,7 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
   late final _travel = switch (_config.centreKey) {
     null => ReportTravel.staysHere,
     _ when _config.usesProductionData => ReportTravel.forReal,
+    _ when _services.upload == null => ReportTravel.nearbyInPractice,
     _ => ReportTravel.inPractice,
   };
   late final _silentMode = SilentMode(_services.device);
@@ -62,6 +64,16 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
         : SearchProfile.normal,
     notice: _searchNotice,
   )..addListener(_showNearby);
+  late final _uploads = switch (_services.upload) {
+    null => null,
+    (:final server, :final openStock) => ServerUploads(
+      server: server,
+      openStock: openStock,
+      readInternet: () async => (await _services.device.read()).internet,
+      onChange: () => unawaited(_phoneStatus.refresh()),
+    ),
+  };
+  bool _isVisible = false;
   late final AppLifecycleListener _lifecycle;
   static const _hiddenCheckInterval = Duration(minutes: 15);
 
@@ -111,6 +123,8 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
     );
     unawaited(_phoneStatus.refresh());
     _nearby.showApp(isVisible: true);
+    _isVisible = true;
+    _showSos();
   }
 
   void _stopMeasuring() {
@@ -118,6 +132,8 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
     // An SOS gets too old also while nobody looks at the phone.
     _measuring = Timer.periodic(_hiddenCheckInterval, (_) => _showSos());
     _nearby.showApp(isVisible: false);
+    _isVisible = false;
+    _showSos();
   }
 
   void _showPhoneStatus() {
@@ -128,8 +144,12 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
     _showSos();
   }
 
-  void _showSos() =>
-      _nearby.hurry(isUrgent: _reports.activeSos(DateTime.now()) != null);
+  /// An SOS looks for a way also while nobody looks at the phone.
+  void _showSos() {
+    final hasSos = _reports.activeSos(DateTime.now()) != null;
+    _nearby.hurry(isUrgent: hasSos);
+    _uploads?.turn(isOn: _isVisible || hasSos);
+  }
 
   void _showNearby() =>
       _foundationStatusController.showNearby(_nearby.connected);
@@ -147,7 +167,11 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
     return BackgroundNotice(
       channel: texts.nearbyNoticeKind,
       title: texts.nearbyNoticeTitle,
-      text: _travel.works ? texts.travelNoticeText : texts.nearbyNoticeText,
+      text: switch (_travel) {
+        ReportTravel.staysHere => texts.nearbyNoticeText,
+        ReportTravel.nearbyInPractice => texts.travelNoticeText,
+        _ => texts.onlineNoticeText,
+      },
     );
   }
 
@@ -155,6 +179,7 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
   void dispose() {
     _lifecycle.dispose();
     _measuring?.cancel();
+    _uploads?.dispose();
     _phoneStatus.dispose();
     _reports.dispose();
     _nearby.dispose();
@@ -192,6 +217,7 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
         showsExamples: _config.showsExamples,
         settings: _settings,
         nearby: _nearby,
+        uploads: _uploads,
       ),
     );
   }

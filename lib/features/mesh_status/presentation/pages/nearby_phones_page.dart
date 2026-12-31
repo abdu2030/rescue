@@ -73,7 +73,7 @@ class NearbyPhonesPage extends StatelessWidget {
           (RescueIcons.encrypting, texts.travelLocked, texts.travelLockedNote)
         else
           (RescueIcons.phone, texts.nearbyStays, texts.nearbyStaysNote),
-        if (travel == ReportTravel.inPractice)
+        if (travel.isPractice)
           (RescueIcons.warning, texts.travelPractice, texts.travelPracticeNote),
         if (state != TransportState.missingService) ...[
           (RescueIcons.time, texts.nearbyWhen, texts.nearbyWhenNote),

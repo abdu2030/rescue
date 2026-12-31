@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import '../../../core/protocol/attached_file.dart';
-import 'message_stock.dart';
+import '../../../core/protocol/refusal_pauses.dart';
 
 /// A photo or recording that this phone has, or has a place for. It is locked,
 /// and nobody here knows what it shows.

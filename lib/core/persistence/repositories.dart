@@ -1432,14 +1432,17 @@ String _isCancelled(String message, [String when = '']) =>
       AND ending.signature_key_id = $message.signature_key_id $when
   ))''';
 
-/// See [InboxRepository.mustStay]. The name of the device is in the name of its
-/// key.
+/// The device that wrote a message, as SQL. Its name is in the name of its key.
+String writerSql(String message) =>
+    '''
+  substr($message.signature_key_id, 5,
+    instr($message.signature_key_id, '_ed25519_') - 5)''';
+
+/// See [InboxRepository.mustStay].
 String mustStaySql(String message) =>
     '''
-  (${_isCancelled(message)} OR substr(
-    $message.signature_key_id, 5,
-    instr($message.signature_key_id, '_ed25519_') - 5
-  ) IN (SELECT device_id FROM trusted_devices WHERE trust_state = 'revoked'))''';
+  (${_isCancelled(message)} OR ${writerSql(message)}
+  IN (SELECT device_id FROM trusted_devices WHERE trust_state = 'revoked'))''';
 
 /// Of messages of others. What may not travel on is of no use to anybody else, so
 /// it goes first. With the same priority, the news that a report arrived

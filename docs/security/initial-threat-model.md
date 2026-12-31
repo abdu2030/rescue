@@ -7,7 +7,7 @@ This document captures the Week 1, Day 3 safety baseline for RescueMesh. It is i
 Covered systems:
 
 - Flutter mobile app.
-- NestJS backend scaffold.
+- NestJS backend, which takes locked reports from phones. It runs only on the computers of developers yet.
 - Future offline queue, map packages, and mesh delivery adapters. The part that talks to the radio exists, see "Phones Nearby".
 - GitHub CI and issue workflow where safety or sensitive data can be exposed accidentally.
 
@@ -84,7 +84,7 @@ Guest users must not:
 - Download protected map packages or receive authorised sync data.
 - Mark reports as acknowledged by authorities.
 - Invite users, revoke devices, administer organisations, or export operational datasets.
-- Bypass rate limits, local abuse controls, or content moderation once backend submission is added.
+- Bypass rate limits, local abuse controls, or content moderation of the backend.
 
 Until registration exists, everybody is a guest. The switch to other roles, the example authorisation, and invented alerts exist only in development builds. `test/app/guest_screens_test.dart` and `test/app/guest_report_test.dart` press every button of a production build and fail when a page appears that is not on the list for guests.
 
@@ -102,9 +102,12 @@ Until registration exists, everybody is a guest. The switch to other roles, the 
 | A message that is made to break the app | The app runs out of memory, and nobody nearby can pass reports on. | At most 16 KB come over the radio, unpacking stops at 16 KB too, and a message that cannot be read is refused without ending the connection. |
 | Damaged or false pieces of a photo | The centre gets a picture that nobody took, or none. | The writer signs the hash of every piece and of the whole file. A phone keeps only pieces that fit, whoever brings them. |
 | Filling phones with videos | An SOS finds no room, or waits behind a video. | 64 MB for each writer and 200 MB in all, messages before files, small parts that an SOS overtakes, and no files with a low battery or little space. |
-| Forging a confirmation | Someone waits for help that nobody sends. | A state changes only with a receipt signed by the phone or server it speaks about. A carrier cannot sign for the coordination centre, and no phone passes on an answer in its name without a proof. Refused receipts are logged. |
+| Forging a confirmation | Someone waits for help that nobody sends. | A state changes only with a receipt signed by the phone or server it speaks about. A carrier cannot sign for the coordination centre, and no phone passes on an answer in its name without a proof. A server is believed only when its key is the one that the app knows, whatever address or certificate it has. Refused receipts are logged. |
+| Filling the server with invented reports | Real reports find no room, or the server stops. | 512 KB and 20 messages in one request, 200 messages in a minute from each phone, and 100 SOS and 100 other messages in 72 hours from each writer. New device keys cost nothing, so limits for each internet address must stand in front of the server before it can be reached from the internet. |
+| Sending an upload again, or changing it on its way | Reports are counted twice, or somebody else gets the blame. | The device key signs the whole batch. A report is stored once for each key and number, and the same request gets the same answer. |
+| Learning from the server who was near whom | Somebody follows a person over the phones that carried their report. | The server stores no name of the phone that brought a report, and not over how many phones it came. To recognise a repeated request it keeps a hash for 24 hours that nobody can guess. |
 | Pretending that many phones carry a report | The sender trusts a number that one person made up. | The app says that carrying does not mean that help is coming, and keeps at most 50 such receipts per message. |
-| False emergency report spam | Responders waste time or miss real incidents. | Rate-limit backend submissions, preserve local queued state, flag repeated reports, and require authority acknowledgement before escalation labels. |
+| False emergency report spam | Responders waste time or miss real incidents. | The backend limits what each phone and each writer sends. Preserve local queued state, flag repeated reports, and require authority acknowledgement before escalation labels. |
 | A phone in the middle of two others | It reads or holds back what they exchange. | Signed keys inside an encrypted handshake, and six digits that people compare. Reports have a signature of their own, so nobody on the way can change them. |
 | Recognising a phone by its radio | Somebody follows a person who hides. | A random name that changes every 15 minutes, device keys only inside the encryption, and a button that turns the search off. |
 | Impersonating responders | Users may trust unsafe instructions. | Use organisation-scoped roles, signed sessions, device revocation, and clear role labels. |
@@ -127,6 +130,7 @@ Initial retention policy until jurisdiction-specific rules are defined:
 - Battery levels: keep for seven days on this phone, to measure how much the app uses.
 - Locked messages of other people: delete when they expire, and 72 hours after they arrived at the latest. The times when each one arrived go with it. They never say which phone brought it.
 - Locked photos and recordings of other people: delete with their report, and as soon as it was cancelled.
+- On the server: reports stay as they arrived, locked. Nothing deletes them yet. A schedule must be set with the organisation before real use, see below. Answers to uploads are deleted after 24 hours.
 - Delivery events: keep as audit evidence for the related report while the report remains active.
 - Diagnostics exports: generate redacted, user-initiated exports only; do not auto-upload.
 - Map packages: expire by package metadata and remove when revoked or superseded.
@@ -146,7 +150,7 @@ Deletion must be truthful: deleting local data must not claim deletion from back
 - "My reports" shows the reports of this phone without another unlock, also to guests. Anyone who holds the unlocked phone can read, correct, and cancel them. The app lock described in `docs/security/device-security.md` does not cover this screen yet.
 - "What this phone keeps" says in plain words what is stored, for how long, and what the app cannot do. It names only what this version does. A new feature that keeps something changes this page in the same change.
 - An alert looks official, in yellow with the stripes of a danger sign, only when it is from an authority and this phone has checked its signature. The word "official" in a message is not enough. `test/features/alerts/alerts_test.dart` fakes one and must fail to get that look. An alert that ended or was replaced stands below the active ones and shows no advice, because old advice can be wrong.
-- Until registration exists, the app refuses every receipt that speaks for the coordination centre, including real ones. It does not carry them for others either.
+- Until registration exists, the app refuses every receipt that speaks for the coordination centre, except those of the test server in builds that are not for production. It does not carry the others either.
 - The page after an SOS and the page after a report follow the receipts, like the report page. So "Only this phone has it" disappears when another phone has signed for it, and nothing that was proven is missing on the page that a person in danger looks at.
 - The steps of a report show how many phones carry it and when the first one took it. They never show which phone it was or where it was. The app keeps the signed receipts of its own reports as proofs. Each one names the device that signed it, and no place.
 
@@ -187,11 +191,11 @@ Allowed diagnostics examples:
 "Is this phone ready?" can create a diagnostic report as text.
 
 - The app shows the whole report first. It leaves the phone only when the person shares it or saves it as a file.
-- It is built only from `PhoneStatus` and `NearbyStatus`, which have numbers, yes or no answers, and fixed words, but no field for a text, place, name, id, file name, or key. Of phones nearby it gives only their number, and how often one was turned away for each of five fixed reasons. Of their messages it gives how many reports this phone carries, and how often one was not stored for each of six fixed reasons. A new line needs a new field there.
+- It is built only from `PhoneStatus`, `NearbyStatus`, and `ServerStatus`, which have numbers, yes or no answers, and fixed words, but no field for a text, place, name, id, file name, or key. Of the server it gives the time of the last answer and one of four fixed words for a problem, never its address. Of phones nearby it gives only their number, and how often one was turned away for each of five fixed reasons. Of their messages it gives how many reports this phone carries, and how often one was not stored for each of six fixed reasons. A new line needs a new field there.
 - Of a storage problem it names the kind, never the message, because messages of the database can quote stored text.
 - App version, Android version, and phone model come from the system. The name that the owner gave the phone is not read.
 - A test saves reports with planted names, places, a phone number, and a file name. It then searches the report for them and for every id, hash, key, and text in the database and the secure storage.
-- To read the state of the network the app declares `ACCESS_NETWORK_STATE`, which Android grants without asking. It does not allow using the network.
+- To read the state of the network the app declares `ACCESS_NETWORK_STATE`, which Android grants without asking.
 
 ## Phones Nearby
 
@@ -220,6 +224,18 @@ After the person allowed it, the app finds phones nearby and connects to up to 3
 - A phone keeps the device keys that its person compared or blocked, encrypted like everything else, until the person removes them. It does not keep strangers. It counts how often a phone was turned away for each reason, without the phone.
 - No independent expert has checked this protection, and the page says so (NFR-019).
 
+## Over the Internet
+
+When a build has the address of a server and the key of a centre, the phone hands over its own reports and those that it carries, see `docs/protocol/gateway-batch-v1.md`. A production build has no key yet, so it uploads nothing.
+
+- The app declares `INTERNET`, which Android grants without asking. "What this phone keeps" says what goes over the internet and what the server can see.
+- Reports are locked before they leave, as for phones nearby. The server has no key for them. It sees what a phone that carries them sees: the time, the urgency, the device of the writer, the number of the incident, and what kind of message it is.
+- The server also sees the internet address of the phone and which device uploads, like every server. It stores neither with a report. Its log has only numbers, such as "received: 3". Whoever runs the network or a proxy in front of it can log addresses, so that must be decided before real use.
+- The phone sends no name of the app, of Android, or of the phone with a request.
+- Outside of development the address must begin with `https`. The app checks certificates as Android does and accepts no others. It does not follow a server to another address, and it reads at most 256 KB of an answer.
+- A sign-in page of a Wi-Fi network, or a false server with a valid certificate, can hold reports back but not confirm them. The phone then says that it did not reach the coordination centre, and goes on over other phones.
+- Uploading uses mobile data. At most 512 KB go in one request, an SOS needs about 1 KB, and photos are not uploaded yet.
+
 ## Security Requirements for Future Implementation
 
 Before adding persistence, sync, or mesh transport, implement or decide:
@@ -228,7 +244,8 @@ Before adding persistence, sync, or mesh transport, implement or decide:
 - Backend authentication and organisation-scoped authorisation model.
 - Audit event format for admin, delivery acknowledgement, revocation, and export actions.
 - The real key of the coordination centre, and who holds it. Reports are locked since Week 3, but only with a test key, see `docs/security/device-security.md`.
-- Replay protection and idempotency keys for report submission and delivery events.
+- Replay protection and idempotency keys for delivery events of coordinators. Those for reports exist, see `docs/protocol/gateway-batch-v1.md`.
+- Limits for each internet address, a decision about logs in front of the server, and a retention schedule, before the server can be reached from the internet.
 - Data migration plan for retention and deletion rules.
 
 ## Open Questions

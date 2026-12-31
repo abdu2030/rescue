@@ -58,6 +58,10 @@ void main() {
         note(ReceiptState.queued).contains('cannot pass reports on'),
         !travel.works,
       );
+      expect(
+        note(ReceiptState.queued).contains('over the internet'),
+        travel.usesInternet,
+      );
     }
   });
 

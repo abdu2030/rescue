@@ -82,11 +82,11 @@ The counter puts the messages of one writer in order, also when its clock was wr
 
 ## Duplicates
 
-The same rules hold for every phone and, later, for the server.
+The same rules hold for every phone and for the server.
 
 - **One message** is one signing key together with one `messageId`. However often it arrives, it is stored once, and every sender gets the same receipt.
 - **The same content:** two copies may differ only in `hopsMade`, which nobody signed. The copy with the lowest number is kept.
-- **Other content** with the same key and `messageId` is refused. The first one stays. `payloadHash` and the signature cover the content, so nobody except the writer can cause this. There is one honest case: a phone that lost its locked copy, because its storage was damaged, locks the same report once more. Phones keep the first copy, and the centre can open both and compare what is inside.
+- **Other content** with the same key and `messageId` is refused. The first one stays. `payloadHash` and the signature cover the content, so nobody except the writer can cause this. There is one honest case: a phone that lost its locked copy, because its storage was damaged, locks the same report once more. Phones and the server keep the first copy, and what is inside is the same.
 - **One incident** has one beginning: one `incident.sos.created.v1` or `incident.report.created.v1` for each signing key and `incidentId`. A second one is refused. Everything later is a correction or a cancellation with a message number of its own.
 - **An incident belongs to the key that began it.** The incident id is random and stays the same on every phone, but every phone that carries a report can read it. So somebody can write a message of their own with the same id. Phones carry both, and the centre must keep them apart by the signing key and never merge them by the id alone.
 
@@ -259,8 +259,8 @@ A phone accepts a receipt only when all of this is true:
 
 Any other receipt changes nothing. When it is about a message of this phone and fails rule 3 to 6, the audit log records the refusal.
 
-- Until registration exists, no signer can prove a level above 0. So the app refuses every `received`, `acknowledged`, `verified`, and `rejected` receipt.
-- A phone signs its `relayed` receipt after the message is in its storage, never before, and its `uploaded` receipt after it handed the message to the backend. A phone with internet signs `uploaded` for its own messages too.
+- Until registration exists, no signer can prove a level above 0. There is one exception: the test server, whose device id is built into development, staging, and exercise builds (`AppEnvironmentConfig.centreServerId`). From everybody else, the app refuses every `received`, `acknowledged`, `verified`, and `rejected` receipt. A production build knows no server and refuses all of them.
+- A phone signs its `relayed` receipt after the message is in its storage, never before, and its `uploaded` receipt after the server answered that it has the message. For its own messages it always does. For a message of somebody else it signs `uploaded` only when it could not keep the answer of the centre, which says more. See `gateway-batch-v1.md`.
 - `relayed` and `uploaded` are statements of phones that nobody checked. One person can sign with many keys, so a high number of phones proves nothing. The app keeps at most 50 of each per message, and 20 refusals per report.
 - Expiry stops a receipt from being passed on. One that arrives late still proves its state.
 - The time in a receipt comes from the signer's clock. The app shows it only within the time between saving the message and receiving the receipt.
@@ -275,7 +275,7 @@ A receipt can be read by everybody who carries it. So who may carry it depends o
 | `received`, `acknowledged`, `verified`, `rejected` | Over any phone, 7 at most, also over those that never had the message | It names the writer and the centre, and no phone in between. For the writer it matters most |
 
 - **The `relayed` receipt for a report** goes with the answer to the phone that brought it. That for a photo or recording comes later, when the whole file is there, so it is offered to every phone nearby. So is `uploaded`.
-- **A phone carries the word of the centre only when the signer has proved the level in the table above.** Otherwise anybody could fill phones with invented answers. Until registration exists, phones carry none, and refuse them as `notAllowed`.
+- **A phone carries the word of the centre only when the signer has proved the level in the table above.** Otherwise anybody could fill phones with invented answers. Until registration exists, that is only the test server. All others are refused as `notAllowed`.
 - **One answer of the centre for each message.** A later one, such as `acknowledged` after `received`, takes the place of the earlier one. It also deletes the `relayed` and `uploaded` receipts of other phones about this message, because they tell the writer nothing new. An answer that says less than the one that is here is not taken.
 - **Three phones that say the same** about one message are enough. A receipt about a message that the phone does not carry is not taken.
 - **When the writer has the word of a phone,** the carrier deletes its copy at once. All others are deleted after 72 hours. So no phone collects a history of who was near whom.
@@ -363,7 +363,8 @@ Fixtures live in `docs/protocol/fixtures/` and are checked by the backend and th
 - `sos-answer-envelope.v1.1.json`: answers that were added to that SOS by the same phone.
 - `delivery-receipt-envelope.v1.1.json`: receipt of the coordination centre for that SOS.
 - `public-alert-envelope.v1.1.json`: public alert with `encryption.mode: none`.
+- `gateway-batch.v1.json`: what a phone hands over to the server, and the answer. See `gateway-batch-v1.md`.
 
-Each fixture contains both `payload` and `envelope`. Locked ones also have `sealed`, which travels in place of the payload.
+Each of the others contains both `payload` and `envelope`. Locked ones also have `sealed`, which travels in place of the payload.
 
 The signatures and locks are real. The seed of a signing key is `sha256(testKeyLabel)`, the secret key of the centre is `sha256(centreKeyLabel)`, and the one-time key of each file is `sha256("rescuemesh test ephemeral " + messageId)`. So all these keys are public and must never be trusted outside tests. No build of the app uses them.

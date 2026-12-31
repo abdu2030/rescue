@@ -27,12 +27,12 @@ class SavedIncidentSummary extends StatelessWidget {
 
   String _note(BuildContext context) {
     final texts = context.texts;
-    if (!ReportTravel.of(context).works) return texts.stateQueuedNote;
+    final travel = ReportTravel.of(context);
     final now = DateTime.now();
     final time = clockText(context, now.add(incident.waitsFor), now);
     return [
-      texts.travelQueuedNote,
-      if (incident.waitsForTurn)
+      travel.queuedNote(texts),
+      if (travel.works && incident.waitsForTurn)
         texts.reportWaitsTurn(SenderQuota.reportsPerDay, time),
     ].join(' ');
   }

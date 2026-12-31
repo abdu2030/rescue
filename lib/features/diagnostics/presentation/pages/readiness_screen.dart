@@ -10,8 +10,10 @@ import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
 import '../../../../l10n/report_travel.dart';
 import '../../../../l10n/texts.dart';
+import '../../../../l10n/time_text.dart';
 import '../../domain/entities/nearby_status.dart';
 import '../../domain/entities/phone_status.dart';
+import '../../domain/entities/server_status.dart';
 import '../controllers/phone_status_controller.dart';
 import '../readiness_texts.dart';
 import '../widgets/readiness_tile.dart';
@@ -23,12 +25,16 @@ class ReadinessScreen extends StatefulWidget {
     super.key,
     required this.controller,
     required this.readNearby,
+    required this.readServer,
     required this.onMyReports,
     required this.onNearbyPhones,
   });
 
   final PhoneStatusController controller;
   final NearbyStatus Function() readNearby;
+
+  /// Null when this version knows no server.
+  final ServerStatus? Function() readServer;
   final VoidCallback onMyReports;
   final VoidCallback onNearbyPhones;
 
@@ -97,6 +103,12 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
       ],
       onTap: widget.onNearbyPhones,
     ),
+    if (widget.readServer() case final server?)
+      SignRow(
+        icon: RescueIcons.coordinationCentre,
+        title: context.texts.serverTitle,
+        details: _server(server, status.checkedAt),
+      ),
     const SizedBox(height: 16),
     OutlinedButton.icon(
       onPressed: () => Navigator.of(context).push(
@@ -104,6 +116,7 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
           builder: (_) => DiagnosticExportScreen(
             status: status,
             nearby: widget.readNearby(),
+            server: widget.readServer(),
             diagnostics: widget.controller.diagnostics,
           ),
         ),
@@ -112,6 +125,21 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
       label: Text(context.texts.diagnosticCreate),
     ),
   ];
+
+  List<String> _server(ServerStatus server, DateTime now) {
+    final texts = context.texts;
+    final answeredAt = server.answeredAt;
+    final problem = serverProblemText(texts, server.problem);
+    return [
+      ?problem,
+      if (server.nextTryAt case final time?)
+        texts.serverNextTry(clockText(context, time, now)),
+      if (answeredAt != null)
+        texts.serverAnswered(timeText(context, answeredAt, now))
+      else if (problem == null)
+        texts.serverNotAsked,
+    ];
+  }
 
   Widget _summary(PhoneStatus status) {
     final texts = context.texts;

@@ -32,6 +32,7 @@ AppServices guestServices({
   FakeIncidentTracking? tracking,
   FakeMeshTransport? transport,
   MemorySecureStore? settingsStore,
+  UploadWay? upload,
 }) => AppServices(
   reportingStorage: IncidentReportingStorage(
     openEncrypted: () async => IncidentReportingServices(
@@ -57,6 +58,7 @@ AppServices guestServices({
   identities: MemoryDeviceIdentities(),
   openKnownPhones: () async => FakeKnownPhones(),
   openMessageStock: () async => FakeMessageStock(),
+  upload: upload,
 );
 
 /// Tests have no Android that could answer.

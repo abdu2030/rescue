@@ -7,6 +7,7 @@ import '../../../../design_system/tokens/rescue_tone.dart';
 import '../../../../l10n/texts.dart';
 import '../../domain/diagnostic_report.dart';
 import '../../domain/entities/nearby_status.dart';
+import '../../domain/entities/server_status.dart';
 import '../../domain/entities/phone_status.dart';
 import '../../domain/phone_diagnostics.dart';
 
@@ -16,17 +17,19 @@ class DiagnosticExportScreen extends StatelessWidget {
     super.key,
     required this.status,
     required this.nearby,
+    required this.server,
     required this.diagnostics,
   });
 
   final PhoneStatus status;
   final NearbyStatus nearby;
+  final ServerStatus? server;
   final PhoneDiagnostics diagnostics;
 
   @override
   Widget build(BuildContext context) {
     final texts = context.texts;
-    final report = diagnosticReport(status, nearby);
+    final report = diagnosticReport(status, nearby, server);
     return RescueDetailPage(
       title: texts.diagnosticTitle,
       children: [

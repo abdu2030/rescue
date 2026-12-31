@@ -1292,6 +1292,11 @@
     "description": "When this version can pass reports on. Never promise that somebody will carry a report, or that help comes",
     "x-safety": true
   },
+  "onlineQueuedNote": "Only this phone has it. It can go over the internet, or a phone nearby with RescueMesh can carry it. Call an official emergency number if you can.",
+  "@onlineQueuedNote": {
+    "description": "When this version can pass reports on. Never promise that somebody will carry a report, or that help comes",
+    "x-safety": true
+  },
   "reportWaitsTurn": "This phone may pass on {count} reports in 24 hours. This one waits until {time}. If somebody is in danger now, use SOS.",
   "@reportWaitsTurn": {
     "description": "After the note that only this phone has the report. An SOS never waits for this. Never promise that somebody will carry a report",
@@ -1495,6 +1500,16 @@
     "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
     "x-safety": true
   },
+  "failureServerSilent": "The server of the coordination centre did not answer. It may still have it.",
+  "@failureServerSilent": {
+    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
+    "x-safety": true
+  },
+  "failureServerRefused": "The server of the coordination centre did not take it.",
+  "@failureServerRefused": {
+    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
+    "x-safety": true
+  },
   "cancelMistake": "It was a mistake",
   "@cancelMistake": {
     "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
@@ -1562,6 +1577,11 @@
   },
   "travelOnlyHereNote": "Phones nearby with RescueMesh can carry reports. Call an official emergency number if you can.",
   "@travelOnlyHereNote": {
+    "description": "When this version can pass reports on. Never promise that somebody will carry a report, or that help comes",
+    "x-safety": true
+  },
+  "onlineOnlyHereNote": "Reports can go over the internet, or phones nearby with RescueMesh can carry them. Call an official emergency number if you can.",
+  "@onlineOnlyHereNote": {
     "description": "When this version can pass reports on. Never promise that somebody will carry a report, or that help comes",
     "x-safety": true
   },
@@ -2156,7 +2176,7 @@
       }
     }
   },
-  "travelWaitingNo": "{count, plural, =1{1 report waits on this phone. No other phone has confirmed it yet.} other{{count} reports wait on this phone. No other phone has confirmed them yet.}}",
+  "travelWaitingNo": "{count, plural, =1{1 report waits on this phone. Nobody has confirmed it yet.} other{{count} reports wait on this phone. Nobody has confirmed them yet.}}",
   "@travelWaitingNo": {
     "description": "When this version can pass reports on. Never promise that somebody will carry a report, or that help comes",
     "x-safety": true,
@@ -2259,7 +2279,7 @@
       }
     }
   },
-  "batteryCritical": "{percent} %. To save battery, this phone passes on only SOS and life-threatening reports now.",
+  "batteryCritical": "{percent} %. To save battery, this phone gives phones nearby only SOS and life-threatening reports now.",
   "@batteryCritical": {
     "description": "Check of the phone, below 10 %. Each question has the answer yes or no. Life-threatening is the first choice for how urgent a report is",
     "x-safety": true,
@@ -2330,6 +2350,51 @@
     "placeholders": {
       "count": {
         "type": "int"
+      }
+    }
+  },
+  "serverTitle": "Coordination centre over the internet",
+  "@serverTitle": {
+    "description": "How the server of the coordination centre is doing",
+    "x-safety": true
+  },
+  "serverNotAsked": "This phone hands reports over by itself when it has internet.",
+  "@serverNotAsked": {
+    "description": "No report waited yet, or there was no internet",
+    "x-safety": true
+  },
+  "serverAnswered": "Last answer: {time}.",
+  "@serverAnswered": {
+    "description": "The time is a text such as: 12 min ago (14:18)",
+    "x-safety": true,
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "serverSilent": "It does not answer. Phones nearby can still carry reports.",
+  "@serverSilent": {
+    "description": "What happened, and what still works",
+    "x-safety": true
+  },
+  "serverNotBelieved": "Something else answered. If the Wi-Fi network wants you to sign in, do that first.",
+  "@serverNotBelieved": {
+    "description": "What happened, and what the person can do. Some networks show a page of their own until people sign in",
+    "x-safety": true
+  },
+  "serverRefused": "It did not take the reports of this phone. Phones nearby can still carry them.",
+  "@serverRefused": {
+    "description": "What happened, and what still works",
+    "x-safety": true
+  },
+  "serverNextTry": "This phone tries again by itself. Next try: {time}.",
+  "@serverNextTry": {
+    "description": "The time is a text such as: 14:18",
+    "x-safety": true,
+    "placeholders": {
+      "time": {
+        "type": "String"
       }
     }
   },
@@ -2780,6 +2845,11 @@
     "description": "Notification while the app works in the background",
     "x-safety": true
   },
+  "onlineNoticeText": "Tries the internet, and looks for phones nearby that can carry the SOS while Bluetooth is on.",
+  "@onlineNoticeText": {
+    "description": "Notification while the app works in the background",
+    "x-safety": true
+  },
   "diagnosticCreate": "Create a diagnostic report",
   "@diagnosticCreate": {
     "description": "Technical report about the phone. The report itself stays in English"
@@ -2924,6 +2994,16 @@
   "travelPrivacyNote": "Phones nearby can carry your reports with their photos and recordings. Only the coordination centre can open them. A photo that could not be made smaller can also contain the place where it was taken. A diagnostic report leaves only when you share it.",
   "@travelPrivacyNote": {
     "description": "Explains \"Locked copies can leave this phone\".",
+    "x-safety": true
+  },
+  "onlinePrivacy": "Over the internet",
+  "@onlinePrivacy": {
+    "description": "Title above what the server of the coordination centre can see",
+    "x-safety": true
+  },
+  "onlinePrivacyNote": "This phone hands reports to the server of the coordination centre, your own and those of others. The server sees when each one was written, by which phone, how urgent it is, and the internet address of the phone that brought it. Photos and recordings do not go this way yet.",
+  "@onlinePrivacyNote": {
+    "description": "What the server of the coordination centre can see. What people wrote is locked",
     "x-safety": true
   },
   "travelOthers": "Reports of other people",

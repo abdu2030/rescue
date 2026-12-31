@@ -902,6 +902,10 @@ class RescueLocalizationsEn extends RescueLocalizations {
       'Only this phone has it. A phone nearby with RescueMesh can carry it. Call an official emergency number if you can.';
 
   @override
+  String get onlineQueuedNote =>
+      'Only this phone has it. It can go over the internet, or a phone nearby with RescueMesh can carry it. Call an official emergency number if you can.';
+
+  @override
   String reportWaitsTurn(int count, String time) {
     return 'This phone may pass on $count reports in 24 hours. This one waits until $time. If somebody is in danger now, use SOS.';
   }
@@ -1036,6 +1040,14 @@ class RescueLocalizationsEn extends RescueLocalizations {
   String get failureRefused => 'The other phone did not take it.';
 
   @override
+  String get failureServerSilent =>
+      'The server of the coordination centre did not answer. It may still have it.';
+
+  @override
+  String get failureServerRefused =>
+      'The server of the coordination centre did not take it.';
+
+  @override
   String get cancelMistake => 'It was a mistake';
 
   @override
@@ -1082,6 +1094,10 @@ class RescueLocalizationsEn extends RescueLocalizations {
   @override
   String get travelOnlyHereNote =>
       'Phones nearby with RescueMesh can carry reports. Call an official emergency number if you can.';
+
+  @override
+  String get onlineOnlyHereNote =>
+      'Reports can go over the internet, or phones nearby with RescueMesh can carry them. Call an official emergency number if you can.';
 
   @override
   String get reportsUnfinished => 'Unfinished report';
@@ -1456,8 +1472,8 @@ class RescueLocalizationsEn extends RescueLocalizations {
       count,
       locale: localeName,
       other:
-          '$count reports wait on this phone. No other phone has confirmed them yet.',
-      one: '1 report waits on this phone. No other phone has confirmed it yet.',
+          '$count reports wait on this phone. Nobody has confirmed them yet.',
+      one: '1 report waits on this phone. Nobody has confirmed it yet.',
     );
     return '$_temp0';
   }
@@ -1523,7 +1539,7 @@ class RescueLocalizationsEn extends RescueLocalizations {
 
   @override
   String batteryCritical(int percent) {
-    return '$percent %. To save battery, this phone passes on only SOS and life-threatening reports now.';
+    return '$percent %. To save battery, this phone gives phones nearby only SOS and life-threatening reports now.';
   }
 
   @override
@@ -1576,6 +1592,35 @@ class RescueLocalizationsEn extends RescueLocalizations {
       one: 'This phone carries 1 locked report for somebody else.',
     );
     return '$_temp0';
+  }
+
+  @override
+  String get serverTitle => 'Coordination centre over the internet';
+
+  @override
+  String get serverNotAsked =>
+      'This phone hands reports over by itself when it has internet.';
+
+  @override
+  String serverAnswered(String time) {
+    return 'Last answer: $time.';
+  }
+
+  @override
+  String get serverSilent =>
+      'It does not answer. Phones nearby can still carry reports.';
+
+  @override
+  String get serverNotBelieved =>
+      'Something else answered. If the Wi-Fi network wants you to sign in, do that first.';
+
+  @override
+  String get serverRefused =>
+      'It did not take the reports of this phone. Phones nearby can still carry them.';
+
+  @override
+  String serverNextTry(String time) {
+    return 'This phone tries again by itself. Next try: $time.';
   }
 
   @override
@@ -1883,6 +1928,10 @@ class RescueLocalizationsEn extends RescueLocalizations {
       'Looks for phones nearby that can carry the SOS, while Bluetooth is on.';
 
   @override
+  String get onlineNoticeText =>
+      'Tries the internet, and looks for phones nearby that can carry the SOS while Bluetooth is on.';
+
+  @override
   String get diagnosticCreate => 'Create a diagnostic report';
 
   @override
@@ -1995,6 +2044,13 @@ class RescueLocalizationsEn extends RescueLocalizations {
   @override
   String get travelPrivacyNote =>
       'Phones nearby can carry your reports with their photos and recordings. Only the coordination centre can open them. A photo that could not be made smaller can also contain the place where it was taken. A diagnostic report leaves only when you share it.';
+
+  @override
+  String get onlinePrivacy => 'Over the internet';
+
+  @override
+  String get onlinePrivacyNote =>
+      'This phone hands reports to the server of the coordination centre, your own and those of others. The server sees when each one was written, by which phone, how urgent it is, and the internet address of the phone that brought it. Photos and recordings do not go this way yet.';
 
   @override
   String get travelOthers => 'Reports of other people';

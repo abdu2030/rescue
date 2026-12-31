@@ -6,6 +6,7 @@ import '../../../core/protocol/compact_form.dart';
 import '../../../core/protocol/inventory_message.dart';
 import '../../../core/protocol/message_envelope.dart';
 import '../../../core/protocol/receipt_state.dart';
+import '../../../core/protocol/refusal_pauses.dart';
 import 'fair_share.dart';
 import 'file_exchange.dart';
 import 'file_stock.dart';

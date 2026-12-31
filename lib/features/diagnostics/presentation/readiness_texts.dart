@@ -4,7 +4,17 @@ import '../../../core/device/supply_level.dart';
 import '../../../core/formatting/byte_size.dart';
 import '../../../l10n/report_travel.dart';
 import '../../../l10n/texts.dart';
+import '../../server_upload/domain/coordination_server.dart';
 import '../domain/entities/phone_status.dart';
+
+/// What happened, and what the person can do. Null when all is well.
+String? serverProblemText(RescueLocalizations texts, ServerProblem? problem) =>
+    switch (problem) {
+      ServerProblem.noAnswer => texts.serverSilent,
+      ServerProblem.notBelieved => texts.serverNotBelieved,
+      ServerProblem.refused => texts.serverRefused,
+      ServerProblem.busy || null => null,
+    };
 
 String readinessQuestion(RescueLocalizations texts, ReadinessTopic topic) =>
     switch (topic) {

@@ -114,9 +114,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
         InfoBand(
           icon: stateIcon(ReceiptState.queued),
           title: texts.reportsOnlyHere(onlyHere),
-          body: ReportTravel.of(context).works
-              ? texts.travelOnlyHereNote
-              : texts.reportsOnlyHereNote,
+          body: switch (ReportTravel.of(context)) {
+            ReportTravel.staysHere => texts.reportsOnlyHereNote,
+            ReportTravel.nearbyInPractice => texts.travelOnlyHereNote,
+            _ => texts.onlineOnlyHereNote,
+          },
           tone: RescueTone.warning,
         ),
       if (incidents.isEmpty && reports.unfinished.isEmpty)

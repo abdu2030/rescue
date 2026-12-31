@@ -26,6 +26,7 @@ lib/
     mesh_status/
     offline_maps/
     onboarding/
+    server_upload/
     settings/
 packages/
   rescue_device/
@@ -61,8 +62,18 @@ packages/
 - The random name changes after 15 minutes. The search begins again then, and the phones connect again.
 - `KnownPhones` keeps which phones the person compared or blocked. `StoredKnownPhones` is the implementation with the encrypted storage.
 - `urgent` starts a foreground service of the type `connectedDevice`, which Android requires for work with the screen off. The service only shows the notice. The search itself stays in Dart. The service ends with the SOS, or when the person removes the app from the list of open apps.
-- WorkManager is not used for the search. It runs a task every 15 minutes at the earliest and at a time that Android chooses, so two phones would hardly ever search in the same minute. It fits the sync with a server, which needs only one phone and follows later in the plan.
+- WorkManager is not used for the search. It runs a task every 15 minutes at the earliest and at a time that Android chooses, so two phones would hardly ever search in the same minute. It fits the upload to a server with the app closed, which needs only one phone and follows later in the plan.
 - A waiting phone gets its turn only when a connection ends. As soon as phones pass on reports, a finished exchange must end the connection.
+
+## Handing Reports to the Server
+
+`server_upload` hands reports to the coordination centre while there is internet, see `docs/protocol/gateway-batch-v1.md`.
+
+- `ServerUploads` decides when and what: one small batch after the other, pauses after a problem, and what goes first. It knows the storage only as `UploadStock` and the server only as `CoordinationServer`.
+- `StoredUploadStock` lists what may be uploaded. `OutgoingMessages.giveToCentre` checks each message once more, with the same rules as for a phone nearby except the number of hops.
+- `HttpCoordinationServer` is the only place in the app that opens an internet connection. It uses `HttpClient` of Dart, so no package was added.
+- `AppServices.upload` is null when the build has no address or no key of a centre. Then nothing of this runs, and `ReportTravel` lets no page speak of the internet.
+- `app` turns it on while the app is visible or an SOS is active, the same rule as for the radio. The two know nothing of each other. They meet only in the storage: an answer that the server gave is a message like any other, so the radio carries it back.
 
 ## Dependency Direction
 

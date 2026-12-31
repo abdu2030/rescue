@@ -68,11 +68,16 @@ List<ReportStep> reportPathOf(TrackedIncident incident, DateTime now) {
   if (!canContinue) return proven;
 
   final open = ReportStop.values.skip(proven.last.stop.index + 1);
-  final hasFailed = report.stateAt(now) == ReceiptState.failed;
+  final failedAt = switch (report.failure) {
+    _ when report.stateAt(now) != ReceiptState.failed => null,
+    PassOnFailure.noAnswerOfServer ||
+    PassOnFailure.refusedByServer => ReportStop.coordinationCentre,
+    _ => open.firstOrNull,
+  };
   return [
     ...proven,
-    for (final (i, stop) in open.indexed)
-      if (i == 0 && hasFailed)
+    for (final stop in open)
+      if (stop == failedAt)
         ReportStep(stop, at: report.failedAt, failure: report.failure)
       else
         ReportStep(stop),

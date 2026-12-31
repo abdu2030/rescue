@@ -1,14 +1,8 @@
 import '../../../core/protocol/compact_form.dart';
 import '../../../core/protocol/message_envelope.dart';
 import '../../../core/protocol/receipt_state.dart';
+import '../../../core/protocol/refusal_pauses.dart';
 import 'file_stock.dart';
-
-/// Something that a signed message names.
-abstract interface class NamedMessage {
-  /// The key that signed it. Together with [messageId] it names one message.
-  String get keyId;
-  String get messageId;
-}
 
 /// A message on this phone, without what it says.
 class StockItem implements NamedMessage {

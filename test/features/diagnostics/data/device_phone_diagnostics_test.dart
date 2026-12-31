@@ -12,6 +12,7 @@ import 'package:rescue/features/diagnostics/domain/diagnostic_report.dart';
 import 'package:rescue/features/incident_reporting/data/incident_reporting_storage.dart';
 import 'package:rescue/features/incident_reporting/domain/entities/evidence_attachment.dart';
 import 'package:rescue/features/incident_reporting/domain/entities/incident_report_draft.dart';
+import 'package:rescue/features/server_upload/server_upload.dart';
 import 'package:rescue_device/rescue_device.dart';
 import 'package:rescue_mesh_transport/mesh_transport.dart';
 
@@ -88,7 +89,7 @@ void main() {
     await services.drafts.flush();
 
     final status = await diagnostics().read();
-    final export = diagnosticReport(status, nearbyStatus());
+    final export = diagnosticReport(status, nearbyStatus(), null);
 
     // It does describe this storage.
     expect(export, contains('Reports waiting: 2'));
@@ -182,7 +183,11 @@ void main() {
   });
 
   test('has the same few lines for every phone', () {
-    final lines = diagnosticReport(phoneStatus(), nearbyStatus()).split('\n');
+    final lines = diagnosticReport(
+      phoneStatus(),
+      nearbyStatus(),
+      null,
+    ).split('\n');
     expect(
       [
         for (final line in lines)
@@ -201,6 +206,7 @@ void main() {
         'Internet',
         'Microphone allowed',
         'Nearby phones',
+        'Server',
         'Can save reports',
         'Space kept for an SOS',
         'Database version',
@@ -236,8 +242,33 @@ void main() {
       (nearbyStatus(state: null, connected: null), 'not known'),
     ]) {
       expect(
-        diagnosticReport(phoneStatus(), nearby).split('\n'),
+        diagnosticReport(phoneStatus(), nearby, null).split('\n'),
         contains('Nearby phones: $words'),
+      );
+    }
+  });
+
+  test('says how the server is doing, but not where it is', () {
+    final answeredAt = DateTime.utc(2026, 8, 7, 12, 14);
+    for (final (server, words) in [
+      (null, 'no address'),
+      (serverStatus(), 'no answer yet'),
+      (
+        serverStatus(answeredAt: answeredAt),
+        'last answer 2026-08-07 12:14 UTC',
+      ),
+      (
+        serverStatus(
+          answeredAt: answeredAt,
+          problem: ServerProblem.notBelieved,
+          nextTryAt: answeredAt,
+        ),
+        'problem notBelieved, last answer 2026-08-07 12:14 UTC',
+      ),
+    ]) {
+      expect(
+        diagnosticReport(phoneStatus(), nearbyStatus(), server).split('\n'),
+        contains('Server: $words'),
       );
     }
   });
@@ -268,7 +299,7 @@ void main() {
     ).read();
     expect(status.canSave, isFalse);
     expect(status.device.batteryPercent, readyDevice.batteryPercent);
-    final export = diagnosticReport(status, nearbyStatus());
+    final export = diagnosticReport(status, nearbyStatus(), null);
     expect(export, contains('Storage problem: FormatException'));
     expect(export, isNot(contains('Almaz')));
   });

@@ -36,9 +36,8 @@ String stateNote(
   ReceiptState state,
   ReportTravel travel,
 ) => switch (state) {
-  ReceiptState.queued when travel.works => texts.travelQueuedNote,
   ReceiptState.draft => texts.stateDraftNote,
-  ReceiptState.queued => texts.stateQueuedNote,
+  ReceiptState.queued => travel.queuedNote(texts),
   ReceiptState.relayed => texts.stateRelayedNote,
   ReceiptState.uploaded => texts.stateUploadedNote,
   ReceiptState.received => texts.stateReceivedNote,
@@ -113,6 +112,8 @@ String failureText(RescueLocalizations texts, PassOnFailure failure) =>
     switch (failure) {
       PassOnFailure.connectionLost => texts.failureConnection,
       PassOnFailure.refusedByPhone => texts.failureRefused,
+      PassOnFailure.noAnswerOfServer => texts.failureServerSilent,
+      PassOnFailure.refusedByServer => texts.failureServerRefused,
     };
 
 String cancellationText(

@@ -46,10 +46,23 @@ class OutgoingMessages {
   Future<SignedMessage?> give({
     required String keyId,
     required String messageId,
-  }) async {
+  }) => _give(keyId, messageId, _passedOn);
+
+  /// The same for the server of the coordination centre. It is the goal, so the
+  /// way there is no further step from phone to phone.
+  Future<SignedMessage?> giveToCentre({
+    required String keyId,
+    required String messageId,
+  }) => _give(keyId, messageId, _unchanged);
+
+  Future<SignedMessage?> _give(
+    String keyId,
+    String messageId,
+    SignedMessage? Function(StoredMessage stored) copyOf,
+  ) async {
     final carried = await _store.inbound(keyId: keyId, messageId: messageId);
     if (carried != null) {
-      return await _store.mustStay(carried) ? null : _passedOn(carried);
+      return await _store.mustStay(carried) ? null : copyOf(carried);
     }
 
     final own = await _own(keyId, messageId);
@@ -58,13 +71,13 @@ class OutgoingMessages {
       // It may have been cancelled or removed in the meantime.
       final latest = await _own(keyId, messageId);
       if (latest == null || !_mayLeave(latest)) return null;
-      final message = _passedOn(latest);
+      final message = copyOf(latest);
       if (message != null) await _store.recordAttempt(latest.envelopeId);
       return message;
     });
   }
 
-  /// The other phone did not say that it has the message. Another one may have
+  /// The other device did not say that it has the message. Another one may have
   /// it already, and that stays true.
   Future<void> failed({
     required String keyId,
@@ -91,6 +104,14 @@ class OutgoingMessages {
     final now = _clock();
     if (!envelope.canBePassedOn(now)) return null;
     return (envelope: envelope.passedOn(now), payload: payload);
+  }
+
+  SignedMessage? _unchanged(StoredMessage stored) {
+    final message = messageOf(stored);
+    final envelope = message.envelope;
+    return envelope.mayLeave && _clock().isBefore(envelope.expiresAt)
+        ? message
+        : null;
   }
 
   bool _mayLeave(StoredMessage own) {

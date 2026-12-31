@@ -5,6 +5,7 @@ import 'package:rescue/core/protocol/incident_payload.dart';
 import 'package:rescue/core/protocol/receipt_state.dart';
 import 'package:rescue/features/delivery_tracking/delivery_tracking.dart';
 import 'package:rescue/features/diagnostics/diagnostics.dart';
+import 'package:rescue/features/server_upload/server_upload.dart';
 import 'package:rescue_device/device_reading.dart';
 
 import '../support/fake_phone_diagnostics.dart';
@@ -313,12 +314,25 @@ void main() {
       ),
     );
 
-    Widget readiness(PhoneStatus status) => ReadinessScreen(
-      controller: PhoneStatusController(FakePhoneDiagnostics(status)),
-      readNearby: nearbyStatus,
-      onMyReports: () {},
-      onNearbyPhones: () {},
-    );
+    Widget readiness(PhoneStatus status, {ServerProblem? problem}) =>
+        ReportTravelScope(
+          travel: ReportTravel.inPractice,
+          child: ReadinessScreen(
+            controller: PhoneStatusController(FakePhoneDiagnostics(status)),
+            readNearby: nearbyStatus,
+            readServer: () => serverStatus(
+              answeredAt: status.checkedAt.subtract(
+                const Duration(minutes: 12),
+              ),
+              problem: problem,
+              nextTryAt: problem == null
+                  ? null
+                  : status.checkedAt.add(const Duration(minutes: 4)),
+            ),
+            onMyReports: () {},
+            onNearbyPhones: () {},
+          ),
+        );
 
     testWidgets(
       'ready',
@@ -328,8 +342,11 @@ void main() {
 
     testWidgets(
       'not ready',
-      (tester) =>
-          takePictures(tester, 'phone_not_ready', () => readiness(troubled())),
+      (tester) => takePictures(
+        tester,
+        'phone_not_ready',
+        () => readiness(troubled(), problem: ServerProblem.noAnswer),
+      ),
     );
 
     testWidgets(

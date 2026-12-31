@@ -160,6 +160,24 @@ void main() {
     expect(path.skip(2).map((step) => step.failure), everyElement(isNull));
   });
 
+  test('a problem with the server is shown where the server is', () {
+    for (final failure in [
+      PassOnFailure.noAnswerOfServer,
+      PassOnFailure.refusedByServer,
+    ]) {
+      final incident = trackedSos(
+        updates: [trackedUpdate(state: ReceiptState.failed, failure: failure)],
+      );
+      expect(
+        {
+          for (final step in reportPathOf(incident, now))
+            if (step.failure != null) step.stop: step.failure,
+        },
+        {ReportStop.coordinationCentre: failure},
+      );
+    }
+  });
+
   test('a wrong clock of the signer can not move the time far', () {
     CheckedReceipt signedAt(DateTime time) => CheckedReceipt(
       state: ReceiptState.received,
