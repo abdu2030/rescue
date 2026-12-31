@@ -14,9 +14,16 @@ import '../../domain/entities/saved_incident.dart';
 
 /// What is true about delivery, and the short code that people can read out.
 class SavedIncidentSummary extends StatelessWidget {
-  const SavedIncidentSummary({super.key, required this.incident});
+  const SavedIncidentSummary({
+    super.key,
+    required this.incident,
+    required this.way,
+  });
 
   final SavedIncident incident;
+
+  /// What is proven about it. Null until that is read.
+  final Widget? way;
 
   String _note(BuildContext context) {
     final texts = context.texts;
@@ -36,33 +43,7 @@ class SavedIncidentSummary extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        InfoBand(
-          icon: RescueIcons.savedHere,
-          title: texts.missingRelay,
-          body: _note(context),
-          tone: RescueTone.warning,
-        ),
-        const SizedBox(height: RescueSpace.edge),
-        // Nothing was passed on when this page opens. The report page follows
-        // the receipts.
-        RelayLine([
-          RelayStep(
-            title: texts.relayPhone,
-            details: [texts.relaySaved],
-            isProven: true,
-          ),
-          for (final stop in [
-            texts.relayPhones(0),
-            texts.relayInternet,
-            texts.relayCentre,
-            texts.relayCoordinator,
-          ])
-            RelayStep(
-              title: stop,
-              details: [texts.relayNotYet],
-              isProven: false,
-            ),
-        ]),
+        if (way case final way?) way else ..._justSaved(context),
         const SizedBox(height: RescueSpace.edge),
         FactStrip([
           Fact.code(incident.shortCode, texts.factCode),
@@ -82,5 +63,33 @@ class SavedIncidentSummary extends StatelessWidget {
         ],
       ],
     );
+  }
+
+  /// Nothing was passed on in the first moment.
+  List<Widget> _justSaved(BuildContext context) {
+    final texts = context.texts;
+    return [
+      InfoBand(
+        icon: RescueIcons.savedHere,
+        title: texts.stateQueued,
+        body: _note(context),
+        tone: RescueTone.warning,
+      ),
+      const SizedBox(height: RescueSpace.edge),
+      RelayLine([
+        RelayStep(
+          title: texts.relayPhone,
+          details: [texts.relaySaved],
+          isProven: true,
+        ),
+        for (final stop in [
+          texts.relayPhones(0),
+          texts.relayInternet,
+          texts.relayCentre,
+          texts.relayCoordinator,
+        ])
+          RelayStep(title: stop, details: [texts.relayNotYet], isProven: false),
+      ]),
+    ];
   }
 }

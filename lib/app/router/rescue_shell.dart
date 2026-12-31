@@ -324,11 +324,22 @@ class _RescueShellState extends State<RescueShell> {
       valueListenable: widget.silentMode,
       builder: (context, isSilent, _) => SosScreen(
         openServices: widget.services.reportingStorage.open,
+        follow: _follow,
         callRow: _callRow(_openTask),
         isSilent: isSilent,
         onSilent: (on) => widget.silentMode.turn(on: on),
       ),
     ),
+  );
+
+  /// The pages that save something do not know how it travels.
+  Widget _follow(
+    String? incidentId,
+    Widget Function(({String? proven, Widget way})? way) build,
+  ) => IncidentFollower(
+    openTracking: widget.services.openTracking,
+    incidentId: incidentId,
+    build: build,
   );
 
   Widget _sosKey() => SosKey(_sosWords(), onTap: _askForSos, onSos: _openSos);
@@ -403,6 +414,7 @@ class _RescueShellState extends State<RescueShell> {
   void _openReportFlow({String? draftId, IncidentType? type}) => _openTask(
     ReportFlowScreen(
       openServices: widget.services.reportingStorage.open,
+      follow: _follow,
       sosKey: _sosKey(),
       draftId: draftId,
       type: type,

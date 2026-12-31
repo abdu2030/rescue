@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/formatting/byte_size.dart';
 import '../../../../core/protocol/incident_payload.dart';
 import '../../../../core/protocol/receipt_state.dart';
-import '../../../../core/protocol/sender_quota.dart';
 import '../../../../design_system/components/age_builder.dart';
 import '../../../../design_system/components/choice_dialog.dart';
 import '../../../../design_system/components/form_tiles.dart';
@@ -25,6 +24,7 @@ import '../controllers/reports_controller.dart';
 import '../delivery_texts.dart';
 import '../widgets/failure_dialog.dart';
 import '../widgets/report_path_line.dart';
+import '../widgets/state_band.dart';
 import 'correction_page.dart';
 
 /// One SOS or report: what is proven, what it says, and how to change it.
@@ -74,19 +74,12 @@ class _ReportPageState extends State<ReportPage> {
 
   List<Widget> _content(TrackedIncident incident, DateTime now) {
     final texts = context.texts;
-    final state = incident.stateAt(now);
     final events = reportEventsOf(incident, now);
     final canBeChanged = incident.canBeChanged(now);
     return [
       _head(incident, now),
       const SizedBox(height: RescueSpace.edge),
-      InfoBand(
-        icon: stateIcon(state),
-        title: currentStateText(texts, incident, now),
-        body: _note(incident, state, now),
-        tone: stateTone(state),
-        isLive: true,
-      ),
+      StateBand(incident: incident, now: now),
       const SizedBox(height: RescueSpace.edge),
       SectionTitle(incident.isSos ? texts.reportWhereSos : texts.reportWhere),
       ReportPathLine(incident: incident, now: now),
@@ -163,39 +156,6 @@ class _ReportPageState extends State<ReportPage> {
         ],
       ),
     );
-  }
-
-  String _note(TrackedIncident incident, ReceiptState state, DateTime now) {
-    final texts = context.texts;
-    if (state == ReceiptState.cancelled) {
-      final cancellation = incident.cancellation!;
-      return switch (cancellation.stateAt(now)) {
-        ReceiptState.queued => texts.reportCancellationWaits,
-        final way => texts.cancellationState(
-          stateText(texts, way, phoneCount: cancellation.carrierCount),
-        ),
-      };
-    }
-    if (state == ReceiptState.rejected) {
-      for (final receipt in incident.updates.first.receipts) {
-        if (receipt.reason case final reason?) {
-          return refusalText(texts, reason);
-        }
-      }
-    }
-    final travel = ReportTravel.of(context);
-    return [
-      stateNote(texts, state, travel),
-      if (incident.waitsUntil case final time?
-          when time.isAfter(now) &&
-              state == ReceiptState.queued &&
-              travel.works)
-        texts.reportWaitsTurn(
-          SenderQuota.reportsPerDay,
-          clockText(context, time, now),
-        ),
-      if (incident.isCorrectionBehind(now)) texts.reportCorrectionBehind,
-    ].join(' ');
   }
 
   List<Widget> _details(TrackedIncident incident) {

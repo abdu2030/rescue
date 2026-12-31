@@ -147,6 +147,8 @@ Deletion must be truthful: deleting local data must not claim deletion from back
 - "What this phone keeps" says in plain words what is stored, for how long, and what the app cannot do. It names only what this version does. A new feature that keeps something changes this page in the same change.
 - An alert looks official, in yellow with the stripes of a danger sign, only when it is from an authority and this phone has checked its signature. The word "official" in a message is not enough. `test/features/alerts/alerts_test.dart` fakes one and must fail to get that look. An alert that ended or was replaced stands below the active ones and shows no advice, because old advice can be wrong.
 - Until registration exists, the app refuses every receipt that speaks for the coordination centre, including real ones. It does not carry them for others either.
+- The page after an SOS and the page after a report follow the receipts, like the report page. So "Only this phone has it" disappears when another phone has signed for it, and nothing that was proven is missing on the page that a person in danger looks at.
+- The steps of a report show how many phones carry it and when the first one took it. They never show which phone it was or where it was. The app keeps the signed receipts of its own reports as proofs. Each one names the device that signed it, and no place.
 
 ## Evidence Handling
 

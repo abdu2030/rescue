@@ -16,6 +16,7 @@ class SosLiveView extends StatefulWidget {
   const SosLiveView({
     super.key,
     required this.incident,
+    required this.way,
     required this.answers,
     required this.callRow,
     required this.onPlace,
@@ -23,6 +24,9 @@ class SosLiveView extends StatefulWidget {
   });
 
   final SavedIncident incident;
+
+  /// What is proven about it. Null until that is read.
+  final Widget? way;
   final Iterable<SosAnswer> answers;
   final Widget callRow;
   final ValueChanged<String> onPlace;
@@ -101,7 +105,7 @@ class _SosLiveViewState extends State<SosLiveView> {
           label: Text(texts.questionsAgain),
         ),
         const SizedBox(height: RescueSpace.l),
-        SavedIncidentSummary(incident: widget.incident),
+        SavedIncidentSummary(incident: widget.incident, way: widget.way),
       ],
     );
   }

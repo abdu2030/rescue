@@ -583,6 +583,12 @@ abstract class RescueLocalizations {
   /// **'Nobody has confirmed it yet. Keep this phone on.'**
   String get sosActiveNote;
 
+  /// SOS that somebody has confirmed. The state is a text such as: 2 phones nearby are carrying it
+  ///
+  /// In en, this message translates to:
+  /// **'{state}. Keep this phone on.'**
+  String sosActiveProven(String state);
+
   /// SOS, after the person said that they are safe
   ///
   /// In en, this message translates to:
@@ -1606,7 +1612,7 @@ abstract class RescueLocalizations {
   /// Below "Coordination centre", which signed that it has the report
   ///
   /// In en, this message translates to:
-  /// **'Has received it'**
+  /// **'Has received it. Signature checked.'**
   String get relayReceived;
 
   /// Step on the way of an SOS or report, from hand to hand
@@ -1638,12 +1644,6 @@ abstract class RescueLocalizations {
   /// In en, this message translates to:
   /// **'Not yet'**
   String get relayNotYet;
-
-  /// What is proven about the way of a report. Never say sent, delivered or received unless the English text does
-  ///
-  /// In en, this message translates to:
-  /// **'Not passed on yet'**
-  String get missingRelay;
 
   /// What is proven about the way of a report. Never say sent, delivered or received unless the English text does
   ///

@@ -11,6 +11,7 @@ import 'package:rescue/features/incident_reporting/presentation/report_questions
 import '../support/evidence_fakes.dart';
 import '../support/screen_picture.dart';
 import '../support/sos_presses.dart';
+import '../support/tracking_fakes.dart';
 
 void main() {
   // Local time, so that the pictures are the same in every time zone.
@@ -28,6 +29,7 @@ void main() {
         draftId: draft?.draftId,
         type: type,
         clock: () => now,
+        follow: followIn(FakeIncidentTracking([])),
         openServices: () async => IncidentReportingServices(
           drafts: drafts,
           evidence: EvidenceServices(
