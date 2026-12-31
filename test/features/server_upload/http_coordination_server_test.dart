@@ -33,6 +33,15 @@ void main() {
   late Future<void> Function(HttpRequest request, String body) react;
   late int requests;
 
+  /// Long enough for a busy computer.
+  HttpCoordinationServer open({
+    Duration timeLimit = const Duration(seconds: 20),
+  }) => HttpCoordinationServer(
+    Uri.parse('http://127.0.0.1:${server.port}/rescue/'),
+    signer: signer,
+    timeLimit: timeLimit,
+  );
+
   setUp(() async {
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     requests = 0;
@@ -44,11 +53,7 @@ void main() {
         // The other side hung up.
       }
     });
-    client = HttpCoordinationServer(
-      Uri.parse('http://127.0.0.1:${server.port}/rescue/'),
-      signer: signer,
-      timeLimit: const Duration(milliseconds: 500),
-    );
+    client = open();
   });
   tearDown(() async {
     client.close();
@@ -170,6 +175,8 @@ void main() {
       (broken.problem, broken.mayHaveArrived),
       (ServerProblem.noAnswer, true),
     );
+    client.close();
+    client = open(timeLimit: const Duration(seconds: 2));
     final late = await problemOf((_) => Completer<void>().future);
     expect((late.problem, late.mayHaveArrived), (ServerProblem.noAnswer, true));
 

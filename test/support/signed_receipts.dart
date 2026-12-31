@@ -14,13 +14,17 @@ typedef SignedReceipt = ({
 
 /// Another phone or the server, with a key of its own.
 class OtherDevice {
-  OtherDevice({this.trustLevel = SenderTrustLevel.guest});
+  OtherDevice({
+    this.trustLevel = SenderTrustLevel.guest,
+    DeviceIdentityRepository? identities,
+  }) : signer = DeviceEnvelopeSigner(
+         identities ??
+             SecureStorageDeviceIdentityRepository(store: MemorySecureStore()),
+       );
 
   /// What this device claims to be.
   final SenderTrustLevel trustLevel;
-  final signer = DeviceEnvelopeSigner(
-    SecureStorageDeviceIdentityRepository(store: MemorySecureStore()),
-  );
+  final DeviceEnvelopeSigner signer;
   int _counter = 0;
 
   Future<String> get id async => (await signer.identity()).deviceId;
