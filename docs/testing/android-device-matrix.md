@@ -191,9 +191,26 @@ The same two devices, next to each other, with a separate start file and its own
 - With Wi-Fi on, both devices also used the shared network, and the largest report needed 0.5 seconds. Turn Wi-Fi off for these tests, because a disaster has no router.
 - Still to do, with two healthy phones: 20 rounds each indoors, outdoors, and among many people, 10 m apart, with the screens on. The phone notes when it found the other one, when both had proved their device, and when the signed receipt was back. 57 of 60 must arrive, and 19 of 20 must be found within 30 seconds at each place.
 - Still to do, with four phones: three of them carry the same SOS, and the fourth one meets all three. It must show one more carried report, and "Messages that came more than once" in the diagnostic report must go up by one.
-- Still to do, with three phones: the first one gives an SOS to the second one and then ends it. The third one, which has met nobody, then meets only the second one. It must get the cancellation and not the SOS. "Cancelled reports of others" in the diagnostic report must be 1 on both, and "Is this phone ready?" must not count the SOS as carried.
 - Still to do, with two phones: a report with a photo, and one with a video of 20 MB. Turn Bluetooth off and on five times during the video, and close the app once. Afterwards "Files carried for others" must be 2, and both files on the page of the report must have a phone that carries them. Write an SOS on each phone during the video, and note how long its receipt takes. Take the charger away below 20 % battery: the video must stop, and an SOS must still go over.
-- Still to do, with three phones: the first one gives a report with a photo to the second one. Take the first one away. The second one meets the third one, until the photo is there too. Then only the second one goes back to the first. The page of the report must say "2 phones nearby" for the report and for the photo. On the first phone, leave the page of an SOS open while another phone takes it: "Only this phone has it" must disappear by itself.
 - Still to do, with one phone and a computer in the same Wi-Fi: start the server with the test key, and a development build with its address. Write a report without internet, then turn Wi-Fi on. The page of the report must show "Coordination centre" as reached within a minute. Do the same with an SOS and the screen off. Then stop the server: "Is this phone ready?" must say that it does not answer, and the next report must arrive after it is back.
-- Still to do, with two phones: only one of them reaches the server. The report of the other one must arrive over it, and the answer must come back to its writer.
 - Note also how fast the video goes, how warm the phones get, and how much battery an hour of it needs. The plan calculates with 2 KB in a second.
+
+### Still to Do: Three Phones and the Server
+
+The gate of Week 4. The first phone writes, the second one carries, and the third one has internet. The first and the third must never meet, so put them in places from which neither finds the other, and walk with the second one. Turn Wi-Fi and mobile data off on the first two.
+
+Start the server on a computer with the test key, see `docs/environments.md`. The third phone reaches it over its cable with `adb reverse tcp:3000 tcp:3000` and a development build with `RESCUEMESH_API_BASE_URL=http://127.0.0.1:3000`.
+
+| Step | What must happen |
+| --- | --- |
+| 1. Write an SOS on the first phone, next to the second one | After its 10 seconds: "1 phone nearby is carrying it" |
+| 2. Walk to the third phone | The server has the SOS once. Nothing changes on the first phone |
+| 3. Walk back | The page of the SOS shows "Coordination centre" as reached. An open page changes by itself |
+| 4. Write another SOS next to the second phone, and end it. Then walk to the third one | It gets the cancellation and not the SOS. "Cancelled reports of others" is 1 on both phones |
+| 5. Write a report with a photo and a video of 20 MB. Walk away and come back five times, once for only a minute, and close the app of the second phone once | The video goes on where it was, also in the middle of a piece |
+| 6. Write an SOS on each phone during the video | It is on the next phone within 3 seconds after its 10 seconds |
+| 7. Walk to the third phone until both files are there, then back | "2 phones nearby" for the report, the photo, and the video |
+| 8. Stop the server, bring a report to the third phone, and start the server again | "Is this phone ready?" says that it does not answer. The report arrives later by itself |
+| 9. Turn the screens off with an open SOS, and repeat steps 1 to 3 | The same, perhaps later. Note how long each step takes |
+
+The tests of the code cover all steps except the last one, see `docs/reviews/week-4-gateway-review.md`.

@@ -31,7 +31,7 @@ class StoredPhone {
     this.isExercise = true,
     int mostBytes = 200 * 1024 * 1024,
     ProvenTrustLevel provenTrustLevel = nobodyIsRegistered,
-  }) : signer = DeviceEnvelopeSigner(MemoryDeviceIdentities(seed: seed)) {
+  }) : identities = MemoryDeviceIdentities(seed: seed) {
     outbox = IncidentOutbox(
       store: store,
       signer: signer,
@@ -86,7 +86,8 @@ class StoredPhone {
     );
   }
 
-  final DeviceEnvelopeSigner signer;
+  final MemoryDeviceIdentities identities;
+  late final signer = DeviceEnvelopeSigner(identities);
   final bool isExercise;
   final DateTime Function() clock;
   final database = RescueMeshDatabase.memory();

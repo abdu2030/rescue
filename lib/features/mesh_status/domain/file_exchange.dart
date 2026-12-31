@@ -37,6 +37,14 @@ class FileSharing {
   /// Files of which a piece is on its way to this phone.
   final _claimed = <(String, String)>{};
 
+  /// So many pieces that somebody began may wait in the memory.
+  static const _mostBegun = 3;
+
+  /// What came of a piece before the connection ended. People often meet for
+  /// less time than a piece needs over Bluetooth. The next phone goes on there.
+  /// Nobody has checked it yet, that happens once the piece is complete.
+  final _begun = <(String, String), ({int piece, BytesBuilder data})>{};
+
   /// Null until the phone was asked. Files wait until then.
   Supplies? supplies;
 
@@ -48,6 +56,19 @@ class FileSharing {
 
   bool _isEnough(SupplyLevel? level) =>
       supplies != null && (level ?? SupplyLevel.enough) == SupplyLevel.enough;
+
+  void _keepBegun(FileItem file, BytesBuilder data) {
+    if (data.isEmpty) return;
+    if (_begun.length == _mostBegun) _begun.remove(_begun.keys.first);
+    _begun[(file.keyId, file.messageId)] = (piece: file.pieces, data: data);
+  }
+
+  BytesBuilder _takeBegun(FileItem file) {
+    final begun = _begun.remove((file.keyId, file.messageId));
+    return begun != null && begun.piece == file.pieces
+        ? begun.data
+        : BytesBuilder(copy: false);
+  }
 }
 
 /// Gives the photos and recordings of reports to one other phone, and takes
@@ -286,7 +307,9 @@ class FileExchange {
           !_sharing._claimed.add((file.keyId, file.messageId))) {
         continue;
       }
-      return _ask(_fetching = _Fetching(id, file));
+      return _ask(
+        _fetching = _Fetching(id, file, data: _sharing._takeBegun(file)),
+      );
     }
   }
 
@@ -357,6 +380,7 @@ class FileExchange {
     if (fetching.asked > 0 && !isAnswered) {
       _late.add((fetching.id, fetching.from));
     }
+    _sharing._keepBegun(fetching.file, fetching.data);
     _fetching = null;
     _release(fetching.file);
   }
@@ -364,13 +388,13 @@ class FileExchange {
 
 /// One piece on its way to this phone.
 class _Fetching {
-  _Fetching(this.id, this.file);
+  _Fetching(this.id, this.file, {required this.data});
 
   final String id;
 
   /// As it was before this piece.
   final FileItem file;
-  final data = BytesBuilder(copy: false);
+  final BytesBuilder data;
   late DateTime askedAt;
 
   /// The length of the part that is on its way. 0 when there is none.
