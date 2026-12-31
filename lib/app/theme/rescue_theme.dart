@@ -126,7 +126,7 @@ abstract final class RescueTheme {
       inputDecorationTheme: InputDecorationTheme(
         hintStyle: text.bodyLarge?.copyWith(color: colors.onSurfaceVariant),
         helperStyle: text.bodySmall,
-        helperMaxLines: 4,
+        helperMaxLines: 10,
         hintMaxLines: 4,
         counterStyle: text.bodySmall,
         border: field(RescueRule.row),

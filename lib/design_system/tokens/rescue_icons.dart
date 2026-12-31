@@ -37,6 +37,7 @@ abstract final class RescueIcons {
   static const hand = Icons.back_hand;
   static const handOver = Icons.swap_horiz;
   static const hazard = Icons.dangerous;
+  static const hidden = Icons.visibility_off;
   static const home = Icons.home;
   static const hospital = Icons.local_hospital;
   static const identity = Icons.badge;

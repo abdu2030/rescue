@@ -1,105 +1,217 @@
-enum OfflineAuthorisationStatus { none, active, grace, expired, revoked }
+import '../protocol/message_envelope.dart';
+import 'envelope_signing.dart';
+
+enum OfflineAuthorisationStatus {
+  /// The person belongs to no organisation.
+  none,
+  active,
+
+  /// It ended, but the phone had no internet since then.
+  grace,
+  expired,
+}
+
+/// What somebody may do for an organisation.
+enum OrganisationRole { volunteer, responder, coordinator, administrator }
 
 class OrganisationRoleGrant {
   const OrganisationRoleGrant({
     required this.organisationId,
+    required this.organisationName,
     required this.role,
-    required this.issuedAt,
     required this.expiresAt,
-    this.revokedAt,
   });
 
   final String organisationId;
-  final String role;
-  final DateTime issuedAt;
-  final DateTime expiresAt;
-  final DateTime? revokedAt;
+  final String organisationName;
+  final OrganisationRole role;
 
-  bool get isRevoked => revokedAt != null;
+  /// On the clock of the server.
+  final DateTime expiresAt;
 }
 
+/// What the server allows this phone without internet, until a certain time.
 class OfflineAuthorisationSnapshot {
   const OfflineAuthorisationSnapshot({
     required this.snapshotId,
     required this.deviceId,
-    required this.subjectId,
+    required this.accountId,
     required this.issuedAt,
     required this.expiresAt,
     required this.graceEndsAt,
     required this.grants,
-    required this.signatureKeyId,
   });
+
+  static const type = 'authorisation.snapshot.v1';
 
   final String snapshotId;
   final String deviceId;
-  final String subjectId;
+  final String accountId;
+
+  /// These times are on the clock of the server.
   final DateTime issuedAt;
   final DateTime expiresAt;
   final DateTime graceEndsAt;
   final List<OrganisationRoleGrant> grants;
-  final String signatureKeyId;
+
+  /// Throws a [FormatException] unless the server [serverId] signed exactly this
+  /// for the device [deviceId]. A certificate alone is not enough, because
+  /// whoever controls the address could otherwise make anybody a responder.
+  static Future<OfflineAuthorisationSnapshot> read(
+    Object? json, {
+    required String serverId,
+    required String deviceId,
+    required bool isExercise,
+  }) async {
+    if (json case {
+      'snapshot': final Map<String, Object?> snapshot,
+      'signature': final Object? signature,
+    }) {
+      final signer = await signerOf(
+        snapshot,
+        EnvelopeSignature.fromJson(signature),
+      );
+      if (signer == serverId &&
+          snapshot['type'] == type &&
+          snapshot['deviceId'] == deviceId &&
+          snapshot['exercise'] == isExercise) {
+        return OfflineAuthorisationSnapshot.fromJson(snapshot);
+      }
+    }
+    throw const FormatException('This is no authorisation for this phone.');
+  }
+
+  /// Without a check. Only for what this phone checked and stored itself.
+  factory OfflineAuthorisationSnapshot.fromJson(Map<String, Object?> json) {
+    if (json case {
+      'snapshotId': final String snapshotId,
+      'deviceId': final String deviceId,
+      'accountId': final String accountId,
+      'issuedAt': final String issuedAt,
+      'expiresAt': final String expiresAt,
+      'graceEndsAt': final String graceEndsAt,
+      'grants': final List<Object?> grants,
+    }) {
+      return OfflineAuthorisationSnapshot(
+        snapshotId: snapshotId,
+        deviceId: deviceId,
+        accountId: accountId,
+        issuedAt: DateTime.parse(issuedAt).toUtc(),
+        expiresAt: DateTime.parse(expiresAt).toUtc(),
+        graceEndsAt: DateTime.parse(graceEndsAt).toUtc(),
+        grants: List.unmodifiable([
+          for (final grant in grants) ?_grantIn(grant),
+        ]),
+      );
+    }
+    throw const FormatException('The authorisation is malformed.');
+  }
+
+  Map<String, Object?> toJson() => {
+    'snapshotId': snapshotId,
+    'deviceId': deviceId,
+    'accountId': accountId,
+    'issuedAt': issuedAt.toIso8601String(),
+    'expiresAt': expiresAt.toIso8601String(),
+    'graceEndsAt': graceEndsAt.toIso8601String(),
+    'grants': [
+      for (final grant in grants)
+        {
+          'organisationId': grant.organisationId,
+          'organisationName': grant.organisationName,
+          'role': grant.role.name,
+          'expiresAt': grant.expiresAt.toIso8601String(),
+        },
+    ],
+  };
+
+  /// Null for a role that this version does not know. It cannot say what somebody
+  /// with it may do, so that is nothing.
+  static OrganisationRoleGrant? _grantIn(Object? json) => switch (json) {
+    {
+      'organisationId': final String organisationId,
+      'organisationName': final String organisationName,
+      'role': final String role,
+      'expiresAt': final String expiresAt,
+    } =>
+      switch (OrganisationRole.values.asNameMap()[role]) {
+        final role? => OrganisationRoleGrant(
+          organisationId: organisationId,
+          organisationName: organisationName,
+          role: role,
+          expiresAt: DateTime.parse(expiresAt).toUtc(),
+        ),
+        null => null,
+      },
+    _ => throw const FormatException('The authorisation is malformed.'),
+  };
+}
+
+/// An authorisation as this phone keeps it.
+///
+/// Clocks of phones are often wrong. So this counts how long the phone has had
+/// it, and never compares its clock with that of the server.
+class OfflineAuthorisation {
+  const OfflineAuthorisation(
+    this.snapshot, {
+    required this.receivedAt,
+    required this.seenAt,
+  });
+
+  /// How far a clock may be put right without a doubt.
+  static const _tolerance = Duration(minutes: 5);
+
+  final OfflineAuthorisationSnapshot snapshot;
+
+  /// On the clock of this phone, as [seenAt].
+  final DateTime receivedAt;
+
+  /// The latest time that the clock showed since then.
+  final DateTime seenAt;
+
+  /// The same after the clock went on.
+  OfflineAuthorisation seenOn(DateTime now) => OfflineAuthorisation(
+    snapshot,
+    receivedAt: receivedAt,
+    seenAt: now.isAfter(seenAt) ? now : seenAt,
+  );
+
+  /// Null when somebody turned the clock back. Otherwise a stolen phone could
+  /// stay in the last hour for ever.
+  DateTime? _serverTimeAt(DateTime now) {
+    if (now.isBefore(seenAt.subtract(_tolerance))) return null;
+    final age = now.difference(receivedAt);
+    return snapshot.issuedAt.add(age.isNegative ? Duration.zero : age);
+  }
 
   OfflineAuthorisationStatus statusAt(DateTime now) {
-    final instant = now.toUtc();
-    if (grants.isEmpty) return OfflineAuthorisationStatus.none;
-    if (grants.every((grant) => grant.isRevoked)) {
-      return OfflineAuthorisationStatus.revoked;
-    }
-    if (instant.isBefore(expiresAt)) return OfflineAuthorisationStatus.active;
-    if (instant.isBefore(graceEndsAt)) return OfflineAuthorisationStatus.grace;
-    return OfflineAuthorisationStatus.expired;
+    if (snapshot.grants.isEmpty) return OfflineAuthorisationStatus.none;
+    return switch (_serverTimeAt(now)) {
+      final time? when time.isBefore(snapshot.expiresAt) =>
+        OfflineAuthorisationStatus.active,
+      final time? when time.isBefore(snapshot.graceEndsAt) =>
+        OfflineAuthorisationStatus.grace,
+      _ => OfflineAuthorisationStatus.expired,
+    };
   }
+
+  /// When the phone needs internet at the latest, on its own clock.
+  DateTime get endsAt =>
+      receivedAt.add(snapshot.graceEndsAt.difference(snapshot.issuedAt));
 
   bool allows({
     required String organisationId,
-    required String role,
+    required OrganisationRole role,
     required DateTime at,
   }) {
-    final status = statusAt(at);
-    if (status != OfflineAuthorisationStatus.active &&
-        status != OfflineAuthorisationStatus.grace) {
-      return false;
-    }
-
-    final instant = at.toUtc();
-    return grants.any(
-      (grant) =>
-          !grant.isRevoked &&
-          grant.organisationId == organisationId &&
-          grant.role == role &&
-          instant.isBefore(grant.expiresAt),
-    );
-  }
-}
-
-class OfflineAuthorisationPolicy {
-  const OfflineAuthorisationPolicy({
-    this.defaultGracePeriod = const Duration(hours: 24),
-  });
-
-  final Duration defaultGracePeriod;
-
-  OfflineAuthorisationSnapshot issueSnapshot({
-    required String snapshotId,
-    required String deviceId,
-    required String subjectId,
-    required DateTime issuedAt,
-    required Duration validity,
-    required List<OrganisationRoleGrant> grants,
-    required String signatureKeyId,
-  }) {
-    final issued = issuedAt.toUtc();
-    final expires = issued.add(validity);
-
-    return OfflineAuthorisationSnapshot(
-      snapshotId: snapshotId,
-      deviceId: deviceId,
-      subjectId: subjectId,
-      issuedAt: issued,
-      expiresAt: expires,
-      graceEndsAt: expires.add(defaultGracePeriod),
-      grants: List.unmodifiable(grants),
-      signatureKeyId: signatureKeyId,
-    );
+    final time = _serverTimeAt(at);
+    return time != null &&
+        time.isBefore(snapshot.graceEndsAt) &&
+        snapshot.grants.any(
+          (grant) =>
+              grant.organisationId == organisationId &&
+              grant.role == role &&
+              time.isBefore(grant.expiresAt),
+        );
   }
 }

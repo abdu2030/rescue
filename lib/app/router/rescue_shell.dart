@@ -13,6 +13,7 @@ import '../../design_system/components/touch_pause.dart';
 import '../../design_system/tokens/rescue_icons.dart';
 import '../../design_system/tokens/rescue_space.dart';
 import '../../l10n/texts.dart';
+import '../../features/account/account.dart';
 import '../../features/alerts/alerts.dart';
 import '../../features/assignments/assignments.dart';
 import '../../features/delivery_tracking/delivery_tracking.dart';
@@ -43,6 +44,7 @@ class RescueShell extends StatefulWidget {
     required this.settings,
     required this.nearby,
     required this.uploads,
+    required this.account,
   });
 
   final FoundationStatusController foundationStatusController;
@@ -50,13 +52,17 @@ class RescueShell extends StatefulWidget {
   final AppServices services;
   final SilentMode silentMode;
 
-  /// Until registration exists, everybody outside development is a guest.
+  /// Until organisations share something, everybody outside development sees
+  /// what a guest sees.
   final bool showsExamples;
   final AppSettings settings;
   final NearbyPhonesController nearby;
 
   /// Null when this version knows no server.
   final ServerUploads? uploads;
+
+  /// Null when this version knows no server that it could believe.
+  final AccountController? account;
 
   @override
   State<RescueShell> createState() => _RescueShellState();
@@ -280,8 +286,10 @@ class _RescueShellState extends State<RescueShell> {
         isNotKept: widget.settings.isNotKept,
         onPrivacy: _openPrivacy,
         onReadiness: _openReadiness,
-        onAccess: () =>
-            _open(SecureUnlockScreen(showsExamples: widget.showsExamples)),
+        onAccess: switch (widget.account) {
+          null => null,
+          final account => () => _open(AccountScreen(controller: account)),
+        },
       ),
     ),
   );
@@ -292,6 +300,7 @@ class _RescueShellState extends State<RescueShell> {
       PrivacyPage(
         keepsDraftsFor: policy.unfinishedDraftLifetime,
         keepsFilesFor: policy.closedReportEvidenceLifetime,
+        hasAccounts: widget.account != null,
         onMyReports: _openMyReports,
       ),
     );

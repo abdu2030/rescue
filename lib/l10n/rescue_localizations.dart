@@ -3373,6 +3373,18 @@ abstract class RescueLocalizations {
   /// **'A report has a code of this phone, and what you write. An SOS also has the battery level.'**
   String get privacyNameNote;
 
+  /// What this phone keeps: title above what an account adds.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account'**
+  String get privacyAccount;
+
+  /// Below "Your account".
+  ///
+  /// In en, this message translates to:
+  /// **'If you sign in, this phone and the server keep your e-mail address, your organisations, and the name of this phone. The server also sees which reports are yours, and when this phone was online. Signing out deletes this only from the phone.'**
+  String get privacyAccountNote;
+
   /// Title. The app does not know where the phone is.
   ///
   /// In en, this message translates to:
@@ -3403,257 +3415,509 @@ abstract class RescueLocalizations {
   /// **'{count, plural, =1{Photos and recordings of a cancelled report after 1 day.} other{Photos and recordings of a cancelled report after {count} days.}}'**
   String privacyDeletedFiles(int count);
 
-  /// Unlock, and preparation of an account
+  /// Account of somebody who helps an organisation. Title above the form for signing in.
   ///
   /// In en, this message translates to:
-  /// **'Secure unlock'**
-  String get unlockTitle;
-
-  /// Unlock, and preparation of an account
-  ///
-  /// In en, this message translates to:
-  /// **'Unlock RescueMesh'**
-  String get unlockHeading;
-
-  /// Unlock, and preparation of an account
-  ///
-  /// In en, this message translates to:
-  /// **'Use your device screen lock or biometric unlock to reopen protected information.'**
-  String get unlockIntro;
-
-  /// Unlock, and preparation of an account
-  ///
-  /// In en, this message translates to:
-  /// **'Use device unlock'**
-  String get unlockUse;
-
-  /// Unlock, and preparation of an account
-  ///
-  /// In en, this message translates to:
-  /// **'Open guest emergency mode'**
-  String get unlockGuest;
-
-  /// Unlock, and preparation of an account
-  ///
-  /// In en, this message translates to:
-  /// **'Authentication'**
-  String get accountTitle;
-
-  /// Unlock, and preparation of an account
-  ///
-  /// In en, this message translates to:
-  /// **'Device registration shell'**
-  String get accountShell;
-
-  /// Unlock, and preparation of an account
-  ///
-  /// In en, this message translates to:
-  /// **'Registration can be prepared offline, but organisation approval must be checked online before protected sync data is trusted.'**
-  String get accountShellNote;
-
-  /// Unlock, and preparation of an account
-  ///
-  /// In en, this message translates to:
-  /// **'Device identity'**
-  String get accountDevice;
-
-  /// Unlock, and preparation of an account
-  ///
-  /// In en, this message translates to:
-  /// **'Preparing device identity'**
-  String get accountDevicePreparing;
-
-  /// Unlock, and preparation of an account
-  ///
-  /// In en, this message translates to:
-  /// **'Generating a local device key in secure storage.'**
-  String get accountDevicePreparingNote;
-
-  /// Unlock, and preparation of an account
-  ///
-  /// In en, this message translates to:
-  /// **'Key {id}'**
-  String accountKey(String id);
-
-  /// Unlock, and preparation of an account
-  ///
-  /// In en, this message translates to:
-  /// **'Ready'**
-  String get accountReady;
-
-  /// Unlock, and preparation of an account
-  ///
-  /// In en, this message translates to:
-  /// **'Local app lock'**
-  String get accountLock;
-
-  /// Unlock, and preparation of an account
-  ///
-  /// In en, this message translates to:
-  /// **'Protected reports and organisation data require device unlock.'**
-  String get accountLockNote;
-
-  /// Unlock, and preparation of an account
-  ///
-  /// In en, this message translates to:
-  /// **'Locked'**
-  String get accountLocked;
-
-  /// Unlock, and preparation of an account
-  ///
-  /// In en, this message translates to:
-  /// **'Unlocked'**
-  String get accountUnlocked;
-
-  /// Unlock, and preparation of an account
-  ///
-  /// In en, this message translates to:
-  /// **'Guest emergency mode'**
-  String get accountGuestOnly;
-
-  /// Unlock, and preparation of an account
-  ///
-  /// In en, this message translates to:
-  /// **'Unlock'**
-  String get accountUnlock;
-
-  /// Unlock, and preparation of an account
-  ///
-  /// In en, this message translates to:
-  /// **'Lock'**
-  String get accountLockNow;
-
-  /// Unlock, and preparation of an account
-  ///
-  /// In en, this message translates to:
-  /// **'Guest mode'**
+  /// **'An SOS needs no account'**
   String get accountGuest;
 
-  /// Unlock, and preparation of an account
+  /// Account of somebody who helps an organisation. Below "An SOS needs no account".
   ///
   /// In en, this message translates to:
-  /// **'Organisation registration'**
-  String get accountRegistration;
+  /// **'Everybody can send an SOS or a report. Sign in only if you help an organisation. The server can then see which reports are yours.'**
+  String get accountGuestNote;
 
-  /// Unlock, and preparation of an account
+  /// Account of somebody who helps an organisation. Choice above the form: sign in with e-mail address and password.
+  ///
+  /// In en, this message translates to:
+  /// **'I have an account'**
+  String get accountHasPassword;
+
+  /// Account of somebody who helps an organisation. Choice above the form: use the code that an organisation gave.
+  ///
+  /// In en, this message translates to:
+  /// **'I have an invitation'**
+  String get accountHasCode;
+
+  /// Account of somebody who helps an organisation. Name of a field.
   ///
   /// In en, this message translates to:
   /// **'Invitation code'**
   String get accountCode;
 
-  /// Unlock, and preparation of an account
+  /// Account of somebody who helps an organisation. Below the field for the invitation code.
   ///
   /// In en, this message translates to:
-  /// **'Prepare registration'**
-  String get accountPrepare;
+  /// **'Your organisation gives it to you. It works once.'**
+  String get accountCodeNote;
 
-  /// Unlock, and preparation of an account
+  /// Account of somebody who helps an organisation. Name of a field.
   ///
   /// In en, this message translates to:
-  /// **'Load exercise snapshot'**
-  String get accountExercise;
+  /// **'E-mail address'**
+  String get accountEmail;
 
-  /// Unlock, and preparation of an account
+  /// Account of somebody who helps an organisation. Below the field for the e-mail address, only with an invitation.
   ///
   /// In en, this message translates to:
-  /// **'Offline authorisation'**
-  String get accountOffline;
+  /// **'The one that your organisation invited.'**
+  String get accountEmailNote;
 
-  /// Unlock, and preparation of an account
+  /// Account of somebody who helps an organisation. Name of a field.
   ///
   /// In en, this message translates to:
-  /// **'No offline authorisation snapshot'**
-  String get offlineNone;
+  /// **'Password'**
+  String get accountPassword;
 
-  /// Unlock, and preparation of an account
+  /// Account of somebody who helps an organisation. Below the field for the password, only with an invitation.
   ///
   /// In en, this message translates to:
-  /// **'Authorised for offline use'**
+  /// **'At least 12 characters. A few words that you remember are good. If you have an account already, use its password.'**
+  String get accountPasswordNote;
+
+  /// Account of somebody who helps an organisation. Button in the field for the password.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get accountShowPassword;
+
+  /// Account of somebody who helps an organisation. Button in the field for the password.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get accountHidePassword;
+
+  /// Account of somebody who helps an organisation. Name of a field.
+  ///
+  /// In en, this message translates to:
+  /// **'Name of this phone'**
+  String get accountPhoneName;
+
+  /// Account of somebody who helps an organisation. Below the field for the name of the phone.
+  ///
+  /// In en, this message translates to:
+  /// **'So that you recognise it in the list of your phones.'**
+  String get accountPhoneNameNote;
+
+  /// Account of somebody who helps an organisation. What stands in the field for the name of the phone at first. At most 40 characters.
+  ///
+  /// In en, this message translates to:
+  /// **'My phone'**
+  String get accountPhoneDefault;
+
+  /// Account of somebody who helps an organisation. Shown above the button when a field is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in every field first.'**
+  String get accountIncomplete;
+
+  /// Account of somebody who helps an organisation. Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get accountSignIn;
+
+  /// Account of somebody who helps an organisation. Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the invitation'**
+  String get accountJoin;
+
+  /// Account of somebody who helps an organisation. On the button while the app waits for an answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Asking the server'**
+  String get accountWorking;
+
+  /// Account of somebody who helps an organisation. Its owner or an administrator took away its access to organisations.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone was blocked'**
+  String get accountBlockedTitle;
+
+  /// Account of somebody who helps an organisation. Below "This phone was blocked".
+  ///
+  /// In en, this message translates to:
+  /// **'It gets nothing more from organisations. SOS and reports work as without an account.'**
+  String get accountBlockedNote;
+
+  /// Account of somebody who helps an organisation. Title of the page until the person unlocks it.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked'**
+  String get accountLocked;
+
+  /// Account of somebody who helps an organisation. Below "Locked", or below "It was not unlocked".
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock it like your phone to see your organisations and phones.'**
+  String get accountLockedNote;
+
+  /// Account of somebody who helps an organisation. The person stopped unlocking, or it did not work.
+  ///
+  /// In en, this message translates to:
+  /// **'It was not unlocked'**
+  String get accountNotUnlocked;
+
+  /// Account of somebody who helps an organisation. Title when the page cannot be unlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone has no screen lock'**
+  String get accountNoScreenLock;
+
+  /// Account of somebody who helps an organisation. Below "This phone has no screen lock".
+  ///
+  /// In en, this message translates to:
+  /// **'First set a code, a pattern or a fingerprint in the settings of the phone. Otherwise everybody who holds it could see what your organisation shares.'**
+  String get accountNoScreenLockNote;
+
+  /// Account of somebody who helps an organisation. Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get accountUnlock;
+
+  /// Account of somebody who helps an organisation. Shown by the phone while it asks for the fingerprint or the code.
+  ///
+  /// In en, this message translates to:
+  /// **'To see your organisations and phones'**
+  String get accountUnlockReason;
+
+  /// Account of somebody who helps an organisation. Below the e-mail address.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in on this phone'**
+  String get accountSignedIn;
+
+  /// Account of somebody who helps an organisation. What the organisation shares can be used without internet.
+  ///
+  /// In en, this message translates to:
+  /// **'Works without internet'**
   String get offlineActive;
 
-  /// Unlock, and preparation of an account
+  /// Account of somebody who helps an organisation. Below "Works without internet".
   ///
   /// In en, this message translates to:
-  /// **'Grace period active'**
+  /// **'Until {time}. With internet, that time moves on by itself.'**
+  String offlineActiveNote(String time);
+
+  /// Account of somebody who helps an organisation. The time without internet is almost over.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs internet soon'**
   String get offlineGrace;
 
-  /// Unlock, and preparation of an account
+  /// Account of somebody who helps an organisation. Below "Needs internet soon".
   ///
   /// In en, this message translates to:
-  /// **'Authorisation expired'**
+  /// **'What your organisations share is locked from {time}, unless the phone gets internet before.'**
+  String offlineGraceNote(String time);
+
+  /// Account of somebody who helps an organisation. The time without internet is over.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs internet now'**
   String get offlineExpired;
 
-  /// Unlock, and preparation of an account
+  /// Account of somebody who helps an organisation. Below "Needs internet now".
   ///
   /// In en, this message translates to:
-  /// **'Authorisation revoked'**
-  String get offlineRevoked;
+  /// **'What your organisations share is locked until then. An SOS and your own reports still work.'**
+  String get offlineExpiredNote;
 
-  /// Unlock, and preparation of an account
+  /// Account of somebody who helps an organisation. Heading of a list.
   ///
   /// In en, this message translates to:
-  /// **'Sign in online before protected sync.'**
-  String get offlineSignIn;
+  /// **'Organisations'**
+  String get accountOrganisations;
 
-  /// Unlock, and preparation of an account
+  /// Account of somebody who helps an organisation. Role of somebody who invites people to an organisation and removes them.
   ///
   /// In en, this message translates to:
-  /// **'Valid until {end} with grace until {graceEnd}.'**
-  String offlineValid(String end, String graceEnd);
+  /// **'Administrator'**
+  String get roleAdministrator;
 
-  /// Unlock, and preparation of an account
+  /// Account of somebody who helps an organisation. Instead of the list.
   ///
   /// In en, this message translates to:
-  /// **'Status'**
-  String get accountStatus;
+  /// **'You belong to no organisation'**
+  String get accountNoOrganisation;
 
-  /// Unlock, and preparation of an account
+  /// Account of somebody who helps an organisation. Below "You belong to no organisation".
   ///
   /// In en, this message translates to:
-  /// **'Device identity ready for registration.'**
-  String get messageIdentity;
+  /// **'Ask yours for a new invitation. To use it, sign out here first.'**
+  String get accountNoOrganisationNote;
 
-  /// Unlock, and preparation of an account
+  /// Account of somebody who helps an organisation. Heading of a list.
   ///
   /// In en, this message translates to:
-  /// **'Protected organisation data unlocked.'**
-  String get messageUnlocked;
+  /// **'Your phones'**
+  String get accountPhones;
 
-  /// Unlock, and preparation of an account
+  /// Account of somebody who helps an organisation. Instead of the list, for a moment.
   ///
   /// In en, this message translates to:
-  /// **'Unlock was cancelled or failed.'**
-  String get messageUnlockFailed;
+  /// **'Asking the server for the list'**
+  String get accountPhonesLoading;
 
-  /// Unlock, and preparation of an account
+  /// Account of somebody who helps an organisation. Title when the server did not give the list.
   ///
   /// In en, this message translates to:
-  /// **'Guest mode allows emergency reporting only.'**
-  String get messageGuest;
+  /// **'The list of your phones is missing'**
+  String get accountPhonesMissing;
 
-  /// Unlock, and preparation of an account
+  /// Account of somebody who helps an organisation. State of a phone in the list.
   ///
   /// In en, this message translates to:
-  /// **'Invitation code is too short.'**
-  String get messageCode;
+  /// **'This phone'**
+  String get accountThisPhone;
 
-  /// Unlock, and preparation of an account
+  /// Account of somebody who helps an organisation. State of a phone in the list.
   ///
   /// In en, this message translates to:
-  /// **'Registration request saved. It still needs an online organisation check.'**
-  String get messageRegistration;
+  /// **'Signed out'**
+  String get accountPhoneSignedOut;
 
-  /// Unlock, and preparation of an account
+  /// Account of somebody who helps an organisation. State of a phone in the list.
   ///
   /// In en, this message translates to:
-  /// **'Offline authorisation snapshot saved with a 24 hour grace period.'**
-  String get messageSnapshot;
+  /// **'Blocked'**
+  String get accountPhoneBlocked;
 
-  /// Unlock, and preparation of an account
+  /// Account of somebody who helps an organisation. When a phone in the list spoke with the server last.
   ///
   /// In en, this message translates to:
-  /// **'Protected organisation data locked.'**
-  String get messageLocked;
+  /// **'Last online {time}'**
+  String accountSeen(String time);
+
+  /// Account of somebody who helps an organisation. Button below a phone in the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Block “{name}”'**
+  String accountBlock(String name);
+
+  /// Account of somebody who helps an organisation. Question before a phone is blocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Block “{name}”?'**
+  String accountBlockAsk(String name);
+
+  /// Account of somebody who helps an organisation. Below the question.
+  ///
+  /// In en, this message translates to:
+  /// **'The server gives it nothing more, and takes no reports that were written on it. You cannot undo this. Phones nearby do not know it yet.'**
+  String get accountBlockNote;
+
+  /// Account of somebody who helps an organisation. Answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, I lost it'**
+  String get accountBlockLost;
+
+  /// Account of somebody who helps an organisation. Answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, it was stolen'**
+  String get accountBlockStolen;
+
+  /// Account of somebody who helps an organisation. Answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, I use another one now'**
+  String get accountBlockReplaced;
+
+  /// Account of somebody who helps an organisation. Answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not block it'**
+  String get accountBlockNot;
+
+  /// Account of somebody who helps an organisation. Button after the password was typed.
+  ///
+  /// In en, this message translates to:
+  /// **'Block it'**
+  String get accountBlockNow;
+
+  /// Account of somebody who helps an organisation. Title of a question before a phone is blocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Type your password again'**
+  String get accountPasswordAgain;
+
+  /// Account of somebody who helps an organisation. Below "Type your password again".
+  ///
+  /// In en, this message translates to:
+  /// **'So that nobody else can block your phones.'**
+  String get accountPasswordAgainNote;
+
+  /// Account of somebody who helps an organisation. After a phone was blocked.
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” is blocked'**
+  String accountPhoneIsBlocked(String name);
+
+  /// Account of somebody who helps an organisation. After a phone was blocked.
+  ///
+  /// In en, this message translates to:
+  /// **'The server gives it nothing more from now on.'**
+  String get accountPhoneIsBlockedNote;
+
+  /// Account of somebody who helps an organisation. Button.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get accountSignOut;
+
+  /// Account of somebody who helps an organisation. Question.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out on this phone?'**
+  String get accountSignOutAsk;
+
+  /// Account of somebody who helps an organisation. Below the question.
+  ///
+  /// In en, this message translates to:
+  /// **'Your reports stay on this phone. To come back you need internet and your password.'**
+  String get accountSignOutNote;
+
+  /// Account of somebody who helps an organisation. Answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay signed in'**
+  String get accountStay;
+
+  /// Account of somebody who helps an organisation. The person signed out without internet.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed out here'**
+  String get accountSignedOutAlone;
+
+  /// Account of somebody who helps an organisation. Below "Signed out here".
+  ///
+  /// In en, this message translates to:
+  /// **'The server could not be told, so this phone stays in the list of your phones. You can block it there.'**
+  String get accountSignedOutAloneNote;
+
+  /// Account of somebody who helps an organisation. The server wants the password again.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in again'**
+  String get accountSignInNeeded;
+
+  /// Account of somebody who helps an organisation. Below "Sign in again".
+  ///
+  /// In en, this message translates to:
+  /// **'The server asks again after 90 days, or when this phone was not online for 30 days.'**
+  String get accountSignInNeededNote;
+
+  /// Account of somebody who helps an organisation. Title of a problem.
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not answer'**
+  String get accountNoAnswer;
+
+  /// Account of somebody who helps an organisation. Below "The server did not answer".
+  ///
+  /// In en, this message translates to:
+  /// **'Try again when there is internet.'**
+  String get accountNoAnswerNote;
+
+  /// Account of somebody who helps an organisation. Title of a problem: not the real server.
+  ///
+  /// In en, this message translates to:
+  /// **'Something else answered'**
+  String get accountNotBelieved;
+
+  /// Account of somebody who helps an organisation. Below "Something else answered".
+  ///
+  /// In en, this message translates to:
+  /// **'Some Wi-Fi networks ask you to sign in with them first. Try another connection.'**
+  String get accountNotBelievedNote;
+
+  /// Account of somebody who helps an organisation. Title of a problem.
+  ///
+  /// In en, this message translates to:
+  /// **'E-mail address or password is wrong'**
+  String get accountWrong;
+
+  /// Account of somebody who helps an organisation. Below "E-mail address or password is wrong".
+  ///
+  /// In en, this message translates to:
+  /// **'Look at the password with the eye in the field, and try again.'**
+  String get accountWrongNote;
+
+  /// Account of somebody who helps an organisation. Title of a problem.
+  ///
+  /// In en, this message translates to:
+  /// **'This invitation does not work'**
+  String get accountWrongCode;
+
+  /// Account of somebody who helps an organisation. Below "This invitation does not work".
+  ///
+  /// In en, this message translates to:
+  /// **'Check the code and the e-mail address. A code works once, for seven days. Your organisation can give you a new one.'**
+  String get accountWrongCodeNote;
+
+  /// Account of somebody who helps an organisation. Title of a problem.
+  ///
+  /// In en, this message translates to:
+  /// **'This password is easy to guess'**
+  String get accountWeakPassword;
+
+  /// Account of somebody who helps an organisation. Below "This password is easy to guess".
+  ///
+  /// In en, this message translates to:
+  /// **'Take 12 characters or more, without your name. A few words that you remember are good.'**
+  String get accountWeakPasswordNote;
+
+  /// Account of somebody who helps an organisation. Title of a problem.
+  ///
+  /// In en, this message translates to:
+  /// **'You have 10 phones already'**
+  String get accountTooMany;
+
+  /// Account of somebody who helps an organisation. Below "You have 10 phones already".
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out on one of them, or block one that you do not use any more.'**
+  String get accountTooManyNote;
+
+  /// Account of somebody who helps an organisation. Title of a problem.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many tries'**
+  String get accountBusy;
+
+  /// Account of somebody who helps an organisation. Below "Too many tries".
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{Try again in a minute.} other{Try again in {minutes} minutes.}}'**
+  String accountBusyNote(int minutes);
+
+  /// Account of somebody who helps an organisation. The invitation was used, but the phone could not be registered.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is ready'**
+  String get accountReady;
+
+  /// Account of somebody who helps an organisation. Below "Your account is ready".
+  ///
+  /// In en, this message translates to:
+  /// **'Only this phone is missing. Sign in with your e-mail address and password.'**
+  String get accountReadyNote;
+
+  /// Account of somebody who helps an organisation. Title of a problem that this version does not know.
+  ///
+  /// In en, this message translates to:
+  /// **'The server said no'**
+  String get accountRefused;
+
+  /// Account of somebody who helps an organisation. Below "The server said no".
+  ///
+  /// In en, this message translates to:
+  /// **'Try again later, or ask your organisation.'**
+  String get accountRefusedNote;
 }
 
 class _RescueLocalizationsDelegate

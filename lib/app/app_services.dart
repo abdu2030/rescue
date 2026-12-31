@@ -2,9 +2,13 @@ import 'package:rescue_device/rescue_device.dart';
 import 'package:rescue_mesh_transport/nearby_transport.dart';
 import 'package:rescue_mesh_transport/noise_sessions.dart';
 
+import '../core/network/server_connection.dart';
 import '../core/persistence/device_storage.dart';
+import '../core/protocol/phone_capabilities.dart';
+import '../core/security/app_lock.dart';
 import '../core/security/device_identity.dart';
 import '../core/security/envelope_signing.dart';
+import '../features/account/account.dart';
 import '../features/delivery_tracking/delivery_tracking.dart';
 import '../features/diagnostics/diagnostics.dart';
 import '../features/incident_reporting/incident_reporting.dart';
@@ -18,6 +22,9 @@ typedef UploadWay = ({
   Future<UploadStock> Function() openStock,
 });
 
+/// Who is signed in, and what keeps their organisation's data closed.
+typedef AccountWay = ({AccountKeeper keeper, AppLockController lock});
+
 /// Connects the features to the one encrypted storage of this phone.
 class AppServices {
   const AppServices({
@@ -29,6 +36,7 @@ class AppServices {
     required this.openKnownPhones,
     required this.openMessageStock,
     this.upload,
+    this.account,
     this.device = const RescueDevice(),
     this.transport = const NearbyTransport(),
     this.sessions = const NoiseSessions(),
@@ -76,7 +84,7 @@ class AppServices {
         // Without the key of a centre, no report leaves this phone.
         final address? when config.centreKey != null => (
           server: HttpCoordinationServer(
-            address,
+            ServerConnection(address),
             signer: DeviceEnvelopeSigner(identities),
           ),
           openStock: () async {
@@ -87,6 +95,29 @@ class AppServices {
               outgoing: opened.outgoing,
             );
           },
+        ),
+        _ => null,
+      },
+      account: switch ((config.apiBaseUri, config.centreServerId)) {
+        // Without a server that this app believes, nobody can be registered.
+        (final address?, final serverId?) => (
+          keeper: AccountKeeper(
+            server: HttpAccountServer(ServerConnection(address)),
+            store: SecureAccountStore(secureStore),
+            identities: identities,
+            describe: () async => (
+              platform: 'android',
+              appVersion: (await device.read()).appVersion ?? 'unknown',
+              capabilities: PhoneCapabilities.ofThisVersion(
+                takes: await (await storage.open()).inbox.takes(),
+              ),
+            ),
+            serverId: serverId,
+            isExercise: !config.usesProductionData,
+          ),
+          lock: AppLockController(
+            authenticator: LocalAuthDeviceUnlockAuthenticator(),
+          ),
         ),
         _ => null,
       },
@@ -114,6 +145,9 @@ class AppServices {
   /// Null when this version knows no server, or no centre that could read the
   /// reports.
   final UploadWay? upload;
+
+  /// Null when this version knows no server that it could believe.
+  final AccountWay? account;
   final RescueDevice device;
 
   /// Reaches phones nearby. Another radio can replace it here.

@@ -16,6 +16,7 @@ lib/
     components/
   l10n/
   features/
+    account/
     alerts/
     assignments/
     delivery_tracking/
@@ -71,7 +72,8 @@ packages/
 
 - `ServerUploads` decides when and what: one small batch after the other, pauses after a problem, and what goes first. It knows the storage only as `UploadStock` and the server only as `CoordinationServer`.
 - `StoredUploadStock` lists what may be uploaded. `OutgoingMessages.giveToCentre` checks each message once more, with the same rules as for a phone nearby except the number of hops.
-- `HttpCoordinationServer` is the only place in the app that opens an internet connection. It uses `HttpClient` of Dart, so no package was added.
+- `ServerConnection` in `lib/core/network` is the only place in the app that opens an internet connection. It uses `HttpClient` of Dart, so no package was added. `HttpCoordinationServer` and `HttpAccountServer` say what goes over it.
+- `account` signs in and registers this phone, see `docs/protocol/accounts-and-devices-v1.md`. `AccountKeeper` has the rules, one step after the other, so that a renewal never brings back an account that was signed out. `AccountController` keeps the page locked with `AppLockController`. Other features get only `OfflineAuthorisation` of `lib/core/security` when they need a role.
 - `AppServices.upload` is null when the build has no address or no key of a centre. Then nothing of this runs, and `ReportTravel` lets no page speak of the internet.
 - `app` turns it on while the app is visible or an SOS is active, the same rule as for the radio. The two know nothing of each other. They meet only in the storage: an answer that the server gave is a message like any other, so the radio carries it back.
 

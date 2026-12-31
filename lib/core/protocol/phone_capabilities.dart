@@ -77,17 +77,17 @@ class PhoneCapabilities {
   bool understands(PhoneCapabilities other) =>
       messageVersions.intersection(other.messageVersions).isNotEmpty;
 
-  List<int> encode() => utf8.encode(
-    canonicalizeJson({
-      'type': type,
-      'messageVersions': messageVersions.toList()..sort(),
-      'takes': takes.toList()..sort(),
-      'maxMessageBytes': maxMessageBytes,
-      'maxChunkBytes': maxChunkBytes,
-      'battery': ?battery?.name,
-      'space': ?space?.name,
-    }),
-  );
+  List<int> encode() => utf8.encode(canonicalizeJson(toJson()));
+
+  Map<String, Object?> toJson() => {
+    'type': type,
+    'messageVersions': messageVersions.toList()..sort(),
+    'takes': takes.toList()..sort(),
+    'maxMessageBytes': maxMessageBytes,
+    'maxChunkBytes': maxChunkBytes,
+    'battery': ?battery?.name,
+    'space': ?space?.name,
+  };
 
   static Set<String> _names(Object? value) {
     if (value is! List<Object?> || value.length > _maxNames) {

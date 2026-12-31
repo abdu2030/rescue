@@ -1,7 +1,18 @@
 import 'package:local_auth/local_auth.dart';
 
+enum UnlockResult {
+  unlocked,
+
+  /// The person stopped it, or it was somebody else.
+  refused,
+
+  /// The phone has no code, pattern, or fingerprint that could be asked for.
+  noScreenLock,
+}
+
 abstract interface class DeviceUnlockAuthenticator {
-  Future<bool> unlock({required String reason});
+  /// [reason] is shown to the person by the phone.
+  Future<UnlockResult> unlock({required String reason});
 }
 
 class LocalAuthDeviceUnlockAuthenticator implements DeviceUnlockAuthenticator {
@@ -11,18 +22,25 @@ class LocalAuthDeviceUnlockAuthenticator implements DeviceUnlockAuthenticator {
   final LocalAuthentication _localAuthentication;
 
   @override
-  Future<bool> unlock({required String reason}) {
-    return _localAuthentication.authenticate(
-      localizedReason: reason,
-      biometricOnly: false,
-      persistAcrossBackgrounding: true,
-      sensitiveTransaction: true,
-    );
+  Future<UnlockResult> unlock({required String reason}) async {
+    try {
+      final isRight = await _localAuthentication.authenticate(
+        localizedReason: reason,
+        biometricOnly: false,
+        persistAcrossBackgrounding: true,
+        sensitiveTransaction: true,
+      );
+      return isRight ? UnlockResult.unlocked : UnlockResult.refused;
+    } on LocalAuthException catch (error) {
+      return error.code == LocalAuthExceptionCode.noCredentialsSet
+          ? UnlockResult.noScreenLock
+          : UnlockResult.refused;
+    }
   }
 }
 
-enum AppLockState { locked, unlocked, guestOnly }
-
+/// Keeps the data of an organisation closed until the person proves that this is
+/// their phone. An SOS and own reports never ask for it.
 class AppLockController {
   AppLockController({
     required DeviceUnlockAuthenticator authenticator,
@@ -36,41 +54,33 @@ class AppLockController {
   final DateTime Function() _clock;
   final Duration _lockAfter;
 
-  AppLockState _state = AppLockState.locked;
-  DateTime? _lastUnlockedAt;
+  bool _isUnlocked = false;
 
-  AppLockState get state => _state;
+  /// Null while the app is on the screen.
+  DateTime? _hiddenAt;
 
-  bool get canViewProtectedData => _state == AppLockState.unlocked;
+  bool get isUnlocked => _isUnlocked;
 
-  bool get canUseGuestEmergencyMode => _state != AppLockState.unlocked;
+  void lock() => _isUnlocked = false;
 
-  void lock() {
-    _state = AppLockState.locked;
-    _lastUnlockedAt = null;
+  /// The person proved it in another way, such as with a password.
+  void open() => _isUnlocked = true;
+
+  void hideApp() => _hiddenAt ??= _clock();
+
+  /// Locks when the app was away for too long. Also when the clock went back,
+  /// because then nobody knows how long that was.
+  void showApp() {
+    final hiddenAt = _hiddenAt;
+    _hiddenAt = null;
+    if (hiddenAt == null) return;
+    final away = _clock().difference(hiddenAt);
+    if (away.isNegative || away >= _lockAfter) lock();
   }
 
-  void enterGuestOnlyMode() {
-    _state = AppLockState.guestOnly;
-  }
-
-  void refreshLockState() {
-    final unlockedAt = _lastUnlockedAt;
-    if (_state != AppLockState.unlocked || unlockedAt == null) return;
-
-    if (_clock().toUtc().difference(unlockedAt) >= _lockAfter) {
-      lock();
-    }
-  }
-
-  Future<bool> unlock() async {
-    final allowed = await _authenticator.unlock(
-      reason: 'Unlock RescueMesh protected reports and organisation data.',
-    );
-    if (!allowed) return false;
-
-    _state = AppLockState.unlocked;
-    _lastUnlockedAt = _clock().toUtc();
-    return true;
+  Future<UnlockResult> unlock({required String reason}) async {
+    final result = await _authenticator.unlock(reason: reason);
+    _isUnlocked = result == UnlockResult.unlocked;
+    return result;
   }
 }

@@ -18,7 +18,7 @@ class MemoryDeviceIdentities implements DeviceIdentityRepository {
     for (var i = 0; i < 32; i++) random.nextInt(256),
   ];
 
-  final List<int> _seed;
+  List<int> _seed;
   DeviceKeyMaterial? _material;
 
   @override
@@ -39,5 +39,8 @@ class MemoryDeviceIdentities implements DeviceIdentityRepository {
   }
 
   @override
-  Future<void> rotateDeviceKey(DateTime now) => throw UnimplementedError();
+  Future<void> rotateDeviceKey(DateTime now) async {
+    _seed = _bytes(Random(_seed.first + 1000));
+    _material = null;
+  }
 }

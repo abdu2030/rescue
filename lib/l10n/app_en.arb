@@ -3031,6 +3031,16 @@
   "@privacyNameNote": {
     "description": "Explains \"No name, no phone number\"."
   },
+  "privacyAccount": "Your account",
+  "@privacyAccount": {
+    "description": "What this phone keeps: title above what an account adds.",
+    "x-safety": true
+  },
+  "privacyAccountNote": "If you sign in, this phone and the server keep your e-mail address, your organisations, and the name of this phone. The server also sees which reports are yours, and when this phone was online. Signing out deletes this only from the phone.",
+  "@privacyAccountNote": {
+    "description": "Below \"Your account\".",
+    "x-safety": true
+  },
   "privacyPosition": "No position",
   "@privacyPosition": {
     "description": "Title. The app does not know where the phone is."
@@ -3061,185 +3071,387 @@
       }
     }
   },
-  "unlockTitle": "Secure unlock",
-  "@unlockTitle": {
-    "description": "Unlock, and preparation of an account"
-  },
-  "unlockHeading": "Unlock RescueMesh",
-  "@unlockHeading": {
-    "description": "Unlock, and preparation of an account"
-  },
-  "unlockIntro": "Use your device screen lock or biometric unlock to reopen protected information.",
-  "@unlockIntro": {
-    "description": "Unlock, and preparation of an account"
-  },
-  "unlockUse": "Use device unlock",
-  "@unlockUse": {
-    "description": "Unlock, and preparation of an account"
-  },
-  "unlockGuest": "Open guest emergency mode",
-  "@unlockGuest": {
-    "description": "Unlock, and preparation of an account"
-  },
-  "accountTitle": "Authentication",
-  "@accountTitle": {
-    "description": "Unlock, and preparation of an account"
-  },
-  "accountShell": "Device registration shell",
-  "@accountShell": {
-    "description": "Unlock, and preparation of an account"
-  },
-  "accountShellNote": "Registration can be prepared offline, but organisation approval must be checked online before protected sync data is trusted.",
-  "@accountShellNote": {
-    "description": "Unlock, and preparation of an account"
-  },
-  "accountDevice": "Device identity",
-  "@accountDevice": {
-    "description": "Unlock, and preparation of an account"
-  },
-  "accountDevicePreparing": "Preparing device identity",
-  "@accountDevicePreparing": {
-    "description": "Unlock, and preparation of an account"
-  },
-  "accountDevicePreparingNote": "Generating a local device key in secure storage.",
-  "@accountDevicePreparingNote": {
-    "description": "Unlock, and preparation of an account"
-  },
-  "accountKey": "Key {id}",
-  "@accountKey": {
-    "description": "Unlock, and preparation of an account",
-    "placeholders": {
-      "id": {
-        "type": "String"
-      }
-    }
-  },
-  "accountReady": "Ready",
-  "@accountReady": {
-    "description": "Unlock, and preparation of an account"
-  },
-  "accountLock": "Local app lock",
-  "@accountLock": {
-    "description": "Unlock, and preparation of an account"
-  },
-  "accountLockNote": "Protected reports and organisation data require device unlock.",
-  "@accountLockNote": {
-    "description": "Unlock, and preparation of an account"
-  },
-  "accountLocked": "Locked",
-  "@accountLocked": {
-    "description": "Unlock, and preparation of an account"
-  },
-  "accountUnlocked": "Unlocked",
-  "@accountUnlocked": {
-    "description": "Unlock, and preparation of an account"
-  },
-  "accountGuestOnly": "Guest emergency mode",
-  "@accountGuestOnly": {
-    "description": "Unlock, and preparation of an account"
-  },
-  "accountUnlock": "Unlock",
-  "@accountUnlock": {
-    "description": "Unlock, and preparation of an account"
-  },
-  "accountLockNow": "Lock",
-  "@accountLockNow": {
-    "description": "Unlock, and preparation of an account"
-  },
-  "accountGuest": "Guest mode",
+  "accountGuest": "An SOS needs no account",
   "@accountGuest": {
-    "description": "Unlock, and preparation of an account"
+    "description": "Account of somebody who helps an organisation. Title above the form for signing in.",
+    "x-safety": true
   },
-  "accountRegistration": "Organisation registration",
-  "@accountRegistration": {
-    "description": "Unlock, and preparation of an account"
+  "accountGuestNote": "Everybody can send an SOS or a report. Sign in only if you help an organisation. The server can then see which reports are yours.",
+  "@accountGuestNote": {
+    "description": "Account of somebody who helps an organisation. Below \"An SOS needs no account\".",
+    "x-safety": true
+  },
+  "accountHasPassword": "I have an account",
+  "@accountHasPassword": {
+    "description": "Account of somebody who helps an organisation. Choice above the form: sign in with e-mail address and password."
+  },
+  "accountHasCode": "I have an invitation",
+  "@accountHasCode": {
+    "description": "Account of somebody who helps an organisation. Choice above the form: use the code that an organisation gave."
   },
   "accountCode": "Invitation code",
   "@accountCode": {
-    "description": "Unlock, and preparation of an account"
+    "description": "Account of somebody who helps an organisation. Name of a field."
   },
-  "accountPrepare": "Prepare registration",
-  "@accountPrepare": {
-    "description": "Unlock, and preparation of an account"
+  "accountCodeNote": "Your organisation gives it to you. It works once.",
+  "@accountCodeNote": {
+    "description": "Account of somebody who helps an organisation. Below the field for the invitation code."
   },
-  "accountExercise": "Load exercise snapshot",
-  "@accountExercise": {
-    "description": "Unlock, and preparation of an account"
+  "accountEmail": "E-mail address",
+  "@accountEmail": {
+    "description": "Account of somebody who helps an organisation. Name of a field."
   },
-  "accountOffline": "Offline authorisation",
-  "@accountOffline": {
-    "description": "Unlock, and preparation of an account"
+  "accountEmailNote": "The one that your organisation invited.",
+  "@accountEmailNote": {
+    "description": "Account of somebody who helps an organisation. Below the field for the e-mail address, only with an invitation."
   },
-  "offlineNone": "No offline authorisation snapshot",
-  "@offlineNone": {
-    "description": "Unlock, and preparation of an account"
+  "accountPassword": "Password",
+  "@accountPassword": {
+    "description": "Account of somebody who helps an organisation. Name of a field."
   },
-  "offlineActive": "Authorised for offline use",
+  "accountPasswordNote": "At least 12 characters. A few words that you remember are good. If you have an account already, use its password.",
+  "@accountPasswordNote": {
+    "description": "Account of somebody who helps an organisation. Below the field for the password, only with an invitation."
+  },
+  "accountShowPassword": "Show password",
+  "@accountShowPassword": {
+    "description": "Account of somebody who helps an organisation. Button in the field for the password."
+  },
+  "accountHidePassword": "Hide password",
+  "@accountHidePassword": {
+    "description": "Account of somebody who helps an organisation. Button in the field for the password."
+  },
+  "accountPhoneName": "Name of this phone",
+  "@accountPhoneName": {
+    "description": "Account of somebody who helps an organisation. Name of a field."
+  },
+  "accountPhoneNameNote": "So that you recognise it in the list of your phones.",
+  "@accountPhoneNameNote": {
+    "description": "Account of somebody who helps an organisation. Below the field for the name of the phone."
+  },
+  "accountPhoneDefault": "My phone",
+  "@accountPhoneDefault": {
+    "description": "Account of somebody who helps an organisation. What stands in the field for the name of the phone at first. At most 40 characters."
+  },
+  "accountIncomplete": "Fill in every field first.",
+  "@accountIncomplete": {
+    "description": "Account of somebody who helps an organisation. Shown above the button when a field is empty."
+  },
+  "accountSignIn": "Sign in",
+  "@accountSignIn": {
+    "description": "Account of somebody who helps an organisation. Button."
+  },
+  "accountJoin": "Use the invitation",
+  "@accountJoin": {
+    "description": "Account of somebody who helps an organisation. Button."
+  },
+  "accountWorking": "Asking the server",
+  "@accountWorking": {
+    "description": "Account of somebody who helps an organisation. On the button while the app waits for an answer."
+  },
+  "accountBlockedTitle": "This phone was blocked",
+  "@accountBlockedTitle": {
+    "description": "Account of somebody who helps an organisation. Its owner or an administrator took away its access to organisations.",
+    "x-safety": true
+  },
+  "accountBlockedNote": "It gets nothing more from organisations. SOS and reports work as without an account.",
+  "@accountBlockedNote": {
+    "description": "Account of somebody who helps an organisation. Below \"This phone was blocked\".",
+    "x-safety": true
+  },
+  "accountLocked": "Locked",
+  "@accountLocked": {
+    "description": "Account of somebody who helps an organisation. Title of the page until the person unlocks it."
+  },
+  "accountLockedNote": "Unlock it like your phone to see your organisations and phones.",
+  "@accountLockedNote": {
+    "description": "Account of somebody who helps an organisation. Below \"Locked\", or below \"It was not unlocked\"."
+  },
+  "accountNotUnlocked": "It was not unlocked",
+  "@accountNotUnlocked": {
+    "description": "Account of somebody who helps an organisation. The person stopped unlocking, or it did not work."
+  },
+  "accountNoScreenLock": "This phone has no screen lock",
+  "@accountNoScreenLock": {
+    "description": "Account of somebody who helps an organisation. Title when the page cannot be unlocked."
+  },
+  "accountNoScreenLockNote": "First set a code, a pattern or a fingerprint in the settings of the phone. Otherwise everybody who holds it could see what your organisation shares.",
+  "@accountNoScreenLockNote": {
+    "description": "Account of somebody who helps an organisation. Below \"This phone has no screen lock\"."
+  },
+  "accountUnlock": "Unlock",
+  "@accountUnlock": {
+    "description": "Account of somebody who helps an organisation. Button."
+  },
+  "accountUnlockReason": "To see your organisations and phones",
+  "@accountUnlockReason": {
+    "description": "Account of somebody who helps an organisation. Shown by the phone while it asks for the fingerprint or the code."
+  },
+  "accountSignedIn": "Signed in on this phone",
+  "@accountSignedIn": {
+    "description": "Account of somebody who helps an organisation. Below the e-mail address."
+  },
+  "offlineActive": "Works without internet",
   "@offlineActive": {
-    "description": "Unlock, and preparation of an account"
+    "description": "Account of somebody who helps an organisation. What the organisation shares can be used without internet."
   },
-  "offlineGrace": "Grace period active",
-  "@offlineGrace": {
-    "description": "Unlock, and preparation of an account"
-  },
-  "offlineExpired": "Authorisation expired",
-  "@offlineExpired": {
-    "description": "Unlock, and preparation of an account"
-  },
-  "offlineRevoked": "Authorisation revoked",
-  "@offlineRevoked": {
-    "description": "Unlock, and preparation of an account"
-  },
-  "offlineSignIn": "Sign in online before protected sync.",
-  "@offlineSignIn": {
-    "description": "Unlock, and preparation of an account"
-  },
-  "offlineValid": "Valid until {end} with grace until {graceEnd}.",
-  "@offlineValid": {
-    "description": "Unlock, and preparation of an account",
+  "offlineActiveNote": "Until {time}. With internet, that time moves on by itself.",
+  "@offlineActiveNote": {
+    "description": "Account of somebody who helps an organisation. Below \"Works without internet\".",
     "placeholders": {
-      "end": {
-        "type": "String"
-      },
-      "graceEnd": {
-        "type": "String"
+      "time": {
+        "type": "String",
+        "example": "Jan 3, 2027, 14:18"
       }
     }
   },
-  "accountStatus": "Status",
-  "@accountStatus": {
-    "description": "Unlock, and preparation of an account"
+  "offlineGrace": "Needs internet soon",
+  "@offlineGrace": {
+    "description": "Account of somebody who helps an organisation. The time without internet is almost over."
   },
-  "messageIdentity": "Device identity ready for registration.",
-  "@messageIdentity": {
-    "description": "Unlock, and preparation of an account"
+  "offlineGraceNote": "What your organisations share is locked from {time}, unless the phone gets internet before.",
+  "@offlineGraceNote": {
+    "description": "Account of somebody who helps an organisation. Below \"Needs internet soon\".",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "Jan 3, 2027, 14:18"
+      }
+    }
   },
-  "messageUnlocked": "Protected organisation data unlocked.",
-  "@messageUnlocked": {
-    "description": "Unlock, and preparation of an account"
+  "offlineExpired": "Needs internet now",
+  "@offlineExpired": {
+    "description": "Account of somebody who helps an organisation. The time without internet is over.",
+    "x-safety": true
   },
-  "messageUnlockFailed": "Unlock was cancelled or failed.",
-  "@messageUnlockFailed": {
-    "description": "Unlock, and preparation of an account"
+  "offlineExpiredNote": "What your organisations share is locked until then. An SOS and your own reports still work.",
+  "@offlineExpiredNote": {
+    "description": "Account of somebody who helps an organisation. Below \"Needs internet now\".",
+    "x-safety": true
   },
-  "messageGuest": "Guest mode allows emergency reporting only.",
-  "@messageGuest": {
-    "description": "Unlock, and preparation of an account"
+  "accountOrganisations": "Organisations",
+  "@accountOrganisations": {
+    "description": "Account of somebody who helps an organisation. Heading of a list."
   },
-  "messageCode": "Invitation code is too short.",
-  "@messageCode": {
-    "description": "Unlock, and preparation of an account"
+  "roleAdministrator": "Administrator",
+  "@roleAdministrator": {
+    "description": "Account of somebody who helps an organisation. Role of somebody who invites people to an organisation and removes them."
   },
-  "messageRegistration": "Registration request saved. It still needs an online organisation check.",
-  "@messageRegistration": {
-    "description": "Unlock, and preparation of an account"
+  "accountNoOrganisation": "You belong to no organisation",
+  "@accountNoOrganisation": {
+    "description": "Account of somebody who helps an organisation. Instead of the list."
   },
-  "messageSnapshot": "Offline authorisation snapshot saved with a 24 hour grace period.",
-  "@messageSnapshot": {
-    "description": "Unlock, and preparation of an account"
+  "accountNoOrganisationNote": "Ask yours for a new invitation. To use it, sign out here first.",
+  "@accountNoOrganisationNote": {
+    "description": "Account of somebody who helps an organisation. Below \"You belong to no organisation\"."
   },
-  "messageLocked": "Protected organisation data locked.",
-  "@messageLocked": {
-    "description": "Unlock, and preparation of an account"
+  "accountPhones": "Your phones",
+  "@accountPhones": {
+    "description": "Account of somebody who helps an organisation. Heading of a list."
+  },
+  "accountPhonesLoading": "Asking the server for the list",
+  "@accountPhonesLoading": {
+    "description": "Account of somebody who helps an organisation. Instead of the list, for a moment."
+  },
+  "accountPhonesMissing": "The list of your phones is missing",
+  "@accountPhonesMissing": {
+    "description": "Account of somebody who helps an organisation. Title when the server did not give the list."
+  },
+  "accountThisPhone": "This phone",
+  "@accountThisPhone": {
+    "description": "Account of somebody who helps an organisation. State of a phone in the list."
+  },
+  "accountPhoneSignedOut": "Signed out",
+  "@accountPhoneSignedOut": {
+    "description": "Account of somebody who helps an organisation. State of a phone in the list."
+  },
+  "accountPhoneBlocked": "Blocked",
+  "@accountPhoneBlocked": {
+    "description": "Account of somebody who helps an organisation. State of a phone in the list."
+  },
+  "accountSeen": "Last online {time}",
+  "@accountSeen": {
+    "description": "Account of somebody who helps an organisation. When a phone in the list spoke with the server last.",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "12 min ago (14:18)"
+      }
+    }
+  },
+  "accountBlock": "Block “{name}”",
+  "@accountBlock": {
+    "description": "Account of somebody who helps an organisation. Button below a phone in the list.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "My phone"
+      }
+    }
+  },
+  "accountBlockAsk": "Block “{name}”?",
+  "@accountBlockAsk": {
+    "description": "Account of somebody who helps an organisation. Question before a phone is blocked.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "My phone"
+      }
+    }
+  },
+  "accountBlockNote": "The server gives it nothing more, and takes no reports that were written on it. You cannot undo this. Phones nearby do not know it yet.",
+  "@accountBlockNote": {
+    "description": "Account of somebody who helps an organisation. Below the question."
+  },
+  "accountBlockLost": "Yes, I lost it",
+  "@accountBlockLost": {
+    "description": "Account of somebody who helps an organisation. Answer."
+  },
+  "accountBlockStolen": "Yes, it was stolen",
+  "@accountBlockStolen": {
+    "description": "Account of somebody who helps an organisation. Answer."
+  },
+  "accountBlockReplaced": "Yes, I use another one now",
+  "@accountBlockReplaced": {
+    "description": "Account of somebody who helps an organisation. Answer."
+  },
+  "accountBlockNot": "Do not block it",
+  "@accountBlockNot": {
+    "description": "Account of somebody who helps an organisation. Answer."
+  },
+  "accountBlockNow": "Block it",
+  "@accountBlockNow": {
+    "description": "Account of somebody who helps an organisation. Button after the password was typed."
+  },
+  "accountPasswordAgain": "Type your password again",
+  "@accountPasswordAgain": {
+    "description": "Account of somebody who helps an organisation. Title of a question before a phone is blocked."
+  },
+  "accountPasswordAgainNote": "So that nobody else can block your phones.",
+  "@accountPasswordAgainNote": {
+    "description": "Account of somebody who helps an organisation. Below \"Type your password again\"."
+  },
+  "accountPhoneIsBlocked": "“{name}” is blocked",
+  "@accountPhoneIsBlocked": {
+    "description": "Account of somebody who helps an organisation. After a phone was blocked.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "My phone"
+      }
+    }
+  },
+  "accountPhoneIsBlockedNote": "The server gives it nothing more from now on.",
+  "@accountPhoneIsBlockedNote": {
+    "description": "Account of somebody who helps an organisation. After a phone was blocked."
+  },
+  "accountSignOut": "Sign out",
+  "@accountSignOut": {
+    "description": "Account of somebody who helps an organisation. Button."
+  },
+  "accountSignOutAsk": "Sign out on this phone?",
+  "@accountSignOutAsk": {
+    "description": "Account of somebody who helps an organisation. Question."
+  },
+  "accountSignOutNote": "Your reports stay on this phone. To come back you need internet and your password.",
+  "@accountSignOutNote": {
+    "description": "Account of somebody who helps an organisation. Below the question."
+  },
+  "accountStay": "Stay signed in",
+  "@accountStay": {
+    "description": "Account of somebody who helps an organisation. Answer."
+  },
+  "accountSignedOutAlone": "Signed out here",
+  "@accountSignedOutAlone": {
+    "description": "Account of somebody who helps an organisation. The person signed out without internet."
+  },
+  "accountSignedOutAloneNote": "The server could not be told, so this phone stays in the list of your phones. You can block it there.",
+  "@accountSignedOutAloneNote": {
+    "description": "Account of somebody who helps an organisation. Below \"Signed out here\"."
+  },
+  "accountSignInNeeded": "Sign in again",
+  "@accountSignInNeeded": {
+    "description": "Account of somebody who helps an organisation. The server wants the password again."
+  },
+  "accountSignInNeededNote": "The server asks again after 90 days, or when this phone was not online for 30 days.",
+  "@accountSignInNeededNote": {
+    "description": "Account of somebody who helps an organisation. Below \"Sign in again\"."
+  },
+  "accountNoAnswer": "The server did not answer",
+  "@accountNoAnswer": {
+    "description": "Account of somebody who helps an organisation. Title of a problem."
+  },
+  "accountNoAnswerNote": "Try again when there is internet.",
+  "@accountNoAnswerNote": {
+    "description": "Account of somebody who helps an organisation. Below \"The server did not answer\"."
+  },
+  "accountNotBelieved": "Something else answered",
+  "@accountNotBelieved": {
+    "description": "Account of somebody who helps an organisation. Title of a problem: not the real server."
+  },
+  "accountNotBelievedNote": "Some Wi-Fi networks ask you to sign in with them first. Try another connection.",
+  "@accountNotBelievedNote": {
+    "description": "Account of somebody who helps an organisation. Below \"Something else answered\"."
+  },
+  "accountWrong": "E-mail address or password is wrong",
+  "@accountWrong": {
+    "description": "Account of somebody who helps an organisation. Title of a problem."
+  },
+  "accountWrongNote": "Look at the password with the eye in the field, and try again.",
+  "@accountWrongNote": {
+    "description": "Account of somebody who helps an organisation. Below \"E-mail address or password is wrong\"."
+  },
+  "accountWrongCode": "This invitation does not work",
+  "@accountWrongCode": {
+    "description": "Account of somebody who helps an organisation. Title of a problem."
+  },
+  "accountWrongCodeNote": "Check the code and the e-mail address. A code works once, for seven days. Your organisation can give you a new one.",
+  "@accountWrongCodeNote": {
+    "description": "Account of somebody who helps an organisation. Below \"This invitation does not work\"."
+  },
+  "accountWeakPassword": "This password is easy to guess",
+  "@accountWeakPassword": {
+    "description": "Account of somebody who helps an organisation. Title of a problem."
+  },
+  "accountWeakPasswordNote": "Take 12 characters or more, without your name. A few words that you remember are good.",
+  "@accountWeakPasswordNote": {
+    "description": "Account of somebody who helps an organisation. Below \"This password is easy to guess\"."
+  },
+  "accountTooMany": "You have 10 phones already",
+  "@accountTooMany": {
+    "description": "Account of somebody who helps an organisation. Title of a problem."
+  },
+  "accountTooManyNote": "Sign out on one of them, or block one that you do not use any more.",
+  "@accountTooManyNote": {
+    "description": "Account of somebody who helps an organisation. Below \"You have 10 phones already\"."
+  },
+  "accountBusy": "Too many tries",
+  "@accountBusy": {
+    "description": "Account of somebody who helps an organisation. Title of a problem."
+  },
+  "accountBusyNote": "{minutes, plural, =1{Try again in a minute.} other{Try again in {minutes} minutes.}}",
+  "@accountBusyNote": {
+    "description": "Account of somebody who helps an organisation. Below \"Too many tries\".",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "accountReady": "Your account is ready",
+  "@accountReady": {
+    "description": "Account of somebody who helps an organisation. The invitation was used, but the phone could not be registered."
+  },
+  "accountReadyNote": "Only this phone is missing. Sign in with your e-mail address and password.",
+  "@accountReadyNote": {
+    "description": "Account of somebody who helps an organisation. Below \"Your account is ready\"."
+  },
+  "accountRefused": "The server said no",
+  "@accountRefused": {
+    "description": "Account of somebody who helps an organisation. Title of a problem that this version does not know."
+  },
+  "accountRefusedNote": "Try again later, or ask your organisation.",
+  "@accountRefusedNote": {
+    "description": "Account of somebody who helps an organisation. Below \"The server said no\"."
   }
 }

@@ -2,11 +2,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rescue/app/app.dart';
 import 'package:rescue/app/app_services.dart';
 import 'package:rescue/app/config/app_environment.dart';
+import 'package:rescue/core/security/app_lock.dart';
 import 'package:rescue/features/incident_reporting/domain/incident_reporting_services.dart';
 import 'package:rescue/features/incident_reporting/incident_reporting.dart';
 import 'package:rescue_device/rescue_device.dart';
 
+import 'account_page.dart';
 import 'evidence_fakes.dart';
+import 'fake_account_server.dart';
 import 'fake_known_phones.dart';
 import 'fake_mesh_transport.dart';
 import 'fake_message_stock.dart';
@@ -59,6 +62,15 @@ AppServices guestServices({
   openKnownPhones: () async => FakeKnownPhones(),
   openMessageStock: () async => FakeMessageStock(),
   upload: upload,
+  account: (
+    keeper: keeperFor(
+      FakeAccountServer(clock: DateTime.now)..hasAccount = false,
+      store: MemorySecureStore(),
+      identities: MemoryDeviceIdentities(),
+      serverId: 'dev_nobody',
+    ),
+    lock: AppLockController(authenticator: FakeUnlock()),
+  ),
 );
 
 /// Tests have no Android that could answer.
