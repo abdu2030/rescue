@@ -63,3 +63,4 @@ service-account*.json
 backend/node_modules/
 backend/dist/
 backend/coverage/
+backend/data/

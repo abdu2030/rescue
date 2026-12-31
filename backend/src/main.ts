@@ -1,18 +1,11 @@
 import "reflect-metadata";
-import { NestFactory } from "@nestjs/core";
 
-import { AppModule } from "./app.module";
 import { loadEnvironment } from "./config/app-environment";
+import { createApp } from "./create-app";
 
 async function bootstrap(): Promise<void> {
   const environment = loadEnvironment();
-  const app = await NestFactory.create(AppModule);
-
-  app.enableShutdownHooks();
-  app.enableCors({
-    origin:
-      environment.corsOrigins.length > 0 ? environment.corsOrigins : false,
-  });
+  const app = await createApp(environment);
 
   await app.listen(environment.port);
 }

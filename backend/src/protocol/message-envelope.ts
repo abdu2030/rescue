@@ -7,7 +7,7 @@ import {
   KeyObject,
   verify,
 } from "node:crypto";
-import { inflateSync } from "node:zlib";
+import { deflateSync, inflateSync } from "node:zlib";
 
 export const messageEnvelopeSchemaVersion = "rescuemesh.message-envelope.v1.1";
 export const payloadCanonicalization = "json-c14n-v1";
@@ -18,6 +18,12 @@ export const maxTextEnvelopeBytes = 16 * 1024;
 /** Phones check and keep this much of a photo or recording at once. */
 export const pieceBytes = 256 * 1024;
 export const maxFileBytes = 64 * 1024 * 1024;
+
+/** Phones need a report no longer than this, whatever its writer says. */
+export const messageLifetime = 72 * 60 * 60 * 1000;
+
+/** Over how many phones a message of a guest travels. */
+export const guestHops = 7;
 
 /** Payload families this version accepts, with the lowest level that may send them. */
 export const minimumTrustLevels: Readonly<Record<string, number>> = {
@@ -322,7 +328,7 @@ export function validateMessageEnvelope(envelope: unknown): string[] {
   validatePriority(envelope.priority, failures);
   validateAudience(envelope.audience, failures);
   validatePayloadHash(envelope.payloadHash, failures);
-  validateSignature(envelope.signature, failures);
+  failures.push(...signatureFailures(envelope.signature));
   validateEncryption(envelope, failures);
 
   if (isIsoDate(envelope.createdAt) && isIsoDate(envelope.expiresAt)) {
@@ -438,22 +444,32 @@ export function canTransitionReceiptState(
  * does not say who the person is or that the content is true.
  */
 export function hasValidSignature(envelope: MessageEnvelope): boolean {
+  const signer = signerOf(signedContentOf(envelope), envelope.signature);
+  return signer !== null && signer === envelope.logicalClock.nodeId;
+}
+
+/** Everything except these two is signed, so an added field is noticed too. */
+export function signedContentOf(
+  envelope: MessageEnvelope,
+): Partial<MessageEnvelope> {
+  const content: Partial<MessageEnvelope> = { ...envelope };
+  delete content.signature;
+  delete content.hopsMade;
+  return content;
+}
+
+/** The device that signed exactly this, or null when the signature is wrong. */
+export function signerOf(
+  content: unknown,
+  signature: SignatureMetadata,
+): string | null {
   try {
-    const { signature, logicalClock } = envelope;
-    // Everything except these two is signed, so an added field is noticed too.
-    const content = Object.fromEntries(
-      Object.entries(envelope).filter(
-        ([field]) => field !== "signature" && field !== "hopsMade",
-      ),
-    );
-    const publicKey = Buffer.from(signature.publicKey, "base64url");
-    const fingerprint = createHash("sha256").update(publicKey).digest("hex");
-    const deviceId = `dev_${fingerprint.slice(0, 24)}`;
-    const keyId = `key_${deviceId}_ed25519_${fingerprint.slice(24, 40)}`;
-    if (signature.keyId !== keyId || logicalClock.nodeId !== deviceId) {
-      return false;
+    if (isWeakPublicKey(Buffer.from(signature.publicKey, "base64url"))) {
+      return null;
     }
-    return verify(
+    const { deviceId, keyId } = namesOfKey(signature.publicKey);
+    if (signature.keyId !== keyId) return null;
+    const isValid = verify(
       null,
       Buffer.from(canonicalizeJson(content), "utf8"),
       createPublicKey({
@@ -462,10 +478,47 @@ export function hasValidSignature(envelope: MessageEnvelope): boolean {
       }),
       Buffer.from(signature.value, "base64url"),
     );
+    return isValid ? deviceId : null;
   } catch {
     // Malformed input is an invalid signature, not a server error.
-    return false;
+    return null;
   }
+}
+
+/**
+ * Whether it is one of the few Ed25519 keys that nobody has a secret for,
+ * although a signature that anybody can write fits them. The phones refuse the
+ * same list, see `weak_keys.dart`.
+ */
+function isWeakPublicKey(publicKey: Buffer): boolean {
+  if (publicKey.length !== 32) return true;
+  const bytes = Buffer.from(publicKey);
+  // The highest bit is only a sign, and every sign is weak.
+  bytes.writeUInt8(bytes.readUInt8(31) & 0x7f, 31);
+  return weakPublicKeys.has(bytes.toString("hex"));
+}
+
+const weakPublicKeys = new Set([
+  "0000000000000000000000000000000000000000000000000000000000000000",
+  "0100000000000000000000000000000000000000000000000000000000000000",
+  "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05",
+  "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a",
+  "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+  "edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+  "eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+]);
+
+/** The names of a device and of its key follow from the public half of the key. */
+export function namesOfKey(publicKey: string): {
+  deviceId: string;
+  keyId: string;
+} {
+  const fingerprint = createHash("sha256")
+    .update(Buffer.from(publicKey, "base64url"))
+    .digest("hex");
+  const deviceId = `dev_${fingerprint.slice(0, 24)}`;
+  const keyId = `key_${deviceId}_ed25519_${fingerprint.slice(24, 40)}`;
+  return { deviceId, keyId };
 }
 
 /**
@@ -584,6 +637,17 @@ export function decodeCompact(bytes: Uint8Array): {
   return { envelope, payload };
 }
 
+/** The same form, for an answer. */
+export function encodeCompact(
+  envelope: MessageEnvelope,
+  payload: unknown,
+): Buffer {
+  return deflateSync(canonicalizeJson([envelope, payload]), {
+    dictionary: Buffer.from(compactDictionary, "utf8"),
+    level: 9,
+  });
+}
+
 export function assertPayloadMatchesHash(
   payload: unknown,
   envelope: MessageEnvelope,
@@ -669,17 +733,17 @@ function validatePayloadHash(value: unknown, failures: string[]): void {
   requireBase64Url(value, "value", failures, "payloadHash.value");
 }
 
-function validateSignature(value: unknown, failures: string[]): void {
-  if (!isRecord(value)) {
-    failures.push("signature must be an object.");
-    return;
-  }
+/** What is missing. Whether the signature is right, only {@link signerOf} says. */
+export function signatureFailures(value: unknown): string[] {
+  if (!isRecord(value)) return ["signature must be an object."];
+  const failures: string[] = [];
 
   if (value.algorithm !== "ed25519")
     failures.push("signature.algorithm must be ed25519.");
   requireString(value, "keyId", failures, "signature.keyId");
   requireBase64Url(value, "publicKey", failures, "signature.publicKey");
   requireBase64Url(value, "value", failures, "signature.value");
+  return failures;
 }
 
 function validateEncryption(
@@ -778,7 +842,7 @@ function requireIntegerRange(
   }
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 

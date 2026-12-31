@@ -1,11 +1,11 @@
 # RescueMesh
 
-RescueMesh is an offline-first emergency-response mobile app with a companion NestJS backend scaffold.
+RescueMesh is an offline-first emergency-response mobile app with a companion NestJS backend that takes reports from phones.
 
 ## Project Layout
 
 - `lib/` - Flutter mobile application.
-- `backend/` - NestJS API service scaffold.
+- `backend/` - NestJS API service.
 - `docs/architecture/` - mobile module boundary rules.
 - `docs/process/` - Git and review workflow.
 - `docs/testing/` - supported Android and reference-device matrix.
@@ -29,6 +29,8 @@ flutter run --dart-define=RESCUEMESH_ENV=development --dart-define=RESCUEMESH_AP
 
 ## Backend Commands
 
+The backend needs Node.js 22.16 or newer, because it stores reports with the SQLite of Node.
+
 ```bash
 cd backend
 npm ci
@@ -47,6 +49,7 @@ Copy `backend/.env.example` to `backend/.env` for local backend development. Nev
 - Android matrix: `docs/testing/android-device-matrix.md`
 - Initial threat model: `docs/security/initial-threat-model.md`
 - Message envelope protocol: `docs/protocol/message-envelope-v1.md`
+- Handing reports to the server: `docs/protocol/gateway-batch-v1.md`
 - Local persistence schema: `docs/persistence/local-schema.md`
 - Device security model: `docs/security/device-security.md`
 - Emergency numbers and their sources: `docs/security/emergency-numbers.md`
