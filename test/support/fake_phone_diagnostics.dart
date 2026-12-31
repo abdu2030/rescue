@@ -31,8 +31,9 @@ const emptyStorage = StoredStatus(
 PhoneStatus phoneStatus({
   DeviceReading device = readyDevice,
   StoredStatus? stored = emptyStorage,
+  DateTime? checkedAt,
 }) => PhoneStatus(
-  checkedAt: DateTime.utc(2026, 8, 7, 12, 30),
+  checkedAt: checkedAt ?? DateTime.utc(2026, 8, 7, 12, 30),
   environment: 'development',
   device: device,
   stored: stored,

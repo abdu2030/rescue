@@ -294,7 +294,11 @@ void main() {
   });
 
   group('phone', () {
+    // The page shows local times, and the pictures must be the same everywhere.
+    PhoneStatus ready() => phoneStatus(checkedAt: now);
+
     PhoneStatus troubled() => phoneStatus(
+      checkedAt: now,
       device: const DeviceReading(
         freeBytes: 100 * 1024 * 1024,
         batteryPercent: 9,
@@ -336,8 +340,7 @@ void main() {
 
     testWidgets(
       'ready',
-      (tester) =>
-          takePictures(tester, 'phone_ready', () => readiness(phoneStatus())),
+      (tester) => takePictures(tester, 'phone_ready', () => readiness(ready())),
     );
 
     testWidgets(
