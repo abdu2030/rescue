@@ -18,10 +18,12 @@ class FileSharing {
     required Future<FileStock> Function() openStock,
     required Future<void> Function() readAgain,
     required void Function() onFree,
+    required bool Function() isHeld,
     required DateTime Function() clock,
   }) : _openStock = openStock,
        _readAgain = readAgain,
        _onFree = onFree,
+       _isHeld = isHeld,
        _clock = clock;
 
   final Future<FileStock> Function() _openStock;
@@ -31,7 +33,18 @@ class FileSharing {
 
   /// Another conversation may go on with a file.
   final void Function() _onFree;
+
+  /// Whether a new critical report is on its way, with any phone.
+  final bool Function() _isHeld;
   final DateTime Function() _clock;
+
+  /// All connections use the same radio. When every one of them had a part in
+  /// it, a new SOS would wait behind all of these.
+  final _asking = _Turn(const Duration(seconds: 2));
+  final _giving = _Turn(FileExchange._slow * 2);
+
+  /// Those that stopped because of [_isHeld].
+  final _held = <FileExchange>{};
   final _pauses = RefusalPauses();
 
   /// Files of which a piece is on its way to this phone.
@@ -57,6 +70,15 @@ class FileSharing {
   bool _isEnough(SupplyLevel? level) =>
       supplies != null && (level ?? SupplyLevel.enough) == SupplyLevel.enough;
 
+  void _goOn() {
+    if (_held.isEmpty || _isHeld()) return;
+    final held = _held.toList();
+    _held.clear();
+    for (final exchange in held) {
+      exchange.proceed();
+    }
+  }
+
   void _keepBegun(FileItem file, BytesBuilder data) {
     if (data.isEmpty) return;
     if (_begun.length == _mostBegun) _begun.remove(_begun.keys.first);
@@ -68,6 +90,42 @@ class FileSharing {
     return begun != null && begun.piece == file.pieces
         ? begun.data
         : BytesBuilder(copy: false);
+  }
+}
+
+/// One conversation after the other.
+class _Turn {
+  _Turn(this._limit);
+
+  /// Then the next one goes on, also when the last one does not know yet whether
+  /// its part arrived.
+  final Duration _limit;
+  final _waiting = <FileExchange>{};
+  FileExchange? _holder;
+  Timer? _timer;
+
+  /// Otherwise it is called again when it can have it.
+  bool take(FileExchange exchange) {
+    if (_holder != null && _holder != exchange) {
+      _waiting.add(exchange);
+      return false;
+    }
+    _waiting.remove(exchange);
+    _holder = exchange;
+    _timer?.cancel();
+    _timer = Timer(_limit, () => end(exchange));
+    return true;
+  }
+
+  void end(FileExchange exchange) {
+    if (_holder != exchange) return;
+    _holder = null;
+    _timer?.cancel();
+    for (final next in _waiting.toList()) {
+      if (_holder != null) return;
+      _waiting.remove(next);
+      next.proceed();
+    }
   }
 }
 
@@ -203,6 +261,8 @@ class FileExchange {
       throw const FormatException('Nobody offered that.');
     }
     _wanted = message;
+    // It asks only when it has the last part.
+    _sharing._giving.end(this);
   }
 
   void hearWait(WaitMessage message) {
@@ -231,9 +291,11 @@ class FileExchange {
       ..asked = 0
       ..silence?.cancel();
     // Otherwise it goes on when no message waits.
-    if (fetching.data.length < fetching.length) return;
-    fetching.isStoring = true;
-    unawaited(_store(fetching));
+    if (fetching.data.length == fetching.length) {
+      fetching.isStoring = true;
+      unawaited(_store(fetching));
+    }
+    _sharing._asking.end(this);
   }
 
   /// The other phone said something, so it is still there.
@@ -245,8 +307,14 @@ class FileExchange {
 
   /// Goes on with what waited for something else.
   void proceed() {
+    _sharing._goOn();
     if (_hasEnded || !_isFree()) return;
-    if (_wanted case final wanted? when !_isReading) {
+    if (_sharing._isHeld()) {
+      _sharing._held.add(this);
+      return;
+    }
+    if (_wanted case final wanted?
+        when !_isReading && _sharing._giving.take(this)) {
       _isReading = true;
       unawaited(_give(wanted));
     }
@@ -260,6 +328,9 @@ class FileExchange {
   void close() {
     _hasEnded = true;
     _stopFetching();
+    _sharing
+      .._giving.end(this)
+      .._goOn();
   }
 
   Future<void> _give(FetchMessage wanted) async {
@@ -284,12 +355,16 @@ class FileExchange {
     _isReading = false;
     if (_hasEnded) return;
     // Meanwhile something more important came, or another question.
-    if (!_isFree() || !identical(_wanted, wanted)) return proceed();
+    if (!_isFree() || _sharing._isHeld() || !identical(_wanted, wanted)) {
+      _sharing._giving.end(this);
+      return proceed();
+    }
     _wanted = null;
     if (data == null) {
       // It is told again once that is over.
       if (!hadEnough) _told[wanted.id] = 0;
       _tell(WaitMessage(wanted.id).encode());
+      _sharing._giving.end(this);
     } else {
       _given[wanted.id] = given + data.length;
       _tell(FilePart(id: wanted.id, from: wanted.from, data: data).encode());
@@ -314,6 +389,7 @@ class FileExchange {
   }
 
   void _ask(_Fetching fetching) {
+    if (!_sharing._asking.take(this)) return;
     fetching.asked = min(_partBytes, fetching.length - fetching.data.length);
     _tell(
       FetchMessage(
@@ -383,6 +459,7 @@ class FileExchange {
     _sharing._keepBegun(fetching.file, fetching.data);
     _fetching = null;
     _release(fetching.file);
+    _sharing._asking.end(this);
   }
 }
 

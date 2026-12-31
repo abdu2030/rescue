@@ -141,6 +141,8 @@ Their descriptions are messages like all others, see `message-envelope-v1.md`. T
 The answer to `session.fetch.v1` is no JSON: the byte `0x70`, the six bytes of the id, `from` as four bytes with the highest first, and then the data.
 
 - **One part at a time.** The phone asks for the next part only when it has the last one. So nothing large waits inside of the radio, where a new SOS could not pass it.
+- **One part over all connections.** They share one radio. So a phone asks only one other phone at a time for a part, and gives only one phone a part at a time. They take turns. The turn ends when the part arrives, when the other phone asks for the next one, or after 2 and 1.2 seconds.
+- **An SOS stops files everywhere.** While a new critical message is on its way with one phone, no part is asked for or given on any connection, for 10 seconds at most. With three connections full of videos at 2 KB in a second, an SOS was on the next phone after 0.7 to 2.8 seconds. Without these two rules it needed up to 5.4.
 - **Messages first.** No part is asked for or given while a message is on its way or wanted, in either direction (MESH-002). After a phone has named a new critical message, it gives no part for up to 3 seconds, so that the other phone can ask for it.
 - **The size of a part** begins with 1 KB. It doubles when a part needed less than 250 ms, and halves when it needed more than 600 ms. In a test without a radio, with 2 KB in a second, a new SOS was on its way in less than 2 seconds during a video, from either phone.
 - **The pieces come in their order.** So one number says how far a file came. It is stored after each piece, and belongs to the file, not to a phone. After a break, any phone with more pieces can go on with the next one.

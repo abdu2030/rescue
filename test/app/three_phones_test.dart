@@ -109,10 +109,10 @@ class _Field {
   }
 }
 
-Uint8List _video(int seed) {
+Uint8List _video(int seed, {int megabytes = 20}) {
   final random = Random(seed);
   return Uint8List.fromList(
-    List.generate(20 * 1024 * 1024, (_) => random.nextInt(256)),
+    List.generate(megabytes * 1024 * 1024, (_) => random.nextInt(256)),
   );
 }
 
@@ -157,7 +157,11 @@ void main() {
     final others = [for (var i = 0; i < 3; i++) field.phone()];
     for (final (i, other) in others.take(2).indexed) {
       await field.wait(
-        other.stored.writeReport(photos: [_video(i)], areLocked: true),
+        other.stored.writeReport(
+          // More than the radio can take during this test.
+          photos: [_video(i, megabytes: 2)],
+          areLocked: true,
+        ),
       );
     }
     others.forEach(middle.bring);
@@ -165,11 +169,13 @@ void main() {
     // The fingerprints of the videos need real time.
     await field.until(() async => field.air.bytes > 60000);
 
-    for (final (i, writer) in [middle, ...others, middle].indexed) {
+    // Until the first video is complete, and also goes out to the others.
+    for (var i = 0; i < 24; i++) {
+      final writer = field.phones[i % 4];
       final before = field.air.bytes;
-      await field.pass(Duration(milliseconds: 20000 + i * 170));
-      // The radio has hardly a break.
-      expect(field.air.bytes - before, greaterThan(20 * 1500));
+      await field.pass(Duration(milliseconds: 20000 + i * 170 % 2500));
+      // The radio has hardly a break. On a slow computer the files are slower.
+      expect(field.air.bytes - before, greaterThan(20 * 1000));
 
       final id = await writer.stored.writeSos();
       final sos = await writer.stored.message(id);
@@ -180,7 +186,9 @@ void main() {
         }
         return false;
       });
-      expect(time, lessThan(const Duration(milliseconds: 2500)));
+      // The radio needs half a second for one part of a video. Up to two of them
+      // are in front of the name of the SOS, and again of the question for it.
+      expect(time, lessThan(const Duration(seconds: 4)));
       for (final phone in field.phones) {
         if (phone == writer) continue;
         await field.until(

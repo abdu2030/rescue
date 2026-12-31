@@ -135,6 +135,9 @@ class FakeFileStock implements FileStock {
   /// Changes what leaves this phone.
   bool isDamaged = false;
 
+  /// Never finds what it should give.
+  bool isSilent = false;
+
   /// The pieces that came, as the number of the message and the piece.
   final taken = <(String, int)>[];
 
@@ -166,6 +169,7 @@ class FakeFileStock implements FileStock {
     required int from,
     required int length,
   }) async {
+    if (isSilent) return Completer<Uint8List>().future;
     final file = here[item.messageId];
     if (file == null || from + length > file.length) return null;
     given += length;

@@ -10,7 +10,7 @@ Scope: Week 4 Day 7. An SOS from a phone without internet, over a second phone, 
 | A signed SOS travels over several phones to the internet, and the answer comes back | Met in code | `three_phones_test.dart`, and `real_server_test.dart` with the real server |
 | Repeated messages change nothing | Met in code | Phones sent a report again when an answer got lost, and the server had it once: `real_server_test.dart` and the tests in `backend/test` |
 | A broken video goes on where it was | Met in code | 20 MB over two phones, with five breaks on each way and closed apps |
-| Videos never hold up an SOS | Met in code | With videos on all sides of a phone, the SOS had arrived at the next one within 2.5 seconds |
+| Videos never hold up an SOS | Met in code | With videos on all sides of a phone, the SOS had arrived at the next one within 2.8 seconds, see the correction below |
 | The same with three real phones | **Open** | Nobody had three phones. The steps are in `docs/testing/android-device-matrix.md` |
 
 So Week 4 is not finished before the open row is done, and neither is Week 3. The next work does not depend on them.
@@ -35,6 +35,12 @@ To check the tests themselves, eight rules were broken on purpose, one after the
 ## Problem Found and Fixed
 
 **A photo never arrived when people met for less than two minutes.** A file is checked and stored in pieces of 256 KB. One piece needs more than two minutes over Bluetooth, and everything of it was lost when the connection ended. In a test with meetings of one minute, nothing at all was left after eight of them. Now the phone keeps what it has of a piece, and the next phone goes on there. The same photo of 512 KB arrives in at most seven.
+
+## Correction from Week 5 Day 1
+
+The first version of this review said 2.5 seconds for an SOS beside videos on three connections. The same test then failed on GitHub with 5.4 seconds. It had shown a real weakness, and too few cases had been measured here. Each connection let messages go first, but knew nothing of the videos on the other two. So an SOS could wait behind five parts of videos.
+
+Now a phone handles one part at a time over all its connections, and an SOS with one phone stops the files with all others. 102 SOS needed 0.7 to 2.8 seconds, and 95 of 100 at most 2.1. The one exception is the change of the random name every 15 minutes: all connections begin again then, and an SOS needed up to 15 seconds.
 
 ## Known Limits
 
