@@ -121,6 +121,38 @@ void main() {
     );
 
     testWidgets(
+      'seen by a coordinator',
+      (tester) => takePictures(
+        tester,
+        'report_page_seen',
+        () => list(
+          one([
+            trackedUpdate(
+              savedAt: ago(34),
+              state: ReceiptState.acknowledged,
+              receipts: [
+                (ReceiptState.relayed, ago(31)),
+                (ReceiptState.relayed, ago(26)),
+                (ReceiptState.uploaded, ago(12)),
+                (ReceiptState.received, ago(11)),
+                (ReceiptState.acknowledged, ago(3)),
+              ],
+            ),
+            trackedUpdate(
+              kind: IncidentUpdateKind.corrected,
+              savedAt: ago(9),
+              state: ReceiptState.relayed,
+              receipts: [(ReceiptState.relayed, ago(8))],
+              changedFields: {IncidentField.peopleAffected},
+            ),
+          ]),
+        ),
+        act: () => open(tester),
+        travel: ReportTravel.forReal,
+      ),
+    );
+
+    testWidgets(
       'photos and recordings on their own way',
       (tester) => takePictures(
         tester,

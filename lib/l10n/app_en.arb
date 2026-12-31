@@ -463,6 +463,16 @@
     "description": "SOS",
     "x-safety": true
   },
+  "sosActiveProven": "{state}. Keep this phone on.",
+  "@sosActiveProven": {
+    "description": "SOS that somebody has confirmed. The state is a text such as: 2 phones nearby are carrying it",
+    "x-safety": true,
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
   "sosEnded": "Your SOS has ended",
   "@sosEnded": {
     "description": "SOS, after the person said that they are safe",
@@ -1425,7 +1435,7 @@
     "description": "Step on the way of an SOS or report, from hand to hand",
     "x-safety": true
   },
-  "relayReceived": "Has received it",
+  "relayReceived": "Has received it. Signature checked.",
   "@relayReceived": {
     "description": "Below \"Coordination centre\", which signed that it has the report",
     "x-safety": true
@@ -1453,11 +1463,6 @@
   "relayNotYet": "Not yet",
   "@relayNotYet": {
     "description": "Below a step that nobody has proven",
-    "x-safety": true
-  },
-  "missingRelay": "Not passed on yet",
-  "@missingRelay": {
-    "description": "What is proven about the way of a report. Never say sent, delivered or received unless the English text does",
     "x-safety": true
   },
   "refusalDuplicate": "It was already reported.",

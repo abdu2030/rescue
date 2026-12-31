@@ -88,7 +88,7 @@ There are no cards, coloured labels, chips, or decorative pictures. If something
 
 Three rules for what the parts may say:
 
-- `RelayLine` shows a stop as proven only from a receipt that was checked. A stop without a proof is left out when a later one has a proof, because receipts can be lost. `reportPathOf` holds this rule, and its tests check it.
+- `RelayLine` shows a stop as proven only from a receipt that was checked. A stop without a proof is left out when a later one has a proof, because receipts can be lost. `reportPathOf` holds this rule, and its tests check it. The SOS page, the page after a report, and the report page show the same line from the same receipts.
 - `StatusLine` counts only phones that this one is connected to. While the app does not look for any, it says nothing about them. It has four lines at most, because with very large text the SOS field needs the room. So the least important part comes last.
 - `SosField` promises that an SOS is saved first only while the phone can save one. Otherwise it says that saving may fail, and to call.
 

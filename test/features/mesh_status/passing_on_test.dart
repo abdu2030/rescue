@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rescue/core/persistence/message_inbox.dart';
+import 'package:rescue/core/persistence/repositories.dart';
 import 'package:rescue/core/protocol/message_envelope.dart';
 import 'package:rescue/core/protocol/phone_capabilities.dart';
 import 'package:rescue/core/protocol/receipt_state.dart';
@@ -6,6 +8,7 @@ import 'package:rescue/features/mesh_status/domain/message_exchange.dart';
 
 import '../../support/open_sealed.dart';
 import '../../support/proven_pair.dart';
+import '../../support/signed_receipts.dart';
 import '../../support/stored_phone.dart';
 
 /// Phones with the real storage, the real keys, and the real conversation. Only
@@ -59,6 +62,14 @@ void main() {
 
   Future<(PairedPhone, PairedPhone)> meet(StoredPhone a, StoredPhone b) async =>
       (await meetAll(a, [b])).single;
+
+  Future<List<ReceiptState>> proofsOn(
+    StoredPhone phone,
+    StoredMessage message,
+  ) async => phone.store.carriedReceipts(
+    messageId: message.messageId,
+    authorId: messageOf(message).envelope.senderId,
+  );
 
   test('an SOS travels over two phones, and its proofs come back', () async {
     final centre = await TestCentre.create();
@@ -149,6 +160,78 @@ void main() {
       );
     },
   );
+
+  test('the centre answers over phones that never had the report', () async {
+    final keys = await TestCentre.create();
+    final centre = OtherDevice(trustLevel: SenderTrustLevel.organisation);
+    final phones = [
+      for (var seed = 1; seed <= 4; seed++)
+        StoredPhone(
+          seed,
+          centreKey: keys.key,
+          clock: () => now,
+          provenTrustLevel: (deviceId) async => deviceId == await centre.id
+              ? SenderTrustLevel.organisation
+              : SenderTrustLevel.guest,
+        ),
+    ];
+    for (final phone in phones) {
+      addTearDown(phone.close);
+    }
+    final [author, gateway, walker, last] = phones;
+    final id = await author.writeSos();
+    await meet(author, gateway);
+    final own = await author.message(id);
+    await gateway.inbox.confirmUpload(
+      keyId: own.signatureKeyId,
+      messageId: own.messageId,
+    );
+
+    // The word of the phone that uploaded it goes one step.
+    await meet(gateway, walker);
+    await meet(walker, last);
+    expect(await proofsOn(last, own), isEmpty);
+    await meet(walker, author);
+    expect(await author.stateOf(id), ReceiptState.uploaded);
+
+    // The answer of the centre comes to one phone with internet.
+    final answer = await centre.receipt(
+      ReceiptState.received,
+      about: (await author.give(id))!.envelope,
+      at: now,
+    );
+    await gateway.inbox.take((
+      envelope: MessageEnvelope.fromJson(answer.envelope),
+      payload: answer.payload,
+    ));
+    await last.database.customStatement('DELETE FROM inbound_messages');
+    // Too old for the report, not for its answer.
+    await gateway.database.customStatement(
+      "UPDATE inbound_messages SET hops_made = hop_limit "
+      "WHERE payload_type = 'incident.sos.created.v1'",
+    );
+    await meet(gateway, last);
+    expect(
+      await last.store.hasInboundOf(
+        await author.deviceId,
+        messageId: own.messageId,
+      ),
+      isFalse,
+    );
+    expect(await proofsOn(last, own), [ReceiptState.received]);
+    // Two phones with the same answer have nothing more to say.
+    final (a, b) = await meet(gateway, last);
+    expect([...a.gave, ...b.gave], isEmpty);
+    await meet(last, author);
+    expect(await author.stateOf(id), ReceiptState.received);
+    expect(
+      await author.store.receiptCount(own.messageId, ReceiptState.received),
+      1,
+    );
+    for (final phone in phones) {
+      expect(await phone.refusals, isEmpty);
+    }
+  });
 
   test('phones of a practice and of real use do not mix', () async {
     final centre = await TestCentre.create();

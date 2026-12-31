@@ -8,6 +8,7 @@ import '../../../../l10n/texts.dart';
 import '../../domain/incident_reporting_services.dart';
 import '../controllers/evidence_controller.dart';
 import '../controllers/incident_report_controller.dart';
+import '../follow_incident.dart';
 import '../report_questions.dart';
 import '../widgets/kind_step.dart';
 import '../widgets/report_frame.dart';
@@ -22,6 +23,7 @@ class ReportFlowScreen extends StatefulWidget {
   const ReportFlowScreen({
     super.key,
     required this.openServices,
+    required this.follow,
     required this.sosKey,
     this.draftId,
     this.type,
@@ -30,6 +32,9 @@ class ReportFlowScreen extends StatefulWidget {
 
   /// Opens the storage and capture services shared by the whole app.
   final Future<IncidentReportingServices> Function() openServices;
+
+  /// Tells what is proven about the report once it is saved.
+  final FollowIncident follow;
 
   /// An SOS is possible at every step. The report stays as it is.
   final Widget sosKey;
@@ -205,6 +210,7 @@ class _ReportFlowScreenState extends State<ReportFlowScreen> {
       MaterialPageRoute<void>(
         builder: (_) => OfflineConfirmationScreen(
           incident: incident,
+          follow: widget.follow,
           sosKey: widget.sosKey,
         ),
       ),

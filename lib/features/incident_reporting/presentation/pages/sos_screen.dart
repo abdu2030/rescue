@@ -18,6 +18,7 @@ import '../../domain/entities/saved_incident.dart';
 import '../../domain/entities/sos_answer.dart';
 import '../../domain/incident_reporting_services.dart';
 import '../controllers/sos_controller.dart';
+import '../follow_incident.dart';
 import '../widgets/sos_live_view.dart';
 import '../widgets/sos_question_view.dart';
 
@@ -26,6 +27,7 @@ class SosScreen extends StatefulWidget {
   const SosScreen({
     super.key,
     required this.openServices,
+    required this.follow,
     required this.callRow,
     required this.isSilent,
     required this.onSilent,
@@ -33,6 +35,9 @@ class SosScreen extends StatefulWidget {
 
   /// Opens the storage shared by the whole app.
   final Future<IncidentReportingServices> Function() openServices;
+
+  /// Tells what is proven about the SOS once it is saved.
+  final FollowIncident follow;
 
   /// The emergency numbers. The app shows the same ones everywhere.
   final Widget callRow;
@@ -72,7 +77,10 @@ class _SosScreenState extends State<SosScreen> {
       };
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) =>
+      widget.follow(_controller.incident?.incidentId, _page);
+
+  Widget _page(IncidentWay? way) => Scaffold(
     // Without height. It colours the ground behind the clock of the phone.
     appBar: AppBar(
       toolbarHeight: 0,
@@ -84,11 +92,11 @@ class _SosScreenState extends State<SosScreen> {
       child: CustomScrollView(
         slivers: [
           if (_hasRoomForBand)
-            PinnedHeaderSliver(child: _band())
+            PinnedHeaderSliver(child: _band(way?.proven))
           else
-            SliverToBoxAdapter(child: _band()),
+            SliverToBoxAdapter(child: _band(way?.proven)),
           SliverToBoxAdapter(
-            child: MovingInk(child: OwnPlaces(child: _belowBand())),
+            child: MovingInk(child: OwnPlaces(child: _belowBand(way?.way))),
           ),
         ],
       ),
@@ -103,7 +111,7 @@ class _SosScreenState extends State<SosScreen> {
       MediaQuery.viewInsetsOf(context).bottom == 0 &&
       MediaQuery.sizeOf(context).height >= 560;
 
-  Widget _belowBand() => Column(
+  Widget _belowBand(Widget? way) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       SwitchBand(
@@ -122,7 +130,7 @@ class _SosScreenState extends State<SosScreen> {
             padding: const EdgeInsets.all(RescueSpace.edge),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: _content(),
+              children: _content(way),
             ),
           ),
         ),
@@ -130,7 +138,7 @@ class _SosScreenState extends State<SosScreen> {
     ],
   );
 
-  Widget _band() {
+  Widget _band(String? proven) {
     final texts = context.texts;
     final isChanging = _controller.isChanging;
     final (title, note, actions) = switch (_controller.stage) {
@@ -156,7 +164,7 @@ class _SosScreenState extends State<SosScreen> {
       ),
       SosStage.ready => (
         texts.sosActive,
-        texts.sosActiveNote,
+        proven == null ? texts.sosActiveNote : texts.sosActiveProven(proven),
         [SosBandAction(texts.cancelSafe, isChanging ? null : _askIfSafe)],
       ),
       SosStage.cancelled => (
@@ -184,7 +192,7 @@ class _SosScreenState extends State<SosScreen> {
     );
   }
 
-  List<Widget> _content() {
+  List<Widget> _content(Widget? way) {
     final incident = _controller.incident;
     return switch (_controller.stage) {
       SosStage.saving => const [LinearProgressIndicator()],
@@ -209,13 +217,13 @@ class _SosScreenState extends State<SosScreen> {
           ),
           const SizedBox(height: RescueSpace.edge),
         ],
-        _questionOrView(incident!),
+        _questionOrView(incident!, way),
       ],
       SosStage.cancelled || SosStage.ended => const [],
     };
   }
 
-  Widget _questionOrView(SavedIncident incident) =>
+  Widget _questionOrView(SavedIncident incident, Widget? way) =>
       switch (_controller.question) {
         final question? => TouchPause(
           key: ValueKey(question),
@@ -227,6 +235,7 @@ class _SosScreenState extends State<SosScreen> {
         ),
         null => SosLiveView(
           incident: incident,
+          way: way,
           answers: _controller.answers,
           callRow: widget.callRow,
           onPlace: _controller.tellPlace,

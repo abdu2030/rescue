@@ -332,8 +332,8 @@ class MessageEnvelope {
       (content['encryption']! as Map)['mode'] as String;
 
   /// An unsealed report can be read by everybody, so it stays on the phone that
-  /// wrote it. A receipt can be read too, but it goes only to the phone that it
-  /// is for, and to the one that brought the message.
+  /// wrote it. A receipt can be read too, but it says nothing about what the
+  /// message says.
   bool get mayLeave =>
       encryptionMode != unsealedEncryption['mode'] ||
       payloadType == PayloadType.messageReceipt;

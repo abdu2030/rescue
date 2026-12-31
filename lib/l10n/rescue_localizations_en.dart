@@ -311,6 +311,11 @@ class RescueLocalizationsEn extends RescueLocalizations {
       'Nobody has confirmed it yet. Keep this phone on.';
 
   @override
+  String sosActiveProven(String state) {
+    return '$state. Keep this phone on.';
+  }
+
+  @override
   String get sosEnded => 'Your SOS has ended';
 
   @override
@@ -994,7 +999,7 @@ class RescueLocalizationsEn extends RescueLocalizations {
   String get relayCentre => 'Coordination centre';
 
   @override
-  String get relayReceived => 'Has received it';
+  String get relayReceived => 'Has received it. Signature checked.';
 
   @override
   String get relayCoordinator => 'A coordinator';
@@ -1010,9 +1015,6 @@ class RescueLocalizationsEn extends RescueLocalizations {
 
   @override
   String get relayNotYet => 'Not yet';
-
-  @override
-  String get missingRelay => 'Not passed on yet';
 
   @override
   String get refusalDuplicate => 'It was already reported.';

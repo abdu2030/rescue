@@ -6,6 +6,7 @@ import 'package:rescue/l10n/texts.dart';
 import 'package:rescue/app/theme/rescue_theme.dart';
 import 'package:rescue/core/identifiers/short_code.dart';
 import 'package:rescue/core/protocol/incident_payload.dart';
+import 'package:rescue/core/protocol/receipt_state.dart';
 import 'package:rescue/design_system/components/sos_band.dart';
 import 'package:rescue/design_system/components/touch_pause.dart';
 import 'package:rescue/features/incident_reporting/domain/entities/sos_answer.dart';
@@ -14,11 +15,16 @@ import 'package:rescue/features/incident_reporting/presentation/pages/sos_screen
 
 import '../../../../support/evidence_fakes.dart';
 import '../../../../support/rescue_fonts.dart';
+import '../../../../support/tracking_fakes.dart';
 
 void main() {
   late FakeSosOutbox sos;
+  late FakeIncidentTracking tracking;
   setUpAll(loadRescueFonts);
-  setUp(() => sos = FakeSosOutbox());
+  setUp(() {
+    sos = FakeSosOutbox();
+    tracking = FakeIncidentTracking([]);
+  });
 
   Future<void> openScreen(
     WidgetTester tester, {
@@ -43,6 +49,7 @@ void main() {
           callRow: const Text('Call row'),
           isSilent: false,
           onSilent: (_) {},
+          follow: followIn(tracking),
           openServices:
               openServices ??
               () async =>
@@ -229,11 +236,63 @@ void main() {
     expect(find.text('No, I am trapped'), findsOneWidget);
     expect(find.text('6 or more'), findsOneWidget);
     expect(find.text(shortCodeFor('inc_sos_1')), findsOneWidget);
-    expect(find.text('Not passed on yet'), findsOneWidget);
+    expect(find.text('Saved on this phone'), findsOneWidget);
     expect(find.text('Not yet'), findsNWidgets(4));
     expect(find.text('37 %'), findsOneWidget);
     expect(find.text('Call row'), findsOneWidget);
     await tester.pump(const Duration(seconds: 11));
+  });
+
+  testWidgets('follows every proof while the page is open', (tester) async {
+    await openScreen(tester);
+    await skipAll(tester);
+    await tester.pump(const Duration(seconds: 11));
+    await tester.enterText(find.byType(TextField), 'behind the school');
+    expect(
+      find.text('Nobody has confirmed it yet. Keep this phone on.'),
+      findsOne,
+    );
+
+    DateTime ago(int minutes) =>
+        trackingNow.subtract(Duration(minutes: minutes));
+    final receipts = <(ReceiptState, DateTime)>[];
+    Future<void> prove(ReceiptState state, DateTime at) async {
+      receipts.add((state, at));
+      tracking.say(
+        trackedSos(
+          incidentId: 'inc_sos_1',
+          updates: [
+            trackedUpdate(state: state, receipts: [...receipts]),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await prove(ReceiptState.relayed, ago(9));
+    await prove(ReceiptState.relayed, ago(8));
+    expect(
+      find.text('2 phones nearby are carrying it. Keep this phone on.'),
+      findsOne,
+    );
+    expect(find.text('Carrying it for you'), findsOne);
+    expect(find.textContaining('Only this phone has it'), findsNothing);
+    expect(find.text('Not yet'), findsNWidgets(3));
+
+    await prove(ReceiptState.uploaded, ago(5));
+    await prove(ReceiptState.received, ago(4));
+    expect(
+      find.text('Received by the coordination centre. Keep this phone on.'),
+      findsOne,
+    );
+    expect(find.text('Has received it. Signature checked.'), findsOne);
+    expect(find.text('Not yet'), findsOne);
+    await prove(ReceiptState.acknowledged, ago(2));
+    expect(find.text('Seen by a coordinator. Keep this phone on.'), findsOne);
+    expect(find.text('Not yet'), findsNothing);
+
+    // What the person was writing is still there.
+    expect(find.text('behind the school'), findsOne);
   });
 
   testWidgets('every question can be skipped', (tester) async {

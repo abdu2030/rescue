@@ -6,11 +6,13 @@ import 'package:rescue/app/app_settings.dart';
 import 'package:rescue/app/foundation/foundation_status.dart';
 import 'package:rescue/app/router/rescue_shell.dart';
 import 'package:rescue/app/silent_mode.dart';
+import 'package:rescue/core/protocol/receipt_state.dart';
 import 'package:rescue/core/security/app_lock.dart';
 import 'package:rescue/core/security/device_identity.dart';
 import 'package:rescue/design_system/components/choices.dart';
 import 'package:rescue/design_system/components/key_side.dart';
 import 'package:rescue/design_system/components/sos_key.dart';
+import 'package:rescue/features/delivery_tracking/delivery_tracking.dart';
 import 'package:rescue/features/diagnostics/diagnostics.dart';
 import 'package:rescue/features/emergency_numbers/emergency_numbers.dart';
 import 'package:rescue/features/incident_reporting/domain/incident_reporting_services.dart';
@@ -26,6 +28,7 @@ import '../support/guest_app.dart';
 import '../support/memory_secure_store.dart';
 import '../support/nearby_controller.dart';
 import '../support/screen_picture.dart';
+import '../support/tracking_fakes.dart';
 
 /// Every screen that somebody outside development can see is in one of the files
 /// of this folder, in every style. They are three files, so that they run at the
@@ -142,20 +145,28 @@ void main() {
   );
 
   group('SOS', () {
-    Widget sos(FutureOr<SosOutbox?> outbox, {bool isSilent = false}) =>
-        SosScreen(
-          openServices: () async => IncidentReportingServices(
-            drafts: FakeDraftStore(),
-            sos: await outbox,
-          ),
-          callRow: CallRow(
-            list: bundledEmergencyNumbers,
-            openDialer: (_) async => true,
-            onAbout: () {},
-          ),
-          isSilent: isSilent,
-          onSilent: (_) {},
-        );
+    // Local time, so that the pictures are the same in every time zone.
+    final now = DateTime(2026, 8, 7, 14, 18);
+    DateTime ago(int minutes) => now.subtract(Duration(minutes: minutes));
+
+    Widget sos(
+      FutureOr<SosOutbox?> outbox, {
+      bool isSilent = false,
+      List<TrackedIncident> tracked = const [],
+    }) => SosScreen(
+      follow: followIn(FakeIncidentTracking(tracked), now: now),
+      openServices: () async => IncidentReportingServices(
+        drafts: FakeDraftStore(),
+        sos: await outbox,
+      ),
+      callRow: CallRow(
+        list: bundledEmergencyNumbers,
+        openDialer: (_) async => true,
+        onAbout: () {},
+      ),
+      isSilent: isSilent,
+      onSilent: (_) {},
+    );
 
     /// Answers the first questions with their last answer.
     Future<void> answer(WidgetTester tester, int count) async {
@@ -202,6 +213,38 @@ void main() {
         tester,
         'sos_active',
         () => sos(FakeSosOutbox()),
+        act: () async {
+          await answer(tester, 4);
+          await tester.pump(const Duration(seconds: 11));
+        },
+      ),
+    );
+
+    testWidgets(
+      'active, and the centre has it',
+      (tester) => takePictures(
+        tester,
+        'sos_active_received',
+        () => sos(
+          FakeSosOutbox(),
+          tracked: [
+            trackedSos(
+              incidentId: 'inc_sos_1',
+              updates: [
+                trackedUpdate(
+                  savedAt: ago(14),
+                  state: ReceiptState.received,
+                  receipts: [
+                    (ReceiptState.relayed, ago(13)),
+                    (ReceiptState.relayed, ago(11)),
+                    (ReceiptState.uploaded, ago(5)),
+                    (ReceiptState.received, ago(4)),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
         act: () async {
           await answer(tester, 4);
           await tester.pump(const Duration(seconds: 11));

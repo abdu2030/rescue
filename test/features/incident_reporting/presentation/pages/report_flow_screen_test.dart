@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rescue/l10n/report_travel.dart';
 import 'package:rescue/core/protocol/incident_payload.dart';
+import 'package:rescue/core/protocol/receipt_state.dart';
 import 'package:rescue/design_system/components/touch_pause.dart';
 import 'package:rescue/l10n/texts.dart';
 import 'package:rescue/core/identifiers/short_code.dart';
@@ -15,14 +16,17 @@ import 'package:rescue/features/incident_reporting/presentation/pages/report_flo
 
 import '../../../../support/evidence_fakes.dart';
 import '../../../../support/sos_presses.dart';
+import '../../../../support/tracking_fakes.dart';
 
 void main() {
   late FakeDraftStore drafts;
   late FakeEvidenceRepository repository;
   late FakeCaptureSource capture;
   late DateTime now;
+  late FakeIncidentTracking tracking;
 
   setUp(() {
+    tracking = FakeIncidentTracking([]);
     drafts = FakeDraftStore();
     repository = FakeEvidenceRepository();
     capture = FakeCaptureSource();
@@ -53,6 +57,7 @@ void main() {
                   draftId: draftId,
                   type: type,
                   clock: () => now,
+                  follow: followIn(tracking),
                   openServices: () async => IncidentReportingServices(
                     drafts: drafts,
                     evidence: withEvidence
@@ -398,6 +403,7 @@ void main() {
                 waitsFor: wait,
                 isExercise: false,
               ),
+              follow: followIn(tracking),
               sosKey: const SizedBox(),
             ),
           ),
@@ -422,8 +428,23 @@ void main() {
     await tap(tester, 'Save report');
     expect(find.byType(OfflineConfirmationScreen), findsOneWidget);
     expect(find.text(shortCodeFor('inc_report')), findsOneWidget);
-    expect(find.text('Not passed on yet'), findsOneWidget);
+    expect(find.text('Saved on this phone'), findsOneWidget);
     expect(find.text('Practice version'), findsOneWidget);
     expect(drafts.completed.single.type, IncidentType.flood);
+
+    tracking.say(
+      trackedSos(
+        incidentId: 'inc_report',
+        updates: [
+          trackedUpdate(
+            state: ReceiptState.relayed,
+            receipts: [(ReceiptState.relayed, trackingNow)],
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('1 phone nearby is carrying it'), findsOneWidget);
+    expect(find.text('Saved on this phone'), findsNothing);
   });
 }

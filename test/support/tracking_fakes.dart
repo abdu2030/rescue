@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/widgets.dart';
 import 'package:rescue/core/protocol/incident_payload.dart';
 import 'package:rescue/core/protocol/receipt_state.dart';
 import 'package:rescue/features/delivery_tracking/delivery_tracking.dart';
@@ -46,17 +47,31 @@ TrackedIncident waitingReport({
 );
 
 TrackedIncident trackedSos({
+  String incidentId = 'inc_sos',
   List<IncidentUpdate>? updates,
   bool canBeRemoved = true,
   IncidentDetails details = const IncidentDetails(),
 }) => TrackedIncident(
-  incidentId: 'inc_sos',
+  incidentId: incidentId,
   isSos: true,
   isExercise: true,
   details: details,
   updates: updates ?? [trackedUpdate()],
   canBeRemoved: canBeRemoved,
 );
+
+/// Follows a saved SOS or report as the app does.
+Widget Function(
+  String? incidentId,
+  Widget Function(({String? proven, Widget way})? way) build,
+)
+followIn(FakeIncidentTracking tracking, {DateTime? now}) =>
+    (incidentId, build) => IncidentFollower(
+      openTracking: () async => tracking,
+      incidentId: incidentId,
+      build: build,
+      clock: () => now ?? trackingNow,
+    );
 
 class FakeIncidentTracking implements IncidentTracking {
   FakeIncidentTracking(this.incidents, {this.unfinished = const []});
@@ -73,6 +88,12 @@ class FakeIncidentTracking implements IncidentTracking {
   final _changes = StreamController<void>.broadcast();
 
   void announce() => _changes.add(null);
+
+  /// More is proven now.
+  void say(TrackedIncident incident) {
+    incidents = [incident];
+    announce();
+  }
 
   @override
   Stream<void> get changes => _changes.stream;

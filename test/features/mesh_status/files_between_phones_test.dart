@@ -142,8 +142,18 @@ void main() {
       expect(own.messages, {ReceiptState.relayed: 1});
       await meet(carrier, last);
       expect(await carried(last), [(2, 'complete')]);
-      // Its receipt needs its own way back, which does not exist yet.
+      // The carrier takes its receipt along to the writer.
       expect(await proofs(author, id), [1]);
+      await meet(carrier, author);
+      expect(await proofs(author, id), [2]);
+      final file = (await author.filesOf(id)).single;
+      expect(
+        await carrier.store.carriedReceipts(
+          messageId: file.messageId,
+          authorId: await author.deviceId,
+        ),
+        isEmpty,
+      );
 
       // The centre gets the description and the file from the last phone.
       final items = await last.stock.load();
