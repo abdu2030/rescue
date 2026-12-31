@@ -66,6 +66,10 @@ class MessageExchange {
   /// The other phone needs less to ask for a new SOS.
   static const _patience = Duration(seconds: 3);
 
+  /// So long, files wait on all connections for a new critical report. Otherwise
+  /// one phone that never ends could stop them for good.
+  static const _longestRush = Duration(seconds: 10);
+
   final ProvenPhone _phone;
   final List<int> _fingerprint;
   final Future<MessageStock> Function() _openStock;
@@ -139,6 +143,16 @@ class MessageExchange {
   /// asks for it.
   Timer? _urgentNews;
 
+  /// Runs after one of both phones named a new critical report.
+  Timer? _rush;
+
+  /// Whether that report is still on its way.
+  bool get _isRushing =>
+      (_rush?.isActive ?? false) &&
+      ((_urgentNews?.isActive ?? false) ||
+          _expected.any(_urgent.contains) ||
+          _wanted.any((id) => _announced.containsKey(id) && _mayGiveNow(id)));
+
   /// Whether a message is on its way, in either direction, or waits for that.
   /// Before this phone has seen the list, it does not know what to ask for.
   bool get _isBusy =>
@@ -172,6 +186,7 @@ class MessageExchange {
       _silence?.cancel();
       _pause?.cancel();
       _urgentNews?.cancel();
+      _rush?.cancel();
       _files?.close();
       if (_giving case (message: _?, :final item, id: _)) {
         await _lost(item);
@@ -201,7 +216,8 @@ class MessageExchange {
       _announced.addAll({for (final id in first) id: latest});
       if (first.isNotEmpty) {
         _urgentNews?.cancel();
-        _urgentNews = Timer(_patience, () => _files?.proceed());
+        _urgentNews = Timer(_patience, () => _goOn());
+        _hurry();
       }
       _parts = partsOfIds(_offered.keys);
       _tell(
@@ -219,6 +235,17 @@ class MessageExchange {
     ]);
     _ask();
     _giveNext();
+  }
+
+  void _hurry() {
+    _rush?.cancel();
+    _rush = Timer(_longestRush, () => _goOn());
+  }
+
+  /// Files may go on when no message waits.
+  void _goOn() {
+    if (!_isRushing) _rush?.cancel();
+    _files?.proceed();
   }
 
   /// Tells which files are on this phone now.
@@ -247,7 +274,7 @@ class MessageExchange {
       _phone.talk.isAboutFiles = text.firstOrNull == FilePart.start;
       if (_phone.talk.isAboutFiles) {
         _files?.hearPart(FilePart.decode(text));
-        _files?.proceed();
+        _goOn();
         continue;
       }
       if (text.firstOrNull == compactStart) {
@@ -271,6 +298,7 @@ class MessageExchange {
           _length = count;
           if (digest == _digest) _known = count;
           final urgent = first.where(_isMissing).toList();
+          if (urgent.isNotEmpty) _hurry();
           _urgent.addAll(urgent);
           _missing = {...urgent, ..._missing};
         case ShowMessage(:final from, :final parts):
@@ -311,7 +339,7 @@ class MessageExchange {
           break;
       }
       _ask();
-      _files?.proceed();
+      _goOn();
     }
   }
 
@@ -433,7 +461,7 @@ class MessageExchange {
     _wanted.remove(id);
     _giving = null;
     _giveNext();
-    _files?.proceed();
+    _goOn();
   }
 
   Future<void> _hearAnswer(AnswerMessage answer) async {
@@ -529,7 +557,7 @@ class MessageExchange {
       ),
     );
     _ask();
-    _files?.proceed();
+    _goOn();
   }
 
   /// A storage that does not work must not end the connection.
@@ -609,6 +637,7 @@ class MessageExchanges {
         exchange._files?.proceed();
       }
     },
+    isHeld: () => _running.any((exchange) => exchange._isRushing),
     clock: _clock,
   );
 

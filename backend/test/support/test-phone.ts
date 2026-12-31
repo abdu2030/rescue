@@ -15,13 +15,28 @@ import {
   SignedGatewayBatch,
 } from "../../src/protocol/gateway-batch";
 import {
+  DeviceRegistration,
+  registrationType,
+  SignedDeviceRegistration,
+} from "../../src/protocol/device-registration";
+import {
   canonicalizeJson,
   encodeCompact,
   MessageEnvelope,
+  messageLifetime,
   namesOfKey,
   payloadHashFor,
   signedContentOf,
 } from "../../src/protocol/message-envelope";
+
+/** For a server that runs on the real clock. */
+export function today(): Partial<MessageEnvelope> {
+  const now = Date.now();
+  return {
+    createdAt: new Date(now).toISOString(),
+    expiresAt: new Date(now + messageLifetime).toISOString(),
+  };
+}
 
 export interface ProtocolFixture {
   name: string;
@@ -79,7 +94,7 @@ export interface TestMessage {
 /** Signs like a phone, also what an honest phone would never sign. */
 export class TestPhone {
   private readonly key: KeyObject;
-  private readonly publicKey: string;
+  readonly publicKey: string;
   readonly deviceId: string;
   readonly keyId: string;
   private counter = 0;
@@ -132,6 +147,28 @@ export class TestPhone {
       ),
     } as const;
     return { batch, signature: this.sign(batch) };
+  }
+
+  registration(
+    challenge: string,
+    changes: Partial<DeviceRegistration> = {},
+  ): SignedDeviceRegistration {
+    const registration: DeviceRegistration = {
+      type: registrationType,
+      challenge,
+      label: "My phone",
+      platform: "android",
+      appVersion: "0.1.0",
+      capabilities: {
+        type: "session.capabilities.v1",
+        messageVersions: ["rescuemesh.message-envelope.v1.1"],
+        takes: ["incident.sos.created.v1"],
+        maxMessageBytes: 16384,
+        maxChunkBytes: 262144,
+      },
+      ...changes,
+    };
+    return { registration, signature: this.sign(registration) };
   }
 
   sign(content: unknown): MessageEnvelope["signature"] {

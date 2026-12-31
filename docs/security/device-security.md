@@ -1,6 +1,6 @@
 # Device Security and Offline Authorisation
 
-Day 6 establishes the local security shell for RescueMesh devices.
+How a phone proves which device it is, keeps its secrets, and knows what its owner may do without internet.
 
 ## Device Identity
 
@@ -10,12 +10,12 @@ Day 6 establishes the local security shell for RescueMesh devices.
 - Signing seed material is stored through platform secure storage only. Access is serialised, so that two parts of the app cannot create two different keys.
 - Public key, fingerprint, and key id can be shared. They are part of every signed message.
 - When the public key or its date is missing or damaged, it is made again from the seed and the phone stays the same device. When the seed itself is lost or damaged, the phone becomes a new device, because it could not sign an SOS otherwise.
-- Device key rotation creates a new identity and must be treated as a new registration until the backend trusts it.
+- A new device key makes a new device, which must register again. The app makes one only when somebody signs in, and the old one was blocked or belongs to somebody else.
 
 ## Signed Reports
 
 - Every report and SOS is signed with the device key when it is saved. A signature proves the device, not the person.
-- Until registration exists, every phone signs as an unregistered guest (`trustLevel` 0).
+- Every phone signs as a guest (`trustLevel` 0), also when somebody is signed in. Other phones cannot check more yet.
 - Builds that are not production builds sign `exercise: true` and show that on the confirmation.
 
 ## The Key of the Coordination Centre
@@ -37,19 +37,19 @@ The server signs the receipts of the coordination centre with an Ed25519 key of 
 - Development, staging, and exercise builds know the id of the test server. **A production build knows none.** A test fails when somebody gives it the test server.
 - The secret half of the test key is on the computer of the developer, not in this repository. The server reads it from `RESCUEMESH_SERVER_KEY_FILE`. Outside of development it does not start without the file.
 - In development without that file, the server makes a new key for each run. It takes reports, but phones do not believe its receipts.
-- Whoever gets the secret half can confirm reports that nobody has. Changing the key needs a new version of the app until phones can learn keys in another way. That is part of registration.
+- Whoever gets the secret half can confirm reports that nobody has. Changing the key needs a new version of the app until phones can learn keys in another way. Only then can the server get a second key.
 
 ## Proving the Device to a Phone Nearby
 
 - The device key also signs the key of each connection with another phone. `SessionProver` is the only place that does it. Its text begins with `rescuemesh-session-key-v1:`, so that this signature never fits a report, and a report never fits a connection.
 - Seven public keys of Ed25519 fit a signature that anybody can write. `isWeakPublicKey` refuses them, for connections and for reports.
-- `trusted_devices` holds which devices a person compared or blocked. A device that an organisation withdrew (`revoked`) is turned away, and the person cannot change that. Nothing sets it before registration exists.
+- `trusted_devices` holds which devices a person compared or blocked. A device that an organisation withdrew (`revoked`) is turned away, and the person cannot change that. Nothing sets it yet, because other phones do not learn it.
 - See `docs/protocol/peer-session-v1.md`.
 
 ## Proving the Device to the Server
 
 - The device key also signs each batch of reports that this phone uploads. The signed text begins with the fields of a batch, so this signature never fits a report or a connection.
-- It proves which device brings the reports, so that the server can limit or withdraw it. It is no login: everybody can make a new key.
+- It proves which device brings the reports, so that the server can limit how much comes from it. It is no login: everybody can make a new key, and guests upload too.
 - See `docs/protocol/gateway-batch-v1.md`.
 
 ## Local Database Key
@@ -65,38 +65,40 @@ The server signs the receipts of the coordination centre with an Ed25519 key of 
 - The choices for the display and the side of the SOS key are kept in platform secure storage too, under `rescuemesh.settings.display` and `rescuemesh.settings.hand`. They are not secret, but they need no second kind of storage there.
 - If they cannot be read, the app starts light and with the key on the right. If a choice cannot be kept, it holds until the app closes, and the menu says so. An SOS never waits for them.
 
+## Accounts and Registration
+
+People who help an organisation sign in, and their phone proves its device key to the server. See `docs/protocol/accounts-and-devices-v1.md` for the whole contract.
+
+- The device key signs a challenge of the server. What it signs names its type, `device.registration.v1`, so this signature never fits a report, a batch, or a connection.
+- The phone keeps the secret of the session, the e-mail address, the name of the phone, and the signed snapshot in platform secure storage under `rescuemesh.account.v1`. `rescuemesh.account.blocked` says that this phone was blocked. The password is kept nowhere.
+- What cannot be read there is no account. The person signs in again.
+- The server stores passwords with scrypt, and of sessions, invitations, and challenges only a hash. So a stolen copy of its storage opens no session.
+- A phone that learns that it was blocked deletes its account and goes on as the phone of a guest. It keeps its key, so that an SOS on its way can still be ended. SOS and reports are taken from it as from everybody.
+- Signing out keeps the device key. The server still knows to whom the device belonged.
+- Only an answer in the form of the server signs somebody out or blocks a phone. A sign-in page of a Wi-Fi network cannot do it.
+
 ## App Lock
 
-Protected organisation data requires device unlock through platform screen lock or biometrics. Guest emergency reporting remains available when protected data is locked.
+What an organisation shares is shown only after the phone was unlocked in the app, with the fingerprint, face, or screen lock of the phone. Now that is the page "Access for organisations". SOS, reports, and safety texts are never behind this lock.
 
-The app lock model supports:
-
-- `locked`: protected reports and organisation data are hidden.
-- `unlocked`: protected data can be viewed until the inactivity timeout.
-- `guestOnly`: emergency reporting and public safety guidance only.
-
-Default lock timeout is five minutes in the controller. Product settings may later expose organisation-specific stricter values.
+- The app is locked after each start. Signing in with the password unlocks it.
+- It locks again when the app was away for five minutes or longer, and when the clock went back while it was away. While somebody uses it, it stays open.
+- A phone without a screen lock cannot unlock. The page says how to set one. Everything else goes on working.
+- Signing out is possible while it is locked, because it only takes something away.
+- "My reports" is not behind this lock, see `docs/security/initial-threat-model.md`.
 
 ## Offline Authorisation Snapshot
 
-An offline snapshot is a signed, organisation-scoped grant cached on the device after online approval.
+The server signs which roles a person has, and how long this phone may go on without internet.
 
-Snapshot rules:
+- `OfflineAuthorisationSnapshot.read` is the only way to get one from the server. It checks the signature, the server that is built in, the device, and exercise or real use.
+- `active` for a day, `grace` for three more, then `expired`. In its grace it still allows the same, and the page asks for internet. A role never lasts longer than its own end.
+- `OfflineAuthorisation.allows` needs the organisation and the role. A role in one organisation says nothing about another one.
+- The phone counts the time since the snapshot arrived, and remembers the latest time that it saw. A clock that was turned back ends the snapshot, see the contract.
+- An expired snapshot must not show protected data, receive any, or confirm anything in the name of an organisation.
 
-- It must include device id, subject id, organisation role grants, expiry, grace end, and signature key id.
-- Active snapshots allow protected offline use only for matching organisation and role.
-- Grace period allows the app to show a degraded state while connectivity is unavailable, but individual role grants do not extend past their own expiry.
-- Revoked grants block offline use immediately after revocation evidence is known locally.
-- Expired snapshots must not receive protected sync data or mark authority acknowledgement.
+## What Is Missing
 
-## Registration Shell
-
-The current app shell prepares registration locally and records an exercise snapshot for UI and controller integration. It does not claim backend registration until an online organisation check exists.
-
-Future backend integration must add:
-
-- challenge/response proof of possession for the device key,
-- organisation invitation validation,
-- device revocation list sync,
-- signed offline snapshot issuance,
-- audit events for registration, unlock failures, revocation, and snapshot refresh.
+- Other phones do not learn yet that a phone was blocked. `trusted_devices` can already hold it.
+- A second factor, a new password, and the way back after a forgotten one.
+- Every phone still signs its reports as a guest (`trustLevel` 0), also when somebody is signed in, because no other phone could check more.

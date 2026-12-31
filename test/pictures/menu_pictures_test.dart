@@ -50,6 +50,7 @@ void main() {
       () => PrivacyPage(
         keepsDraftsFor: const Duration(days: 3),
         keepsFilesFor: const Duration(days: 30),
+        hasAccounts: false,
         onMyReports: () {},
       ),
     ),
@@ -65,6 +66,7 @@ void main() {
         child: PrivacyPage(
           keepsDraftsFor: const Duration(days: 3),
           keepsFilesFor: const Duration(days: 30),
+          hasAccounts: true,
           onMyReports: () {},
         ),
       ),

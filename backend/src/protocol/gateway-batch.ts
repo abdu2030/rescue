@@ -1,5 +1,5 @@
 import {
-  isRecord,
+  hasOnly,
   SignatureMetadata,
   signatureFailures,
 } from "./message-envelope";
@@ -21,8 +21,7 @@ export interface SignedGatewayBatch {
 }
 
 /** Why the server did not store a message. The names are those of the phones. */
-export type GatewayRefusal =
-  "notValid" | "notAllowed" | "tooOld" | "revoked" | "full";
+export type GatewayRefusal = "notValid" | "notAllowed" | "tooOld" | "full";
 
 export type GatewayResult =
   /** It is stored. The signed receipt is in the compact form, as base64url. */
@@ -60,15 +59,4 @@ export function readGatewayBatch(body: unknown): SignedGatewayBatch | null {
     messages.every((message) => typeof message === "string") &&
     signatureFailures(signature).length === 0;
   return isBatch ? (body as unknown as SignedGatewayBatch) : null;
-}
-
-function hasOnly(
-  value: unknown,
-  fields: string[],
-): value is Record<string, unknown> {
-  return (
-    isRecord(value) &&
-    Object.keys(value).length === fields.length &&
-    fields.every((field) => field in value)
-  );
 }

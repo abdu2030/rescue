@@ -1,7 +1,6 @@
 import {
   BadRequestException,
   ConflictException,
-  ForbiddenException,
   HttpException,
   HttpStatus,
   Injectable,
@@ -30,8 +29,8 @@ import {
   signerOf,
   validateMessageEnvelope,
 } from "../protocol/message-envelope";
+import { ServerIdentity } from "../server-identity/server-identity";
 import { beginsIncident, MessageStore } from "./message-store";
-import { ServerIdentity } from "./server-identity";
 import { UploadLimits } from "./upload-limits";
 
 /** A phone that must wait before it may come again. */
@@ -89,7 +88,6 @@ export class GatewayService implements OnApplicationShutdown {
     const { batchId } = batch;
     const deviceId = signerOf(batch, signature);
     if (!deviceId) throw new UnauthorizedException();
-    if (this.store.isRevoked(deviceId)) throw new ForbiddenException();
 
     // Without the name of the device, because who brought a report tells who was
     // near whom.
@@ -178,7 +176,7 @@ export class GatewayService implements OnApplicationShutdown {
       envelope.audience.type === "incident" &&
       this.isForThisCentre(envelope) &&
       envelope.exercise === this.rules.isExercise &&
-      // Nobody is registered yet, so nobody can prove more.
+      // Reports are signed as a guest, also by registered phones.
       envelope.trustLevel === 0 &&
       expiresAt - Date.parse(envelope.createdAt) <= messageLifetime;
     if (!mayComeHere) return "notAllowed";
@@ -188,10 +186,9 @@ export class GatewayService implements OnApplicationShutdown {
     } catch {
       return "notValid";
     }
-    if (!hasValidSignature(envelope)) return "notValid";
-    return this.store.isRevoked(envelope.logicalClock.nodeId)
-      ? "revoked"
-      : null;
+    // Whether the phone was blocked does not matter. A guest can always send an
+    // SOS, and a blocked key is worth no less than one that somebody just made.
+    return hasValidSignature(envelope) ? null : "notValid";
   }
 
   /** Nobody here could open it otherwise, and a receipt would promise that. */

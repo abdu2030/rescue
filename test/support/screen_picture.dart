@@ -121,14 +121,14 @@ Future<void> takePictures(
 }
 
 /// Texts that end too early, or that break in the middle of a word. The id of a
-/// device may break, because it is one long word.
+/// device and an e-mail address may break, because they are one long word.
 List<String> cutOffTexts() => [
   for (final element in find.byType(RichText).evaluate())
     if (element.renderObject case final RenderParagraph text
         when text.hasSize && text.size.width > 0)
       if (text.didExceedMaxLines ||
           text.getMinIntrinsicWidth(double.infinity) > text.size.width + 1 &&
-              !text.text.toPlainText().contains('dev_'))
+              !text.text.toPlainText().contains(RegExp('dev_|@')))
         text.text.toPlainText(),
 ];
 

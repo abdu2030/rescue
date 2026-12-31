@@ -44,7 +44,6 @@ The rules are implemented twice: in `backend/src/gateway/` with `backend/src/pro
 | 200 | Every message has a result | Checks and keeps the receipts, and goes on |
 | 400 | This is no batch | Waits 15 minutes |
 | 401 | The signature does not fit | Waits 15 minutes |
-| 403 | The device was withdrawn | Waits 15 minutes |
 | 409 | The same `batchId` came with other content | Waits 15 minutes |
 | 413 | More than 512 KB | Waits 15 minutes |
 | 429 | Too many messages in this minute | Waits as long as `Retry-After` says, 15 minutes at most |
@@ -60,10 +59,10 @@ It checks each message by itself, in this order:
 2. It is an SOS, a report, a correction, or a cancellation for an incident, locked for the centre of this server, from the same kind of use (`exercise`), signed as a guest, and valid for 72 hours at most. Otherwise `notAllowed`.
 3. It has not expired. Otherwise `tooOld`.
 4. Hash and signature fit. Otherwise `notValid`.
-5. Its writer was not withdrawn. Otherwise `revoked`.
-6. It is new, or the same as the one that is here. Other content under the same number, and a second beginning of the same incident, are `notValid`.
-7. The writer has sent fewer than 100 SOS and fewer than 100 other messages in 72 hours. Otherwise `full`. The two are counted apart, so many corrections never stop an SOS.
+5. It is new, or the same as the one that is here. Other content under the same number, and a second beginning of the same incident, are `notValid`.
+6. The writer has sent fewer than 100 SOS and fewer than 100 other messages in 72 hours. Otherwise `full`. The two are counted apart, so many corrections never stop an SOS.
 
+- **Whether a phone was blocked does not matter**, neither for its own reports nor for those that it brings. Both need no account, see `accounts-and-devices-v1.md`.
 - **The number of hops does not matter.** The server is the goal, so it also takes a copy that no phone would pass on any more. It does not store the number.
 - **The server cannot read the reports.** It has no key of the centre. It sees what every phone that carries them sees.
 - **Photos and recordings cannot be handed over yet.** Their descriptions are refused as `notAllowed`, because a receipt would say that the file is here. The app does not offer them.
@@ -117,7 +116,7 @@ The limits for a phone and a writer protect against mistakes, not against an att
 
 ## Known Limits
 
-- Nobody is registered, so the server takes reports from everybody. It can withdraw a device (`revoked_devices`), but nothing does that yet.
+- The server takes reports from everybody, because an SOS needs no account. So it also takes false ones, up to the limits above.
 - The server knows the internet address of a phone, and which device uploads. It stores neither. But reports that came in one batch have the same time of arrival, so whoever reads the storage can see that one phone brought them together.
 - A phone whose storage was damaged locks a report once more. If the server has the first copy already, it refuses the new one, and the writer gets the answer only when another phone brings it back.
 - A phone that carries a report goes on carrying it after the server has it, until it expires. It does not hand it over a second time.

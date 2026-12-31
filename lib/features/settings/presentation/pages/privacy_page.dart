@@ -14,11 +14,15 @@ class PrivacyPage extends StatelessWidget {
     super.key,
     required this.keepsDraftsFor,
     required this.keepsFilesFor,
+    required this.hasAccounts,
     required this.onMyReports,
   });
 
   final Duration keepsDraftsFor;
   final Duration keepsFilesFor;
+
+  /// Whether somebody can sign in with this version.
+  final bool hasAccounts;
   final VoidCallback onMyReports;
 
   @override
@@ -64,6 +68,12 @@ class PrivacyPage extends StatelessWidget {
                 texts.privacyName,
                 [texts.privacyNameNote],
               ),
+              if (hasAccounts)
+                (
+                  RescueIcons.people,
+                  texts.privacyAccount,
+                  [texts.privacyAccountNote],
+                ),
               (
                 RescueIcons.noPosition,
                 texts.privacyPosition,

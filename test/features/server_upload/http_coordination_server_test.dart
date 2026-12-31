@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rescue/core/network/server_connection.dart';
 import 'package:rescue/core/protocol/compact_form.dart';
 import 'package:rescue/core/protocol/gateway_batch.dart';
 import 'package:rescue/core/security/envelope_signing.dart';
@@ -37,9 +38,11 @@ void main() {
   HttpCoordinationServer open({
     Duration timeLimit = const Duration(seconds: 20),
   }) => HttpCoordinationServer(
-    Uri.parse('http://127.0.0.1:${server.port}/rescue/'),
+    ServerConnection(
+      Uri.parse('http://127.0.0.1:${server.port}/rescue/'),
+      timeLimit: timeLimit,
+    ),
     signer: signer,
-    timeLimit: timeLimit,
   );
 
   setUp(() async {

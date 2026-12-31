@@ -7,20 +7,18 @@ import 'package:rescue/app/foundation/foundation_status.dart';
 import 'package:rescue/app/router/rescue_shell.dart';
 import 'package:rescue/app/silent_mode.dart';
 import 'package:rescue/core/protocol/receipt_state.dart';
-import 'package:rescue/core/security/app_lock.dart';
-import 'package:rescue/core/security/device_identity.dart';
 import 'package:rescue/design_system/components/choices.dart';
 import 'package:rescue/design_system/components/key_side.dart';
 import 'package:rescue/design_system/components/sos_key.dart';
+import 'package:rescue/features/account/account.dart';
 import 'package:rescue/features/delivery_tracking/delivery_tracking.dart';
 import 'package:rescue/features/diagnostics/diagnostics.dart';
 import 'package:rescue/features/emergency_numbers/emergency_numbers.dart';
 import 'package:rescue/features/incident_reporting/domain/incident_reporting_services.dart';
 import 'package:rescue/features/incident_reporting/incident_reporting.dart';
-import 'package:rescue/features/onboarding/onboarding.dart';
-import 'package:rescue/features/onboarding/presentation/controllers/authentication_shell_controller.dart';
 import 'package:rescue_device/rescue_device.dart';
 
+import '../support/account_page.dart';
 import '../support/evidence_fakes.dart';
 import '../support/fake_mesh_transport.dart';
 import '../support/fake_phone_diagnostics.dart';
@@ -52,6 +50,7 @@ void main() {
       settings: AppSettings(MemorySecureStore()),
       nearby: lookNearby(FakeMeshTransport()),
       uploads: null,
+      account: null,
     );
   }
 
@@ -314,43 +313,88 @@ void main() {
   });
 
   group('account', () {
-    testWidgets(
-      'unlock',
-      (tester) => takePictures(
-        tester,
-        'unlock',
-        () => const SecureUnlockScreen(showsExamples: false),
-      ),
-    );
+    /// Fixed local times, because the pictures show them.
+    Future<AccountController> controller({
+      bool isSignedIn = false,
+      bool isUnlocked = true,
+      bool isBlocked = false,
+    }) async {
+      final phone = AccountOnPhone(start: DateTime(2026, 8, 5, 12));
+      if (isSignedIn || isBlocked) await phone.signIn();
+      if (isBlocked) phone.server.blockElsewhere(await phone.id);
+      phone.server
+        ..roles['org_water'] = 'volunteer'
+        ..addPhone('dev_old', 'Old phone', seenAt: DateTime(2026, 8, 1, 9, 30))
+        ..addPhone(
+          'dev_gone',
+          'Tablet',
+          state: PhoneState.revoked,
+          seenAt: DateTime(2026, 7, 20, 18, 5),
+        );
+      phone.now = DateTime(2026, 8, 5, 14, 18);
+      final controller = await phone.open();
+      if (isSignedIn && isUnlocked) await controller.unlock(reason: '');
+      return controller;
+    }
 
-    testWidgets(
-      'account',
-      (tester) => takePictures(
+    testWidgets('sign in', (tester) async {
+      final account = await controller();
+      await takePictures(
         tester,
-        'account',
-        () => AuthenticationShellScreen(
-          controller: AuthenticationShellController(
-            deviceIdentityRepository: _Identity(),
-            appLockController: AppLockController(authenticator: _NoUnlock()),
-          ),
-        ),
-      ),
-    );
+        'account_sign_in',
+        () => AccountScreen(controller: account),
+      );
+    });
+
+    testWidgets('invitation', (tester) async {
+      final account = await controller();
+      await takePictures(
+        tester,
+        'account_invitation',
+        () => AccountScreen(controller: account),
+        act: () async {
+          final button = find
+              .descendant(
+                of: find.byType(Choices),
+                matching: find.byType(OutlinedButton),
+              )
+              .at(1);
+          await tester.ensureVisible(button);
+          await tester.pump();
+          await tester.tap(button);
+        },
+      );
+    });
+
+    testWidgets('locked', (tester) async {
+      final account = await controller(isSignedIn: true, isUnlocked: false);
+      await takePictures(
+        tester,
+        'account_locked',
+        () => AccountScreen(controller: account),
+      );
+    });
+
+    testWidgets('signed in', (tester) async {
+      final account = await controller(isSignedIn: true);
+      await takePictures(
+        tester,
+        'account_open',
+        () => AccountScreen(controller: account),
+      );
+    });
+
+    testWidgets('blocked', (tester) async {
+      final account = await controller(isBlocked: true);
+      await takePictures(
+        tester,
+        'account_blocked',
+        () => AccountScreen(controller: account),
+      );
+    });
   });
 }
 
-class _Identity implements DeviceIdentityRepository {
-  @override
-  Future<DeviceIdentity> loadOrCreate() async => DeviceIdentity.fromPublicKey(
-    List.filled(32, 7),
-    createdAt: DateTime.utc(2026, 8, 6),
-  );
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-class _NoUnlock implements DeviceUnlockAuthenticator {
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
+final button = find
+    .descendant(of: find.byType(Choices), matching: find.byType(OutlinedButton))
+    .at(1);

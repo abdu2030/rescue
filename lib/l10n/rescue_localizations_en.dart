@@ -2074,6 +2074,13 @@ class RescueLocalizationsEn extends RescueLocalizations {
       'A report has a code of this phone, and what you write. An SOS also has the battery level.';
 
   @override
+  String get privacyAccount => 'Your account';
+
+  @override
+  String get privacyAccountNote =>
+      'If you sign in, this phone and the server keep your e-mail address, your organisations, and the name of this phone. The server also sees which reports are yours, and when this phone was online. Signing out deletes this only from the phone.';
+
+  @override
   String get privacyPosition => 'No position';
 
   @override
@@ -2106,138 +2113,295 @@ class RescueLocalizationsEn extends RescueLocalizations {
   }
 
   @override
-  String get unlockTitle => 'Secure unlock';
+  String get accountGuest => 'An SOS needs no account';
 
   @override
-  String get unlockHeading => 'Unlock RescueMesh';
+  String get accountGuestNote =>
+      'Everybody can send an SOS or a report. Sign in only if you help an organisation. The server can then see which reports are yours.';
 
   @override
-  String get unlockIntro =>
-      'Use your device screen lock or biometric unlock to reopen protected information.';
+  String get accountHasPassword => 'I have an account';
 
   @override
-  String get unlockUse => 'Use device unlock';
-
-  @override
-  String get unlockGuest => 'Open guest emergency mode';
-
-  @override
-  String get accountTitle => 'Authentication';
-
-  @override
-  String get accountShell => 'Device registration shell';
-
-  @override
-  String get accountShellNote =>
-      'Registration can be prepared offline, but organisation approval must be checked online before protected sync data is trusted.';
-
-  @override
-  String get accountDevice => 'Device identity';
-
-  @override
-  String get accountDevicePreparing => 'Preparing device identity';
-
-  @override
-  String get accountDevicePreparingNote =>
-      'Generating a local device key in secure storage.';
-
-  @override
-  String accountKey(String id) {
-    return 'Key $id';
-  }
-
-  @override
-  String get accountReady => 'Ready';
-
-  @override
-  String get accountLock => 'Local app lock';
-
-  @override
-  String get accountLockNote =>
-      'Protected reports and organisation data require device unlock.';
-
-  @override
-  String get accountLocked => 'Locked';
-
-  @override
-  String get accountUnlocked => 'Unlocked';
-
-  @override
-  String get accountGuestOnly => 'Guest emergency mode';
-
-  @override
-  String get accountUnlock => 'Unlock';
-
-  @override
-  String get accountLockNow => 'Lock';
-
-  @override
-  String get accountGuest => 'Guest mode';
-
-  @override
-  String get accountRegistration => 'Organisation registration';
+  String get accountHasCode => 'I have an invitation';
 
   @override
   String get accountCode => 'Invitation code';
 
   @override
-  String get accountPrepare => 'Prepare registration';
+  String get accountCodeNote =>
+      'Your organisation gives it to you. It works once.';
 
   @override
-  String get accountExercise => 'Load exercise snapshot';
+  String get accountEmail => 'E-mail address';
 
   @override
-  String get accountOffline => 'Offline authorisation';
+  String get accountEmailNote => 'The one that your organisation invited.';
 
   @override
-  String get offlineNone => 'No offline authorisation snapshot';
+  String get accountPassword => 'Password';
 
   @override
-  String get offlineActive => 'Authorised for offline use';
+  String get accountPasswordNote =>
+      'At least 12 characters. A few words that you remember are good. If you have an account already, use its password.';
 
   @override
-  String get offlineGrace => 'Grace period active';
+  String get accountShowPassword => 'Show password';
 
   @override
-  String get offlineExpired => 'Authorisation expired';
+  String get accountHidePassword => 'Hide password';
 
   @override
-  String get offlineRevoked => 'Authorisation revoked';
+  String get accountPhoneName => 'Name of this phone';
 
   @override
-  String get offlineSignIn => 'Sign in online before protected sync.';
+  String get accountPhoneNameNote =>
+      'So that you recognise it in the list of your phones.';
 
   @override
-  String offlineValid(String end, String graceEnd) {
-    return 'Valid until $end with grace until $graceEnd.';
+  String get accountPhoneDefault => 'My phone';
+
+  @override
+  String get accountIncomplete => 'Fill in every field first.';
+
+  @override
+  String get accountSignIn => 'Sign in';
+
+  @override
+  String get accountJoin => 'Use the invitation';
+
+  @override
+  String get accountWorking => 'Asking the server';
+
+  @override
+  String get accountBlockedTitle => 'This phone was blocked';
+
+  @override
+  String get accountBlockedNote =>
+      'It gets nothing more from organisations. SOS and reports work as without an account.';
+
+  @override
+  String get accountLocked => 'Locked';
+
+  @override
+  String get accountLockedNote =>
+      'Unlock it like your phone to see your organisations and phones.';
+
+  @override
+  String get accountNotUnlocked => 'It was not unlocked';
+
+  @override
+  String get accountNoScreenLock => 'This phone has no screen lock';
+
+  @override
+  String get accountNoScreenLockNote =>
+      'First set a code, a pattern or a fingerprint in the settings of the phone. Otherwise everybody who holds it could see what your organisation shares.';
+
+  @override
+  String get accountUnlock => 'Unlock';
+
+  @override
+  String get accountUnlockReason => 'To see your organisations and phones';
+
+  @override
+  String get accountSignedIn => 'Signed in on this phone';
+
+  @override
+  String get offlineActive => 'Works without internet';
+
+  @override
+  String offlineActiveNote(String time) {
+    return 'Until $time. With internet, that time moves on by itself.';
   }
 
   @override
-  String get accountStatus => 'Status';
+  String get offlineGrace => 'Needs internet soon';
 
   @override
-  String get messageIdentity => 'Device identity ready for registration.';
+  String offlineGraceNote(String time) {
+    return 'What your organisations share is locked from $time, unless the phone gets internet before.';
+  }
 
   @override
-  String get messageUnlocked => 'Protected organisation data unlocked.';
+  String get offlineExpired => 'Needs internet now';
 
   @override
-  String get messageUnlockFailed => 'Unlock was cancelled or failed.';
+  String get offlineExpiredNote =>
+      'What your organisations share is locked until then. An SOS and your own reports still work.';
 
   @override
-  String get messageGuest => 'Guest mode allows emergency reporting only.';
+  String get accountOrganisations => 'Organisations';
 
   @override
-  String get messageCode => 'Invitation code is too short.';
+  String get roleAdministrator => 'Administrator';
 
   @override
-  String get messageRegistration =>
-      'Registration request saved. It still needs an online organisation check.';
+  String get accountNoOrganisation => 'You belong to no organisation';
 
   @override
-  String get messageSnapshot =>
-      'Offline authorisation snapshot saved with a 24 hour grace period.';
+  String get accountNoOrganisationNote =>
+      'Ask yours for a new invitation. To use it, sign out here first.';
 
   @override
-  String get messageLocked => 'Protected organisation data locked.';
+  String get accountPhones => 'Your phones';
+
+  @override
+  String get accountPhonesLoading => 'Asking the server for the list';
+
+  @override
+  String get accountPhonesMissing => 'The list of your phones is missing';
+
+  @override
+  String get accountThisPhone => 'This phone';
+
+  @override
+  String get accountPhoneSignedOut => 'Signed out';
+
+  @override
+  String get accountPhoneBlocked => 'Blocked';
+
+  @override
+  String accountSeen(String time) {
+    return 'Last online $time';
+  }
+
+  @override
+  String accountBlock(String name) {
+    return 'Block “$name”';
+  }
+
+  @override
+  String accountBlockAsk(String name) {
+    return 'Block “$name”?';
+  }
+
+  @override
+  String get accountBlockNote =>
+      'The server gives it nothing more, and takes no reports that were written on it. You cannot undo this. Phones nearby do not know it yet.';
+
+  @override
+  String get accountBlockLost => 'Yes, I lost it';
+
+  @override
+  String get accountBlockStolen => 'Yes, it was stolen';
+
+  @override
+  String get accountBlockReplaced => 'Yes, I use another one now';
+
+  @override
+  String get accountBlockNot => 'Do not block it';
+
+  @override
+  String get accountBlockNow => 'Block it';
+
+  @override
+  String get accountPasswordAgain => 'Type your password again';
+
+  @override
+  String get accountPasswordAgainNote =>
+      'So that nobody else can block your phones.';
+
+  @override
+  String accountPhoneIsBlocked(String name) {
+    return '“$name” is blocked';
+  }
+
+  @override
+  String get accountPhoneIsBlockedNote =>
+      'The server gives it nothing more from now on.';
+
+  @override
+  String get accountSignOut => 'Sign out';
+
+  @override
+  String get accountSignOutAsk => 'Sign out on this phone?';
+
+  @override
+  String get accountSignOutNote =>
+      'Your reports stay on this phone. To come back you need internet and your password.';
+
+  @override
+  String get accountStay => 'Stay signed in';
+
+  @override
+  String get accountSignedOutAlone => 'Signed out here';
+
+  @override
+  String get accountSignedOutAloneNote =>
+      'The server could not be told, so this phone stays in the list of your phones. You can block it there.';
+
+  @override
+  String get accountSignInNeeded => 'Sign in again';
+
+  @override
+  String get accountSignInNeededNote =>
+      'The server asks again after 90 days, or when this phone was not online for 30 days.';
+
+  @override
+  String get accountNoAnswer => 'The server did not answer';
+
+  @override
+  String get accountNoAnswerNote => 'Try again when there is internet.';
+
+  @override
+  String get accountNotBelieved => 'Something else answered';
+
+  @override
+  String get accountNotBelievedNote =>
+      'Some Wi-Fi networks ask you to sign in with them first. Try another connection.';
+
+  @override
+  String get accountWrong => 'E-mail address or password is wrong';
+
+  @override
+  String get accountWrongNote =>
+      'Look at the password with the eye in the field, and try again.';
+
+  @override
+  String get accountWrongCode => 'This invitation does not work';
+
+  @override
+  String get accountWrongCodeNote =>
+      'Check the code and the e-mail address. A code works once, for seven days. Your organisation can give you a new one.';
+
+  @override
+  String get accountWeakPassword => 'This password is easy to guess';
+
+  @override
+  String get accountWeakPasswordNote =>
+      'Take 12 characters or more, without your name. A few words that you remember are good.';
+
+  @override
+  String get accountTooMany => 'You have 10 phones already';
+
+  @override
+  String get accountTooManyNote =>
+      'Sign out on one of them, or block one that you do not use any more.';
+
+  @override
+  String get accountBusy => 'Too many tries';
+
+  @override
+  String accountBusyNote(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'Try again in $minutes minutes.',
+      one: 'Try again in a minute.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get accountReady => 'Your account is ready';
+
+  @override
+  String get accountReadyNote =>
+      'Only this phone is missing. Sign in with your e-mail address and password.';
+
+  @override
+  String get accountRefused => 'The server said no';
+
+  @override
+  String get accountRefusedNote => 'Try again later, or ask your organisation.';
 }

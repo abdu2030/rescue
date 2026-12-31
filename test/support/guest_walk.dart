@@ -1,5 +1,5 @@
-import 'package:flutter/services.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'dart:ui';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rescue/core/identifiers/short_code.dart';
 import 'package:rescue/design_system/components/sos_key.dart';
@@ -28,8 +28,7 @@ final guestPages = {
   'Is this phone ready?',
   'Nearby phones',
   'Diagnostic report',
-  'Secure unlock',
-  'Authentication',
+  'Access for organisations',
 };
 
 /// A report has so many questions that they are half of the walk. Two files, so
@@ -50,16 +49,6 @@ const smallPhone = Size(360, 740);
 /// For every test that walks through the app of a guest.
 void setUpGuest() {
   setUpAll(() => WidgetController.hitTestWarningShouldBeFatal = true);
-
-  setUp(() {
-    // The account page opens the storage and the lock of the phone itself.
-    FlutterSecureStorage.setMockInitialValues({});
-    TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger
-        .setMockMethodCallHandler(
-          const MethodChannel('plugins.flutter.io/local_auth'),
-          (call) async => false,
-        );
-  });
 }
 
 void usePhone(WidgetTester tester) {

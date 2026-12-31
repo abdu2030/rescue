@@ -6,6 +6,7 @@ import 'package:rescue_mesh_transport/mesh_transport.dart';
 
 import '../core/security/session_proof.dart';
 import '../design_system/components/key_side.dart';
+import '../features/account/account.dart';
 import '../features/delivery_tracking/delivery_tracking.dart';
 import '../features/diagnostics/diagnostics.dart';
 import '../features/mesh_status/mesh_status.dart';
@@ -73,6 +74,13 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
       onChange: () => unawaited(_phoneStatus.refresh()),
     ),
   };
+  late final _account = switch (_services.account) {
+    null => null,
+    (:final keeper, :final lock) => AccountController(
+      keeper: keeper,
+      lock: lock,
+    ),
+  };
   bool _isVisible = false;
   late final AppLifecycleListener _lifecycle;
   static const _hiddenCheckInterval = Duration(minutes: 15);
@@ -89,6 +97,7 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
     _settings.addListener(_turnSearch);
     unawaited(_settings.load());
     unawaited(_reports.load());
+    unawaited(_account?.load());
     _lifecycle = AppLifecycleListener(
       onShow: _startMeasuring,
       onHide: _stopMeasuring,
@@ -123,6 +132,7 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
     );
     unawaited(_phoneStatus.refresh());
     _nearby.showApp(isVisible: true);
+    _account?.showApp();
     _isVisible = true;
     _showSos();
   }
@@ -132,6 +142,7 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
     // An SOS gets too old also while nobody looks at the phone.
     _measuring = Timer.periodic(_hiddenCheckInterval, (_) => _showSos());
     _nearby.showApp(isVisible: false);
+    _account?.hideApp();
     _isVisible = false;
     _showSos();
   }
@@ -180,6 +191,7 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
     _lifecycle.dispose();
     _measuring?.cancel();
     _uploads?.dispose();
+    _account?.dispose();
     _phoneStatus.dispose();
     _reports.dispose();
     _nearby.dispose();
@@ -218,6 +230,7 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
         settings: _settings,
         nearby: _nearby,
         uploads: _uploads,
+        account: _account,
       ),
     );
   }

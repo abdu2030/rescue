@@ -108,7 +108,186 @@ class _Meeting {
   ];
 }
 
+/// One phone between three others. Each connection is as fast as Bluetooth, so
+/// only the phone in the middle can keep them from getting in each other's way.
+class _Middle {
+  _Middle(this.tester);
+
+  final WidgetTester tester;
+  late final _start = tester.binding.clock.now();
+  final stock = FakeMessageStock();
+  final others = [for (var i = 0; i < 3; i++) FakeMessageStock()];
+
+  /// What the one in the middle says to each other phone, and what these say.
+  final ends = <(PairedPhone, PairedPhone)>[];
+  late final _exchanges = [
+    for (final phone in [stock, ...others])
+      MessageExchanges(
+        openStock: () async => phone,
+        clock: () => DateTime.utc(
+          2026,
+          12,
+          30,
+        ).add(tester.binding.clock.now().difference(_start)),
+        readSupplies: () async =>
+            (battery: SupplyLevel.enough, space: SupplyLevel.enough),
+      ),
+  ];
+
+  Future<void> meet() async {
+    for (var i = 0; i < others.length; i++) {
+      final pair = await pairPhones(bytesPerSecond: 2000, name: '$i');
+      ends.add(pair);
+      _exchanges.first.run(pair.$1.phone).ignore();
+      _exchanges[i + 1].run(pair.$2.phone).ignore();
+    }
+  }
+
+  Future<void> pass(Duration time) async {
+    const step = Duration(milliseconds: 20);
+    for (var passed = Duration.zero; passed < time; passed += step) {
+      await tester.pump(step);
+    }
+  }
+
+  Future<void> until(bool Function() isTrue) async {
+    for (var i = 0; !isTrue(); i++) {
+      if (i == 1000) fail('Not true after 10 seconds.');
+      await tester.pump(const Duration(milliseconds: 10));
+    }
+  }
+
+  /// How many parts the one in the middle asked each other phone for.
+  List<int> get asked => [
+    for (final (end, _) in ends)
+      end.types.where((type) => type == 'fetch').length,
+  ];
+
+  /// How many bytes of files each other phone gave.
+  List<int> get got => [for (final phone in others) phone.files.given];
+
+  Future<void> end() async {
+    for (final (a, b) in ends) {
+      a.phone.talk.close();
+      b.phone.talk.close();
+    }
+    for (final exchange in _exchanges) {
+      exchange.dispose();
+    }
+    await pass(const Duration(seconds: 1));
+  }
+}
+
 void main() {
+  group('a phone between three others', () {
+    testWidgets('gets one part after the other, in turn', (tester) async {
+      final middle = _Middle(tester);
+      for (final (i, other) in middle.others.indexed) {
+        final video = _file(_piece + i);
+        other.files.place('video $i', video, isHere: true);
+        middle.stock.files.place('video $i', video);
+      }
+      await middle.meet();
+      await middle.pass(const Duration(seconds: 60));
+      // One part of 1 KB needs more than half a second.
+      expect(middle.got.reduce((a, b) => a + b), lessThan(110 * 1024));
+      expect(middle.got, everyElement(greaterThan(25 * 1024)));
+      await middle.end();
+    });
+
+    testWidgets('gives one part after the other, in turn', (tester) async {
+      final middle = _Middle(tester);
+      final video = _file(_piece);
+      middle.stock.files.place('video', video, isHere: true);
+      for (final other in middle.others) {
+        other.files.place('video', video);
+      }
+      await middle.meet();
+      await middle.pass(const Duration(seconds: 60));
+      expect(middle.stock.files.given, lessThan(110 * 1024));
+      final wanted = [
+        for (final (_, end) in middle.ends)
+          end.types.where((type) => type == 'fetch').length,
+      ];
+      expect(wanted, everyElement(greaterThan(25)));
+      await middle.end();
+    });
+
+    testWidgets('lets all videos wait for an SOS of one phone', (tester) async {
+      final middle = _Middle(tester);
+      for (var i = 0; i < 2; i++) {
+        final video = _file(_piece + i);
+        middle.others[i].files.place('video $i', video, isHere: true);
+        middle.stock.files.place('video $i', video);
+      }
+      final another = _file(_piece + 9);
+      middle.stock.files.place('another', another, isHere: true);
+      middle.others.last.files.place('another', another);
+      await middle.meet();
+      for (var i = 0; i < 6; i++) {
+        await middle.pass(Duration(milliseconds: 5000 + i * 110));
+        middle.others.last.add([
+          stockItem('sos $i', priority: MessagePriority.critical),
+        ]);
+        await middle.until(
+          () => middle.ends.last.$1.types.where((it) => it == 'ask').length > i,
+        );
+        final (asked, given) = (middle.asked, middle.stock.files.given);
+        await middle.until(() => middle.stock.taken.contains('sos $i'));
+        // Those that were on their way already are one of each.
+        expect([
+          for (final (j, n) in middle.asked.indexed) n - asked[j],
+        ], everyElement(lessThanOrEqualTo(1)));
+        expect(middle.stock.files.given - given, lessThanOrEqualTo(1024));
+        final before = middle.got;
+        await middle.pass(const Duration(seconds: 8));
+        for (var j = 0; j < 2; j++) {
+          expect(middle.got[j], greaterThan(before[j]));
+        }
+      }
+      await middle.end();
+    });
+
+    testWidgets('does not wait for good when that SOS never comes', (
+      tester,
+    ) async {
+      final middle = _Middle(tester);
+      final video = _file(_piece);
+      middle.others.first.files.place('video', video, isHere: true);
+      middle.stock.files.place('video', video);
+      await middle.meet();
+      await middle.pass(const Duration(seconds: 5));
+      middle.others.last
+        ..isSlow = true
+        ..add([stockItem('sos', priority: MessagePriority.critical)]);
+      await middle.pass(const Duration(seconds: 2));
+      final before = middle.got.first;
+      await middle.pass(const Duration(seconds: 7));
+      expect(middle.got.first, before);
+      await middle.pass(const Duration(seconds: 5));
+      expect(middle.got.first, greaterThan(before));
+      expect(middle.stock.taken, isEmpty);
+      await middle.end();
+    });
+
+    testWidgets('goes on with the others when one says nothing more', (
+      tester,
+    ) async {
+      final middle = _Middle(tester);
+      for (var i = 0; i < 2; i++) {
+        final video = _file(_piece + i);
+        middle.others[i].files.place('video $i', video, isHere: true);
+        middle.stock.files.place('video $i', video);
+      }
+      middle.others.first.files.isSilent = true;
+      await middle.meet();
+      await middle.pass(const Duration(seconds: 30));
+      expect(middle.asked.first, 1);
+      expect(middle.got[1], greaterThan(30 * 1024));
+      await middle.end();
+    });
+  });
+
   testWidgets('a photo travels, and a third phone can get it next', (
     tester,
   ) async {

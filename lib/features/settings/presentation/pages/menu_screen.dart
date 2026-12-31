@@ -34,7 +34,9 @@ class MenuScreen extends StatelessWidget {
   final bool isNotKept;
   final VoidCallback onPrivacy;
   final VoidCallback onReadiness;
-  final VoidCallback onAccess;
+
+  /// Null when this version has no accounts.
+  final VoidCallback? onAccess;
 
   @override
   Widget build(BuildContext context) {
@@ -62,12 +64,13 @@ class MenuScreen extends StatelessWidget {
               details: [texts.readinessSubtitle],
               onTap: onReadiness,
             ),
-            SignRow(
-              icon: RescueIcons.identity,
-              title: texts.menuAccess,
-              details: [texts.menuAccessNote],
-              onTap: onAccess,
-            ),
+            if (onAccess != null)
+              SignRow(
+                icon: RescueIcons.identity,
+                title: texts.menuAccess,
+                details: [texts.menuAccessNote],
+                onTap: onAccess,
+              ),
           ],
         ),
         const SizedBox(height: RescueSpace.l),

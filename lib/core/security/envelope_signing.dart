@@ -68,30 +68,35 @@ class DeviceEnvelopeSigner {
 ///
 /// This does not say who the person is or that the content is true.
 Future<bool> hasValidSignature(MessageEnvelope envelope) async {
+  final signer = await signerOf(envelope.content, envelope.signature);
+  final clock = envelope.content['logicalClock'];
+  return signer != null && clock is Map && clock['nodeId'] == signer;
+}
+
+/// The device that signed exactly this, or null when the signature is wrong.
+Future<String?> signerOf(
+  Map<String, Object?> content,
+  EnvelopeSignature signature,
+) async {
   try {
-    final signature = envelope.signature;
     final publicKey = _decode(signature.publicKey);
-    if (isWeakPublicKey(publicKey)) return false;
+    if (isWeakPublicKey(publicKey)) return null;
     final sender = DeviceIdentity.fromPublicKey(
       publicKey,
       createdAt: DateTime.utc(1970),
     );
-    final clock = envelope.content['logicalClock'];
-    if (signature.keyId != sender.keyId ||
-        clock is! Map ||
-        clock['nodeId'] != sender.deviceId) {
-      return false;
-    }
-    return await Ed25519().verify(
-      envelope.signingInput,
+    if (signature.keyId != sender.keyId) return null;
+    final isValid = await Ed25519().verify(
+      signingInputFor(content),
       signature: Signature(
         _decode(signature.value),
         publicKey: SimplePublicKey(publicKey, type: KeyPairType.ed25519),
       ),
     );
+    return isValid ? sender.deviceId : null;
   } on Object {
-    // Malformed input from another phone is an invalid signature, not a crash.
-    return false;
+    // Malformed input from outside is an invalid signature, not a crash.
+    return null;
   }
 }
 

@@ -1,11 +1,5 @@
 import { Logger } from "@nestjs/common";
-import type { NestExpressApplication } from "@nestjs/platform-express";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { AddressInfo } from "node:net";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 
-import { createApp } from "../src/create-app";
 import {
   GatewayAnswer,
   maxBatchBytes,
@@ -15,60 +9,29 @@ import {
   decodeCompact,
   maxTextEnvelopeBytes,
   MessageEnvelope,
-  messageLifetime,
 } from "../src/protocol/message-envelope";
-import { testCentre, testKey, TestPhone } from "./support/test-phone";
+import { RunningServer, startServer } from "./support/running-server";
+import { TestPhone, today } from "./support/test-phone";
 
 Logger.overrideLogger(false);
 
 describe("POST /api/mobile/gateway/batch", () => {
   const phone = new TestPhone("rescuemesh test phone");
   const server = new TestPhone("rescuemesh test organisation");
-  const folder = mkdtempSync(join(tmpdir(), "rescuemesh-"));
-  let app: NestExpressApplication;
-  let address: string;
+  let running: RunningServer;
 
   beforeAll(async () => {
-    const serverKeyFile = join(folder, "server.pem");
-    writeFileSync(
-      serverKeyFile,
-      testKey("rescuemesh test organisation").export({
-        type: "pkcs8",
-        format: "pem",
-      }),
-    );
-    app = await createApp({
-      name: "exercise",
-      port: 0,
-      corsOrigins: [],
-      dataDirectory: join(folder, "data"),
-      serverKeyFile,
-      centre: testCentre,
-    });
-    await app.listen(0, "127.0.0.1");
-    const { port } = app.getHttpServer().address() as AddressInfo;
-    address = `http://127.0.0.1:${port}/api/mobile/gateway/batch`;
+    running = await startServer();
   });
 
-  afterAll(async () => {
-    await app.close();
-    rmSync(folder, { recursive: true });
-  });
+  afterAll(() => running.stop());
 
   const post = (body: string): Promise<Response> =>
-    fetch(address, {
+    fetch(`${running.address}/api/mobile/gateway/batch`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body,
     });
-
-  const today = (): Partial<MessageEnvelope> => {
-    const now = Date.now();
-    return {
-      createdAt: new Date(now).toISOString(),
-      expiresAt: new Date(now + messageLifetime).toISOString(),
-    };
-  };
 
   it("answers with a receipt of the key that it was given", async () => {
     const batch = phone.batch([phone.message(today())]);

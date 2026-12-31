@@ -859,3 +859,15 @@ function isIsoDate(value: unknown): value is string {
     !Number.isNaN(Date.parse(value))
   );
 }
+
+/** Whether it has these fields and no other ones. */
+export function hasOnly(
+  value: unknown,
+  fields: string[],
+): value is Record<string, unknown> {
+  return (
+    isRecord(value) &&
+    Object.keys(value).length === fields.length &&
+    fields.every((field) => field in value)
+  );
+}
