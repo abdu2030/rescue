@@ -5,7 +5,6 @@ export interface BackendEnvironment {
   name: RescueEnvironment;
   port: number;
   corsOrigins: string[];
-  jwtSecret?: string;
 
   /** Where the reports are stored. */
   dataDirectory: string;
@@ -15,6 +14,12 @@ export interface BackendEnvironment {
 
   /** For whom the phones lock their reports. */
   centre: CentreEnvironment;
+
+  /**
+   * How long, in milliseconds, a phone without internet may go on after its
+   * authorisation ended.
+   */
+  offlineGrace: number;
 }
 
 export interface CentreEnvironment {
@@ -43,17 +48,11 @@ export function loadEnvironment(
   const name = parseEnvironment(source.RESCUEMESH_ENV ?? "development");
   const port = parsePort(source.PORT ?? "3000");
   const corsOrigins = parseCsv(source.CORS_ORIGINS);
-  const jwtSecret = source.RESCUEMESH_JWT_SECRET;
-
-  if (name === "production" && !jwtSecret) {
-    throw new Error("RESCUEMESH_JWT_SECRET is required in production.");
-  }
 
   return {
     name,
     port,
     corsOrigins,
-    jwtSecret,
     // Only a developer may lose reports, or answer with a key for one day.
     dataDirectory: read(source, "RESCUEMESH_DATA_DIR", name, "data"),
     serverKeyFile:
@@ -61,6 +60,7 @@ export function loadEnvironment(
         ? source.RESCUEMESH_SERVER_KEY_FILE
         : read(source, "RESCUEMESH_SERVER_KEY_FILE", name),
     centre: parseCentre(source, name),
+    offlineGrace: parseHours(source.RESCUEMESH_OFFLINE_GRACE_HOURS ?? "72"),
   };
 }
 
@@ -109,6 +109,18 @@ function parsePort(value: string): number {
   }
 
   return port;
+}
+
+/** At most a month, because a role that was taken away counts so long. */
+function parseHours(value: string): number {
+  const hours = Number(value);
+  if (!value || !Number.isInteger(hours) || hours < 0 || hours > 720) {
+    throw new Error(
+      "RESCUEMESH_OFFLINE_GRACE_HOURS must be an integer between 0 and 720.",
+    );
+  }
+
+  return hours * 60 * 60 * 1000;
 }
 
 function parseCsv(value?: string): string[] {

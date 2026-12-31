@@ -1,0 +1,59 @@
+{
+  "name": "a phone proves its key to the server and gets what it may do without internet",
+  "testKeyLabel": "rescuemesh test phone",
+  "serverKeyLabel": "rescuemesh test organisation",
+  "at": "2026-08-05T09:00:00.000Z",
+  "registration": {
+    "registration": {
+      "type": "device.registration.v1",
+      "challenge": "LdAL134CIs7YgmZUganB2fkHMJ0W4F7QB6HqY5KEd6k",
+      "label": "የእኔ ስልክ",
+      "platform": "android",
+      "appVersion": "0.1.0",
+      "capabilities": {
+        "type": "session.capabilities.v1",
+        "messageVersions": [
+          "rescuemesh.message-envelope.v1.1"
+        ],
+        "takes": [
+          "incident.report.created.v1",
+          "incident.sos.created.v1"
+        ],
+        "maxMessageBytes": 16384,
+        "maxChunkBytes": 262144
+      }
+    },
+    "signature": {
+      "algorithm": "ed25519",
+      "keyId": "key_dev_63a872ee399ccefe66fd91c7_ed25519_3e6526d7c36753e7",
+      "publicKey": "128ViHVjri0W4wBCRVOr4imXQLVFyuBvTEeR0IgBehY",
+      "value": "p74ztdJN_vBbVsmFvi8K5mVrK3djflxUg5GsfNgQMGpZxG9dFRS6IB3Vuahb_-fY6xKM531KwygPPPnQq-btCg"
+    }
+  },
+  "authorisation": {
+    "snapshot": {
+      "type": "authorisation.snapshot.v1",
+      "snapshotId": "snap_16a0eeb0791b6c92451fd284dd9f599e",
+      "deviceId": "dev_63a872ee399ccefe66fd91c7",
+      "accountId": "acc_abeba",
+      "exercise": true,
+      "issuedAt": "2026-08-05T09:00:00.000Z",
+      "expiresAt": "2026-08-06T09:00:00.000Z",
+      "graceEndsAt": "2026-08-09T09:00:00.000Z",
+      "grants": [
+        {
+          "organisationId": "org_fire",
+          "organisationName": "Fire brigade",
+          "role": "responder",
+          "expiresAt": "2026-08-09T09:00:00.000Z"
+        }
+      ]
+    },
+    "signature": {
+      "algorithm": "ed25519",
+      "keyId": "key_dev_c968d6f8f18f43664e381976_ed25519_d51f56896687ed67",
+      "publicKey": "uQWMsziGfhrjv_IpotPA2fU8GdLzV5dO_lX5w5hlftM",
+      "value": "kkPKGyQSQ1bxsPVT9bef4iST-5B2jTf7xtKb2ZXnbld_21hThKnDWHz7bLUkxk38ciMKcudIQyRF3vIeUyjLBg"
+    }
+  }
+}

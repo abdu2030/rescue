@@ -57,10 +57,6 @@ export class MessageStore {
         given_at INTEGER NOT NULL
       ) STRICT;
 
-      CREATE TABLE IF NOT EXISTS revoked_devices (
-        device_id TEXT PRIMARY KEY
-      ) STRICT;
-
       CREATE TABLE IF NOT EXISTS receipt_counter (
         id INTEGER PRIMARY KEY CHECK (id = 1),
         value INTEGER NOT NULL
@@ -150,20 +146,6 @@ export class MessageStore {
       .prepare(`UPDATE receipt_counter SET value = value + 1 RETURNING value`)
       .get() as { value: number };
     return row.value;
-  }
-
-  isRevoked(deviceId: string): boolean {
-    return (
-      this.database
-        .prepare(`SELECT 1 FROM revoked_devices WHERE device_id = ?`)
-        .get(deviceId) !== undefined
-    );
-  }
-
-  revoke(deviceId: string): void {
-    this.database
-      .prepare(`INSERT OR IGNORE INTO revoked_devices VALUES (?)`)
-      .run(deviceId);
   }
 
   answerTo(

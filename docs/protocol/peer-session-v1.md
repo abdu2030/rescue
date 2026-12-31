@@ -272,7 +272,7 @@ There is no server that registers devices yet. So nothing sets `revoked` today, 
 - When somebody cancels a report that another phone has just asked for, that phone does not get it and is not told why.
 - A report that was cancelled early may never reach the coordination centre. Then the centre gets only the cancellation, with the number of the incident and the reason.
 - A phone that has not met the cancellation yet goes on passing the report. The cancellation follows it, but it can be late.
-- A phone keeps a withdrawn device's messages from travelling only when it knows that the device was withdrawn. Nothing tells it before registration exists.
+- A phone keeps a withdrawn device's messages from travelling only when it knows that the device was withdrawn. Nothing tells it yet, see `accounts-and-devices-v1.md`.
 - When only one phone is around, somebody can guess that the old and the new name belong together, because one appears when the other disappears.
 - If the storage cannot be read, blocked phones are not recognised. Strangers must still be able to pass an SOS on.
 - The number proves the phone, not the person who holds it.

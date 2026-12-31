@@ -5,7 +5,7 @@ import { join } from "node:path";
 
 import { GatewayService } from "../src/gateway/gateway.service";
 import { MessageStore } from "../src/gateway/message-store";
-import { ServerIdentity } from "../src/gateway/server-identity";
+import { ServerIdentity } from "../src/server-identity/server-identity";
 import {
   GatewayAnswer,
   GatewayRefusal,
@@ -55,7 +55,9 @@ describe("GatewayService", () => {
     );
   }
 
-  beforeEach(() => open());
+  beforeEach(() => {
+    open();
+  });
   afterEach(() => store.close());
 
   function take(
@@ -394,15 +396,6 @@ describe("GatewayService", () => {
     expect(take([fresh], later)).toEqual([
       expect.objectContaining({ outcome: "received" }),
     ]);
-  });
-
-  it("takes nothing of a withdrawn device", () => {
-    store.revoke(writer.deviceId);
-
-    expect(take([writer.message()])).toEqual([refused("revoked")]);
-    expect(() => take([carrier.message()], now, writer)).toThrow(
-      expect.objectContaining({ status: 403 }),
-    );
   });
 
   it("slows down a phone that sends too much", () => {

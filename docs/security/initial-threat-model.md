@@ -7,14 +7,14 @@ This document captures the Week 1, Day 3 safety baseline for RescueMesh. It is i
 Covered systems:
 
 - Flutter mobile app.
-- NestJS backend, which takes locked reports from phones. It runs only on the computers of developers yet.
+- NestJS backend, which takes locked reports from phones, and knows accounts and their phones. It runs only on the computers of developers yet.
 - Future offline queue, map packages, and mesh delivery adapters. The part that talks to the radio exists, see "Phones Nearby".
 - GitHub CI and issue workflow where safety or sensitive data can be exposed accidentally.
 
 Out of scope for this initial model:
 
 - Final cryptographic protocol design for mesh transport.
-- Production identity provider selection.
+- Signing in with an identity provider of an organisation. The server has accounts of its own.
 - Jurisdiction-specific legal retention schedules.
 - Medical, fire, police, or ambulance dispatch authority integration.
 
@@ -41,7 +41,7 @@ Required wording principles:
 | Operational | Incident category, approximate location, assignment status, mesh delivery state | Store only as needed for active incident handling and audit. | Share only inside the relevant organisation, role, and incident scope. |
 | Sensitive personal | Name, phone number, exact location, photos, voice notes, device identifiers | Encrypt at rest when persistence is added. Minimise by default. | Share only after consent or legitimate operational authority. |
 | Highly sensitive | Medical notes, victim identity, child information, precise home location, credentials, tokens | Avoid collecting unless explicitly required. Encrypt and tightly audit if added later. | Never expose to guest users, public alerts, logs, issue templates, or diagnostics exports. |
-| Secret | API keys, JWT secrets, signing keys, service-account files | Never commit. Inject through local env files or protected secret stores. | Never display in UI, logs, reports, or support exports. |
+| Secret | API keys, passwords, session secrets, invitations, signing keys, service-account files | Never commit. Inject through local env files or protected secret stores. | Never display in UI, logs, reports, or support exports. |
 
 ## Actors and Trust Levels
 
@@ -52,7 +52,7 @@ Required wording principles:
 | Volunteer | Medium | Citizen tools plus volunteer assistance context approved by an organisation. |
 | Responder | High | Assignments, field updates, mesh state, and operational alerts for assigned scope. |
 | Field coordinator | Highest app role | Field map, incidents, teams, alerts, and coordination for authorised organisation scope. |
-| Organisation admin | Future privileged role | Invite, revoke, and audit users/devices for an organisation. Not yet implemented in mobile roles. |
+| Administrator | Highest role of an organisation | Invites and removes members, and blocks their phones. Only over the addresses of the server yet, without screens. |
 | Backend operator | Infrastructure trust | Operates service runtime and secrets; must not access incident data without audit. |
 | Attacker | Untrusted | May submit false reports, steal devices, scrape logs, replay messages, or abuse public workflows. |
 
@@ -62,7 +62,7 @@ Required wording principles:
 - A user may have different roles in different organisations; role checks must include organisation id, not only user id.
 - Cross-organisation incident visibility is denied by default.
 - Exercise organisations must not write into production incident stores.
-- Device revocation must stop future sync of authorised organisation data to that device.
+- Blocking a device stops everything that the server gives to it. Without internet, what it has ends after four days at most.
 - Admin operations require audit events and should not be available in guest or citizen UI.
 
 ## Guest-Mode Limits
@@ -86,7 +86,7 @@ Guest users must not:
 - Invite users, revoke devices, administer organisations, or export operational datasets.
 - Bypass rate limits, local abuse controls, or content moderation of the backend.
 
-Until registration exists, everybody is a guest. The switch to other roles, the example authorisation, and invented alerts exist only in development builds. `test/app/guest_screens_test.dart` and `test/app/guest_report_test.dart` press every button of a production build and fail when a page appears that is not on the list for guests.
+Whoever signs in also sees their organisations, roles, and phones. Everything else is still the same as for a guest. The switch to other roles and invented alerts exist only in development builds. `test/app/guest_screens_test.dart` and `test/app/guest_report_test.dart` press every button of a production build and fail when a page appears that is not on the list for guests.
 
 ## Abuse Cases and Baseline Controls
 
@@ -110,8 +110,14 @@ Until registration exists, everybody is a guest. The switch to other roles, the 
 | False emergency report spam | Responders waste time or miss real incidents. | The backend limits what each phone and each writer sends. Preserve local queued state, flag repeated reports, and require authority acknowledgement before escalation labels. |
 | A phone in the middle of two others | It reads or holds back what they exchange. | Signed keys inside an encrypted handshake, and six digits that people compare. Reports have a signature of their own, so nobody on the way can change them. |
 | Recognising a phone by its radio | Somebody follows a person who hides. | A random name that changes every 15 minutes, device keys only inside the encryption, and a button that turns the search off. |
-| Impersonating responders | Users may trust unsafe instructions. | Use organisation-scoped roles, signed sessions, device revocation, and clear role labels. |
-| Stolen phone with cached data | Sensitive reports or maps exposed. | Require secure unlock for protected views, minimise guest data, encrypt future persistence, allow remote revocation for organisation data. |
+| Impersonating responders | Users may trust unsafe instructions. | Accounts only by invitation, roles for each organisation that the server signs, phones that prove their key, and blocking. |
+| Guessing a password | A stranger acts as a member of an organisation. | At least 12 characters, scrypt, and ten tries for each address in 15 minutes. The answer and its time say nothing about whether an address has an account. A second factor is missing. |
+| Stealing a session | A stranger acts as a member of an organisation. | The secret is in the secure storage of the phone, and the server has only its hash. Inviting, removing, and blocking need the password again. |
+| Passing on an invitation | Somebody else gets the role. | It is bound to one address and role, works once, and ends after seven days. The server cannot check who owns the address, so administrators must give the code to the right person. |
+| Registering the phone of somebody else | Its reports look like those of another person, or a thief takes it out of the list of its owner. | The phone signs a challenge that counts once. A phone that is active for one account cannot be registered for another one. |
+| Stolen phone with an account | Data of an organisation is exposed. | The lock of the phone before every protected page, blocking from another phone or by an administrator, and an end after four days without internet, also when the clock was turned back. |
+| Blocking the phone of somebody who needs help | Nobody gets their SOS. | Blocking ends only what a member may do. SOS and reports of a blocked phone are taken as those of a guest. |
+| A false page that answers for the server | People are signed out in the middle of an incident. | The app acts only on refusals in the form of the server, over a checked `https` connection. |
 | Cross-organisation data leak | One group sees another group's incidents. | Include organisation scope in every query, sync topic, cache key, and audit event. |
 | Exercise data mistaken for real incident | Operational confusion. | Keep exercise environment visibly labelled and separated from production backend/data stores. |
 | Misleading delivery state | User assumes help is coming when no acknowledgement exists. | Only display delivery/acknowledgement states backed by durable events. |
@@ -134,6 +140,7 @@ Initial retention policy until jurisdiction-specific rules are defined:
 - Delivery events: keep as audit evidence for the related report while the report remains active.
 - Diagnostics exports: generate redacted, user-initiated exports only; do not auto-upload.
 - Map packages: expire by package metadata and remove when revoked or superseded.
+- Accounts: on the phone until signing out or blocking. On the server the e-mail address, roles, phones with their names and the time when they were last online, and the audit list. Nothing deletes them yet. A schedule must be set with the organisation before real use.
 - Secrets and tokens: keep only in secure runtime storage; rotate on suspected exposure.
 - Production incident records: final schedule must be set with the deploying organisation before launch.
 
@@ -147,10 +154,10 @@ Deletion must be truthful: deleting local data must not claim deletion from back
 - Silent mode is for people who hide. It makes this app dark and quiet, and it cannot silence calls or other apps. Help shows the band of an active SOS and the switch, so somebody who takes the phone can see both.
 - Until the first attempt to pass it on, a report can be removed from the phone without a trace of its content. After that it can be corrected or cancelled, and both add a signed message. Phones that already have the report keep its history, but do not pass it on any more.
 - Cancelling asks first, because it cannot be undone.
-- "My reports" shows the reports of this phone without another unlock, also to guests. Anyone who holds the unlocked phone can read, correct, and cancel them. The app lock described in `docs/security/device-security.md` does not cover this screen yet.
+- "My reports" shows the reports of this phone without another unlock, also to guests. Anyone who holds the unlocked phone can read, correct, and cancel them. The app lock described in `docs/security/device-security.md` does not cover this screen, because guests use it too.
 - "What this phone keeps" says in plain words what is stored, for how long, and what the app cannot do. It names only what this version does. A new feature that keeps something changes this page in the same change.
 - An alert looks official, in yellow with the stripes of a danger sign, only when it is from an authority and this phone has checked its signature. The word "official" in a message is not enough. `test/features/alerts/alerts_test.dart` fakes one and must fail to get that look. An alert that ended or was replaced stands below the active ones and shows no advice, because old advice can be wrong.
-- Until registration exists, the app refuses every receipt that speaks for the coordination centre, except those of the test server in builds that are not for production. It does not carry the others either.
+- The app refuses every receipt that speaks for the coordination centre, except those of the test server in builds that are not for production. It does not carry the others either.
 - The page after an SOS and the page after a report follow the receipts, like the report page. So "Only this phone has it" disappears when another phone has signed for it, and nothing that was proven is missing on the page that a person in danger looks at.
 - The steps of a report show how many phones carry it and when the first one took it. They never show which phone it was or where it was. The app keeps the signed receipts of its own reports as proofs. Each one names the device that signed it, and no place.
 
@@ -173,7 +180,7 @@ Remaining risks: flash storage may keep fragments of the temporary file until th
 
 Logs and diagnostics must not include:
 
-- JWTs, API keys, refresh tokens, or signing keys.
+- Passwords, session secrets, invitations, API keys, or signing keys.
 - Full exact location trails unless explicitly required and redacted.
 - Raw photos, audio, or unredacted incident descriptions.
 - Victim names, phone numbers, or responder private contact details.
@@ -220,7 +227,7 @@ After the person allowed it, the app finds phones nearby and connects to up to 3
 - A phone keeps no list of the phones it met. The column for it stays empty, and the counts of refusals name nobody. How much a phone gave in the last minute, and which messages it refused, are only in memory.
 - The person who carries messages for others never sees them. "What this phone keeps" says that they are there.
 - A stranger can ask for a list, but gets each part only once. What it writes is limited before it is decrypted, and a phone that breaks the rules is turned away.
-- No phone says a role or an organisation. Before devices are registered, nothing could prove that the other phone may know it.
+- No phone says a role or an organisation. Nothing could prove yet that the other phone may know it.
 - A phone keeps the device keys that its person compared or blocked, encrypted like everything else, until the person removes them. It does not keep strangers. It counts how often a phone was turned away for each reason, without the phone.
 - No independent expert has checked this protection, and the page says so (NFR-019).
 
@@ -234,6 +241,7 @@ When a build has the address of a server and the key of a centre, the phone hand
 - The phone sends no name of the app, of Android, or of the phone with a request.
 - Outside of development the address must begin with `https`. The app checks certificates as Android does and accepts no others. It does not follow a server to another address, and it reads at most 256 KB of an answer.
 - A sign-in page of a Wi-Fi network, or a false server with a valid certificate, can hold reports back but not confirm them. The phone then says that it did not reach the coordination centre, and goes on over other phones.
+- Whoever signs in tells the server which device is theirs. The server can then see which reports are from this person, and when the phone was online. "Access for organisations" says so before signing in, and "What this phone keeps" says it too. Of guests the server knows only a device id.
 - Uploading uses mobile data. At most 512 KB go in one request, an SOS needs about 1 KB, and photos are not uploaded yet.
 
 ## Security Requirements for Future Implementation
@@ -241,8 +249,8 @@ When a build has the address of a server and the key of a centre, the phone hand
 Before adding persistence, sync, or mesh transport, implement or decide:
 
 - Local encrypted storage strategy for sensitive personal and operational data.
-- Backend authentication and organisation-scoped authorisation model.
-- Audit event format for admin, delivery acknowledgement, revocation, and export actions.
+- A second factor and the way back after a forgotten password. Accounts, roles, and blocking exist, see `docs/protocol/accounts-and-devices-v1.md`.
+- Audit events for delivery acknowledgement and export. Those for accounts and devices exist.
 - The real key of the coordination centre, and who holds it. Reports are locked since Week 3, but only with a test key, see `docs/security/device-security.md`.
 - Replay protection and idempotency keys for delivery events of coordinators. Those for reports exist, see `docs/protocol/gateway-batch-v1.md`.
 - Limits for each internet address, a decision about logs in front of the server, and a retention schedule, before the server can be reached from the internet.

@@ -13,7 +13,9 @@ RescueMesh has four supported environments: development, staging, exercise, and 
 
 `production` cannot pass reports on yet, neither over other phones nor over the internet, because there is no coordination centre with a key. The other three lock reports with a test key and believe a test server, see `docs/security/device-security.md`.
 
-Invented alerts, the example authorisation, and the switch to other roles appear only in `development`. Everybody else could take them for real.
+The page "Access for organisations" needs the address of a server and its id. So `production` does not have it yet.
+
+Invented alerts and the switch to other roles appear only in `development`. Everybody else could take them for real.
 
 ## Flutter Configuration
 
@@ -42,7 +44,7 @@ RESCUEMESH_DATA_DIR=data
 RESCUEMESH_SERVER_KEY_FILE=/a/folder/outside/of/the/repository/server-ed25519.pem
 RESCUEMESH_CENTRE_ID=org_example
 RESCUEMESH_CENTRE_KEY=<public half of the X25519 key, as base64url>
-RESCUEMESH_JWT_SECRET=local-development-only
+RESCUEMESH_OFFLINE_GRACE_HOURS=72
 ```
 
 | Variable | In `development` | Everywhere else |
@@ -50,20 +52,31 @@ RESCUEMESH_JWT_SECRET=local-development-only
 | `RESCUEMESH_DATA_DIR` | `data`, which Git ignores | Required |
 | `RESCUEMESH_SERVER_KEY_FILE` | Without it, a new key for each run, which no phone believes | Required |
 | `RESCUEMESH_CENTRE_ID`, `RESCUEMESH_CENTRE_KEY` | Without them, the test centre of the app | The same in `staging` and `exercise`. Required in `production` |
+| `RESCUEMESH_OFFLINE_GRACE_HOURS` | 72, from 0 to 720 | The same. How long a phone goes on after its authorisation ended |
 
 `openssl genpkey -algorithm ed25519 -out server-ed25519.pem` makes a key for the server. The app must know its device id, see `docs/security/device-security.md`.
 
-### App and Server Together
+### The First Administrator
 
-Start the server with the test key, then run the test that uses the real code of both:
+Nobody can sign in before there is an organisation. After `npm run build`, and with the same variables as the server:
 
 ```bash
-flutter test --dart-define=RESCUEMESH_TEST_SERVER=http://127.0.0.1:3000 test/features/server_upload/real_server_test.dart
+npm run organisation -- "Fire brigade" admin@example.org
 ```
 
-Without the address this test is skipped, also on GitHub.
+It prints a code for this address, which works once within seven days. See `docs/protocol/accounts-and-devices-v1.md`.
 
-`RESCUEMESH_JWT_SECRET` is required in production. Real values belong in a secret manager or CI/CD protected secrets, never in Git.
+### App and Server Together
+
+Start the server with the test key, and make an organisation for `admin@example.org` as above. Then run the test that uses the real code of both, with the code that was printed:
+
+```bash
+flutter test --dart-define=RESCUEMESH_TEST_SERVER=http://127.0.0.1:3000 --dart-define=RESCUEMESH_TEST_INVITATION=XXXX-XXXX-XXXX test/app/real_server_test.dart
+```
+
+Without the address this test is skipped, also on GitHub. Without the code only the part with accounts is skipped.
+
+Real values belong in a secret manager or CI/CD protected secrets, never in Git.
 
 ## Secret Handling
 

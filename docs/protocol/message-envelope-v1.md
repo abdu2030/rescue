@@ -145,7 +145,7 @@ Each kind of message has one audience. A phone neither stores nor passes on a me
 | 3 | Responder or coordinator | Also task updates, hazards, and assignments | Role and organisation |
 | 4 | Organisation or server key | Also alerts, revocations, drop points, and receipts that say `received` | Official or organisation |
 
-The level is only a claim. A receiver that cannot prove a higher level treats the sender as level 0. Until registration exists, the app signs everything with level 0.
+The level is only a claim. A receiver that cannot prove a higher level treats the sender as level 0. The app signs everything with level 0, also when somebody is signed in, because other phones cannot check a registration yet.
 
 The limits apply where messages are accepted from other phones. They never stop a person from saving a report on their own phone.
 
@@ -259,7 +259,7 @@ A phone accepts a receipt only when all of this is true:
 
 Any other receipt changes nothing. When it is about a message of this phone and fails rule 3 to 6, the audit log records the refusal.
 
-- Until registration exists, no signer can prove a level above 0. There is one exception: the test server, whose device id is built into development, staging, and exercise builds (`AppEnvironmentConfig.centreServerId`). From everybody else, the app refuses every `received`, `acknowledged`, `verified`, and `rejected` receipt. A production build knows no server and refuses all of them.
+- No phone can prove a level above 0 to another one yet, see `accounts-and-devices-v1.md`. There is one exception: the test server, whose device id is built into development, staging, and exercise builds (`AppEnvironmentConfig.centreServerId`). From everybody else, the app refuses every `received`, `acknowledged`, `verified`, and `rejected` receipt. A production build knows no server and refuses all of them.
 - A phone signs its `relayed` receipt after the message is in its storage, never before, and its `uploaded` receipt after the server answered that it has the message. For its own messages it always does. For a message of somebody else it signs `uploaded` only when it could not keep the answer of the centre, which says more. See `gateway-batch-v1.md`.
 - `relayed` and `uploaded` are statements of phones that nobody checked. One person can sign with many keys, so a high number of phones proves nothing. The app keeps at most 50 of each per message, and 20 refusals per report.
 - Expiry stops a receipt from being passed on. One that arrives late still proves its state.
@@ -275,7 +275,7 @@ A receipt can be read by everybody who carries it. So who may carry it depends o
 | `received`, `acknowledged`, `verified`, `rejected` | Over any phone, 7 at most, also over those that never had the message | It names the writer and the centre, and no phone in between. For the writer it matters most |
 
 - **The `relayed` receipt for a report** goes with the answer to the phone that brought it. That for a photo or recording comes later, when the whole file is there, so it is offered to every phone nearby. So is `uploaded`.
-- **A phone carries the word of the centre only when the signer has proved the level in the table above.** Otherwise anybody could fill phones with invented answers. Until registration exists, that is only the test server. All others are refused as `notAllowed`.
+- **A phone carries the word of the centre only when the signer has proved the level in the table above.** Otherwise anybody could fill phones with invented answers. Now that is only the test server. All others are refused as `notAllowed`.
 - **One answer of the centre for each message.** A later one, such as `acknowledged` after `received`, takes the place of the earlier one. It also deletes the `relayed` and `uploaded` receipts of other phones about this message, because they tell the writer nothing new. An answer that says less than the one that is here is not taken.
 - **Three phones that say the same** about one message are enough. A receipt about a message that the phone does not carry is not taken.
 - **When the writer has the word of a phone,** the carrier deletes its copy at once. All others are deleted after 72 hours. So no phone collects a history of who was near whom.

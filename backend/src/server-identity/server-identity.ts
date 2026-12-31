@@ -16,6 +16,7 @@ import {
   messageLifetime,
   namesOfKey,
   payloadHashFor,
+  SignatureMetadata,
 } from "../protocol/message-envelope";
 
 /** The key with which this server speaks for the coordination centre. */
@@ -61,8 +62,18 @@ export class ServerIdentity {
       payloadHash: payloadHashFor(payload),
       encryption: { mode: "unsealed" },
     } satisfies Omit<MessageEnvelope, "signature" | "hopsMade">;
-    const signature = {
-      algorithm: "ed25519" as const,
+    const envelope: MessageEnvelope = {
+      ...content,
+      signature: this.signatureOf(content),
+      hopsMade: 0,
+    };
+    return encodeCompact(envelope, payload).toString("base64url");
+  }
+
+  /** The content has to say what it is, so that it never fits something else. */
+  signatureOf(content: object): SignatureMetadata {
+    return {
+      algorithm: "ed25519",
       keyId: this.keyId,
       publicKey: this.publicKey,
       value: sign(
@@ -71,8 +82,6 @@ export class ServerIdentity {
         this.key,
       ).toString("base64url"),
     };
-    const envelope: MessageEnvelope = { ...content, signature, hopsMade: 0 };
-    return encodeCompact(envelope, payload).toString("base64url");
   }
 }
 

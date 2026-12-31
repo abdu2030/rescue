@@ -13,7 +13,6 @@ describe("loadEnvironment", () => {
       const environment = loadEnvironment({
         RESCUEMESH_ENV: name,
         PORT: "3000",
-        RESCUEMESH_JWT_SECRET: "test-secret",
         ...storage,
       });
 
@@ -44,7 +43,6 @@ describe("loadEnvironment", () => {
   it("never uses the test centre for real reports", () => {
     const production = {
       RESCUEMESH_ENV: "production",
-      RESCUEMESH_JWT_SECRET: "test-secret",
       ...storage,
     };
 
@@ -59,10 +57,17 @@ describe("loadEnvironment", () => {
     });
   });
 
-  it("requires a JWT secret in production", () => {
-    expect(() =>
-      loadEnvironment({ RESCUEMESH_ENV: "production", PORT: "3000" }),
-    ).toThrow("RESCUEMESH_JWT_SECRET is required in production.");
+  it("lets a phone without internet go on for three days, or as set", () => {
+    const hour = 60 * 60 * 1000;
+    const graceOf = (hours?: string): number =>
+      loadEnvironment({ RESCUEMESH_OFFLINE_GRACE_HOURS: hours }).offlineGrace;
+
+    expect(graceOf()).toBe(72 * hour);
+    expect(graceOf("0")).toBe(0);
+    expect(graceOf("720")).toBe(720 * hour);
+    for (const wrong of ["", "-1", "1.5", "721", "long"]) {
+      expect(() => graceOf(wrong)).toThrow("RESCUEMESH_OFFLINE_GRACE_HOURS");
+    }
   });
 
   it("rejects unsupported environments", () => {
