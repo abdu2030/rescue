@@ -12,6 +12,7 @@ import 'package:rescue/core/protocol/phone_capabilities.dart';
 import 'package:rescue/core/protocol/receipt_state.dart';
 import 'package:rescue/core/security/device_identity.dart';
 import 'package:rescue/features/mesh_status/domain/known_phones.dart';
+import 'package:rescue/features/mesh_status/domain/fair_share.dart';
 import 'package:rescue/features/mesh_status/domain/message_exchange.dart';
 import 'package:rescue/features/mesh_status/domain/message_stock.dart';
 import 'package:rescue/features/mesh_status/domain/phone_talk.dart';
@@ -604,6 +605,30 @@ void main() {
       expect(there.taken, ['for you']);
       expect(here.proven, ['for you']);
     });
+
+    for (final priority in [MessagePriority.critical, MessagePriority.normal]) {
+      testWidgets('a ${priority.name} report and its file are known before the '
+          'news about them', (tester) async {
+        const count = HandoverLimit.forUrgent + 5;
+        await meet(
+          tester,
+          first: [
+            for (final (kind, type) in [
+              ('report', PayloadType.sosCreated),
+              ('file', PayloadType.attachmentAdded),
+              ('news', PayloadType.messageReceipt),
+            ])
+              for (var i = 0; i < count; i++)
+                stockItem('$kind $i', payloadType: type, priority: priority),
+          ],
+        );
+        await pass(tester);
+        expect(there.taken.map((id) => id.split(' ').first), [
+          for (final kind in ['report', 'file', 'news'])
+            ...List.filled(count, kind),
+        ]);
+      });
+    }
 
     testWidgets('one message that is refused does not stop the others', (
       tester,

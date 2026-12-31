@@ -30,6 +30,7 @@ class StoredPhone {
     required this.clock,
     this.isExercise = true,
     int mostBytes = 200 * 1024 * 1024,
+    ProvenTrustLevel provenTrustLevel = nobodyIsRegistered,
   }) : signer = DeviceEnvelopeSigner(MemoryDeviceIdentities(seed: seed)) {
     outbox = IncidentOutbox(
       store: store,
@@ -37,7 +38,12 @@ class StoredPhone {
       isExercise: isExercise,
       clock: clock,
     );
-    receipts = DeliveryReceipts(store: store, signer: signer, clock: clock);
+    receipts = DeliveryReceipts(
+      store: store,
+      signer: signer,
+      provenTrustLevel: provenTrustLevel,
+      clock: clock,
+    );
     inbox = MessageInbox(
       store: store,
       signer: signer,
@@ -243,11 +249,13 @@ class WatchedFiles extends OutgoingFiles {
 Future<MessageEnvelope> signReceiptOf(
   StoredPhone phone,
   DeliveryReceipt receipt,
-  MessageEnvelope about,
-) => signReceipt(
+  MessageEnvelope about, {
+  SenderTrustLevel trustLevel = SenderTrustLevel.guest,
+}) => signReceipt(
   phone.signer,
   receipt,
   about: about,
   logicalCounter: 100,
   now: phone.clock(),
+  trustLevel: trustLevel,
 );

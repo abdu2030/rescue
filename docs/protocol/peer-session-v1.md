@@ -70,7 +70,7 @@ A phone never sends everything it has. It offers a list of short ids, and the ot
 
 | `type` | From | Fields | Meaning |
 | --- | --- | --- | --- |
-| `session.offer.v1` | The phone that gives | `count`, `digest`, `first` | "I can give you this many messages. These new ones are critical." |
+| `session.offer.v1` | The phone that gives | `count`, `digest`, `first` | "I can give you this many messages. These new reports are critical." |
 | `session.show.v1` | The phone that asks | `from`, `parts` | "Show me your list from this place on." |
 | `session.list.v1` | The phone that gives | `from`, `to`, `ids` | The list between two places, up to 100 ids, the most important message first |
 | `session.ask.v1` | The phone that asks | `ids` | "I do not have these. Please give them to me." |
@@ -81,10 +81,10 @@ A phone never sends everything it has. It offers a list of short ids, and the ot
 - **Parts:** the radio is slow. Two phones measured about 2 KB in a second in each direction, so a list of 3000 ids took 16 seconds. When the list needs more than one message, the phone that asks once sends `parts` of its own list. The first letter of an id tells its part, so there are 64, in the order of the base64url alphabet. Each has four letters: the first three bytes of SHA-256 over the ids in it, sorted and joined. The other phone then leaves out all ids in parts that are the same. `to` says where the rest of the list begins, because places are left out.
 - **What is newer:** a message never changes. A correction or a cancellation is a message of its own, so a phone that has only the report is missing it, and asks for it alone.
 - **New messages:** the list only grows during a connection. When a phone gets one more message, it makes a new offer, and the other phone asks for the list from the place it knows. None of these texts is longer than 2 KB, so nothing waits long behind a list.
-- **A new SOS overtakes the list:** an offer names up to 20 new critical messages in `first`. When there are more, these are the ones that came last. The other phone asks for them at once, also when it has seen only the beginning of a long list. So a new SOS needs two short texts, however much is still missing. `first` is left out when there is none, and naming more ids than the list grew by is an error.
-- **In the list** are only messages that may leave the phone now and that the other phone takes: locked, or a receipt for the other phone, not expired, with hops left, not cancelled, not written by a device that was withdrawn, their waiting time over, of a kind in `takes`, and not larger than `maxMessageBytes`. A phone that has nothing to give says nothing.
+- **A new SOS overtakes the list:** an offer names up to 20 new critical reports in `first`. Descriptions of files and receipts are never in it, because they help only a phone that has the report. When there are more, these are the ones that came last. The other phone asks for them at once, also when it has seen only the beginning of a long list. So a new SOS needs two short texts, however much is still missing. `first` is left out when there is none, and naming more ids than the list grew by is an error.
+- **In the list** are only messages that may leave the phone now and that the other phone takes: locked, or a receipt that the other phone may carry, not expired, with hops left, not cancelled, not written by a device that was withdrawn, their waiting time over, of a kind in `takes`, and not larger than `maxMessageBytes`. A phone that has nothing to give says nothing.
 - A message that a coordinator has confirmed is not offered any more. `uploaded` does not stop it, because that is only the word of another phone.
-- A receipt is offered only to the device that it is for.
+- A receipt of a phone that this one only carries is offered to nobody but the writer. Its own receipts for files and uploads, and what the coordination centre says, are offered to every phone. See "How a Receipt Comes Back" in `message-envelope-v1.md`.
 - A phone asks for at most 180 messages at the same time, the most important first. It asks for more when these have arrived, see "A Fair Share".
 
 ## Handing a Message Over
@@ -95,7 +95,7 @@ The phone that was asked gives one message, as the compact form of `message-enve
 | --- | --- | --- | --- |
 | `session.answer.v1` | The phone that got it | `id`, `here`, `receipt` | "It is stored here", with a signed receipt in the compact form, or "I did not store it". A receipt does not get a receipt. Without `id`, and with `here` false: "I cannot read that" |
 
-- **Order:** before each message, the phone looks for the most important one that was asked for. First come those that it named in `first`, the latest offer before the earlier ones. Then it goes by priority, and a report goes before a receipt. So a new SOS waits for one message at most. The largest report needed 5 seconds between two phones.
+- **Order:** before each message, the phone looks for the most important one that was asked for. First come those that it named in `first`, the latest offer before the earlier ones. Then it goes by priority, and with the same priority a report goes before the description of a file, and that before a receipt. So a new SOS waits for one message at most. The largest report needed 5 seconds between two phones.
 - **What is equally important** goes in the order of the ids, and these are different in each conversation. So phones that have the same messages do not all begin with the same one, see "The Same Message From Several Phones".
 - **Before the first byte leaves,** the phone notes the attempt in its storage. Then a report cannot be removed without a trace any more, see `docs/persistence/local-schema.md`.
 - **Before it is stored,** the other phone checks everything it can without opening the message:
@@ -109,6 +109,7 @@ The phone that was asked gives one message, as the compact form of `message-enve
 | `full` | Its writer has used its share, or this phone is full of messages that matter more, see "A Fair Share" |
 | `failed` | The storage did not work |
 
+- A receipt that tells its writer nothing new is refused too, as `notNeeded`. That happens all the time between honest phones, so nobody counts it.
 - The phone keeps only how often each reason happened, never the message or the phone. The answer does not name the reason, so it does not help somebody who tries.
 - **A refused message does not end the connection.** Otherwise somebody could write a message that one phone accepts and another one refuses, and so keep two honest phones apart.
 - **A message that unpacks to too much** is refused before it is unpacked further. At most 16 KB of it come over the radio, and unpacking goes in small pieces and stops at 16 KB, far below the 1 MB that MESH-009 allows. So the memory stays flat, and the next message is read as usual.
@@ -195,7 +196,8 @@ Every phone nearby is a guest that nobody has checked. So no single one may take
 | SOS of one writer that are not cancelled | 3. The newest ones stay |
 | Reports of one writer | 15, which is 5 a day for the 3 days that a report lives |
 | All messages of one writer, without receipts | 100 |
-| Receipts that this phone carries about one message | 3 |
+| Receipts of phones that say the same about one message | 3 |
+| Answers of the coordination centre about one message | 1, the latest |
 | Descriptions of files of one writer | 20 |
 | Files of one writer | 64 MB together |
 | All messages of others | 10,000, less than 200 MB (NFR-015) |
@@ -255,8 +257,10 @@ There is no server that registers devices yet. So nothing sets `revoked` today, 
 - A full phone refuses a normal message only after it came over the radio.
 - A video of 20 MB needs about three hours at 2 KB in a second. So most videos travel only when phones are near each other for a long time, or when the radio is faster. Text always goes first, and a photo of 300 KB needs about three minutes.
 - A phone that carries a file learns its size, and so can guess whether it is a photo or a video.
-- The receipt for a file is given only to the writer of the report, when the two phones meet. Carriers do not take it along yet, so the page can show fewer phones than there are.
-- When the coordination centre refused a report, phones that carry its files do not learn that. The files go on until they expire.
+- The receipt of a phone goes over one carrier. When that one never meets the writer, the page shows fewer phones than there are. That is the price for no history of who was near whom.
+- Any phone can sign that it uploaded a report. So the page says that the coordination centre has not confirmed it yet, until the centre itself does.
+- A phone that carries the answer of the coordination centre does not act on it. It goes on carrying the report and its files until they expire, also when the centre has them or refused them.
+- A phone that keeps a later answer of the centre asks for the earlier one of another phone once, because the list does not say what is in a message. Then the pause after a refusal begins.
 - Two phones with thousands of different messages need many minutes, and keep their places for that time. After 15 minutes they part, and others get a turn.
 - Two phones can hand over the same message at the same moment. It is stored once, and the second time costs only radio.
 - The number of ways says little about how many phones carry a report. A phone that comes later and has the same report is not asked for it, and one phone with a better copy can count twice.
@@ -284,7 +288,8 @@ There is no server that registers devices yet. So nothing sets `revoked` today, 
 - `fair_share_test.dart` and `sender_quota_test.dart`: the limits and pauses themselves.
 - `stored_message_stock_test.dart`: which messages may leave the phone.
 - `message_transfer_test.dart`: what is checked before a message is stored, every reason for a refusal, how a full phone makes room, the ways and the best copy of a message, numbers that were used twice, and what travels no further: cancelled, withdrawn, or over 7 phones.
-- `passing_on_test.dart`: an SOS travels over two phones and its receipts come back, and the same SOS arrives from three phones at once, with real storage and keys. Only the radio is missing.
+- `carried_receipts_test.dart`: who may carry which receipt, what replaces what, forged answers of the centre, and what a carrier forgets.
+- `passing_on_test.dart`: an SOS travels over two phones and its receipts come back, the same SOS arrives from three phones at once, and the centre answers over a phone that never had the SOS, with real storage and keys. Only the radio is missing.
 - `phone_links_test.dart`: who gets a place, and who gives it up.
 - `session_proof_test.dart`: proofs, weak keys, and a fixed example of the six digits.
 

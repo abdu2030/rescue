@@ -29,6 +29,10 @@ enum MessageRefusal {
   /// matter more.
   full,
   failed,
+
+  /// A receipt from which its reader would learn nothing new. That happens all
+  /// the time, so nobody counts it.
+  notNeeded,
 }
 
 class MessageRefusedException implements Exception {
@@ -64,7 +68,8 @@ class MessageInbox {
   /// None has more than 16 KB, so all together stay below 200 MB (NFR-015).
   static const mostMessages = 10000;
 
-  /// For one message of another phone. More would not help its writer.
+  /// Of phones that say the same about one message. More would not help its
+  /// writer.
   static const _mostReceipts = 3;
 
   /// Others stop needing a message then, whatever its writer says.
@@ -91,7 +96,7 @@ class MessageInbox {
   Future<SignedMessage?> take(SignedMessage message) => _counted(() async {
     final (:envelope, :payload) = message;
     if (envelope.payloadType == PayloadType.messageReceipt) {
-      await _takeOwnReceipt(message);
+      await _takeReceipt(message);
       return null;
     }
     await _checkReport(message);
@@ -106,7 +111,9 @@ class MessageInbox {
       final before = await _receiptFor(envelope);
       if (before != null || isFile) return before;
     }
-    final receipt = isFile ? null : await _newReceipt(envelope, now);
+    final receipt = isFile
+        ? null
+        : await _newReceipt(envelope, ReceiptState.relayed, now);
     final outcome = await _store.storeInbound(
       inbound: inbound,
       receivedAt: now,
@@ -128,12 +135,10 @@ class MessageInbox {
 
   Future<({SignedMessage message, StoredMessageDraft stored})> _newReceipt(
     MessageEnvelope about,
+    ReceiptState state,
     DateTime now,
   ) async {
-    final receipt = DeliveryReceipt(
-      messageId: about.messageId,
-      state: ReceiptState.relayed,
-    );
+    final receipt = DeliveryReceipt(messageId: about.messageId, state: state);
     final ownId = (await _signer.identity()).deviceId;
     final counter = await _store.nextLogicalCounter(ownId);
     final envelope = await signReceipt(
@@ -160,7 +165,7 @@ class MessageInbox {
     final about = messageOf(description).envelope;
     final now = _clock().toUtc();
     final receipt = await _receiptFor(about) == null
-        ? await _newReceipt(about, now)
+        ? await _newReceipt(about, ReceiptState.relayed, now)
         : null;
     await _store.database.transaction(() async {
       await alsoStore();
@@ -168,13 +173,45 @@ class MessageInbox {
     });
   }
 
+  /// This phone has handed the message to the coordination centre over the
+  /// internet, and signs that. Whether it arrived there, only the centre can say.
+  Future<void> confirmUpload({
+    required String keyId,
+    required String messageId,
+  }) async {
+    const uploaded = ReceiptState.uploaded;
+    final now = _clock().toUtc();
+    final carried = await _store.inbound(keyId: keyId, messageId: messageId);
+    if (carried == null) {
+      final own = await _store.outboundByMessageId(messageId);
+      if (own == null || own.signatureKeyId != keyId) return;
+      final about = messageOf(own).envelope;
+      return _takeOwnReceipt((await _newReceipt(about, uploaded, now)).message);
+    }
+    final about = messageOf(carried).envelope;
+    if (await _receiptFor(about, uploaded) != null) return;
+    final receipt = await _newReceipt(about, uploaded, now);
+    await _store.database.transaction(() async {
+      final here = await _store.carriedReceipts(
+        messageId: messageId,
+        authorId: about.senderId,
+      );
+      if (!here.every(DeliveryReceipt.wordsOfPhones.contains)) return;
+      await _store.enqueueOutbound(receipt.stored, now);
+    });
+  }
+
   static const _contradicts = MessageRefusedException(MessageRefusal.notValid);
 
   /// What this phone said when the message came for the first time.
-  Future<SignedMessage?> _receiptFor(MessageEnvelope envelope) async {
+  Future<SignedMessage?> _receiptFor(
+    MessageEnvelope envelope, [
+    ReceiptState state = ReceiptState.relayed,
+  ]) async {
     final receipt = await _store.sentReceipt(
       messageId: envelope.messageId,
       authorId: envelope.senderId,
+      state: state,
     );
     return receipt == null ? null : messageOf(receipt);
   }
@@ -209,16 +246,8 @@ class MessageInbox {
         }
         _checkFrame(envelope);
         await _checkAuthor(answer);
-        final carried = await _store.carriedReceiptCount(
-          messageId: about.messageId,
-          authorId: about.senderId,
-        );
-        if (carried >= _mostReceipts) return;
-        await _store.storeInbound(
-          inbound: _draftOf(answer, ReceiptState.relayed),
-          receivedAt: _clock().toUtc(),
-          mostMessages: mostMessages,
-        );
+        // The other phone has the message, also when nobody keeps the proof.
+        await _keepReceipt(answer, receipt);
       });
       return true;
     } on MessageRefusedException {
@@ -232,6 +261,96 @@ class MessageInbox {
     now: _clock(),
     receivedBefore: _clock().subtract(lifetime),
   );
+
+  /// The device [deviceId] has the [receipt] now. When it is the writer of the
+  /// message, this phone forgets which other phone had it.
+  Future<void> receiptArrived(
+    SignedMessage receipt, {
+    required String deviceId,
+  }) async {
+    final (:envelope, payload: _) = receipt;
+    if (envelope.addressee == deviceId && _receiptIn(receipt).isWordOfPhone) {
+      await _store.removeInbound(
+        keyId: envelope.signature.keyId,
+        messageId: envelope.messageId,
+      );
+    }
+  }
+
+  Future<void> _takeReceipt(SignedMessage message) async {
+    final (:envelope, payload: _) = message;
+    final receipt = _receiptIn(message);
+    final writer = envelope.addressee;
+    if (writer == (await _signer.identity()).deviceId) {
+      return _takeOwnReceipt(message);
+    }
+    final mayComeHere =
+        writer != null &&
+        writer != envelope.senderId &&
+        await _receipts.maySay(envelope, receipt) &&
+        // The word of a phone goes from that phone to a carrier, and from there
+        // to the writer. Nobody else needs to know who was near whom. What the
+        // centre says may travel over every phone.
+        (!receipt.isWordOfPhone || envelope.hopsMade <= 1);
+    if (!mayComeHere) {
+      throw const MessageRefusedException(MessageRefusal.notAllowed);
+    }
+    _checkFrame(envelope);
+    if (receipt.isWordOfPhone &&
+        !await _store.hasInboundOf(writer, messageId: receipt.messageId)) {
+      throw const MessageRefusedException(MessageRefusal.notNeeded);
+    }
+    await _checkAuthor(message);
+    final refusal = await _keepReceipt(message, receipt);
+    if (refusal != null) throw MessageRefusedException(refusal);
+  }
+
+  /// For the writer of the message. Returns why it is not here now, or null.
+  ///
+  /// Of the centre, only the latest word stays. Then nobody needs to know any more
+  /// which phones had the message.
+  Future<MessageRefusal?> _keepReceipt(
+    SignedMessage message,
+    DeliveryReceipt receipt,
+  ) {
+    final inbound = _draftOf(message, ReceiptState.relayed);
+    final now = _clock().toUtc();
+    final writer = message.envelope.addressee!;
+    return _store.database.transaction(() async {
+      final again = await _store.storeAgain(inbound, now);
+      if (again == InboundOutcome.alreadyHere) return null;
+      final here = await _store.carriedReceipts(
+        messageId: receipt.messageId,
+        authorId: writer,
+      );
+      final saysMore = receipt.isWordOfPhone
+          ? here.every(DeliveryReceipt.wordsOfPhones.contains) &&
+                here.where((state) => state == receipt.state).length <
+                    _mostReceipts
+          : here.every((state) => state.canBecome(receipt.state));
+      if (!saysMore) return MessageRefusal.notNeeded;
+      final outcome = await _store.storeInbound(
+        inbound: inbound,
+        receivedAt: now,
+        mostMessages: mostMessages,
+      );
+      switch (outcome) {
+        case InboundOutcome.contradicts:
+          return MessageRefusal.notValid;
+        case InboundOutcome.noRoom:
+          return MessageRefusal.full;
+        case InboundOutcome.stored || InboundOutcome.alreadyHere:
+          if (!receipt.isWordOfPhone) {
+            await _store.removeOlderReceipts(
+              messageId: receipt.messageId,
+              authorId: writer,
+              exceptMessageId: inbound.messageId,
+            );
+          }
+          return null;
+      }
+    });
+  }
 
   Future<void> _takeOwnReceipt(SignedMessage message) async {
     _receiptIn(message);
@@ -330,7 +449,9 @@ class MessageInbox {
           ? error.reason
           : MessageRefusal.failed;
       try {
-        await _store.countRefusedMessage(reason.name, _clock());
+        if (reason != MessageRefusal.notNeeded) {
+          await _store.countRefusedMessage(reason.name, _clock());
+        }
       } on Object {
         // Counting must not hide the reason itself.
       }

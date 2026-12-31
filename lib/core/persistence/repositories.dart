@@ -313,6 +313,10 @@ abstract interface class InboxRepository {
     required String messageId,
   });
 
+  /// Whether this phone carries the message with this number that the device
+  /// [authorId] wrote.
+  Future<bool> hasInboundOf(String authorId, {required String messageId});
+
   Future<int> inboundCount();
 
   /// Deletes messages of others, and own receipts for them, that expired or
@@ -419,17 +423,32 @@ abstract interface class InboxOutboxRepository
     required String messageId,
   });
 
-  /// How many receipts of others this phone carries for one message of the
-  /// device [authorId].
-  Future<int> carriedReceiptCount({
+  /// What the receipts say that this phone carries for one message of the device
+  /// [authorId].
+  Future<List<ReceiptState>> carriedReceipts({
     required String messageId,
     required String authorId,
   });
 
-  /// The receipt that this phone signed for a message of the device [authorId].
+  /// Deletes them all except [exceptMessageId], which says more. The word of this
+  /// phone that it uploaded the message goes too.
+  Future<void> removeOlderReceipts({
+    required String messageId,
+    required String authorId,
+    required String exceptMessageId,
+  });
+
+  /// The receipt with this [state] that this phone signed for a message of the
+  /// device [authorId].
   Future<StoredMessage?> sentReceipt({
     required String messageId,
     required String authorId,
+    required ReceiptState state,
+  });
+
+  Future<void> removeInbound({
+    required String keyId,
+    required String messageId,
   });
 }
 
@@ -533,6 +552,27 @@ class DriftRescueMeshLocalStore
   }
 
   @override
+  Future<bool> hasInboundOf(
+    String authorId, {
+    required String messageId,
+  }) async {
+    final rows = await database
+        .customSelect(
+          '''
+        SELECT 1 FROM inbound_messages
+        WHERE message_id = ?
+          AND instr(signature_key_id, 'key_' || ? || '_ed25519_') = 1
+      ''',
+          variables: [
+            Variable.withString(messageId),
+            Variable.withString(authorId),
+          ],
+        )
+        .get();
+    return rows.isNotEmpty;
+  }
+
+  @override
   Future<int> inboundCount() async {
     final row = await database
         .customSelect('SELECT count(*) AS n FROM inbound_messages')
@@ -615,6 +655,7 @@ class DriftRescueMeshLocalStore
   Future<StoredMessage?> sentReceipt({
     required String messageId,
     required String authorId,
+    required ReceiptState state,
   }) async {
     final rows = await database
         .customSelect(
@@ -622,11 +663,13 @@ class DriftRescueMeshLocalStore
         SELECT * FROM outbound_messages
         WHERE payload_type = ? AND audience_id = ?
           AND json_extract(payload_json, '\$.messageId') = ?
+          AND json_extract(payload_json, '\$.state') = ?
       ''',
           variables: [
             Variable.withString(PayloadType.messageReceipt),
             Variable.withString(authorId),
             Variable.withString(messageId),
+            Variable.withString(state.name),
           ],
         )
         .get();
@@ -1158,14 +1201,15 @@ class DriftRescueMeshLocalStore
   );
 
   @override
-  Future<int> carriedReceiptCount({
+  Future<List<ReceiptState>> carriedReceipts({
     required String messageId,
     required String authorId,
   }) async {
-    final row = await database
+    final rows = await database
         .customSelect(
           '''
-        SELECT count(*) AS n FROM inbound_messages
+        SELECT json_extract(payload_json, '\$.state') AS state
+        FROM inbound_messages
         WHERE audience_id = ? AND payload_type = ?
           AND json_extract(payload_json, '\$.messageId') = ?
       ''',
@@ -1175,8 +1219,52 @@ class DriftRescueMeshLocalStore
             Variable.withString(messageId),
           ],
         )
-        .getSingle();
-    return row.read<int>('n');
+        .get();
+    return [
+      for (final row in rows) ReceiptState.values.byName(row.read('state')),
+    ];
+  }
+
+  @override
+  Future<void> removeOlderReceipts({
+    required String messageId,
+    required String authorId,
+    required String exceptMessageId,
+  }) async {
+    const about = '''
+      audience_id = ?1 AND payload_type = ?2
+        AND json_extract(payload_json, '\$.messageId') = ?3''';
+    final variables = [
+      Variable.withString(authorId),
+      Variable.withString(PayloadType.messageReceipt),
+      Variable.withString(messageId),
+      Variable.withString(exceptMessageId),
+    ];
+    final carried = await database.customUpdate(
+      'DELETE FROM inbound_messages WHERE $about AND message_id != ?4',
+      variables: variables,
+    );
+    if (carried > 0) _announceInbound();
+    final own = await database.customUpdate('''
+        DELETE FROM outbound_messages WHERE $about AND message_id != ?4
+          AND json_extract(payload_json, '\$.state') = 'uploaded'
+      ''', variables: variables);
+    if (own > 0) _announceChange();
+  }
+
+  @override
+  Future<void> removeInbound({
+    required String keyId,
+    required String messageId,
+  }) async {
+    final removed = await database.customUpdate(
+      '''
+        DELETE FROM inbound_messages
+        WHERE signature_key_id = ? AND message_id = ?
+      ''',
+      variables: [Variable.withString(keyId), Variable.withString(messageId)],
+    );
+    if (removed > 0) _announceInbound();
   }
 
   @override

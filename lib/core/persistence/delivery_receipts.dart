@@ -124,6 +124,16 @@ class DeliveryReceipts {
     });
   }
 
+  /// Whether the signer may speak for whoever the receipt is about, and says so.
+  Future<bool> maySay(MessageEnvelope envelope, DeliveryReceipt receipt) async {
+    final minimum = receipt.minimumTrustLevel.level;
+    final proven = receipt.isWordOfPhone
+        ? SenderTrustLevel.guest
+        : await _provenTrustLevel(envelope.senderId);
+    return proven.level >= minimum &&
+        envelope.claimedTrustLevel.level >= minimum;
+  }
+
   Future<ReceiptOutcome?> _refusal(
     MessageEnvelope envelope,
     DeliveryReceipt receipt,
@@ -145,18 +155,12 @@ class DeliveryReceipts {
       return ReceiptOutcome.notAuthorised;
     }
 
-    final minimum = receipt.minimumTrustLevel.level;
-    final proven = minimum == SenderTrustLevel.guest.level
-        ? SenderTrustLevel.guest
-        : await _provenTrustLevel(envelope.senderId);
-    if (proven.level < minimum || envelope.claimedTrustLevel.level < minimum) {
-      return ReceiptOutcome.notAuthorised;
-    }
+    if (!await maySay(envelope, receipt)) return ReceiptOutcome.notAuthorised;
     // This phone cannot carry its own message as another phone.
     if (receipt.state == ReceiptState.relayed && envelope.senderId == ownId) {
       return ReceiptOutcome.notAuthorised;
     }
-    if (minimum == SenderTrustLevel.guest.level &&
+    if (receipt.isWordOfPhone &&
         await _store.receiptCount(receipt.messageId, receipt.state) >=
             maxUnprovenReceipts) {
       return ReceiptOutcome.tooMany;

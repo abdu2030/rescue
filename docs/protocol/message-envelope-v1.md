@@ -118,7 +118,7 @@ Each kind of message has one audience. A phone neither stores nor passes on a me
 | Payload type | Audience |
 | --- | --- |
 | `incident.sos.created.v1`, `incident.report.created.v1`, `incident.corrected.v1`, `incident.cancelled.v1`, `incident.attachment.added.v1` | `incident` |
-| `message.receipt.v1` | `device`. It is offered only to this device, and proves nothing when it names another one than the writer of the message |
+| `message.receipt.v1` | `device`. It proves nothing when it names another one than the writer of the message. Who may carry it is in [How a Receipt Comes Back](#how-a-receipt-comes-back) |
 | `public.alert.issued.v1` | `public` |
 
 - **Organisation and team:** no phone can prove a membership before devices are registered. So phones refuse messages for an organisation, and there is no type for a team yet. Both come with registration, together with the proof.
@@ -260,10 +260,25 @@ A phone accepts a receipt only when all of this is true:
 Any other receipt changes nothing. When it is about a message of this phone and fails rule 3 to 6, the audit log records the refusal.
 
 - Until registration exists, no signer can prove a level above 0. So the app refuses every `received`, `acknowledged`, `verified`, and `rejected` receipt.
-- A phone signs its `relayed` receipt after the message is in its storage, never before. It gives it to the phone that brought the message. When that phone only carried it, it keeps the receipt for the author, and hands it over when they meet. Everybody on the way can read that the device has the message.
+- A phone signs its `relayed` receipt after the message is in its storage, never before, and its `uploaded` receipt after it handed the message to the backend. A phone with internet signs `uploaded` for its own messages too.
 - `relayed` and `uploaded` are statements of phones that nobody checked. One person can sign with many keys, so a high number of phones proves nothing. The app keeps at most 50 of each per message, and 20 refusals per report.
 - Expiry stops a receipt from being passed on. One that arrives late still proves its state.
 - The time in a receipt comes from the signer's clock. The app shows it only within the time between saving the message and receiving the receipt.
+
+### How a Receipt Comes Back
+
+A receipt can be read by everybody who carries it. So who may carry it depends on what it tells about people.
+
+| Receipt | Way | Why |
+| --- | --- | --- |
+| `relayed`, `uploaded` | From the phone that signed it to one phone that carries the same message, and from there only to the writer | It names two phones that were near each other, or near the same third one. Nobody else needs to know that |
+| `received`, `acknowledged`, `verified`, `rejected` | Over any phone, 7 at most, also over those that never had the message | It names the writer and the centre, and no phone in between. For the writer it matters most |
+
+- **The `relayed` receipt for a report** goes with the answer to the phone that brought it. That for a photo or recording comes later, when the whole file is there, so it is offered to every phone nearby. So is `uploaded`.
+- **A phone carries the word of the centre only when the signer has proved the level in the table above.** Otherwise anybody could fill phones with invented answers. Until registration exists, phones carry none, and refuse them as `notAllowed`.
+- **One answer of the centre for each message.** A later one, such as `acknowledged` after `received`, takes the place of the earlier one. It also deletes the `relayed` and `uploaded` receipts of other phones about this message, because they tell the writer nothing new. An answer that says less than the one that is here is not taken.
+- **Three phones that say the same** about one message are enough. A receipt about a message that the phone does not carry is not taken.
+- **When the writer has the word of a phone,** the carrier deletes its copy at once. All others are deleted after 72 hours. So no phone collects a history of who was near whom.
 
 ## Corrections and Cancellations
 

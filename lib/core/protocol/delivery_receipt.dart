@@ -47,6 +47,16 @@ class DeliveryReceipt {
   /// people can speak for the centre.
   SenderTrustLevel get minimumTrustLevel => _minimumTrustLevels[state]!;
 
+  /// What a phone says about itself. Such a receipt names two phones that were
+  /// near each other, or near the same third one.
+  static final wordsOfPhones = {
+    for (final MapEntry(key: state, value: level)
+        in _minimumTrustLevels.entries)
+      if (level == SenderTrustLevel.guest) state,
+  };
+
+  bool get isWordOfPhone => wordsOfPhones.contains(state);
+
   Map<String, Object?> toPayload() => {
     'messageId': messageId,
     'state': state.name,

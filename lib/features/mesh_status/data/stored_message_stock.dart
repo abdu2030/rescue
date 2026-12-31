@@ -5,6 +5,7 @@ import '../../../core/persistence/message_inbox.dart';
 import '../../../core/persistence/outgoing_messages.dart';
 import '../../../core/persistence/repositories.dart';
 import '../../../core/protocol/compact_form.dart';
+import '../../../core/protocol/delivery_receipt.dart';
 import '../../../core/protocol/message_envelope.dart';
 import '../../../core/protocol/receipt_state.dart';
 import '../domain/file_stock.dart';
@@ -37,6 +38,9 @@ class StoredMessageStock implements MessageStock {
     final states = travellingStates
         .map((state) => "'${state.name}'")
         .join(', ');
+    final ofPhones = DeliveryReceipt.wordsOfPhones
+        .map((state) => "'${state.name}'")
+        .join(', ');
     // A message from the future means that the clock was set back. Its waiting
     // time has no meaning then.
     final rows = await _database
@@ -60,9 +64,19 @@ class StoredMessageStock implements MessageStock {
                 WHEN next_attempt_at IS NULL OR queued_at > ?1 THEN ?1
                 ELSE next_attempt_at
               END AS leaves_at,
-              CASE payload_type WHEN ?3 THEN audience_id END AS only_for,
+              -- Whoever brought a report has got the receipt already. That for
+              -- a file comes later, so another carrier can take it along.
+              CASE WHEN payload_type = ?3
+                AND json_extract(payload_json, '\$.state') = 'relayed'
+                AND NOT EXISTS (
+                  SELECT 1 FROM inbound_messages AS about
+                  WHERE about.message_id
+                      = json_extract(own.payload_json, '\$.messageId')
+                    AND about.payload_type = ?5
+                )
+                THEN audience_id END AS only_for,
               0 AS is_spent
-            FROM outbound_messages
+            FROM outbound_messages AS own
             UNION ALL
             SELECT signature_key_id, message_id, payload_type, schema_version,
               priority, expires_at, 0, envelope_id, bytes,
@@ -73,7 +87,9 @@ class StoredMessageStock implements MessageStock {
                   THEN NULL
                 ELSE ?1
               END,
-              CASE payload_type WHEN ?3 THEN audience_id END,
+              CASE WHEN payload_type = ?3
+                AND json_extract(payload_json, '\$.state') IN ($ofPhones)
+                THEN audience_id END,
               hops_made >= hop_limit AND NOT ${mustStaySql('message')}
             FROM inbound_messages AS message
             UNION ALL
@@ -94,6 +110,7 @@ class StoredMessageStock implements MessageStock {
             Variable.withString('${unsealedEncryption['mode']}'),
             Variable.withString(PayloadType.messageReceipt),
             Variable.withBool(_outgoing.canLock),
+            Variable.withString(PayloadType.attachmentAdded),
           ],
         )
         .get();
@@ -144,7 +161,9 @@ class StoredMessageStock implements MessageStock {
     required String deviceId,
   }) async {
     final envelope = message.envelope;
-    if (envelope.payloadType == PayloadType.messageReceipt) return;
+    if (envelope.payloadType == PayloadType.messageReceipt) {
+      return _inbox.receiptArrived(message, deviceId: deviceId);
+    }
     final isProven =
         receipt != null &&
         await _inbox.takeAnswer(receipt, about: envelope, deviceId: deviceId);

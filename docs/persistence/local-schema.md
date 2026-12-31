@@ -72,6 +72,8 @@ An SOS is safe before that. Signing takes up to seconds on a slow phone, so `sto
 - The key of a row is the signing key together with the message number. So nobody can take the place of a message by using its number.
 - A message that arrives again is stored only once, and gets the same receipt as the first time. `storeAgain` adds a row to `inbound_ways`, up to three, and keeps the copy with the fewest hops. Everything else in the two copies must be equal. Its signature is not checked again, because it is the one that was checked the first time.
 - Receipts of other phones have no ways, because nobody needs to know how a receipt came back.
+- Which receipts this phone carries for others is in `docs/protocol/message-envelope-v1.md`, "How a Receipt Comes Back". Checking what is here, storing the new one, and deleting what it replaces happen in one transaction. A receipt of a phone is deleted as soon as the writer has it.
+- `MessageInbox.confirmUpload` queues the `uploaded` receipt of this phone, once for each message. For a message of its own it proves the state at once. When an answer of the centre comes, the queued receipt is deleted.
 - Other content under the same number, and a second beginning of the same incident by the same writer, change nothing and are refused.
 - `from_peer_id` stays empty. Otherwise the table would show who met whom.
 - They are deleted when they expire, and 72 hours after they arrived at the latest, at every start and before each connection. The receipts that this phone gave for them go too.

@@ -134,7 +134,7 @@ class MessageExchange {
   /// While a message is checked and stored.
   bool _isTaking = false;
 
-  /// Runs after this phone named a new critical message, until the other one
+  /// Runs after this phone named a new critical report, until the other one
   /// asks for it.
   Timer? _urgentNews;
 
@@ -188,7 +188,10 @@ class MessageExchange {
     for (final MapEntry(key: id, value: item) in _here.entries) {
       if (_offered.containsKey(id) || !_mayGive(item)) continue;
       _offered[id] = item;
-      if (item.priority == MessagePriority.critical) urgent.add(id);
+      // The news about a report must not overtake it, or take its place here.
+      if (item.priority == MessagePriority.critical && _stepOf(item) == 0) {
+        urgent.add(id);
+      }
     }
     if (_offered.length > before) {
       // The newest ones are the last ones of the same priority.
@@ -380,7 +383,7 @@ class MessageExchange {
     unawaited(_give(id, item));
   }
 
-  /// The newest critical ones first, then by priority, and a report before its
+  /// The newest critical reports first, then by priority, and a report before its
   /// files and before the news that one arrived. The rest is in the order of the
   /// ids, which is another one in each conversation. So phones that give the same
   /// messages to one phone do not all begin with the same one.
@@ -392,9 +395,17 @@ class MessageExchange {
   int _rankOf(String id) {
     if (_announced[id] case final latest?) return -latest;
     final item = _here[id]!;
-    const later = {PayloadType.attachmentAdded, PayloadType.messageReceipt};
-    return item.priority.index * 2 + (later.contains(item.payloadType) ? 1 : 0);
+    return item.priority.index * 3 + _stepOf(item);
   }
+
+  /// 0 for a report, 1 for the description of its file, and 2 for a receipt. A
+  /// later one helps only a phone that has the earlier ones.
+  static int _stepOf(StockItem item) =>
+      const [
+        PayloadType.attachmentAdded,
+        PayloadType.messageReceipt,
+      ].indexOf(item.payloadType) +
+      1;
 
   Future<void> _give(String id, StockItem item) async {
     final SignedMessage? message;
