@@ -2,7 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rescue/l10n/report_travel.dart';
 import 'package:rescue/l10n/texts.dart';
+import 'package:rescue/design_system/components/sign_row.dart';
 import 'package:rescue/features/diagnostics/diagnostics.dart';
+import 'package:rescue/features/server_upload/server_upload.dart';
 import 'package:rescue_device/device_reading.dart';
 
 import '../../../support/fake_phone_diagnostics.dart';
@@ -17,6 +19,7 @@ void main() {
     WidgetTester tester, [
     PhoneStatus? status,
     ReportTravel travel = ReportTravel.staysHere,
+    ServerStatus? server,
   ]) async {
     openedReports = 0;
     openedNearby = 0;
@@ -36,6 +39,7 @@ void main() {
           child: ReadinessScreen(
             controller: controller,
             readNearby: nearbyStatus,
+            readServer: () => server,
             onMyReports: () => openedReports++,
             onNearbyPhones: () => openedNearby++,
           ),
@@ -122,7 +126,7 @@ void main() {
       evidenceBytes: 0,
     );
     await open(tester, phoneStatus(stored: stored), ReportTravel.inPractice);
-    expect(find.textContaining('No other phone has confirmed it'), findsOne);
+    expect(find.textContaining('Nobody has confirmed it yet'), findsOne);
     expect(find.textContaining('carry locked reports'), findsOne);
     expect(
       find.text('This phone carries 2 locked reports for other people.'),
@@ -133,6 +137,59 @@ void main() {
     await open(tester);
     expect(find.textContaining('Reports stay on this phone'), findsOne);
     expect(find.textContaining('This phone carries'), findsNothing);
+  });
+
+  testWidgets('says how the server is doing, and what comes next', (
+    tester,
+  ) async {
+    const title = 'Coordination centre over the internet';
+    final checkedAt = phoneStatus().checkedAt;
+    final answeredAt = checkedAt.subtract(const Duration(minutes: 12));
+    final nextTryAt = checkedAt.add(const Duration(minutes: 4));
+    for (final (server, words) in [
+      (serverStatus(), ['hands reports over by itself']),
+      (serverStatus(answeredAt: answeredAt), ['Last answer: 12 min ago (']),
+      (
+        serverStatus(problem: ServerProblem.noAnswer, nextTryAt: nextTryAt),
+        [
+          'It does not answer. Phones nearby can still carry reports.',
+          'tries again by itself. Next try: ',
+        ],
+      ),
+      (
+        serverStatus(
+          answeredAt: answeredAt,
+          problem: ServerProblem.notBelieved,
+          nextTryAt: nextTryAt,
+        ),
+        ['wants you to sign in', 'tries again by itself', 'Last answer: '],
+      ),
+      (
+        serverStatus(problem: ServerProblem.refused, nextTryAt: nextTryAt),
+        ['did not take the reports of this phone', 'tries again by itself'],
+      ),
+      // It only asked this phone to go on a little later.
+      (
+        serverStatus(answeredAt: answeredAt, nextTryAt: nextTryAt),
+        ['tries again by itself', 'Last answer: '],
+      ),
+    ]) {
+      await open(tester, phoneStatus(), ReportTravel.inPractice, server);
+      final row = find.widgetWithText(SignRow, title);
+      final said = [
+        for (final text in tester.widgetList<Text>(
+          find.descendant(of: row, matching: find.byType(Text)),
+        ))
+          text.data,
+      ];
+      expect(said, hasLength(words.length + 1), reason: '$words');
+      for (final (i, word) in words.indexed) {
+        expect(said[i + 1], contains(word));
+      }
+    }
+    // A version that knows no server does not speak of one.
+    await open(tester, phoneStatus(), ReportTravel.nearbyInPractice);
+    expect(find.text(title), findsNothing);
   });
 
   testWidgets('says what an almost empty phone still passes on', (

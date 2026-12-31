@@ -1459,6 +1459,12 @@ abstract class RescueLocalizations {
   /// **'Only this phone has it. A phone nearby with RescueMesh can carry it. Call an official emergency number if you can.'**
   String get travelQueuedNote;
 
+  /// When this version can pass reports on. Never promise that somebody will carry a report, or that help comes
+  ///
+  /// In en, this message translates to:
+  /// **'Only this phone has it. It can go over the internet, or a phone nearby with RescueMesh can carry it. Call an official emergency number if you can.'**
+  String get onlineQueuedNote;
+
   /// After the note that only this phone has the report. An SOS never waits for this. Never promise that somebody will carry a report
   ///
   /// In en, this message translates to:
@@ -1684,6 +1690,18 @@ abstract class RescueLocalizations {
   /// What is proven about the way of a report. Never say sent, delivered or received unless the English text does
   ///
   /// In en, this message translates to:
+  /// **'The server of the coordination centre did not answer. It may still have it.'**
+  String get failureServerSilent;
+
+  /// What is proven about the way of a report. Never say sent, delivered or received unless the English text does
+  ///
+  /// In en, this message translates to:
+  /// **'The server of the coordination centre did not take it.'**
+  String get failureServerRefused;
+
+  /// What is proven about the way of a report. Never say sent, delivered or received unless the English text does
+  ///
+  /// In en, this message translates to:
   /// **'It was a mistake'**
   String get cancelMistake;
 
@@ -1752,6 +1770,12 @@ abstract class RescueLocalizations {
   /// In en, this message translates to:
   /// **'Phones nearby with RescueMesh can carry reports. Call an official emergency number if you can.'**
   String get travelOnlyHereNote;
+
+  /// When this version can pass reports on. Never promise that somebody will carry a report, or that help comes
+  ///
+  /// In en, this message translates to:
+  /// **'Reports can go over the internet, or phones nearby with RescueMesh can carry them. Call an official emergency number if you can.'**
+  String get onlineOnlyHereNote;
 
   /// My reports, and the page of one report
   ///
@@ -2386,7 +2410,7 @@ abstract class RescueLocalizations {
   /// When this version can pass reports on. Never promise that somebody will carry a report, or that help comes
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 report waits on this phone. No other phone has confirmed it yet.} other{{count} reports wait on this phone. No other phone has confirmed them yet.}}'**
+  /// **'{count, plural, =1{1 report waits on this phone. Nobody has confirmed it yet.} other{{count} reports wait on this phone. Nobody has confirmed them yet.}}'**
   String travelWaitingNo(int count);
 
   /// Check of the phone. Each question has the answer yes or no
@@ -2470,7 +2494,7 @@ abstract class RescueLocalizations {
   /// Check of the phone, below 10 %. Each question has the answer yes or no. Life-threatening is the first choice for how urgent a report is
   ///
   /// In en, this message translates to:
-  /// **'{percent} %. To save battery, this phone passes on only SOS and life-threatening reports now.'**
+  /// **'{percent} %. To save battery, this phone gives phones nearby only SOS and life-threatening reports now.'**
   String batteryCritical(int percent);
 
   /// Check of the phone. Each question has the answer yes or no
@@ -2538,6 +2562,48 @@ abstract class RescueLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{This phone carries 1 locked report for somebody else.} other{This phone carries {count} locked reports for other people.}}'**
   String travelCarried(int count);
+
+  /// How the server of the coordination centre is doing
+  ///
+  /// In en, this message translates to:
+  /// **'Coordination centre over the internet'**
+  String get serverTitle;
+
+  /// No report waited yet, or there was no internet
+  ///
+  /// In en, this message translates to:
+  /// **'This phone hands reports over by itself when it has internet.'**
+  String get serverNotAsked;
+
+  /// The time is a text such as: 12 min ago (14:18)
+  ///
+  /// In en, this message translates to:
+  /// **'Last answer: {time}.'**
+  String serverAnswered(String time);
+
+  /// What happened, and what still works
+  ///
+  /// In en, this message translates to:
+  /// **'It does not answer. Phones nearby can still carry reports.'**
+  String get serverSilent;
+
+  /// What happened, and what the person can do. Some networks show a page of their own until people sign in
+  ///
+  /// In en, this message translates to:
+  /// **'Something else answered. If the Wi-Fi network wants you to sign in, do that first.'**
+  String get serverNotBelieved;
+
+  /// What happened, and what still works
+  ///
+  /// In en, this message translates to:
+  /// **'It did not take the reports of this phone. Phones nearby can still carry them.'**
+  String get serverRefused;
+
+  /// The time is a text such as: 14:18
+  ///
+  /// In en, this message translates to:
+  /// **'This phone tries again by itself. Next try: {time}.'**
+  String serverNextTry(String time);
 
   /// Page about phones nearby. It explains the question of Android before Android asks
   ///
@@ -3043,6 +3109,12 @@ abstract class RescueLocalizations {
   /// **'Looks for phones nearby that can carry the SOS, while Bluetooth is on.'**
   String get travelNoticeText;
 
+  /// Notification while the app works in the background
+  ///
+  /// In en, this message translates to:
+  /// **'Tries the internet, and looks for phones nearby that can carry the SOS while Bluetooth is on.'**
+  String get onlineNoticeText;
+
   /// Technical report about the phone. The report itself stays in English
   ///
   /// In en, this message translates to:
@@ -3252,6 +3324,18 @@ abstract class RescueLocalizations {
   /// In en, this message translates to:
   /// **'Phones nearby can carry your reports with their photos and recordings. Only the coordination centre can open them. A photo that could not be made smaller can also contain the place where it was taken. A diagnostic report leaves only when you share it.'**
   String get travelPrivacyNote;
+
+  /// Title above what the server of the coordination centre can see
+  ///
+  /// In en, this message translates to:
+  /// **'Over the internet'**
+  String get onlinePrivacy;
+
+  /// What the server of the coordination centre can see. What people wrote is locked
+  ///
+  /// In en, this message translates to:
+  /// **'This phone hands reports to the server of the coordination centre, your own and those of others. The server sees when each one was written, by which phone, how urgent it is, and the internet address of the phone that brought it. Photos and recordings do not go this way yet.'**
+  String get onlinePrivacyNote;
 
   /// Title about reports that this phone carries for others.
   ///

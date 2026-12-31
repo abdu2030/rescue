@@ -6,7 +6,29 @@ export interface BackendEnvironment {
   port: number;
   corsOrigins: string[];
   jwtSecret?: string;
+
+  /** Where the reports are stored. */
+  dataDirectory: string;
+
+  /** Holds the secret key that signs the answers. */
+  serverKeyFile?: string;
+
+  /** For whom the phones lock their reports. */
+  centre: CentreEnvironment;
 }
+
+export interface CentreEnvironment {
+  organisationId: string;
+
+  /** The public half. This server never needs the other one. */
+  publicKey: string;
+}
+
+/** Only for tests, and the same as in the app. */
+const testCentre: CentreEnvironment = {
+  organisationId: "org_rescuemesh_test_centre",
+  publicKey: "ZZ0dupR4RZZBj4hiEBFL583CHuxLqWTmA7c2WiEhHjU",
+};
 
 const supportedEnvironments: readonly RescueEnvironment[] = [
   "development",
@@ -32,7 +54,42 @@ export function loadEnvironment(
     port,
     corsOrigins,
     jwtSecret,
+    // Only a developer may lose reports, or answer with a key for one day.
+    dataDirectory: read(source, "RESCUEMESH_DATA_DIR", name, "data"),
+    serverKeyFile:
+      name === "development"
+        ? source.RESCUEMESH_SERVER_KEY_FILE
+        : read(source, "RESCUEMESH_SERVER_KEY_FILE", name),
+    centre: parseCentre(source, name),
   };
+}
+
+function read(
+  source: NodeJS.ProcessEnv,
+  variable: string,
+  environment: RescueEnvironment,
+  forDevelopers?: string,
+): string {
+  const value = source[variable];
+  if (value) return value;
+  if (environment === "development" && forDevelopers) return forDevelopers;
+
+  throw new Error(`${variable} is required in ${environment}.`);
+}
+
+function parseCentre(
+  source: NodeJS.ProcessEnv,
+  environment: RescueEnvironment,
+): CentreEnvironment {
+  const organisationId = source.RESCUEMESH_CENTRE_ID;
+  const publicKey = source.RESCUEMESH_CENTRE_KEY;
+  if (organisationId && publicKey) return { organisationId, publicKey };
+  if (organisationId || publicKey || environment === "production") {
+    throw new Error(
+      "RESCUEMESH_CENTRE_ID and RESCUEMESH_CENTRE_KEY are required together.",
+    );
+  }
+  return testCentre;
 }
 
 function parseEnvironment(value: string): RescueEnvironment {

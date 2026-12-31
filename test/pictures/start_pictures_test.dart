@@ -51,6 +51,7 @@ void main() {
       showsExamples: false,
       settings: AppSettings(MemorySecureStore()),
       nearby: lookNearby(FakeMeshTransport()),
+      uploads: null,
     );
   }
 

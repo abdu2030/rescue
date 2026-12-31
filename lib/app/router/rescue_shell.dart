@@ -23,6 +23,7 @@ import '../../features/incident_reporting/incident_reporting.dart';
 import '../../features/mesh_status/mesh_status.dart';
 import '../../features/offline_maps/offline_maps.dart';
 import '../../features/onboarding/onboarding.dart';
+import '../../features/server_upload/server_upload.dart';
 import '../../features/settings/settings.dart';
 import '../app_services.dart';
 import '../app_settings.dart';
@@ -41,6 +42,7 @@ class RescueShell extends StatefulWidget {
     required this.showsExamples,
     required this.settings,
     required this.nearby,
+    required this.uploads,
   });
 
   final FoundationStatusController foundationStatusController;
@@ -52,6 +54,9 @@ class RescueShell extends StatefulWidget {
   final bool showsExamples;
   final AppSettings settings;
   final NearbyPhonesController nearby;
+
+  /// Null when this version knows no server.
+  final ServerUploads? uploads;
 
   @override
   State<RescueShell> createState() => _RescueShellState();
@@ -301,6 +306,14 @@ class _RescueShellState extends State<RescueShell> {
         connected: widget.nearby.connected,
         problem: widget.nearby.problem,
       ),
+      readServer: () => switch (widget.uploads) {
+        null => null,
+        final it => (
+          answeredAt: it.answeredAt,
+          problem: it.problem,
+          nextTryAt: it.nextTryAt,
+        ),
+      },
       onMyReports: _openMyReports,
       onNearbyPhones: _openNearbyPhones,
     ),

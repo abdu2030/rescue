@@ -3,13 +3,18 @@ import 'package:rescue_mesh_transport/mesh_transport.dart';
 import '../../../core/formatting/byte_size.dart';
 import 'entities/nearby_status.dart';
 import 'entities/phone_status.dart';
+import 'entities/server_status.dart';
 
 /// The text that a person may share when something does not work.
 ///
-/// It is built only from the numbers and fixed words in [PhoneStatus] and
-/// [NearbyStatus]. Nothing that somebody wrote, no place, id, file name, or key
-/// can get in, because they have no field for them.
-String diagnosticReport(PhoneStatus status, NearbyStatus nearby) {
+/// It is built only from the numbers and fixed words in [PhoneStatus],
+/// [NearbyStatus], and [ServerStatus]. Nothing that somebody wrote, no place, id,
+/// file name, or key can get in, because they have no field for them. [server] is null when this version knows no server.
+String diagnosticReport(
+  PhoneStatus status,
+  NearbyStatus nearby,
+  ServerStatus? server,
+) {
   final device = status.device;
   final stored = status.stored;
   final lines = <String, Object?>{
@@ -28,6 +33,7 @@ String diagnosticReport(PhoneStatus status, NearbyStatus nearby) {
     'Internet': device.internet?.name,
     'Microphone allowed': _yesNo(device.canRecordSound),
     'Nearby phones': _nearby(nearby),
+    'Server': _server(server),
     'Can save reports': _yesNo(status.canSave),
     'Storage problem': ?status.storageFailure,
     if (stored != null) ...{
@@ -81,6 +87,18 @@ String? _nearby(NearbyStatus nearby) => switch (nearby) {
     'starting',
   (:final state?, isOn: _, connected: _, problem: _) => state.name,
 };
+
+String _server(ServerStatus? server) {
+  if (server == null) return 'no address';
+  final answeredAt = server.answeredAt;
+  return [
+    if (server.problem case final problem?) 'problem ${problem.name}',
+    if (answeredAt == null)
+      'no answer yet'
+    else
+      'last answer ${_minute(answeredAt)}',
+  ].join(', ');
+}
 
 String _minute(DateTime time) {
   final text = time.toUtc().toIso8601String();

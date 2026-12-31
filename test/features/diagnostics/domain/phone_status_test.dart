@@ -94,7 +94,7 @@ void main() {
       ),
     );
     expect(
-      diagnosticReport(status, nearbyStatus()),
+      diagnosticReport(status, nearbyStatus(), null),
       allOf([
         contains('Phones turned away, wrongProof: 2\n'),
         contains('Reports carried for others: 3\n'),

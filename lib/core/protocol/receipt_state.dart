@@ -68,4 +68,11 @@ enum ReceiptState {
 }
 
 /// Why an attempt to pass a message on did not work.
-enum PassOnFailure { connectionLost, refusedByPhone }
+enum PassOnFailure {
+  connectionLost,
+  refusedByPhone,
+
+  /// The server of the coordination centre may have it, but did not say so.
+  noAnswerOfServer,
+  refusedByServer,
+}

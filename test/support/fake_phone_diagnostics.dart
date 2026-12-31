@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:rescue/features/diagnostics/diagnostics.dart';
+import 'package:rescue/features/server_upload/server_upload.dart';
 import 'package:rescue_device/device_reading.dart';
 import 'package:rescue_mesh_transport/mesh_transport.dart';
 
@@ -30,8 +31,9 @@ const emptyStorage = StoredStatus(
 PhoneStatus phoneStatus({
   DeviceReading device = readyDevice,
   StoredStatus? stored = emptyStorage,
+  DateTime? checkedAt,
 }) => PhoneStatus(
-  checkedAt: DateTime.utc(2026, 8, 7, 12, 30),
+  checkedAt: checkedAt ?? DateTime.utc(2026, 8, 7, 12, 30),
   environment: 'development',
   device: device,
   stored: stored,
@@ -76,6 +78,12 @@ class FakePhoneDiagnostics implements PhoneDiagnostics {
 }
 
 /// A phone that is connected to two others.
+ServerStatus serverStatus({
+  DateTime? answeredAt,
+  ServerProblem? problem,
+  DateTime? nextTryAt,
+}) => (answeredAt: answeredAt, problem: problem, nextTryAt: nextTryAt);
+
 NearbyStatus nearbyStatus({
   TransportState? state = TransportState.ready,
   bool isOn = true,

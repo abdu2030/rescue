@@ -62,6 +62,7 @@ An SOS is safe before that. Signing takes up to seconds on a slow phone, so `sto
 - A trigger rejects every such state in `outbound_messages` that has no stored receipt, whatever code writes it.
 - A receipt that arrives late is stored, but never moves the state back.
 - `expired` is calculated from `expires_at` when the state is shown.
+- `state_reason` holds why the last attempt of an own message failed, as the name of a `PassOnFailure`. `noAnswerOfServer` and `refusedByServer` are about the server, all others about a phone nearby.
 - The way of a report and its list of changes are built from messages and receipts, read in one transaction. There is no separate copy of it that could be wrong.
 
 ## Messages of Other Phones
@@ -73,7 +74,8 @@ An SOS is safe before that. Signing takes up to seconds on a slow phone, so `sto
 - A message that arrives again is stored only once, and gets the same receipt as the first time. `storeAgain` adds a row to `inbound_ways`, up to three, and keeps the copy with the fewest hops. Everything else in the two copies must be equal. Its signature is not checked again, because it is the one that was checked the first time.
 - Receipts of other phones have no ways, because nobody needs to know how a receipt came back.
 - Which receipts this phone carries for others is in `docs/protocol/message-envelope-v1.md`, "How a Receipt Comes Back". Checking what is here, storing the new one, and deleting what it replaces happen in one transaction. A receipt of a phone is deleted as soon as the writer has it.
-- `MessageInbox.confirmUpload` queues the `uploaded` receipt of this phone, once for each message. For a message of its own it proves the state at once. When an answer of the centre comes, the queued receipt is deleted.
+- `MessageInbox.takeAnswerOfCentre` keeps the answer that the server gave for an uploaded message, after the same checks as for one that came over the radio. A message of somebody else has been uploaded when an answer of the centre about it is here. So it needs no mark of its own, and an answer that came over another phone saves the upload.
+- `MessageInbox.confirmUpload` signs `uploaded` with the key of this phone, once for each message: for its own messages, and for one of somebody else when the answer of the centre found no room here. For a message of its own it proves the state at once. When an answer of the centre comes, a queued one is deleted.
 - Other content under the same number, and a second beginning of the same incident by the same writer, change nothing and are refused.
 - `from_peer_id` stays empty. Otherwise the table would show who met whom.
 - They are deleted when they expire, and 72 hours after they arrived at the latest, at every start and before each connection. The receipts that this phone gave for them go too.

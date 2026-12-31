@@ -1,6 +1,4 @@
-import { createHash, createPrivateKey, KeyObject } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { createHash, KeyObject } from "node:crypto";
 import { deflateSync } from "node:zlib";
 
 import {
@@ -9,6 +7,7 @@ import {
   canonicalizeJson,
   canTransitionReceiptState,
   decodeCompact,
+  encodeCompact,
   hasValidSignature,
   isTerminalReceiptState,
   MessageEnvelope,
@@ -22,18 +21,8 @@ import {
   validateDeliveryReceipt,
   validateMessageEnvelope,
 } from "../src/protocol/message-envelope";
+import { readFixture, testKey } from "./support/test-phone";
 
-interface ProtocolFixture {
-  name: string;
-  payload: unknown;
-
-  /** What travels instead of the payload. */
-  sealed?: unknown;
-  envelope: MessageEnvelope;
-  compact?: string;
-}
-
-const fixtureDir = join(__dirname, "..", "..", "docs", "protocol", "fixtures");
 const incidentFile = "incident-report-envelope.v1.1.json";
 const sosFile = "sos-envelope.v1.1.json";
 const sosAnswerFile = "sos-answer-envelope.v1.1.json";
@@ -43,21 +32,8 @@ const correctionFile = "incident-correction-envelope.v1.1.json";
 const cancellationFile = "incident-cancellation-envelope.v1.1.json";
 const attachmentFile = "incident-attachment-envelope.v1.1.json";
 
-function readFixture(fileName: string): ProtocolFixture {
-  return JSON.parse(
-    readFileSync(join(fixtureDir, fileName), "utf8"),
-  ) as ProtocolFixture;
-}
-
-/** Everybody can calculate this key, so it is worth nothing outside tests. */
 function testCentreKey(label = "rescuemesh test centre"): KeyObject {
-  const seed = createHash("sha256").update(label).digest();
-  const start = Buffer.from("302e020100300506032b656e04220420", "hex");
-  return createPrivateKey({
-    key: Buffer.concat([start, seed]),
-    format: "der",
-    type: "pkcs8",
-  });
+  return testKey(label, "x25519");
 }
 
 describe("message envelope fixtures", () => {
@@ -338,6 +314,14 @@ describe("compact form", () => {
     expect(bytes.length).toBeLessThan(1024);
     expect(decoded.payload).toEqual(fixture.sealed);
     expect(hasValidSignature(decoded.envelope as MessageEnvelope)).toBe(true);
+  });
+
+  it("is written so that it can be read", () => {
+    const { envelope, sealed } = readFixture(sosFile);
+    const bytes = encodeCompact(envelope, sealed);
+
+    expect(bytes.length).toBeLessThan(1024);
+    expect(decodeCompact(bytes)).toEqual({ envelope, payload: sealed });
   });
 
   it("refuses a small message that unpacks into a huge one", () => {

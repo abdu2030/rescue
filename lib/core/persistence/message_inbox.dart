@@ -175,6 +175,7 @@ class MessageInbox {
 
   /// This phone has handed the message to the coordination centre over the
   /// internet, and signs that. Whether it arrived there, only the centre can say.
+  /// When its word is here, that of this phone would tell nobody anything new.
   Future<void> confirmUpload({
     required String keyId,
     required String messageId,
@@ -189,16 +190,23 @@ class MessageInbox {
       return _takeOwnReceipt((await _newReceipt(about, uploaded, now)).message);
     }
     final about = messageOf(carried).envelope;
-    if (await _receiptFor(about, uploaded) != null) return;
+    if (await _receiptFor(about, uploaded) != null ||
+        await _hasWordOfCentre(about)) {
+      return;
+    }
     final receipt = await _newReceipt(about, uploaded, now);
     await _store.database.transaction(() async {
-      final here = await _store.carriedReceipts(
-        messageId: messageId,
-        authorId: about.senderId,
-      );
-      if (!here.every(DeliveryReceipt.wordsOfPhones.contains)) return;
+      if (await _hasWordOfCentre(about)) return;
       await _store.enqueueOutbound(receipt.stored, now);
     });
+  }
+
+  Future<bool> _hasWordOfCentre(MessageEnvelope about) async {
+    final here = await _store.carriedReceipts(
+      messageId: about.messageId,
+      authorId: about.senderId,
+    );
+    return !here.every(DeliveryReceipt.wordsOfPhones.contains);
   }
 
   static const _contradicts = MessageRefusedException(MessageRefusal.notValid);
@@ -230,23 +238,57 @@ class MessageInbox {
     SignedMessage answer, {
     required MessageEnvelope about,
     required String deviceId,
+  }) => _takeAnswer(
+    answer,
+    about: about,
+    isRight: (receipt) =>
+        receipt.state == ReceiptState.relayed &&
+        answer.envelope.senderId == deviceId,
+  );
+
+  /// Checks what the server of the coordination centre answered to the message
+  /// [about], which this phone uploaded. Returns false when that proves nothing.
+  Future<bool> takeAnswerOfCentre(
+    SignedMessage answer, {
+    required MessageEnvelope about,
+  }) async {
+    final isProven = await _takeAnswer(
+      answer,
+      about: about,
+      isRight: (receipt) => !receipt.isWordOfPhone,
+    );
+    if (isProven) {
+      await confirmUpload(
+        keyId: about.signature.keyId,
+        messageId: about.messageId,
+      );
+    }
+    return isProven;
+  }
+
+  Future<bool> _takeAnswer(
+    SignedMessage answer, {
+    required MessageEnvelope about,
+    required bool Function(DeliveryReceipt receipt) isRight,
   }) async {
     try {
       await _counted(() async {
-        final (:envelope, :payload) = answer;
+        final (:envelope, payload: _) = answer;
         final receipt = _receiptIn(answer);
         if (receipt.messageId != about.messageId ||
-            receipt.state != ReceiptState.relayed ||
-            envelope.senderId != deviceId ||
-            envelope.addressee != about.senderId) {
+            envelope.addressee != about.senderId ||
+            !isRight(receipt)) {
           throw const MessageRefusedException(MessageRefusal.notValid);
         }
         if (about.senderId == (await _signer.identity()).deviceId) {
           return _takeOwnReceipt(answer);
         }
+        if (!await _receipts.maySay(envelope, receipt)) {
+          throw const MessageRefusedException(MessageRefusal.notAllowed);
+        }
         _checkFrame(envelope);
         await _checkAuthor(answer);
-        // The other phone has the message, also when nobody keeps the proof.
+        // The other device has the message, also when nobody keeps the proof.
         await _keepReceipt(answer, receipt);
       });
       return true;

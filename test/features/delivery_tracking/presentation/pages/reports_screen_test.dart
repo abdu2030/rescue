@@ -72,14 +72,17 @@ void main() {
       await openList(tester, travel: travel);
       final stays = find.textContaining('cannot pass reports on');
       final travels = find.textContaining('with RescueMesh can carry');
+      final online = find.textContaining('over the internet');
       expect(stays, travel.works ? findsNothing : findsOne);
       expect(travels, travel.works ? findsOne : findsNothing);
+      expect(online, travel.usesInternet ? findsOne : findsNothing);
       expect(find.textContaining('official emergency number'), findsOne);
 
       await tester.tap(find.textContaining(trackedSos().shortCode));
       await tester.pumpAndSettle();
       expect(stays, travel.works ? findsNothing : findsOne);
       expect(travels, travel.works ? findsOne : findsNothing);
+      expect(online, travel.usesInternet ? findsOne : findsNothing);
     }
   });
 

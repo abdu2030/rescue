@@ -259,7 +259,7 @@ There is no server that registers devices yet. So nothing sets `revoked` today, 
 - A phone that carries a file learns its size, and so can guess whether it is a photo or a video.
 - The receipt of a phone goes over one carrier. When that one never meets the writer, the page shows fewer phones than there are. That is the price for no history of who was near whom.
 - Any phone can sign that it uploaded a report. So the page says that the coordination centre has not confirmed it yet, until the centre itself does.
-- A phone that carries the answer of the coordination centre does not act on it. It goes on carrying the report and its files until they expire, also when the centre has them or refused them.
+- A phone that carries the answer of the coordination centre does not act on it. It goes on carrying the report and its files until they expire, also when the centre has them or refused them. It only does not upload the report again.
 - A phone that keeps a later answer of the centre asks for the earlier one of another phone once, because the list does not say what is in a message. Then the pause after a refusal begins.
 - Two phones with thousands of different messages need many minutes, and keep their places for that time. After 15 minutes they part, and others get a turn.
 - Two phones can hand over the same message at the same moment. It is stored once, and the second time costs only radio.
