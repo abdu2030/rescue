@@ -155,6 +155,7 @@ class FakeAccountServer implements AccountServer {
             'organisationId': organisation,
             'organisationName': _names[organisation] ?? organisation,
             'role': role,
+            'regionIds': <String>[],
             'expiresAt': graceEndsAt,
           },
       ],
