@@ -135,6 +135,27 @@ export class TestPhone {
     };
   }
 
+  /** "I can help", as a member writes it, unless [changes] say otherwise. */
+  availability(
+    organisationId: string,
+    accountId: string,
+    availableMinutes: unknown,
+    changes: Partial<MessageEnvelope> = {},
+  ): TestMessage {
+    return this.message(
+      {
+        priority: "normal",
+        trustLevel: 2,
+        audience: { type: "organisation", organisationId },
+        hopLimit: 0,
+        payloadType: "member.availability.changed.v1",
+        encryption: { mode: "unsealed" },
+        ...changes,
+      },
+      { accountId, availableMinutes },
+    );
+  }
+
   batch(
     messages: (TestMessage | string)[],
     batchId = `bat_${randomBytes(16).toString("hex")}`,

@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { GatewayService } from "../src/gateway/gateway.service";
 import { MessageStore } from "../src/gateway/message-store";
 import { ServerIdentity } from "../src/server-identity/server-identity";
+import { SqliteFile } from "../src/storage/sqlite-file";
 import {
   GatewayAnswer,
   GatewayRefusal,
@@ -47,7 +48,7 @@ describe("GatewayService", () => {
   let gateway: GatewayService;
 
   function open(path = ":memory:", isExercise = true): void {
-    store = new MessageStore(path);
+    store = new MessageStore(new SqliteFile(path));
     gateway = new GatewayService(
       store,
       new ServerIdentity(testKey("rescuemesh test organisation")),
@@ -315,6 +316,11 @@ describe("GatewayService", () => {
       [
         "an alert",
         fromFixture("public-alert-envelope.v1.1.json"),
+        "notAllowed",
+      ],
+      [
+        "what only a member may say",
+        writer.availability("org_fire", "acc_abeba", 60),
         "notAllowed",
       ],
     ])("%s", (_, message, reason) => {

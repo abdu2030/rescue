@@ -4,6 +4,7 @@ import { join } from "node:path";
 
 import { BackendEnvironment } from "../config/app-environment";
 import { ServerIdentity } from "../server-identity/server-identity";
+import { SqliteFile } from "../storage/sqlite-file";
 import { GatewayController } from "./gateway.controller";
 import { GatewayService } from "./gateway.service";
 import { MessageStore } from "./message-store";
@@ -35,5 +36,7 @@ export class GatewayModule {
 
 function openStore({ dataDirectory }: BackendEnvironment): MessageStore {
   mkdirSync(dataDirectory, { recursive: true });
-  return new MessageStore(join(dataDirectory, "gateway.sqlite"));
+  return new MessageStore(
+    new SqliteFile(join(dataDirectory, "gateway.sqlite")),
+  );
 }

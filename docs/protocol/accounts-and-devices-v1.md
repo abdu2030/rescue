@@ -138,6 +138,8 @@ The answer to a registration, and to `GET /api/mobile/authorisation`, is signed 
 | `GET /api/mobile/devices` | Signed in | `{devices: […]}`, the own ones |
 | `POST /api/mobile/devices/:id/revoke` | Signed in, new password | `{reason}` → 204 |
 | `GET /api/mobile/authorisation` | A registered phone | A signed snapshot |
+| `POST /api/mobile/sync/push` | A registered phone | Commands for its organisations, see `synchronisation-v1.md` |
+| `GET /api/mobile/sync/pull` | A registered phone | What is new in one of them |
 | `POST /api/organisations/:id/invitations` | Administrator, new password | `{email, role}` → `{code, expiresAt}` |
 | `GET /api/organisations/:id/members` | Administrator | `{members: […]}` |
 | `DELETE /api/organisations/:id/members/:accountId` | Administrator, new password | 204. Not for the last administrator |
@@ -185,6 +187,6 @@ When no answer comes, the server may have done it nevertheless. An invitation ca
 - Someone who is signed in cannot use a second invitation on this phone before signing out.
 - After a new device key, a report that was signed with the old one cannot be corrected or cancelled. The app makes one only when somebody signs in on a phone that was blocked, or that belongs to somebody else.
 - Whoever reads reports later must see that the phone of a report was blocked, and since when. The server knows it, and there is no screen for reports yet.
-- The app shows the roles, and nothing depends on them yet. Assignments and shared incidents come with synchronisation.
+- The app shows the roles, and nothing in the app depends on them yet. The server uses them for `synchronisation-v1.md`. Assignments and shared incidents follow there.
 - Managing members needs the addresses above. The app and the web page have no screens for it yet.
 - A production build knows no server that it could believe, so it has no account page.

@@ -4,6 +4,8 @@ import { join } from "node:path";
 
 import { BackendEnvironment } from "../config/app-environment";
 import { ServerIdentity } from "../server-identity/server-identity";
+import { SqliteFile } from "../storage/sqlite-file";
+import { ChangeStore } from "../sync/change-store";
 import { AccountController } from "./account.controller";
 import { AccountStore } from "./account-store";
 import { AccountsService } from "./accounts.service";
@@ -28,9 +30,11 @@ export class AccountsModule {
       ],
       providers: [
         {
-          provide: AccountStore,
-          useFactory: (): AccountStore => openAccounts(environment),
+          provide: SqliteFile,
+          useFactory: (): SqliteFile => openAccounts(environment),
         },
+        AccountStore,
+        ChangeStore,
         AccountsService,
         OrganisationsService,
         {
@@ -46,13 +50,15 @@ export class AccountsModule {
             }),
         },
       ],
+      exports: [AccountStore, AccountsService, ChangeStore],
     };
   }
 }
 
+/** The members of all organisations, and what they tell each other. */
 export function openAccounts({
   dataDirectory,
-}: BackendEnvironment): AccountStore {
+}: BackendEnvironment): SqliteFile {
   mkdirSync(dataDirectory, { recursive: true });
-  return new AccountStore(join(dataDirectory, "accounts.sqlite"));
+  return new SqliteFile(join(dataDirectory, "accounts.sqlite"));
 }
