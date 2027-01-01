@@ -355,9 +355,11 @@ class OrganisationSync {
     var most = SyncPush.mostCommands;
     while (true) {
       final accountId = _idOf(_signedIn(await _account.load()));
+      final waiting = await stock.waiting(accountId);
+      // Not before, because what can leave at once has the time of the look.
       final now = _clock();
       final ready = [
-        for (final command in await stock.waiting(accountId))
+        for (final command in waiting)
           if (!command.leavesAt.isAfter(now)) command,
       ].take(most).toList();
       if (ready.isEmpty) return;

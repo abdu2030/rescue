@@ -18,6 +18,7 @@ import '../support/fake_sync.dart';
 import '../support/fake_upload.dart';
 import '../support/guest_app.dart';
 import '../support/guest_walk.dart';
+import '../support/ticking_clock.dart';
 
 /// What the phone does with its servers, and when Android has to start it.
 void main() {
@@ -30,6 +31,7 @@ void main() {
   late SyncStockOnPhone commands;
   late FakeSyncServer organisations;
   late int closed;
+  late DateTime Function() clock;
 
   Future<AppServices> services() async => guestServices(
     hasSos: false,
@@ -44,16 +46,19 @@ void main() {
     reports = FakeUploadStock();
     centre = FakeCoordinationServer();
     device = FakeRescueDevice();
-    phone = AccountOnPhone(clock: DateTime.now);
-    commands = SyncStockOnPhone(DateTime.now, identities: phone.identities);
+    clock = DateTime.now;
+    phone = AccountOnPhone(clock: () => clock());
+    commands = SyncStockOnPhone(() => clock(), identities: phone.identities);
     organisations = FakeSyncServer();
     closed = 0;
   });
   tearDown(() => commands.database.close());
 
   group('without a screen', () {
+    setUp(() => clock = tickingClock());
+
     Future<PlannedWork?> start({int failures = 0}) async {
-      await takeWork(await services());
+      await takeWork(await services(), clock: clock);
       expect(device.hasScreen, isFalse);
       return device.work(failures);
     }
@@ -102,7 +107,7 @@ void main() {
       await phone.signIn();
       await commands.say();
       organisations.answering = Completer();
-      await takeWork(await services());
+      await takeWork(await services(), clock: clock);
       final work = device.work(0);
       await pumpEventQueue();
       expect(organisations.pushes, hasLength(1));

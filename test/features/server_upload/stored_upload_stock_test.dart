@@ -8,10 +8,13 @@ import 'package:rescue/core/protocol/receipt_state.dart';
 import 'package:rescue/core/protocol/sender_quota.dart';
 import 'package:rescue/core/security/sealed_payload.dart';
 import 'package:rescue/features/server_upload/server_upload.dart';
+import 'package:rescue_device/device_reading.dart';
 
+import '../../support/fake_upload.dart';
 import '../../support/open_sealed.dart';
 import '../../support/signed_receipts.dart';
 import '../../support/stored_phone.dart';
+import '../../support/ticking_clock.dart';
 
 void main() {
   final centre = OtherDevice(trustLevel: SenderTrustLevel.organisation);
@@ -88,6 +91,27 @@ void main() {
       (await carrier.message(urgent)).messageId,
       (await carrier.message(report)).messageId,
     ]);
+  });
+
+  test('a new SOS leaves at once', () async {
+    final sos = await author.message(await author.writeSos());
+    final server = FakeCoordinationServer();
+    final clock = tickingClock(() => now);
+    final uploads = ServerUploads(
+      server: server,
+      openStock: () async => StoredUploadStock(
+        author.database,
+        inbox: author.inbox,
+        outgoing: author.outgoing,
+        clock: clock,
+      ),
+      readInternet: () async => InternetAccess.working,
+      onChange: () {},
+      clock: clock,
+    );
+    addTearDown(uploads.dispose);
+    await uploads.workOnce();
+    expect(server.asked.first, [sos.messageId]);
   });
 
   test('leaves locked, and without a further step', () async {

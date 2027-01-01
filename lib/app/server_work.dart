@@ -30,6 +30,7 @@ class ServerWork {
            readInternet: () async => (await services.device.read()).internet,
            onChange: onUploaded,
            failures: failures,
+           clock: clock,
          ),
        },
        sync = switch ((services.sync, services.account)) {
@@ -42,6 +43,7 @@ class ServerWork {
              usesLittleData: () => settings.usesLittleData,
              onChange: onSynchronised,
              failures: failures,
+             clock: clock,
            ),
          _ => null,
        };

@@ -8,6 +8,7 @@ import 'package:rescue_device/device_reading.dart';
 import '../../support/account_page.dart';
 import '../../support/fake_sync.dart';
 import '../../support/no_chance.dart';
+import '../../support/ticking_clock.dart';
 
 /// The rules in `docs/protocol/synchronisation-v1.md`, with the real storage.
 void main() {
@@ -24,8 +25,10 @@ void main() {
     WidgetTester tester, {
     bool isOn = true,
     bool isSignedIn = true,
+    bool ticks = false,
   }) async {
-    final clock = tester.binding.clock.now;
+    final now = tester.binding.clock.now;
+    final clock = ticks ? tickingClock(now) : now;
     phone = AccountOnPhone(clock: clock);
     storage = SyncStockOnPhone(clock, identities: phone.identities);
     addTearDown(storage.database.close);
@@ -59,6 +62,15 @@ void main() {
   )).singleWhere((command) => command.id == id).state;
 
   const silent = AccountException(AccountProblem.noAnswer);
+
+  testWidgets('sends at once what was just written', (tester) async {
+    await open(tester, ticks: true);
+    await settle(tester);
+    final id = await storage.say();
+    await settle(tester);
+    expect(server.received, [id]);
+    expect(await stateOf(id), CommandState.received);
+  });
 
   testWidgets('sends what waits, then fetches what is new', (tester) async {
     await open(tester, isOn: false);
