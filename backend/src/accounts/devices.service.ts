@@ -8,6 +8,7 @@ import {
 } from "../protocol/authorisation-snapshot";
 import { readDeviceRegistration } from "../protocol/device-registration";
 import { hasOnly, signerOf } from "../protocol/message-envelope";
+import { PublicRecords } from "../public-records/public-records.service";
 import { ServerIdentity } from "../server-identity/server-identity";
 import { AccountStore, Device, DeviceState, Session } from "./account-store";
 import { requirePassword } from "./accounts.service";
@@ -46,6 +47,7 @@ export class DevicesService {
   constructor(
     private readonly store: AccountStore,
     private readonly identity: ServerIdentity,
+    private readonly records: PublicRecords,
     private readonly rules: DeviceRules,
   ) {}
 
@@ -122,6 +124,7 @@ export class DevicesService {
   /**
    * Withdraws a phone for good. Only its owner may, and an administrator of an
    * organisation that the owner belongs to. For everybody else it does not exist.
+   * All other phones learn that it is blocked, and neither whose it was nor why.
    */
   revoke(
     session: Session,
@@ -140,6 +143,7 @@ export class DevicesService {
     if (device.state === "revoked") return;
     this.store.atOnce(() => {
       this.store.revoke(deviceId, reason, session.accountId, now);
+      this.records.tellRevoked(deviceId, now);
       this.note("device.revoked", session, deviceId, now, reason);
     });
   }

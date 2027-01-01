@@ -137,6 +137,10 @@ export class OrganisationsService {
           this.changes.remove(organisationId, subject);
         }
       }
+      // Without areas, a member reads everything again.
+      if (regionIds.length > 0) {
+        this.changes.removeFor(organisationId, accountId, regionIds);
+      }
       this.store.note({
         at: now.getTime(),
         action: "member.regionsChanged",
@@ -170,6 +174,7 @@ export class OrganisationsService {
       for (const subject of availabilitiesOf(member)) {
         this.changes.remove(organisationId, subject);
       }
+      this.changes.removeFor(organisationId, accountId);
       this.store.note({
         at: now.getTime(),
         action: "member.removed",

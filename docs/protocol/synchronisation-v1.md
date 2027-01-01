@@ -2,7 +2,7 @@
 
 A registered phone tells its organisation what changed, and asks what is new there. Both work in small steps, so a broken connection costs little, and nothing counts twice.
 
-**Reports and SOS do not go this way.** They need no account and have `gateway-batch-v1.md`. This way is only for members, see `accounts-and-devices-v1.md`.
+**Reports and SOS do not go this way.** They need no account and have `gateway-batch-v1.md`. What everybody may know, such as alerts, has `public-records-v1.md`. This way is only for members, see `accounts-and-devices-v1.md`.
 
 The rules are implemented twice: in `backend/src/sync/` with `backend/src/protocol/sync-exchange.ts`, and in `lib/features/synchronisation/`. Both read `docs/protocol/fixtures/synchronisation.v1.json` in their tests.
 
@@ -73,6 +73,7 @@ Then it checks each command by itself, in this order:
 4. The number is new. Otherwise the earlier result, or `notValid` for other content.
 5. It has not expired. Otherwise `tooOld`.
 6. The person is a member of this organisation now, the role proves the `trustLevel` of the message, and it names the right [area](#areas). Otherwise `notAllowed`.
+7. For an [assignment](#assignments): a coordinator or an administrator wrote it, and the person that it is for is a member and may read about this area. Otherwise `notAllowed`.
 
 | Role | Proven `trustLevel` |
 | --- | --- |
@@ -93,13 +94,13 @@ An administrator can limit a member to areas of the organisation, 20 at most. An
 - So nobody speaks for a place that is not theirs. The server never has to believe where a phone says it is, and no phone tells where it is.
 - The phone learns its areas from its signed authorisation, in `regionIds`.
 - Coordinators and administrators with areas get what was said for these areas and for the whole organisation. Somebody who helps everywhere also helps there.
-- When the areas of a member change, everything that they said for another area is `removed`. They say it again for the new one.
+- When the areas of a member change, everything that they said for another area is `removed`. They say it again for the new one. What they were asked to do in an area that they lost is `removed` too.
 - Areas limit what a person says and reads here. They do not limit an administrator, who could change their own.
 - Who must never see the whole organisation is invited as a volunteer first, then gets the areas, and then an invitation for the higher role. It keeps the areas.
 
 ### Single Incidents
 
-No kind of command is about one incident yet, and the server does not know who works on which. So it refuses every command that names one. The rule "only who works on it may change it" comes together with the assignments.
+No command may name an incident in its audience, and the server refuses each one that does. An assignment can say inside which incident it is about. The rule "only who works on it may change it" comes together with the first command that changes an incident.
 
 ## What the Server Writes Down
 
@@ -118,7 +119,7 @@ The list knows more exactly than the phone why a command was refused. The phone 
 | `notValid`, `numberUsed` | `notValid` |
 | `otherPhone`, `otherPerson`, `otherAudience`, `otherUse`, `goesTooFar` | `notAllowed` |
 | `tooOld` | `tooOld` |
-| `notMember`, `roleTooLow`, `otherArea` | `notAllowed` |
+| `notMember`, `roleTooLow`, `otherArea`, `readerNotMember`, `readerOtherArea` | `notAllowed` |
 
 `goesTooFar` is a `hopLimit` above 0 or more than 72 hours.
 
@@ -181,7 +182,7 @@ It is no error, so a phone can never get stuck with a broken cursor. What the ph
 
 ### Who Gets What
 
-Coordinators and administrators get the changes of everybody in the organisation, or in their [areas](#areas) when they have some. Everybody else gets only what they wrote themself, also on their other phones. The server decides that for every answer anew.
+Coordinators and administrators get the changes of everybody in the organisation, or in their [areas](#areas) when they have some. Everybody else gets only what they wrote themself, also on their other phones, and what is for them, such as their assignments. What somebody wrote, they get for every area. The server decides that for every answer anew.
 
 When the server says `notAllowed` for an organisation, the phone asks for a new authorisation. It deletes what it has from there only when the signed authorisation does not name the organisation any more.
 
@@ -189,7 +190,7 @@ When the server says `notAllowed` for an organisation, the phone asks for a new 
 
 Both answers carry a signature of the server key over the canonical JSON of `answer`. A phone believes an answer only when:
 
-1. the signature is from the server that is built into the app (`AppEnvironmentConfig.centreServerId`),
+1. the signature is from the server that is built into the app (`AppEnvironmentConfig.centreServerId`), or from one that this server named, see "Another Server Key" in `public-records-v1.md`,
 2. `type` and `deviceId` fit,
 3. it belongs to the question: `pushId` with the same commands in the same order, or `organisationId` and `after`.
 
@@ -202,6 +203,7 @@ When something has no right form at all, there are no results, but a refusal as 
 | `payloadType` | Lowest level | Subject | Who may read it |
 | --- | --- | --- | --- |
 | `member.availability.changed.v1` | 2 | `availability/<account id>`, or `availability/<account id>/<region id>` for an area | Coordinators and administrators, and the person |
+| `assignment.changed.v1` | 3, and only from a coordinator or an administrator | `assignment/<assignment id>/<account id of the reader>`, and `/<region id>` for an area | Coordinators and administrators, and the one person that it is for |
 
 ### Availability
 
@@ -219,6 +221,30 @@ When something has no right form at all, there are no results, but a refusal as 
 
 Skills and distance come with the page for it.
 
+### Assignments
+
+"Please check the bridge." A coordinator asks one member to do something.
+
+```json
+{
+  "accountId": "acc_coordinator",
+  "assignmentId": "task_<32 hexadecimal digits>",
+  "assigneeId": "acc_abeba",
+  "isOpen": true,
+  "title": "Check the bridge",
+  "place": "Bole, near the river",
+  "incidentId": "inc_<32 hexadecimal digits>"
+}
+```
+
+- `title` has up to 120 signs and `place` up to 200, as one line in the words of the coordinator. `incidentId` can be left out.
+- `isOpen: false` ends it. Then the phone does not show it any more.
+- **Its subject belongs to one reader and one area for ever.** So nobody else can get it by a later change. For two people there are two assignments.
+- Which one counts is as for availability. Another coordinator can change it too.
+- When the person leaves the organisation, it is `removed`.
+- **The phone asks again before it shows one:** it is for this person, its signature and content fit, and the [authorisation](accounts-and-devices-v1.md) still allows the organisation and the area at this moment. After too long without internet it shows none.
+- The app shows them on "Sending and updates". It cannot write or answer one yet, and says so.
+
 ## How the Phone Does It
 
 `OrganisationSync` in `lib/features/synchronisation/` does all of this. One round has three steps, always in this order:
@@ -234,7 +260,7 @@ Skills and distance come with the page for it.
 | The app is opened, or somebody signs in | A round |
 | Android says that there is internet now, or a better one | A round at once, also during a pause |
 | The person says something new | Sends it at once |
-| 5 minutes passed while the app is open | A round |
+| 5 minutes passed while the app is open | A round. The server can set another time, from 5 minutes to a day, see "Settings" in `public-records-v1.md` |
 | The person presses "Update now" | A round, also during a pause. Only when the server asked for a pause with `busy`, the phone waits for it |
 | The app is closed and something waits | Android starts the app without a screen as soon as there is internet, see below |
 | The app is closed and nothing waits | The same once an hour, and every 12 hours with "Use little mobile data" |
@@ -299,8 +325,9 @@ SRS 2.0 names WorkManager. The app uses `JobScheduler` instead, which is a part 
 
 ## Known Limits
 
-- The app stores what it fetches, and shows nothing of it yet. The pages for it come with assignments and alerts.
-- There is one kind of command. Assignments, alerts, blocked phones, and settings of the server follow, and with the assignments the rule for single incidents.
+- The app shows only the assignments of this person. What coordinators get about others has no page yet.
+- Nobody can write, accept, or decline an assignment in the app yet. An open one stays until somebody ends it.
+- There is no command about an incident yet, and so no rule for single incidents.
 - An area is only an id. It has no name and no border on a map yet, and there is no list of the areas of an organisation. An administrator who mistypes one makes a new area that nobody else has.
 - Nobody can read the audit list over the internet yet, and nothing deletes its lines.
 - Two people who change the same thing need more than "the latest one counts". Availability has only one author.

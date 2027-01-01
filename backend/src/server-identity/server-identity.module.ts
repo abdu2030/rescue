@@ -21,7 +21,9 @@ export class ServerIdentityModule {
   }
 }
 
-function identityOf({ serverKeyFile }: BackendEnvironment): ServerIdentity {
+export function identityOf({
+  serverKeyFile,
+}: BackendEnvironment): ServerIdentity {
   if (serverKeyFile) {
     return new ServerIdentity(createPrivateKey(readFileSync(serverKeyFile)));
   }

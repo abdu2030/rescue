@@ -119,11 +119,11 @@ Each kind of message has one audience. A phone neither stores nor passes on a me
 | --- | --- |
 | `incident.sos.created.v1`, `incident.report.created.v1`, `incident.corrected.v1`, `incident.cancelled.v1`, `incident.attachment.added.v1` | `incident` |
 | `message.receipt.v1` | `device`. It proves nothing when it names another one than the writer of the message. Who may carry it is in [How a Receipt Comes Back](#how-a-receipt-comes-back) |
-| `public.alert.issued.v1` | `public` |
-| `member.availability.changed.v1` | `organisation`, and nothing else in it than the organisation and `regionId` for a member with areas |
+| The seven types of `public-records-v1.md`, such as `public.alert.issued.v1` | `public` |
+| `member.availability.changed.v1`, `assignment.changed.v1` | `organisation`, and nothing else in it than the organisation and `regionId` for a member with areas |
 
 - **Organisation and team:** only the server can check who is a member. So a message for an organisation goes straight to the server, see `synchronisation-v1.md`, and phones refuse such messages from each other. There is no type for a team yet.
-- **Place:** only an alert names a region, and a command of a member with areas, see `synchronisation-v1.md`. The place of a phone never decides whether it carries or hands over a message, and no phone tells another one where it is. When a region decides what is shown first, a place that is unknown, old, or not exact enough counts as inside. So a wrong place can show one alert too many, but never hide one. The app does not know its place yet, so nothing uses this rule today.
+- **Place:** only what the server tells everybody names a region, and a command of a member with areas, see `public-records-v1.md` and `synchronisation-v1.md`. The place of a phone never decides whether it carries or hands over a message, and no phone tells another one where it is. When a region decides what is shown first, a place that is unknown, old, or not exact enough counts as inside. So a wrong place can show one alert too many, but never hide one. The app does not know its place yet, so it shows the alerts of all regions.
 
 ## Expiry and Hop Limit
 
@@ -322,7 +322,8 @@ A file does not fit into a message. So `incident.attachment.added.v1` describes 
 | `incident.cancelled.v1` | 0 | `reason` and `parentRevisionId` |
 | `incident.attachment.added.v1` | 0 | `file` and `sealed`, see [Photos, Videos, and Recordings](#photos-videos-and-recordings) |
 | `message.receipt.v1` | 0, see [Receipts](#receipts) | `messageId`, `state`, and `reason` for a refusal |
-| `public.alert.issued.v1` | 4 | Alert text, category, severity, and region |
+| `public.alert.issued.v1`, `device.revoked.v1`, `emergency.numbers.published.v1`, `service.settings.published.v1`, `courier.drop-point.published.v1`, `download.published.v1`, `server.keys.published.v1` | 4 | What the server tells everybody, see `public-records-v1.md`. They get no `message.receipt.v1` |
+| `assignment.changed.v1` | 3 | What a coordinator asks a member to do, see `synchronisation-v1.md`. As for `member.availability.changed.v1`, only the signed answer of the server says `accepted` |
 | `member.availability.changed.v1` | 2 | `accountId` and `availableMinutes`, see `synchronisation-v1.md`. It never goes to another phone directly, and gets no `message.receipt.v1`: the signed answer of the server says `accepted` |
 
 `changes` can hold every field of a report, and these two:
@@ -332,7 +333,7 @@ A file does not fit into a message. So `incident.attachment.added.v1` describes 
 | `mobility` | `canMove`, `canMoveHurt`, `cannotMoveHurt`, `trapped` | The answer to "Can you move?". Only an SOS has it |
 | `peopleAffectedIsMinimum` | `true`, `false` | `true` when there can be more people than `peopleAffected` says. Left out means `false`. A report can carry it from the start |
 
-`incidentType` is one of `medical`, `fire`, `flood`, `buildingCollapse`, `violence`, `missingPerson`, `road`, `powerOrGas`, or `other`.
+`incidentType` is one of `medical`, `fire`, `flood`, `buildingCollapse`, `violence`, `missingOrTrapped`, `road`, `powerOrGas`, or `other`.
 
 - A skipped question is left out, in an SOS and in a report. A receiver must show it as unknown and not as "no". The app never fills in a likely answer, because the person would sign it.
 - `urgency` decides the `priority` of a report. A report without it is `urgent`: it must not wait because nobody said how urgent it is. An answer that is added later does not change the priority.
@@ -366,6 +367,7 @@ Fixtures live in `docs/protocol/fixtures/` and are checked by the backend and th
 - `delivery-receipt-envelope.v1.1.json`: receipt of the coordination centre for that SOS.
 - `public-alert-envelope.v1.1.json`: public alert with `encryption.mode: none`.
 - `gateway-batch.v1.json`: what a phone hands over to the server, and the answer. See `gateway-batch-v1.md`.
+- `public-records.v1.json`: what the server tells everybody. See `public-records-v1.md`.
 - `synchronisation.v1.json`: what a member tells an organisation, and the answers of the server. See `synchronisation-v1.md`.
 
 Each of the envelope files contains both `payload` and `envelope`. Locked ones also have `sealed`, which travels in place of the payload.

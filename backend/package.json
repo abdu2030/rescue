@@ -8,6 +8,7 @@
                     "build":  "tsc -p tsconfig.build.json",
                     "start":  "node dist/main.js",
                     "organisation":  "node dist/new-organisation.js",
+                    "record":  "node dist/publish-record.js",
                     "start:dev":  "node --watch -r ts-node/register src/main.ts",
                     "lint":  "eslint \"src/**/*.ts\" \"test/**/*.ts\"",
                     "format":  "prettier --check \"src/**/*.ts\" \"test/**/*.ts\"",

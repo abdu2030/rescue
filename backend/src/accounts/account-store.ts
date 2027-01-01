@@ -76,6 +76,8 @@ export type AuditAction =
   | "device.signedOut"
   | "device.revoked"
   | "authorisation.issued"
+  | "record.published"
+  | "record.removed"
   | "command.accepted"
   | "command.refused";
 
@@ -160,7 +162,7 @@ export class AccountStore {
         challenge_until INTEGER
       ) STRICT;
 
-      -- In the order in which phones will have to learn them.
+      -- Who blocked it, and why. Phones learn only that it is blocked.
       CREATE TABLE IF NOT EXISTS revocations (
         number INTEGER PRIMARY KEY AUTOINCREMENT,
         device_id TEXT NOT NULL UNIQUE REFERENCES devices (id),

@@ -1,0 +1,523 @@
+{
+  "name": "a phone asks for the first time, and once more after the server got another key",
+  "serverKeyLabel": "rescuemesh test organisation",
+  "secondServerKeyLabel": "rescuemesh test second server",
+  "lostPhoneKeyLabel": "rescuemesh test lost phone",
+  "at": "2026-08-05T09:00:00.000Z",
+  "feedId": "feed_e0b77ecfe6d90711fdfb6150872bab2e",
+  "alertWords": {
+    "category": [
+      "medical",
+      "fire",
+      "flood",
+      "buildingCollapse",
+      "violence",
+      "missingOrTrapped",
+      "road",
+      "powerOrGas",
+      "other"
+    ],
+    "source": [
+      "authority",
+      "organisation"
+    ],
+    "urgency": [
+      "immediate",
+      "expected",
+      "future",
+      "past",
+      "unknown"
+    ],
+    "severity": [
+      "extreme",
+      "severe",
+      "moderate",
+      "minor",
+      "unknown"
+    ],
+    "certainty": [
+      "observed",
+      "likely",
+      "possible",
+      "unlikely",
+      "unknown"
+    ]
+  },
+  "records": [
+    {
+      "subject": "alert/alert_bole_rain",
+      "payload": {
+        "alertId": "alert_bole_rain",
+        "category": "flood",
+        "source": "authority",
+        "sender": "Addis Ababa practice office",
+        "regionId": "region_addis_bole",
+        "area": "Bole, near the river",
+        "headline": "Heavy rain tonight",
+        "urgency": "expected",
+        "severity": "severe",
+        "certainty": "likely",
+        "steps": [
+          "Stay away from the river.",
+          "Move to a higher floor."
+        ]
+      },
+      "envelope": {
+        "schemaVersion": "rescuemesh.message-envelope.v1.1",
+        "envelopeId": "env_6a4e1357e6b816c84c9bd0513f6ae14b",
+        "messageId": "msg_6a4e1357e6b816c84c9bd0513f6ae14b",
+        "createdAt": "2026-08-05T08:15:00.000Z",
+        "expiresAt": "2026-08-05T20:15:00.000Z",
+        "logicalClock": {
+          "nodeId": "dev_c968d6f8f18f43664e381976",
+          "counter": 1
+        },
+        "priority": "critical",
+        "trustLevel": 4,
+        "exercise": true,
+        "audience": {
+          "type": "public",
+          "regionId": "region_addis_bole"
+        },
+        "hopLimit": 7,
+        "payloadType": "public.alert.issued.v1",
+        "encryption": {
+          "mode": "none"
+        },
+        "payloadHash": {
+          "algorithm": "sha-256",
+          "canonicalization": "json-c14n-v1",
+          "value": "LjQ1RhqamSIY1YLibpj823IgidCHv96vNSUKE8GGyfw"
+        },
+        "signature": {
+          "algorithm": "ed25519",
+          "keyId": "key_dev_c968d6f8f18f43664e381976_ed25519_d51f56896687ed67",
+          "publicKey": "uQWMsziGfhrjv_IpotPA2fU8GdLzV5dO_lX5w5hlftM",
+          "value": "pNO5HRg2i36XaToXQPO4jWVM55uN_e7ObxlcQRB5trWXrSNcdhkyxeGZQYFgYWizl-Nz6fCXpV-wbhVFEH_PDg"
+        },
+        "hopsMade": 0
+      }
+    },
+    {
+      "subject": "device/dev_e4530dea67e8b91cbf3a3dc1",
+      "payload": {
+        "deviceId": "dev_e4530dea67e8b91cbf3a3dc1"
+      },
+      "envelope": {
+        "schemaVersion": "rescuemesh.message-envelope.v1.1",
+        "envelopeId": "env_82b088bcc31f772e42e88c611552ef93",
+        "messageId": "msg_82b088bcc31f772e42e88c611552ef93",
+        "createdAt": "2026-08-05T08:20:00.000Z",
+        "expiresAt": "2036-08-02T09:00:00.000Z",
+        "logicalClock": {
+          "nodeId": "dev_c968d6f8f18f43664e381976",
+          "counter": 2
+        },
+        "priority": "urgent",
+        "trustLevel": 4,
+        "exercise": true,
+        "audience": {
+          "type": "public"
+        },
+        "hopLimit": 7,
+        "payloadType": "device.revoked.v1",
+        "encryption": {
+          "mode": "none"
+        },
+        "payloadHash": {
+          "algorithm": "sha-256",
+          "canonicalization": "json-c14n-v1",
+          "value": "xXreKD3SEZTJPO9EWCEJmm3YKysTtdBtqhPtQnDRITg"
+        },
+        "signature": {
+          "algorithm": "ed25519",
+          "keyId": "key_dev_c968d6f8f18f43664e381976_ed25519_d51f56896687ed67",
+          "publicKey": "uQWMsziGfhrjv_IpotPA2fU8GdLzV5dO_lX5w5hlftM",
+          "value": "AQvgFJaVop3E9ud-v9GBC17ZkJI40xmM-y5Ncn40QiYcMVewG9As5nYaelThxses1lSqjSqr3FDG99Jmpa3DDQ"
+        },
+        "hopsMade": 0
+      }
+    },
+    {
+      "subject": "numbers/region_addis_ababa",
+      "payload": {
+        "regionId": "region_addis_ababa",
+        "regionName": "Addis Ababa",
+        "numbers": [
+          {
+            "service": "ambulance",
+            "number": "907",
+            "source": "A practice source",
+            "isConfirmedByService": true,
+            "checkedOn": "2026-08-01"
+          },
+          {
+            "service": "police",
+            "number": "+251111234567",
+            "source": "Another practice source",
+            "isConfirmedByService": false,
+            "checkedOn": "2026-07-28"
+          }
+        ]
+      },
+      "envelope": {
+        "schemaVersion": "rescuemesh.message-envelope.v1.1",
+        "envelopeId": "env_7db6ad64801af17495566e81207c9c3b",
+        "messageId": "msg_7db6ad64801af17495566e81207c9c3b",
+        "createdAt": "2026-08-05T08:25:00.000Z",
+        "expiresAt": "2036-08-02T09:00:00.000Z",
+        "logicalClock": {
+          "nodeId": "dev_c968d6f8f18f43664e381976",
+          "counter": 3
+        },
+        "priority": "low",
+        "trustLevel": 4,
+        "exercise": true,
+        "audience": {
+          "type": "public",
+          "regionId": "region_addis_ababa"
+        },
+        "hopLimit": 0,
+        "payloadType": "emergency.numbers.published.v1",
+        "encryption": {
+          "mode": "none"
+        },
+        "payloadHash": {
+          "algorithm": "sha-256",
+          "canonicalization": "json-c14n-v1",
+          "value": "Eff0M6_8lKkUJxft5l7z10RpsTMnkT4lp9PaqVriR1E"
+        },
+        "signature": {
+          "algorithm": "ed25519",
+          "keyId": "key_dev_c968d6f8f18f43664e381976_ed25519_d51f56896687ed67",
+          "publicKey": "uQWMsziGfhrjv_IpotPA2fU8GdLzV5dO_lX5w5hlftM",
+          "value": "gczRqGPWik6d2DoaEMi4YWo6lgNullRJ_J_EfJbE-yWgsZC-PQNyhYuKkCTXImnBn8AAdZtwr6Iqb_VHemrkAQ"
+        },
+        "hopsMade": 0
+      }
+    },
+    {
+      "subject": "settings",
+      "payload": {
+        "recordsEveryMinutes": 30,
+        "changesEveryMinutes": 10
+      },
+      "envelope": {
+        "schemaVersion": "rescuemesh.message-envelope.v1.1",
+        "envelopeId": "env_5b6d15ec49365dbe4a2bbc2e39863b21",
+        "messageId": "msg_5b6d15ec49365dbe4a2bbc2e39863b21",
+        "createdAt": "2026-08-05T08:30:00.000Z",
+        "expiresAt": "2036-08-02T09:00:00.000Z",
+        "logicalClock": {
+          "nodeId": "dev_c968d6f8f18f43664e381976",
+          "counter": 4
+        },
+        "priority": "low",
+        "trustLevel": 4,
+        "exercise": true,
+        "audience": {
+          "type": "public"
+        },
+        "hopLimit": 0,
+        "payloadType": "service.settings.published.v1",
+        "encryption": {
+          "mode": "none"
+        },
+        "payloadHash": {
+          "algorithm": "sha-256",
+          "canonicalization": "json-c14n-v1",
+          "value": "cedfZ6apB5NbeY9ntf_LVjXs-EvpAZiV4iHrcv0zdqQ"
+        },
+        "signature": {
+          "algorithm": "ed25519",
+          "keyId": "key_dev_c968d6f8f18f43664e381976_ed25519_d51f56896687ed67",
+          "publicKey": "uQWMsziGfhrjv_IpotPA2fU8GdLzV5dO_lX5w5hlftM",
+          "value": "Q2Yp-QJMBzMhOyB5H8vGxSLZokzi-MS_JZo9UOVPhDewp4pjzlIr_XCrKdAXfoQTlbfoT2bcC84HL5v-dZltCQ"
+        },
+        "hopsMade": 0
+      }
+    },
+    {
+      "subject": "dropPoint/drop_bole_station",
+      "payload": {
+        "dropPointId": "drop_bole_station",
+        "regionId": "region_addis_bole",
+        "name": "Fire station Bole",
+        "directions": "The blue gate behind the church",
+        "latitudeE7": 89950000,
+        "longitudeE7": 387900000
+      },
+      "envelope": {
+        "schemaVersion": "rescuemesh.message-envelope.v1.1",
+        "envelopeId": "env_2dedda8eae1e4e0c510f07385897e0db",
+        "messageId": "msg_2dedda8eae1e4e0c510f07385897e0db",
+        "createdAt": "2026-08-05T08:35:00.000Z",
+        "expiresAt": "2036-08-02T09:00:00.000Z",
+        "logicalClock": {
+          "nodeId": "dev_c968d6f8f18f43664e381976",
+          "counter": 5
+        },
+        "priority": "low",
+        "trustLevel": 4,
+        "exercise": true,
+        "audience": {
+          "type": "public",
+          "regionId": "region_addis_bole"
+        },
+        "hopLimit": 0,
+        "payloadType": "courier.drop-point.published.v1",
+        "encryption": {
+          "mode": "none"
+        },
+        "payloadHash": {
+          "algorithm": "sha-256",
+          "canonicalization": "json-c14n-v1",
+          "value": "ILvb2ViApq1j6XpZ4Rvfgng0w6k6uyjVtRk6EHHn5LY"
+        },
+        "signature": {
+          "algorithm": "ed25519",
+          "keyId": "key_dev_c968d6f8f18f43664e381976_ed25519_d51f56896687ed67",
+          "publicKey": "uQWMsziGfhrjv_IpotPA2fU8GdLzV5dO_lX5w5hlftM",
+          "value": "LNzmbcx29KZjjEMM_SxzUpBeeP7K1u_irx3PUNxPSFKxYvtlfOu-MqX12k7HnGzQhwOHJ1QcEXDHsCQUVndlAw"
+        },
+        "hopsMade": 0
+      }
+    },
+    {
+      "subject": "download/download_map_addis_ababa",
+      "payload": {
+        "downloadId": "download_map_addis_ababa",
+        "kind": "map",
+        "name": "Addis Ababa",
+        "version": 3,
+        "bytes": 48000000,
+        "sha256": "60be9861750facbfad8758254a2f76c0cfe78d54459a3bc187d49b1401fcd8e8",
+        "path": "maps/addis-ababa-3.pmtiles"
+      },
+      "envelope": {
+        "schemaVersion": "rescuemesh.message-envelope.v1.1",
+        "envelopeId": "env_af5f6689a8d80a842bfe4e2df225e8a4",
+        "messageId": "msg_af5f6689a8d80a842bfe4e2df225e8a4",
+        "createdAt": "2026-08-05T08:40:00.000Z",
+        "expiresAt": "2036-08-02T09:00:00.000Z",
+        "logicalClock": {
+          "nodeId": "dev_c968d6f8f18f43664e381976",
+          "counter": 6
+        },
+        "priority": "low",
+        "trustLevel": 4,
+        "exercise": true,
+        "audience": {
+          "type": "public"
+        },
+        "hopLimit": 0,
+        "payloadType": "download.published.v1",
+        "encryption": {
+          "mode": "none"
+        },
+        "payloadHash": {
+          "algorithm": "sha-256",
+          "canonicalization": "json-c14n-v1",
+          "value": "lJZgq5Vrgnr5p45sOUtNgdcCGfpSz-yA4XkM3Ugb7oM"
+        },
+        "signature": {
+          "algorithm": "ed25519",
+          "keyId": "key_dev_c968d6f8f18f43664e381976_ed25519_d51f56896687ed67",
+          "publicKey": "uQWMsziGfhrjv_IpotPA2fU8GdLzV5dO_lX5w5hlftM",
+          "value": "ZCQuLAM_4iqub-OdbQUHTUES0dFBcPMszPscUu3fs9wlaOU8UYalT3q0l1pzCkQBC-WwO0jPXjLm-4ZonbSzBQ"
+        },
+        "hopsMade": 0
+      }
+    },
+    {
+      "subject": "download/download_language_am",
+      "payload": {
+        "downloadId": "download_language_am",
+        "kind": "language",
+        "language": "am",
+        "approvedBy": "A practice approver",
+        "name": "Amharic",
+        "version": 1,
+        "bytes": 90000,
+        "sha256": "a4ef304ba42a200bafd78b046e0869af9183f6eee5524aead5dcb3a5ab5f8f3f",
+        "path": "languages/am-1.json"
+      },
+      "envelope": {
+        "schemaVersion": "rescuemesh.message-envelope.v1.1",
+        "envelopeId": "env_4e51c2ae0800c5e1ce972defd3ef58fc",
+        "messageId": "msg_4e51c2ae0800c5e1ce972defd3ef58fc",
+        "createdAt": "2026-08-05T08:45:00.000Z",
+        "expiresAt": "2036-08-02T09:00:00.000Z",
+        "logicalClock": {
+          "nodeId": "dev_c968d6f8f18f43664e381976",
+          "counter": 7
+        },
+        "priority": "low",
+        "trustLevel": 4,
+        "exercise": true,
+        "audience": {
+          "type": "public"
+        },
+        "hopLimit": 0,
+        "payloadType": "download.published.v1",
+        "encryption": {
+          "mode": "none"
+        },
+        "payloadHash": {
+          "algorithm": "sha-256",
+          "canonicalization": "json-c14n-v1",
+          "value": "5IlCwYZIXqapqRxp68oS--HjSSLNxK59cKftgfgSTjY"
+        },
+        "signature": {
+          "algorithm": "ed25519",
+          "keyId": "key_dev_c968d6f8f18f43664e381976_ed25519_d51f56896687ed67",
+          "publicKey": "uQWMsziGfhrjv_IpotPA2fU8GdLzV5dO_lX5w5hlftM",
+          "value": "cu4PHhIMHdYnpZ0WfIneKA4CbKYkuGXrgq0GUmtrurHmX-uW_fZQUbWbPyNBuJgt5nrjchmDG0WDWJpeglOOAw"
+        },
+        "hopsMade": 0
+      }
+    }
+  ],
+  "answer": {
+    "answer": {
+      "type": "public.records.answer.v1",
+      "after": null,
+      "serverTime": "2026-08-05T09:00:00.000Z",
+      "startsAgain": true,
+      "changes": [
+        {
+          "subject": "alert/alert_bole_rain",
+          "message": "ePkqTjNyzZVdb9owFIb_iuVrQARiY3pHuxbQ-CjQ8rGpipz4ODFN48yYQJD236eEboyOTrvoxe6Ojvz1nnOe11_PETYQnvYUoceFUBvP1zGcoDlW_jLLrFonD3V25ZB3WX6FN9EJ4EvAUe6C0yQtoD5zaMDcoO2LOnGaknJwXP8MSGu2F3ks39Gon7_jA3gM2pQJKpl0mHSblLrQZE67RS9x-g9CPpjjwXriTKNv_GXWXzmrgfLTNWs0-6ESN72sTbPR7PHzLet2c7n7E_ljW2s8BmNrarPZ_g_Ev1fvX04giCMJZW1KWQsEbb1xhu1kMdwcVFdGZp15_VTb-05DPrKuGBzmRIy9eEl2JIqlHf5Wx3Q0Jr1p2FBNuuQPejm5H7vrxXxIyHbkQWvs7-NgMr0m1iyWZjYKRPSc76H7ZbK6C1cLdYirowOVN8t0Xt350fzutufdfwrfWpNbWFNZ7lJyGZWoeYarBFcwN8DxFb7WMVRQAtwgGwEyKgNTjoWFUJtCpYy1FkUKjOUqKVsVq2eI82LqgYtYJYWuHvAsR8XpyOpEhdHRKv4K_QYSUZCAO0UWdXzuc5QaHlgVANJSquC4LIPXISnDMvfTrPjWRscRquCNhbT4j_HM8hzxHc-RNPrlJK2GK3ioM0BWI44iFUZgUKHQ1PBTBW9NCElQ3AP7FAILAn9_-gEhxI8H"
+        },
+        {
+          "subject": "device/dev_e4530dea67e8b91cbf3a3dc1",
+          "message": "ePkqTjNyvdTZboJAFIDhd-m9DcMww0zvVJCItUqlbk1jYBZxAZTNJem7N0ZjqmLSpE3f4Jw_5zvvl4RPKo5py7GSioJchTyp97GedEZxJB7KRBHVVwjxGYNA6roqNFUQwjAACKlCUnghLkvyG3DwOIfqKvTX4NQrcIxiwrEkEhCpQYw1AQmgOi6D-INF_hjqdpiIlgF75ti1ux1qDuqmHYZw1NqlbsZr2TroZk5kvDbd6a1pLooZE4-JKOJFieY8mR5w_Jfle6HPxjkCEmFCMSa64Fi_Mp87g3a6n1kySObFpLmKs25VlW_E4s_7PuKdyXKINihYyqz9LWDVKaYN2-vHK2jSnFcKatXqQB8v7KambMN2ZYdeWKQpzmzE2n2xsWg1RdHIE0s32KYiBcveet5bJ7BhWJTa4cqDhuFcPx3t8HSOuc-HJTQEFS48rAviU8B8CT3IGXj4_PgCx6UdaA"
+        },
+        {
+          "subject": "numbers/region_addis_ababa",
+          "message": "ePkqTjNyvZVdb5swGIX_SpTbLRUGbMzuaIaypEuaZDRpO1XIYDswjEkMNEuk_fcJwtJ8ar2Ydmf5lf0eH_s5_n6MsGKLtzXV0CeUxrlPAhKQN2p21l-GGXc06Gn4kw6vwtzQKzPJ2peIs2iACEUm1gDhwDJtCBFiGOiaFdqhERwRWajyDEhjp0P3NPsakNp7gTROgAxthCnimAPMTQMhkxkY2Ba6BOo7DvKPQXY514bIx-IueRj85AUU1hZo02XuDWXimWJpj8lqpuIpcM-ZZylTCybDzY2sX0h-U190Hl1AX2Tr_0b9Ncv3aUAh4BBhGyFsMYqsk3QoJ_Nhvo17PFI_Xv3-MivGjs4fcI9-3c4gvffFI1zDSPBieGDlItxOV73xPE4Q1T9nxB3G5tM8Q2IxKoWYDvyB7_JB4HY280X-3O2MJ6NN9FTeJV3vsZ_KW4kdhz4Xa4X6q8CffWGpSpzJaTyZVTw1dtefVBixMGH0Xh4SVRkX591M8liljN5uvjH1Gof75y8botu2Vh0-_1NtkzQoBanoPogOp7VUJCzikLWauUrEeWOro-OrjZufcN_5gw4BAEA3TIiONSwzEZ8IkFkRMXUu4-XjXyNoNzkiab1RVWo5denXy2-roIu4"
+        },
+        {
+          "subject": "settings",
+          "message": "ePkqTjNyvdTLboJQEAbgd-keA5yLh-7UGi-FKilSpGmInItgCdADYiXpuzetpqmIiYum69nM_JPvfz4lfFRxiLYdK1FU5KjkFlzGetSZZim_aROFQsw0xCk0AEYs5HClhyHVOTAIBqGunYgr5fYMHDjsoTuqcQmcei042ABHDUwYFkRoRECAMeSAaEYXt0G84pA_hko5Ez5e5X30EPKlkZYiMN2NVyjDKu_5sQvjsaSVWrM3-9x0wWUVU94peFnG6brofP-5iFpkJ9nu31BfSvwHO0OaQJgYGJMuZ7jbwL-1n6yijkcikpsqmORZOe_pYkFGzKxdxGZB4qEdihJRWr-StPVlrthTq19b0WzfR2NSjd4fTT97rWPFegymfmYsZu48uuO7HOabOpnIwBvIe9bzRGY7SSgyRw_pgMCxiSqF-Uk5sJvtA7_ah0ardM2LYcXl3orTbcmPtSA5zSRrDID68fIJhzMojw"
+        },
+        {
+          "subject": "dropPoint/drop_bole_station",
+          "message": "ePkqTjNyvdRdb5swFAbgv4JyvVTmw8b0Lt3S0CU0pE3StNOEAB8HCAVqIFCk_feJUrVLSqZeTLuzLNmyzznP--OQsIDt-5l26biMhbnjpTG8o-kq32-ZDhFeInqu4pOWX_EmaQKDPnAKA8ZcCi7IoAHysYw40lWKqaEDYt4ByEKUHzyq3TuUJTJOeUSf9YiPPPoGoYxwymXKNZUQDVQqGzrpc_qJj_xjx1ezvaesw1H2JEdkkz1oN3u-TbaoIjtSPkfr4mZHxqaZ4Nn9R_J-WooQxBkTaTbM0jApzl46nQc99OO0-m_qT9X8LQ0Yljkm1CCE6sCIfpQO5eLOyptwwgMR7Z2rLC3skcJXdMJmzRqzuRNvcIWDmBfWH7WcXTePnl8rxvQhisaW5dzWzSq7ALD1qVw6oahVe3Vd27eX0_p-X8R8Xg6tp42s7HQzmTSLoJqb3-WFP958M_Ovi9U6YfGoOo4nrY0nFgrw287mg_PBMgDJi0uQtm4BkgdBmDCpCEDyg1L4weDLoG2Q3fanm0qRZi9AnbzoxuMwR6hhYIRQT5oYqNtP3Mf2w5ehAOn1DumiE__XQPj18zcJvGDB"
+        },
+        {
+          "subject": "download/download_map_addis_ababa",
+          "message": "ePkqTjNyvdXRbpswFAbgV5lyPToDtjnkjkRbtiksQQltlmlCNrYDKQESQ1GR9u4TJK3aNJF6MY07S8eS-c_57F-vCZ9UHKO9jBUMRJYIhvg61pPOvMjl4JIopoiiFFwGAhADbHElsbSEsiwigeFX4qpD_QacfTyHtUTuNXDoveDoGbjYpSCoAmWCwjalWNpgug69BPEdP_KPoWbf15s9uT1s8gMpMdGzsPqxEfF4ospFazx6eHXv2-GGO4X_1rQomrxb3vT91ckF0VnR_DfM15J-Ri6IqQgFl1JwpKDOGfo6uPN1m05Uctg-RN_Kopp7lgphIqbtLRGzKFuRhiSZqvwXCa7HQT31_Ain-5obM8GD8Osy_LxA4ssonvu6nes4rG2l3SZjsxDCnyxb2nuUmWU7vg9GY-OumaHtfLWd7gy8LnK-aEfB-a2D-1vnsZJ6MMSA-u_jcwOOw3ZaRDtWRkyIVEeMM866pNK8HzFWdu8Z23Xn9rqKD96pomRVcqzQn_q9Rr_XsG_KXZVmUnctSVg3XsMBRVy6QE2HIMVirpgAh4BFMLOUQ2MUK-mAIBgTl9k8NsER2OUmRqaKBUjo0nuaBfvP778cKlUi"
+        },
+        {
+          "subject": "download/download_language_am",
+          "message": "ePkqTjNyvdRdU6MwFAbgv-L0WtwASQjeoc5QrLV12y5tvWBCkgOtfJWCqL9-F1s72o8ZL5y9I2Qyk5xznvfxK-Gtik1pj2NlGiJjxC4xOYl1qzPLM9U5JgoroguDK8QQEkTpQtmWIRVIUwFhIL6Iq8r6AJy5uYcxRvYpcOi74Kw9cMKmTFJgoDPAJqVYmUy3LXoM4jce8sNQiZdcN7O5N13xYvX7paAsH2ladzka3d2_9IgtelBFEI3Gy9mhaZk3Wbu8eO_vOj4iOsmb_4b5VKV3yCXRgVBmU8osJam1h75-8Pvrt4ULcbl8Drwir4aOARPmyru3P0QOgmRKGhInUPU_VVDUeNiNvX5XzrJijnzwMtVz8HXYmz3V7rSMVsidpFVZl910qtV-APOHSeiHw9f7q_o2qkhWLkWc3rjIv_FvCxUlg4HT7KcOblOHF0WZPyt51d7WOStKLqqFUGfb_2XnvBO-VmrdWkcIne8atBnG7SL4CJvgPWqeFlm7u0ugwzDKeNp-O2nMy8VmBqv405H1L55q-kU7YW3jYt4O4WWHYwUmwiHHBjcQCjlIi4UIU4UYtTnYOjOBKqUIMTBXXBIpQpMTHhJgYEJb44-J-ZcsfwHnOWV9"
+        },
+        {
+          "subject": "alert/alert_mistake",
+          "removed": true
+        }
+      ],
+      "cursor": "61a436d93f697ea1.8",
+      "hasMore": false
+    },
+    "signature": {
+      "algorithm": "ed25519",
+      "keyId": "key_dev_c968d6f8f18f43664e381976_ed25519_d51f56896687ed67",
+      "publicKey": "uQWMsziGfhrjv_IpotPA2fU8GdLzV5dO_lX5w5hlftM",
+      "value": "JpOUWq7gP9Ht__MJTfvwVrkbZ0urTnk-rUl_nLA3B6uMFJUVSCDmiS-WmCi3Raaxz0OhaJysMVFouF8FV3EiAg"
+    }
+  },
+  "serverKeys": {
+    "payload": {
+      "serverIds": [
+        "dev_66f53a3fa8887ede9b4971ec"
+      ]
+    },
+    "envelope": {
+      "schemaVersion": "rescuemesh.message-envelope.v1.1",
+      "envelopeId": "env_1cd388bc23e801afaf4f9167ce90e013",
+      "messageId": "msg_1cd388bc23e801afaf4f9167ce90e013",
+      "createdAt": "2026-08-05T08:50:00.000Z",
+      "expiresAt": "2036-08-02T09:00:00.000Z",
+      "logicalClock": {
+        "nodeId": "dev_c968d6f8f18f43664e381976",
+        "counter": 9
+      },
+      "priority": "low",
+      "trustLevel": 4,
+      "exercise": true,
+      "audience": {
+        "type": "public"
+      },
+      "hopLimit": 0,
+      "payloadType": "server.keys.published.v1",
+      "encryption": {
+        "mode": "none"
+      },
+      "payloadHash": {
+        "algorithm": "sha-256",
+        "canonicalization": "json-c14n-v1",
+        "value": "lRBCpjXh1nk4BEVc1YGT1hh0mhworZGfHBYkHpnxGmI"
+      },
+      "signature": {
+        "algorithm": "ed25519",
+        "keyId": "key_dev_c968d6f8f18f43664e381976_ed25519_d51f56896687ed67",
+        "publicKey": "uQWMsziGfhrjv_IpotPA2fU8GdLzV5dO_lX5w5hlftM",
+        "value": "gTjolB771dgToI6DD6F7GNIMcQQJESjuI_O2w3lZ4zwG4JRCvNl8OimI_vTgd4HjobmmH3vrOtQUoXzuRoZcDw"
+      },
+      "hopsMade": 0
+    }
+  },
+  "answerOfSecond": {
+    "answer": {
+      "type": "public.records.answer.v1",
+      "after": null,
+      "serverTime": "2026-08-05T09:00:00.000Z",
+      "startsAgain": true,
+      "changes": [
+        {
+          "subject": "alert/alert_bole_rain",
+          "message": "ePkqTjNyzZVdb9owFIb_iuVrQARiY3pHuxbQ-CjQ8rGpipz4ODFN48yYQJD236eEboyOTrvoxe6Ojvz1nnOe11_PETYQnvYUoceFUBvP1zGcoDlW_jLLrFonD3V25ZB3WX6FN9EJ4EvAUe6C0yQtoD5zaMDcoO2LOnGaknJwXP8MSGu2F3ks39Gon7_jA3gM2pQJKpl0mHSblLrQZE67RS9x-g9CPpjjwXriTKNv_GXWXzmrgfLTNWs0-6ESN72sTbPR7PHzLet2c7n7E_ljW2s8BmNrarPZ_g_Ev1fvX04giCMJZW1KWQsEbb1xhu1kMdwcVFdGZp15_VTb-05DPrKuGBzmRIy9eEl2JIqlHf5Wx3Q0Jr1p2FBNuuQPejm5H7vrxXxIyHbkQWvs7-NgMr0m1iyWZjYKRPSc76H7ZbK6C1cLdYirowOVN8t0Xt350fzutufdfwrfWpNbWFNZ7lJyGZWoeYarBFcwN8DxFb7WMVRQAtwgGwEyKgNTjoWFUJtCpYy1FkUKjOUqKVsVq2eI82LqgYtYJYWuHvAsR8XpyOpEhdHRKv4K_QYSUZCAO0UWdXzuc5QaHlgVANJSquC4LIPXISnDMvfTrPjWRscRquCNhbT4j_HM8hzxHc-RNPrlJK2GK3ioM0BWI44iFUZgUKHQ1PBTBW9NCElQ3AP7FAILAn9_-gEhxI8H"
+        },
+        {
+          "subject": "device/dev_e4530dea67e8b91cbf3a3dc1",
+          "message": "ePkqTjNyvdTZboJAFIDhd-m9DcMww0zvVJCItUqlbk1jYBZxAZTNJem7N0ZjqmLSpE3f4Jw_5zvvl4RPKo5py7GSioJchTyp97GedEZxJB7KRBHVVwjxGYNA6roqNFUQwjAACKlCUnghLkvyG3DwOIfqKvTX4NQrcIxiwrEkEhCpQYw1AQmgOi6D-INF_hjqdpiIlgF75ti1ux1qDuqmHYZw1NqlbsZr2TroZk5kvDbd6a1pLooZE4-JKOJFieY8mR5w_Jfle6HPxjkCEmFCMSa64Fi_Mp87g3a6n1kySObFpLmKs25VlW_E4s_7PuKdyXKINihYyqz9LWDVKaYN2-vHK2jSnFcKatXqQB8v7KambMN2ZYdeWKQpzmzE2n2xsWg1RdHIE0s32KYiBcveet5bJ7BhWJTa4cqDhuFcPx3t8HSOuc-HJTQEFS48rAviU8B8CT3IGXj4_PgCx6UdaA"
+        },
+        {
+          "subject": "numbers/region_addis_ababa",
+          "message": "ePkqTjNyvZVdb5swGIX_SpTbLRUGbMzuaIaypEuaZDRpO1XIYDswjEkMNEuk_fcJwtJ8ar2Ydmf5lf0eH_s5_n6MsGKLtzXV0CeUxrlPAhKQN2p21l-GGXc06Gn4kw6vwtzQKzPJ2peIs2iACEUm1gDhwDJtCBFiGOiaFdqhERwRWajyDEhjp0P3NPsakNp7gTROgAxthCnimAPMTQMhkxkY2Ba6BOo7DvKPQXY514bIx-IueRj85AUU1hZo02XuDWXimWJpj8lqpuIpcM-ZZylTCybDzY2sX0h-U190Hl1AX2Tr_0b9Ncv3aUAh4BBhGyFsMYqsk3QoJ_Nhvo17PFI_Xv3-MivGjs4fcI9-3c4gvffFI1zDSPBieGDlItxOV73xPE4Q1T9nxB3G5tM8Q2IxKoWYDvyB7_JB4HY280X-3O2MJ6NN9FTeJV3vsZ_KW4kdhz4Xa4X6q8CffWGpSpzJaTyZVTw1dtefVBixMGH0Xh4SVRkX591M8liljN5uvjH1Gof75y8botu2Vh0-_1NtkzQoBanoPogOp7VUJCzikLWauUrEeWOro-OrjZufcN_5gw4BAEA3TIiONSwzEZ8IkFkRMXUu4-XjXyNoNzkiab1RVWo5denXy2-roIu4"
+        },
+        {
+          "subject": "settings",
+          "message": "ePkqTjNyvdTLboJQEAbgd-keA5yLh-7UGi-FKilSpGmInItgCdADYiXpuzetpqmIiYum69nM_JPvfz4lfFRxiLYdK1FU5KjkFlzGetSZZim_aROFQsw0xCk0AEYs5HClhyHVOTAIBqGunYgr5fYMHDjsoTuqcQmcei042ABHDUwYFkRoRECAMeSAaEYXt0G84pA_hko5Ez5e5X30EPKlkZYiMN2NVyjDKu_5sQvjsaSVWrM3-9x0wWUVU94peFnG6brofP-5iFpkJ9nu31BfSvwHO0OaQJgYGJMuZ7jbwL-1n6yijkcikpsqmORZOe_pYkFGzKxdxGZB4qEdihJRWr-StPVlrthTq19b0WzfR2NSjd4fTT97rWPFegymfmYsZu48uuO7HOabOpnIwBvIe9bzRGY7SSgyRw_pgMCxiSqF-Uk5sJvtA7_ah0ardM2LYcXl3orTbcmPtSA5zSRrDID68fIJhzMojw"
+        },
+        {
+          "subject": "dropPoint/drop_bole_station",
+          "message": "ePkqTjNyvdRdb5swFAbgv4JyvVTmw8b0Lt3S0CU0pE3StNOEAB8HCAVqIFCk_feJUrVLSqZeTLuzLNmyzznP--OQsIDt-5l26biMhbnjpTG8o-kq32-ZDhFeInqu4pOWX_EmaQKDPnAKA8ZcCi7IoAHysYw40lWKqaEDYt4ByEKUHzyq3TuUJTJOeUSf9YiPPPoGoYxwymXKNZUQDVQqGzrpc_qJj_xjx1ezvaesw1H2JEdkkz1oN3u-TbaoIjtSPkfr4mZHxqaZ4Nn9R_J-WooQxBkTaTbM0jApzl46nQc99OO0-m_qT9X8LQ0Yljkm1CCE6sCIfpQO5eLOyptwwgMR7Z2rLC3skcJXdMJmzRqzuRNvcIWDmBfWH7WcXTePnl8rxvQhisaW5dzWzSq7ALD1qVw6oahVe3Vd27eX0_p-X8R8Xg6tp42s7HQzmTSLoJqb3-WFP958M_Ovi9U6YfGoOo4nrY0nFgrw287mg_PBMgDJi0uQtm4BkgdBmDCpCEDyg1L4weDLoG2Q3fanm0qRZi9AnbzoxuMwR6hhYIRQT5oYqNtP3Mf2w5ehAOn1DumiE__XQPj18zcJvGDB"
+        },
+        {
+          "subject": "download/download_map_addis_ababa",
+          "message": "ePkqTjNyvdXRbpswFAbgV5lyPToDtjnkjkRbtiksQQltlmlCNrYDKQESQ1GR9u4TJK3aNJF6MY07S8eS-c_57F-vCZ9UHKO9jBUMRJYIhvg61pPOvMjl4JIopoiiFFwGAhADbHElsbSEsiwigeFX4qpD_QacfTyHtUTuNXDoveDoGbjYpSCoAmWCwjalWNpgug69BPEdP_KPoWbf15s9uT1s8gMpMdGzsPqxEfF4ospFazx6eHXv2-GGO4X_1rQomrxb3vT91ckF0VnR_DfM15J-Ri6IqQgFl1JwpKDOGfo6uPN1m05Uctg-RN_Kopp7lgphIqbtLRGzKFuRhiSZqvwXCa7HQT31_Ain-5obM8GD8Osy_LxA4ssonvu6nes4rG2l3SZjsxDCnyxb2nuUmWU7vg9GY-OumaHtfLWd7gy8LnK-aEfB-a2D-1vnsZJ6MMSA-u_jcwOOw3ZaRDtWRkyIVEeMM866pNK8HzFWdu8Z23Xn9rqKD96pomRVcqzQn_q9Rr_XsG_KXZVmUnctSVg3XsMBRVy6QE2HIMVirpgAh4BFMLOUQ2MUK-mAIBgTl9k8NsER2OUmRqaKBUjo0nuaBfvP778cKlUi"
+        },
+        {
+          "subject": "download/download_language_am",
+          "message": "ePkqTjNyvdRdU6MwFAbgv-L0WtwASQjeoc5QrLV12y5tvWBCkgOtfJWCqL9-F1s72o8ZL5y9I2Qyk5xznvfxK-Gtik1pj2NlGiJjxC4xOYl1qzPLM9U5JgoroguDK8QQEkTpQtmWIRVIUwFhIL6Iq8r6AJy5uYcxRvYpcOi74Kw9cMKmTFJgoDPAJqVYmUy3LXoM4jce8sNQiZdcN7O5N13xYvX7paAsH2ladzka3d2_9IgtelBFEI3Gy9mhaZk3Wbu8eO_vOj4iOsmb_4b5VKV3yCXRgVBmU8osJam1h75-8Pvrt4ULcbl8Drwir4aOARPmyru3P0QOgmRKGhInUPU_VVDUeNiNvX5XzrJijnzwMtVz8HXYmz3V7rSMVsidpFVZl910qtV-APOHSeiHw9f7q_o2qkhWLkWc3rjIv_FvCxUlg4HT7KcOblOHF0WZPyt51d7WOStKLqqFUGfb_2XnvBO-VmrdWkcIne8atBnG7SL4CJvgPWqeFlm7u0ugwzDKeNp-O2nMy8VmBqv405H1L55q-kU7YW3jYt4O4WWHYwUmwiHHBjcQCjlIi4UIU4UYtTnYOjOBKqUIMTBXXBIpQpMTHhJgYEJb44-J-ZcsfwHnOWV9"
+        },
+        {
+          "subject": "alert/alert_mistake",
+          "removed": true
+        }
+      ],
+      "cursor": "61a436d93f697ea1.8",
+      "hasMore": false
+    },
+    "signature": {
+      "algorithm": "ed25519",
+      "keyId": "key_dev_66f53a3fa8887ede9b4971ec_ed25519_b775142907a728f7",
+      "publicKey": "l5dAC_PwMkYLq_t4kAq8hEOum7s8qG0aHagP5z9quFA",
+      "value": "BXol5wwzmgIjnXL8wvLJrapY70nwQkLqr-51v9AnRe_41PfBANoIjqYB23H_q6MQsA7eHOydHIrKFiw1RNsUBw"
+    },
+    "serverKeys": "ePkqTjNyvdXbTsJAEAbgd_Fests9eycH2xKhggUBQwh0dymlZUkLrZL47oZDjJwSLoxvMPPPfDPvx4QPKvbRXsbK7wHxAX8g17EedC7MQt1dEgUDiTifBBZSHMCxHmusBaQsUAIoANGRuFW6PgOH9nVYPhDXwIFbwYkTcIGgXFLNNeQaI0qxQhwKRi9BvKGRP4Yat8uVZdQL4WKOy7VuAPu2D8MQJGFh0oGtnXJ_7iwXH3binpvOVJqrtDRXn1lpN-IsvIA6NsW_eb4W9o9zSaAmlAtKOVOSshP369ZbI9vMbB2mUT5yl2b18mjpDrfl86ZLpDeKe6QgYaxXjV8hTv3IxGXGoJz6xqXVKn1idtNtBK1WvfYard2RZxUoHuBNYeN6u5I3Y-7NEneU-1OJnchMksRBeeqtWh3T26zbZhBUi9PDg7eHZx-5K7cPaLdelGqCxkiPOd92pMQECwZVcDf8Gn4DSnIiIA"
+  }
+}

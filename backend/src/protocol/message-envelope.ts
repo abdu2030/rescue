@@ -35,14 +35,25 @@ export const minimumTrustLevels: Readonly<Record<string, number>> = {
   // Most receipts need more. That depends on what they say.
   "message.receipt.v1": 0,
   "public.alert.issued.v1": 4,
+  "device.revoked.v1": 4,
+  "emergency.numbers.published.v1": 4,
+  "service.settings.published.v1": 4,
+  "courier.drop-point.published.v1": 4,
+  "download.published.v1": 4,
+  "server.keys.published.v1": 4,
   "member.availability.changed.v1": 2,
+  "assignment.changed.v1": 3,
 };
 
 /**
  * What may leave a phone readable. Receipts say no more than that a phone or the
  * centre has a message. The others go to this server and nowhere else.
  */
-const readableTypes = ["message.receipt.v1", "member.availability.changed.v1"];
+const readableTypes = [
+  "message.receipt.v1",
+  "member.availability.changed.v1",
+  "assignment.changed.v1",
+];
 
 /** Shared with the phones. Changing one character needs a new schema version. */
 const compactDictionary = [
@@ -324,11 +335,14 @@ export function validateMessageEnvelope(envelope: unknown): string[] {
     if (!envelopeFields.has(field)) failures.push(`${field} is not allowed.`);
   }
 
-  const minimumTrustLevel = minimumTrustLevels[String(envelope.payloadType)];
+  const payloadType = String(envelope.payloadType);
+  const minimumTrustLevel = Object.hasOwn(minimumTrustLevels, payloadType)
+    ? minimumTrustLevels[payloadType]
+    : undefined;
   if (minimumTrustLevel === undefined) {
     failures.push("payloadType is not supported.");
   } else if (Number(envelope.trustLevel) < minimumTrustLevel) {
-    failures.push(`${envelope.payloadType} needs a higher trustLevel.`);
+    failures.push(`${payloadType} needs a higher trustLevel.`);
   }
 
   validateLogicalClock(envelope.logicalClock, failures);

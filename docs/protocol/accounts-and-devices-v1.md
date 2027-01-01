@@ -122,8 +122,9 @@ The answer to a registration, and to `GET /api/mobile/authorisation`, is signed 
 
 - The owner can block their phones, with the reason `lost`, `stolen`, or `replaced`. An administrator can block the phones of the members of their organisation. For everybody else the phone does not exist (`notFound`).
 - From then on the server answers `deviceRevoked` to every session of the phone, and gives it nothing any more.
+- **Every other phone learns it too**, as soon as it asks for the public records: the server publishes the id of the blocked phone in the same transaction, without a name or a reason. See "Blocked Phones" in `public-records-v1.md`.
 - The phone learns it with its next question. It then deletes the account and what it may do. Whoever holds it is a guest like everybody.
-- **Blocking takes every right of a member, and never an SOS or a report.** The server takes them from a blocked phone as from every guest. They are signed as a guest and claim nothing, and everybody can make a new key at any time, so a refusal would stop no attacker. It would stop somebody who found their phone again, or who bought it, and who may never learn why nobody comes. What claims a higher level than a guest must be refused with a blocked key, as soon as there is something like that.
+- **Blocking takes every right of a member, and never an SOS or a report.** The server takes them from a blocked phone as from every guest. They are signed as a guest and claim nothing, and everybody can make a new key at any time, so a refusal would stop no attacker. It would stop somebody who found their phone again, or who bought it, and who may never learn why nobody comes. What claims a higher level than a guest must be refused with a blocked key, as soon as there is something like that. Other phones do the same: they still connect to it, and carry what it wrote as a guest. AUTH-004 can be read more strictly. Then an SOS could stop at a phone that was blocked by mistake.
 - Without internet the phone goes on until its snapshot expires, four days at most. That is the price of working without internet.
 - Signing out works without internet too. Then the server does not know it, and the app says so and advises to block the phone from another one.
 
@@ -140,6 +141,7 @@ The answer to a registration, and to `GET /api/mobile/authorisation`, is signed 
 | `GET /api/mobile/devices` | Signed in | `{devices: […]}`, the own ones |
 | `POST /api/mobile/devices/:id/revoke` | Signed in, new password | `{reason}` → 204 |
 | `GET /api/mobile/authorisation` | A registered phone | A signed snapshot |
+| `GET /api/mobile/reference` | Everybody | What the server tells everybody, see `public-records-v1.md` |
 | `POST /api/mobile/sync/push` | A registered phone | Commands for its organisations, see `synchronisation-v1.md` |
 | `GET /api/mobile/sync/pull` | A registered phone | What is new in one of them |
 | `POST /api/organisations/:id/invitations` | Administrator, new password | `{email, role}` → `{code, expiresAt}` |
@@ -174,7 +176,7 @@ When no answer comes, the server may have done it nevertheless. An invitation ca
 
 ## What the Server Writes Down
 
-`audit_events` in `accounts.sqlite` has one line for each: organisation made, invitation made and accepted, account made, sign-in, wrong password, device registered, signed out and blocked, authorisation given, areas of a member changed, and member removed. Commands of members are there too, see `synchronisation-v1.md`. It names who did it by account id, and when. Triggers refuse to change or delete a line. It has no e-mail addresses: not of a person who was only invited, and not one that somebody typed and that has no account.
+`audit_events` in `accounts.sqlite` has one line for each: organisation made, invitation made and accepted, account made, sign-in, wrong password, device registered, signed out and blocked, authorisation given, areas of a member changed, member removed, and public record published and removed. Commands of members are there too, see `synchronisation-v1.md`. It names who did it by account id, and when. Triggers refuse to change or delete a line. It has no e-mail addresses: not of a person who was only invited, and not one that somebody typed and that has no account.
 
 ## Fixture
 
@@ -182,7 +184,7 @@ When no answer comes, the server may have done it nevertheless. An invitation ca
 
 ## Known Limits
 
-- **Other phones do not learn yet that a phone was blocked.** Only the server knows it. The table `revocations` has them in order, for the messages that will carry them over the mesh. Before that, one rule on the phones must change: with a withdrawn device they refuse everything now (`MessageInbox`, `mustStaySql`, and the connection itself), also its SOS.
+- **Without internet, other phones do not learn that a phone was blocked.** The record is signed and could travel from phone to phone, and nothing passes it on yet.
 - There is no second factor, no way back after a forgotten password, no change of a password, and no check that an e-mail address is real. All of them are needed before real use.
 - Nobody can read the audit list over the internet, and nothing deletes accounts, devices, or audit lines. A schedule must be set with the organisation before real use.
 - Whoever knows an address can use up its ten tries. Phones that are signed in go on working. Limits for each internet address belong in front of the server.
@@ -190,6 +192,6 @@ When no answer comes, the server may have done it nevertheless. An invitation ca
 - Someone who is signed in cannot use a second invitation on this phone before signing out.
 - After a new device key, a report that was signed with the old one cannot be corrected or cancelled. The app makes one only when somebody signs in on a phone that was blocked, or that belongs to somebody else.
 - Whoever reads reports later must see that the phone of a report was blocked, and since when. The server knows it, and there is no screen for reports yet.
-- The app shows the roles, and nothing in the app depends on them yet. The server uses them for `synchronisation-v1.md`. Assignments and shared incidents follow there.
+- The app shows the roles, and nothing in the app depends on them yet. The server uses them for `synchronisation-v1.md`. Shared incidents follow there.
 - Managing members needs the addresses above. The app and the web page have no screens for it yet.
 - A production build knows no server that it could believe, so it has no account page.

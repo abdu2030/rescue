@@ -1,12 +1,10 @@
 import { Injectable } from "@nestjs/common";
-import { createHash } from "node:crypto";
 
 import { AccountStore, Membership, Session } from "../accounts/account-store";
 import { Refusal } from "../accounts/refusal";
 import { UploadLimits } from "../gateway/upload-limits";
 import {
   assertPayloadMatchesHash,
-  canonicalizeJson,
   decodeCompact,
   encodeCompact,
   hasValidSignature,
@@ -17,7 +15,6 @@ import {
 import {
   CommandResult,
   maxPullChanges,
-  maxPullSize,
   pullAnswerType,
   pushAnswerType,
   readSyncPull,
@@ -35,11 +32,14 @@ import {
   Command,
   CommandProblem,
   heardAs,
+  isLeader,
   lifetimeOf,
   problemWithMember,
   problemWithOrigin,
+  problemWithReader,
   Sender,
 } from "./command-rules";
+import { cursorAt, firstOf, positionIn, viewOf } from "./paging";
 
 export interface SyncRules {
   /** Practice and real use never mix. */
@@ -112,8 +112,15 @@ export class SyncService {
     const member = this.membershipOf(accountId, organisationId);
     if (!member) throw new Refusal("notAllowed");
 
-    const view = this.viewOf(member);
-    const known = this.positionIn(after, view);
+    // Another role or other areas may see something else.
+    const view = viewOf([
+      this.changes.feedId,
+      organisationId,
+      accountId,
+      member.role,
+      member.regionIds,
+    ]);
+    const known = positionIn(after, view, this.changes.lastNumber());
     const found = this.changes.after(
       known ?? 0,
       organisationId,
@@ -129,7 +136,7 @@ export class SyncService {
       serverTime: now.toISOString(),
       startsAgain: known === null,
       changes: page.map(shown),
-      cursor: `${view}.${page.at(-1)?.number ?? known ?? 0}`,
+      cursor: cursorAt(view, page.at(-1)?.number ?? known ?? 0),
       hasMore: page.length < found.length,
     });
   }
@@ -187,13 +194,21 @@ export class SyncService {
     const age = Math.max(0, sentAt - Date.parse(envelope.createdAt));
     if (age >= lifetimeOf(envelope)) return "tooOld";
     const member = this.membershipOf(accountId, organisationId);
-    const notAllowed = problemWithMember(envelope, member);
+    const readerId = kind.readerOf?.(payload) ?? null;
+    const notAllowed =
+      problemWithMember(command, member) ??
+      (readerId === null
+        ? null
+        : problemWithReader(
+            envelope,
+            this.membershipOf(readerId, organisationId),
+          ));
     if (notAllowed) return notAllowed;
 
     this.changes.noteAccepted(envelope, now);
     const { messageId } = envelope;
     this.note("command.accepted", messageId, envelope, null, sender, now);
-    const subject = kind.subjectOf(accountId, regionId);
+    const subject = kind.subjectOf(payload, regionId);
     const writtenAt = now.getTime() - age;
     const latest = this.changes.latest(organisationId, subject);
     if (isLater(envelope, writtenAt, latest)) {
@@ -201,6 +216,7 @@ export class SyncService {
       this.changes.put(organisationId, {
         subject,
         accountId,
+        readerId,
         regionId: regionId ?? null,
         message,
         writtenAt,
@@ -241,38 +257,6 @@ export class SyncService {
     return this.accounts
       .membershipsOf(accountId)
       .find((membership) => membership.organisationId === organisationId);
-  }
-
-  /** Another one as soon as somebody may see something else. */
-  private viewOf({
-    organisationId,
-    accountId,
-    role,
-    regionIds,
-  }: Membership): string {
-    return createHash("sha256")
-      .update(
-        canonicalizeJson([
-          this.changes.feedId,
-          organisationId,
-          accountId,
-          role,
-          regionIds,
-        ]),
-      )
-      .digest("hex")
-      .slice(0, 16);
-  }
-
-  /** Null when the phone has to start again. */
-  private positionIn(cursor: string | null, view: string): number | null {
-    const [, of, number] =
-      /^([0-9a-f]{16})\.(\d{1,15})$/.exec(cursor ?? "") ?? [];
-    const position = Number(number);
-    // A higher one is from a time that this storage does not know any more.
-    return of === view && position <= this.changes.lastNumber()
-      ? position
-      : null;
   }
 
   private signed<T extends object>(answer: T): SignedAnswer<T> {
@@ -327,22 +311,13 @@ function isLater(
     : writtenAt >= latest.writtenAt;
 }
 
-/** Who leads sees everybody in their areas. Others see what they wrote. */
-function visibleFor({ accountId, role, regionIds }: Membership): Visible {
-  return role === "coordinator" || role === "administrator"
-    ? { accountId: null, regionIds }
-    : { accountId, regionIds: [] };
-}
-
-/** As many as fit into one answer, and at least one. */
-function firstOf<T extends Change>(changes: T[]): T[] {
-  let size = 0;
-  const end = changes.findIndex(({ message }, index) => {
-    const isFull = index === maxPullChanges || size >= maxPullSize;
-    size += message?.length ?? 0;
-    return isFull;
-  });
-  return end < 0 ? changes : changes.slice(0, end);
+/**
+ * Who leads sees everybody in their areas. Others see what they wrote, and what
+ * is for them.
+ */
+function visibleFor(member: Membership): Visible {
+  const { accountId, regionIds } = member;
+  return { accountId: isLeader(member) ? null : accountId, regionIds };
 }
 
 function shown({ subject, accountId, message, writtenAt }: Change): SyncChange {

@@ -66,6 +66,17 @@ npm run organisation -- "Fire brigade" admin@example.org
 
 It prints a code for this address, which works once within seven days. See `docs/protocol/accounts-and-devices-v1.md`.
 
+### Telling Everybody Something
+
+Alerts, emergency numbers, and the other public records are published with a file, with the same variables as the server:
+
+```bash
+npm run record -- alert.json
+npm run record -- --remove alert/alert_bole_rain
+```
+
+See "Publishing" in `docs/protocol/public-records-v1.md`. Outside of `production` every alert is a practice alert.
+
 ### App and Server Together
 
 Start the server with the test key, and make an organisation for `admin@example.org` as above. Then run the test that uses the real code of both, with the code that was printed:
@@ -74,7 +85,7 @@ Start the server with the test key, and make an organisation for `admin@example.
 flutter test --dart-define=RESCUEMESH_TEST_SERVER=http://127.0.0.1:3000 --dart-define=RESCUEMESH_TEST_INVITATION=XXXX-XXXX-XXXX test/app/real_server_test.dart
 ```
 
-Without the address this test is skipped, also on GitHub. Without the code only the part with accounts and synchronisation is skipped.
+Without the address this test is skipped, also on GitHub. Without the code only the part with accounts and synchronisation is skipped. With `--dart-define=RESCUEMESH_TEST_ALERT=Rain` it also looks for an alert with the headline "Rain", which must be published before.
 
 ### What the Server Stores
 
@@ -83,7 +94,7 @@ Both files are in `RESCUEMESH_DATA_DIR`, and a copy needs both:
 | File | Content |
 | --- | --- |
 | `gateway.sqlite` | Locked reports as they arrived, and answers for phones that ask again |
-| `accounts.sqlite` | Organisations, accounts, phones, the audit list, and what members told their organisations |
+| `accounts.sqlite` | Organisations, accounts, phones, the audit list, what members told their organisations, and the public records |
 
 After going back to an older copy of `accounts.sqlite`, delete the row in its table `sync_feed`. Then all phones ask for everything again, see `docs/protocol/synchronisation-v1.md`.
 

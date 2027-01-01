@@ -156,6 +156,36 @@ export class TestPhone {
     );
   }
 
+  /** What a coordinator asks [assigneeId] to do. */
+  assignment(
+    organisationId: string,
+    accountId: string,
+    assigneeId: unknown,
+    content: Record<string, unknown> = {},
+    changes: Partial<MessageEnvelope> = {},
+  ): TestMessage {
+    return this.message(
+      {
+        priority: "normal",
+        trustLevel: 3,
+        audience: { type: "organisation", organisationId },
+        hopLimit: 0,
+        payloadType: "assignment.changed.v1",
+        encryption: { mode: "unsealed" },
+        ...changes,
+      },
+      {
+        accountId,
+        assignmentId: `task_${"1".repeat(32)}`,
+        assigneeId,
+        isOpen: true,
+        title: "Check the bridge",
+        place: "Bole, near the river",
+        ...content,
+      },
+    );
+  }
+
   batch(
     messages: (TestMessage | string)[],
     batchId = `bat_${randomBytes(16).toString("hex")}`,
