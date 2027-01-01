@@ -133,12 +133,16 @@ class DeviceStorage {
   }
 }
 
+/// [isBrief] is for the work without a screen. It leaves it to the app to look for
+/// damage in the whole file, to repair, and to clean up. So the app may open the
+/// storage in the middle of it.
 Future<DeviceStorage> openDeviceStorage({
   required Directory supportDirectory,
   required SecureKeyValueStore secureStore,
   required bool isExercise,
   CentreKey? centreKey,
   String? centreServerId,
+  bool isBrief = false,
   DateTime Function() clock = DateTime.now,
 }) async {
   final folder = StorageFolder(supportDirectory);
@@ -152,20 +156,22 @@ Future<DeviceStorage> openDeviceStorage({
       databaseExists: folder.databaseFile.existsSync(),
     );
   } on DatabaseKeyMissingException {
+    if (isBrief) rethrow;
     // Without its key the old data cannot be read by anyone.
     await folder.putAside(clock());
     key = await keys.loadOrCreate(databaseExists: false);
   }
 
   final reserve = EmergencyReserve(folder.reserveFile);
-  Future<RescueMeshDatabase> openNow() =>
-      reserve.guard(() => _openNow(key, folder.databaseFile));
+  Future<RescueMeshDatabase> openNow() => reserve.guard(
+    () => _openNow(key, folder.databaseFile, readsAll: !isBrief),
+  );
 
   RescueMeshDatabase database;
   try {
     database = await openNow();
   } on Object catch (error) {
-    if (!isDamagedDatabase(error)) rethrow;
+    if (isBrief || !isDamagedDatabase(error)) rethrow;
     await folder.putAside(clock());
     database = await openNow();
   }
@@ -173,18 +179,20 @@ Future<DeviceStorage> openDeviceStorage({
   final signer = DeviceEnvelopeSigner(
     SecureStorageDeviceIdentityRepository(store: secureStore, clock: clock),
   );
-  try {
-    await folder.recoverInto(
-      database,
-      key: key,
-      nodeId: () async => (await signer.identity()).deviceId,
-      now: clock(),
-    );
-  } on Object {
-    await database.close();
-    rethrow;
+  if (!isBrief) {
+    try {
+      await folder.recoverInto(
+        database,
+        key: key,
+        nodeId: () async => (await signer.identity()).deviceId,
+        now: clock(),
+      );
+    } on Object {
+      await database.close();
+      rethrow;
+    }
+    await reserve.fill();
   }
-  await reserve.fill();
   final storage = DeviceStorage._(
     database: database,
     evidenceDirectory: folder.evidenceDirectory,
@@ -197,6 +205,7 @@ Future<DeviceStorage> openDeviceStorage({
     centreServerId: centreServerId,
     clock: clock,
   );
+  if (isBrief) return storage;
   await storage.inbox.removeOld();
   storage._tidy();
   await storage._queueEarlier();
@@ -204,10 +213,16 @@ Future<DeviceStorage> openDeviceStorage({
 }
 
 /// Opens the file now, so that a problem shows up here and not in a feature.
-Future<RescueMeshDatabase> _openNow(DatabaseKey key, File file) async {
+Future<RescueMeshDatabase> _openNow(
+  DatabaseKey key,
+  File file, {
+  required bool readsAll,
+}) async {
   final database = RescueMeshDatabase.openEncrypted(key: key, file: file);
   try {
-    await checkDatabase(database);
+    await (readsAll
+        ? checkDatabase(database)
+        : database.customSelect('SELECT 1 FROM logical_clocks').get());
     return database;
   } on Object {
     await database.close();
@@ -220,17 +235,26 @@ class SharedDeviceStorage {
   /// [isExercise] marks everything written by this app as practice. Without a
   /// [centreKey] its reports stay on this phone. Only the device
   /// [centreServerId] can say that they arrived at the coordination centre.
+  ///
+  /// [beforeOpening] makes sure that nothing else has it open. For [isBrief] see
+  /// [openDeviceStorage].
   SharedDeviceStorage({
     required bool isExercise,
     required CentreKey? centreKey,
     required String? centreServerId,
+    Future<void> Function()? beforeOpening,
+    bool isBrief = false,
   }) : _isExercise = isExercise,
        _centreKey = centreKey,
-       _centreServerId = centreServerId;
+       _centreServerId = centreServerId,
+       _beforeOpening = beforeOpening,
+       _isBrief = isBrief;
 
   final bool _isExercise;
   final CentreKey? _centreKey;
   final String? _centreServerId;
+  final Future<void> Function()? _beforeOpening;
+  final bool _isBrief;
   Future<DeviceStorage>? _opening;
 
   /// After a failure the next call tries again.
@@ -238,16 +262,31 @@ class SharedDeviceStorage {
 
   Future<DeviceStorage> _open() async {
     try {
+      await _beforeOpening?.call();
       return await openDeviceStorage(
         supportDirectory: await getApplicationSupportDirectory(),
         secureStore: FlutterSecureKeyValueStore(),
         isExercise: _isExercise,
         centreKey: _centreKey,
         centreServerId: _centreServerId,
+        isBrief: _isBrief,
       );
     } on Object {
       _opening = null;
       rethrow;
     }
+  }
+
+  /// Does nothing when it was never open.
+  Future<void> close() async {
+    final opening = _opening;
+    if (opening == null) return;
+    final DeviceStorage storage;
+    try {
+      storage = await opening;
+    } on Object {
+      return;
+    }
+    await storage.close();
   }
 }

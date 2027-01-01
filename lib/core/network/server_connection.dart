@@ -15,6 +15,13 @@ class ServerAnswer {
 
   /// What the server asked for.
   final Duration? comeAgainAfter;
+
+  /// Why the server did not do it. Only the server writes this, so the page of a
+  /// Wi-Fi network can neither sign anybody out nor refuse anything.
+  String? get refusal => switch (json) {
+    {'type': 'refusal.v1', 'reason': final String reason} => reason,
+    _ => null,
+  };
 }
 
 /// Everything from a missing name to a broken line. What was wrong exactly helps

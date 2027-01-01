@@ -39,6 +39,9 @@ class FakeAccountServer implements AccountServer {
   bool isExercise = true;
   Map<String, String> roles = {'org_fire': 'responder'};
 
+  /// The only areas for which the person may do something. None means all.
+  List<String> regions = [];
+
   final _sessions = <String, String?>{};
   int _count = 0;
 
@@ -155,7 +158,7 @@ class FakeAccountServer implements AccountServer {
             'organisationId': organisation,
             'organisationName': _names[organisation] ?? organisation,
             'role': role,
-            'regionIds': <String>[],
+            'regionIds': regions,
             'expiresAt': graceEndsAt,
           },
       ],

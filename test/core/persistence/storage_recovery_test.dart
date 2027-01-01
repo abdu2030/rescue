@@ -8,9 +8,12 @@ import 'package:rescue/core/persistence/device_storage.dart';
 import 'package:rescue/core/protocol/message_envelope.dart';
 import 'package:rescue/core/protocol/receipt_state.dart';
 import 'package:rescue/core/security/envelope_signing.dart';
+import 'package:rescue/features/synchronisation/synchronisation.dart';
 
 import '../../support/damaged_database.dart';
+import '../../support/fake_sync.dart';
 import '../../support/in_groups.dart';
+import '../../support/memory_device_identities.dart';
 import '../../support/memory_secure_store.dart';
 import '../../support/signed_receipts.dart';
 
@@ -39,8 +42,12 @@ void main() {
   File databaseFile([String name = 'app']) =>
       File(p.join(support(name).path, 'rescuemesh', 'rescuemesh.sqlite'));
 
-  Future<DeviceStorage> open([String name = 'app']) async {
+  Future<DeviceStorage> open([
+    String name = 'app',
+    bool isBrief = false,
+  ]) async {
     final storage = await openDeviceStorage(
+      isBrief: isBrief,
       supportDirectory: support(name),
       secureStore: secureStore,
       isExercise: true,
@@ -211,6 +218,62 @@ void main() {
 
     expect(await stateAfterDamage('app', auditPage), 'relayed');
     expect(await stateAfterDamage('other', receiptPage), 'queued');
+  });
+
+  test('what a member said is kept, and the rest is fetched again', () async {
+    final storage = await open();
+    await saveSos(storage);
+    StoredSyncStock stockOf(DeviceStorage storage) => StoredSyncStock(
+      storage.messages,
+      signer: DeviceEnvelopeSigner(MemoryDeviceIdentities()),
+      isExercise: true,
+      clock: () => now,
+    );
+    await stockOf(storage).write([
+      NewCommand.availability(
+        accountId: 'acc_1',
+        organisationId: 'org_1',
+        lasts: const Duration(hours: 4),
+      ),
+    ]);
+    await stockOf(storage).keepPage(
+      syncPage('one', changes: [subject('a')]),
+      accountId: 'acc_1',
+      organisationId: 'org_1',
+      after: null,
+    );
+    final page = await pageOf(storage, 'audit_events');
+    await close(storage);
+    damagePage(databaseFile(), page);
+
+    final reopened = await open();
+    expect(reopened.putAsideAt, now);
+    final stock = stockOf(reopened);
+    expect(await stock.waiting('acc_1'), hasLength(1));
+    // A bookmark without what came before it would hide that for ever.
+    expect(await stock.bookmark('acc_1', 'org_1'), isNull);
+    expect(await number(reopened, 'SELECT count(*) FROM sync_subjects'), 0);
+  });
+
+  test('the work without a screen leaves a repair to the app', () async {
+    final storage = await open();
+    final saved = await saveSos(storage);
+    await close(storage);
+    final brief = await open('app', true);
+    expect(await incidents(brief), {saved});
+    await close(brief);
+
+    // The start of the file is damaged, and later its key is gone.
+    final before = databaseFile().readAsBytesSync();
+    damagePage(databaseFile(), 1);
+    await expectLater(open('app', true), throwsA(anything));
+    databaseFile().writeAsBytesSync(before);
+    final key = secureStore.values.remove('rescuemesh.database.key.v1')!;
+    await expectLater(open('app', true), throwsA(anything));
+    expect(support('app').listSync(), hasLength(1));
+
+    secureStore.values['rescuemesh.database.key.v1'] = key;
+    expect(await incidents(await open()), {saved});
   });
 
   test('recovery continues after the app was closed in between', () async {

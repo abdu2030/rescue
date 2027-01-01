@@ -213,9 +213,14 @@ class AccountKeeper {
     }
   }
 
-  /// Asks what this phone may do now. Null when nobody is signed in any more.
-  Future<PhoneAccount?> renew() => _oneAtATime(
+  /// Asks what this phone may do now, unless it asked less than [olderThan] ago.
+  /// Null when nobody is signed in any more.
+  Future<PhoneAccount?> renew({Duration? olderThan}) => _oneAtATime(
     () => _asSignedIn((account) async {
+      if (olderThan != null) {
+        final age = _clock().difference(account.authorisation.receivedAt);
+        if (!age.isNegative && age < olderThan) return account;
+      }
       final renewed = account.copyWith(
         authorisation: await _check(
           await _server.authorisation(account.session),
@@ -267,21 +272,42 @@ class AccountKeeper {
     }
   });
 
-  /// Learns from every answer whether this phone still belongs to the account.
+  /// Something else that only the account of this phone may do. It can take long,
+  /// so it does not hold up signing out. Null when nobody is signed in any more.
+  Future<T?> ask<T>(Future<T> Function(PhoneAccount account) action) async {
+    final account = await _oneAtATime(_store.read);
+    if (account == null) return null;
+    try {
+      return await action(account);
+    } on AccountException catch (error) {
+      await _oneAtATime(() => _learnFrom(error, account));
+      rethrow;
+    }
+  }
+
   Future<T?> _asSignedIn<T>(Future<T> Function(PhoneAccount) action) async {
     final account = await _store.read();
     if (account == null) return null;
     try {
       return await action(account);
     } on AccountException catch (error) {
-      switch (error.problem) {
-        case AccountProblem.deviceRevoked:
-          await _forgetBlocked();
-        case AccountProblem.signInNeeded:
-          await _store.write(account.copyWith(hasEnded: true));
-        default:
-      }
+      await _learnFrom(error, account);
       rethrow;
+    }
+  }
+
+  /// Every answer may say that this phone does not belong to the account any
+  /// more.
+  Future<void> _learnFrom(AccountException error, PhoneAccount asked) async {
+    final account = await _store.read();
+    // Somebody else may have signed in since the question.
+    if (account == null || account.session != asked.session) return;
+    switch (error.problem) {
+      case AccountProblem.deviceRevoked:
+        await _forgetBlocked();
+      case AccountProblem.signInNeeded:
+        await _store.write(account.copyWith(hasEnded: true));
+      default:
     }
   }
 
