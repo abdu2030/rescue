@@ -43,7 +43,7 @@ class RescueMeshDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => const [];
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -79,11 +79,13 @@ class RescueMeshDatabase extends GeneratedDatabase {
       if (from < 11) {
         await _createFilesSchema();
       }
+      if (from < 12) {
+        await _createSyncSchema();
+      }
     },
     beforeOpen: (_) async {
       await customStatement('PRAGMA foreign_keys = ON');
       await customStatement('PRAGMA journal_mode = WAL');
-      await customStatement('PRAGMA busy_timeout = 5000');
     },
   );
 
@@ -101,6 +103,49 @@ class RescueMeshDatabase extends GeneratedDatabase {
     await _createRoomSchema();
     await _createWaysSchema();
     await _createFilesSchema();
+    await _createSyncSchema();
+  }
+
+  /// Added in schema version 12. For people who help an organisation, see
+  /// `docs/protocol/synchronisation-v1.md`.
+  Future<void> _createSyncSchema() async {
+    // What this phone tells. Nothing counts as received without the time that
+    // the server signed.
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS sync_commands (
+        message_id TEXT PRIMARY KEY NOT NULL,
+        account_id TEXT NOT NULL,
+        organisation_id TEXT NOT NULL,
+        region_id TEXT,
+        subject TEXT NOT NULL,
+        payload_type TEXT NOT NULL,
+        envelope_json TEXT NOT NULL,
+        payload_json TEXT NOT NULL,
+        number INTEGER NOT NULL CHECK (number >= 1),
+        written_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL,
+        has_left INTEGER NOT NULL DEFAULT 0 CHECK (has_left IN (0, 1)),
+        next_attempt_at TEXT,
+        state TEXT NOT NULL DEFAULT 'queued'
+          CHECK (state IN ('queued', 'received', 'refused')),
+        refusal TEXT,
+        received_at TEXT,
+        CHECK ((state = 'received') = (received_at IS NOT NULL)),
+        CHECK (state != 'refused' OR refusal IS NOT NULL)
+      );
+    ''');
+    // What is new in an organisation, as the server sent it.
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS sync_subjects (
+        organisation_id TEXT NOT NULL,
+        subject TEXT NOT NULL,
+        account_id TEXT NOT NULL,
+        written_at TEXT NOT NULL,
+        message TEXT NOT NULL,
+        beginning INTEGER NOT NULL,
+        PRIMARY KEY (organisation_id, subject)
+      );
+    ''');
   }
 
   /// Added in schema version 11. The files themselves are next to the database.
@@ -572,6 +617,8 @@ class RescueMeshDatabase extends GeneratedDatabase {
 /// Throws when the key does not match, or when the start of the file is damaged.
 void unlockSqlCipher(sqlite.Database database, String keyLiteral) {
   database.execute('PRAGMA key = "$keyLiteral"');
+  // The work in the background may still be closing the same file.
+  database.execute('PRAGMA busy_timeout = 5000');
 
   // Plain SQLite ignores PRAGMA key without an error, so check explicitly.
   if (database.select('PRAGMA cipher_version').isEmpty) {

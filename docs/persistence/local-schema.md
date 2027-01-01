@@ -23,7 +23,9 @@ Day 5 introduces the local-first persistence foundation for RescueMesh.
 | `incident_revisions` | Append-only immutable incident revisions. |
 | `audit_events` | Local audit chain for sensitive operations and delivery evidence. |
 | `peer_checkpoints` | Per-peer relay checkpoint and trust window. Not used by phones nearby: they compare their messages without remembering whom they met. |
-| `sync_cursors` | Up to where this phone knows what is new, one row for each organisation. The server makes the text, and the phone only sends it back, see `docs/protocol/synchronisation-v1.md`. It must be written in the same transaction as the changes that came with it. Nothing writes it yet. |
+| `sync_cursors` | Up to where this phone knows what is new, one row for each organisation. The server makes the text, and the phone only sends it back, see `docs/protocol/synchronisation-v1.md`. It is written in the same transaction as the changes that came with it, and it belongs to the person who fetched them. |
+| `sync_subjects` | What is new in an organisation, one row for each subject, as the server sent it. Deleted when the person signs out, when somebody else signs in, and when the organisation does not want this phone any more. |
+| `sync_commands` | What a member told an organisation, with its signed message and what became of it. `received` needs the time that the server signed. Deleted 7 days after it expired, and when the phone was blocked. |
 | `logical_clocks` | Last message number per device key. A number is never used twice. |
 | `incident_drafts` | Report being edited (`editing`) and reports the user saved (`saved`), linked to the incident made from them. |
 | `evidence_attachments` | Evidence linked to one draft. Deleted with the draft. |
@@ -153,13 +155,15 @@ A power cut, a failing flash chip, or a lost key must never stop somebody from s
 
 Every write waits until it is on the disk (`synchronous` is `FULL`), so closing the app or cutting the power at any moment leaves each report complete or not there at all.
 
-At every start the app reads the whole database once (`PRAGMA quick_check`). When the file is damaged, or its key is gone:
+At every start the app reads the whole database once (`PRAGMA quick_check`). When Android starts the app without a screen, it reads only what it needs, repairs nothing, and cleans up nothing. If the file is damaged, it ends, and the next start of the app does all that. When the file is damaged, or its key is gone:
 
 1. The whole folder `rescuemesh` is renamed to `rescuemesh-unreadable-<time>` in one step, and new storage is started.
 2. Every row that is still readable is copied, from both ends of each table, so that only the damaged part is missing. SQLCipher authenticates each page, so a changed row is never taken over. Evidence files move with their rows.
 3. A report is stored twice, as a message and as a revision. If one copy is lost, the other replaces it. A message that is rebuilt this way counts as already tried once, so it can be cancelled but not removed without a trace.
 4. A delivery state whose receipt is lost goes back to `queued`. Claiming less is safe, because phones recognise a message that they already have.
 5. Message numbers continue from the number of seconds since 1970, because the last used number may be lost. So numbers may skip, but are never used twice.
+
+What an organisation shared is not copied, and neither is the cursor: the server sends it again. With only a part of it, something could be missing without anybody noticing. What the person told the organisation is copied.
 
 Steps 2 to 5 are one transaction. If the app is closed before it ends, the next start does it again, and reports that were removed later do not come back.
 
@@ -188,6 +192,10 @@ The 30 days are a starting value until the deploying organisation sets its sched
 
 Folders of unreadable storage are deleted after 30 days.
 
+## Only One at a Time
+
+The app without a screen, which Android starts to send what waits, uses the same file. Before the app with a screen opens the storage, it ends that work and waits until the file is closed, 3 seconds at most. After that both have it open for a moment. The work is never cut off, because half a change could then keep the file locked. Each waits up to 5 seconds for the other one (`busy_timeout`), and every change is one transaction. So nothing is lost or half written.
+
 ## Safety Rules
 
 - Incident revisions are append-only. SQL triggers reject every update, and every delete except the cancellation described above.
@@ -203,7 +211,7 @@ Folders of unreadable storage are deleted after 30 days.
 
 ## Migration Notes
 
-Schema version is currently `11`.
+Schema version is currently `12`.
 
 - Version 2 added the draft and evidence tables and left the version 1 tables unchanged.
 - Version 3 added `logical_clocks`, the incident links, and `outbound_messages.logical_counter`, and allowed deleting a cancelled report. Existing rows are kept. Every step can be repeated, because the app may be closed during an upgrade.
@@ -215,6 +223,7 @@ Schema version is currently `11`.
 - Version 9 added `bytes` and `hops_made` to `inbound_messages`, and two indexes. The columns are calculated for messages that are already there.
 - Version 10 added `inbound_ways`. Each report of others that is already there gets one way, from the time when it arrived.
 - Version 11 added `described_files` and `carried_files`, and an index for descriptions of files. Photos of reports that another phone has already are described at the next connection.
+- Version 12 added `sync_commands` and `sync_subjects`. Existing tables are unchanged.
 - Reports that version 2 only marked as saved are signed and queued at the next start, with their original time.
 
  Future migrations must preserve queued inbox/outbox state, immutable revisions, audit events, peer checkpoints, and sync cursors unless an explicit data migration and retention rule says otherwise.

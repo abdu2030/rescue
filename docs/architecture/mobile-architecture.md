@@ -64,7 +64,7 @@ packages/
 - The random name changes after 15 minutes. The search begins again then, and the phones connect again.
 - `KnownPhones` keeps which phones the person compared or blocked. `StoredKnownPhones` is the implementation with the encrypted storage.
 - `urgent` starts a foreground service of the type `connectedDevice`, which Android requires for work with the screen off. The service only shows the notice. The search itself stays in Dart. The service ends with the SOS, or when the person removes the app from the list of open apps.
-- WorkManager is not used for the search. It runs a task every 15 minutes at the earliest and at a time that Android chooses, so two phones would hardly ever search in the same minute. It fits the upload to a server with the app closed, which needs only one phone and follows later in the plan.
+- WorkManager is not used for the search. It runs a task every 15 minutes at the earliest and at a time that Android chooses, so two phones would hardly ever search in the same minute. Sending to a server with the app closed needs only one phone, and there the scheduler of Android does fit, see below.
 - A waiting phone gets its turn only when a connection ends. As soon as phones pass on reports, a finished exchange must end the connection.
 
 ## Handing Reports to the Server
@@ -75,7 +75,10 @@ packages/
 - `StoredUploadStock` lists what may be uploaded. `OutgoingMessages.giveToCentre` checks each message once more, with the same rules as for a phone nearby except the number of hops.
 - `ServerConnection` in `lib/core/network` is the only place in the app that opens an internet connection. It uses `HttpClient` of Dart, so no package was added. `HttpCoordinationServer` and `HttpAccountServer` say what goes over it.
 - `account` signs in and registers this phone, see `docs/protocol/accounts-and-devices-v1.md`. `AccountKeeper` has the rules, one step after the other, so that a renewal never brings back an account that was signed out. `AccountController` keeps the page locked with `AppLockController`. Other features get only `OfflineAuthorisation` of `lib/core/security` when they need a role.
-- `synchronisation` holds what a phone and the server of an organisation tell each other, see `docs/protocol/synchronisation-v1.md`. It builds a push and checks the signed answers. It is pure Dart, and nothing in the app uses it yet: the part that decides when to send, and stores the cursor, follows in the plan.
+- `synchronisation` holds what a phone and the server of an organisation tell each other, see `docs/protocol/synchronisation-v1.md`. `OrganisationSync` decides when to send and to fetch. It knows the storage only as `SyncStock` and the server only as `SyncServer`. `UpdatesController` and its page show what waits and why.
+- `RetryPause` in `lib/core/network` has the pauses after a problem, for both.
+- `ServerWork` in `lib/app` holds both and says when Android has to start the app. `RescueMeshApp` uses it while the app is there, and `workInBackground` in `lib/main.dart` while it is not.
+- `PlannedWork.kt` in `packages/rescue_device` is the part for Android. It hands the work to the app when it is there, and otherwise starts a second Flutter engine without a screen. `SharedDeviceStorage` ends that one before it opens the storage.
 - `AppServices.upload` is null when the build has no address or no key of a centre. Then nothing of this runs, and `ReportTravel` lets no page speak of the internet.
 - `app` turns it on while the app is visible or an SOS is active, the same rule as for the radio. The two know nothing of each other. They meet only in the storage: an answer that the server gave is a message like any other, so the radio carries it back.
 

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -295,6 +296,67 @@ void main() {
       await (renewed, signedOut).wait;
       expect(await keeper.load(), isNull);
       expect(await keeper.renew(), isNull);
+    });
+  });
+
+  test('renews only what is old', () async {
+    await signIn();
+    server.calls.clear();
+    const hour = Duration(hours: 1);
+    await keeper.renew(olderThan: hour);
+    now = now.add(const Duration(minutes: 59));
+    await keeper.renew(olderThan: hour);
+    expect(server.calls, isEmpty);
+    now = now.add(const Duration(minutes: 1));
+    await keeper.renew(olderThan: hour);
+    await keeper.renew(olderThan: hour);
+    expect(server.calls, ['authorisation']);
+    // Nobody knows how old it is when the clock was set back.
+    now = now.subtract(const Duration(days: 2));
+    await keeper.renew(olderThan: hour);
+    expect(server.calls, hasLength(2));
+  });
+
+  group('something else that only this account may do', () {
+    test('needs somebody who is signed in', () async {
+      expect(await keeper.ask((_) async => 1), isNull);
+      final account = await signIn();
+      expect(await keeper.ask((own) async => own.session), account.session);
+    });
+
+    test('does not hold up signing out', () async {
+      await signIn();
+      final answer = Completer<int>();
+      final asking = keeper.ask((_) => answer.future);
+      expect(await keeper.signOut(), isTrue);
+      answer.complete(1);
+      expect(await asking, 1);
+    });
+
+    test('learns that the phone was blocked, or needs the password', () async {
+      await signIn();
+      Future<Object?> ask(AccountProblem problem) =>
+          keeper.ask((_) async => throw AccountException(problem));
+      await problemOf(ask(AccountProblem.noAnswer));
+      expect((await keeper.load())!.hasEnded, isFalse);
+      await problemOf(ask(AccountProblem.signInNeeded));
+      expect((await keeper.load())!.hasEnded, isTrue);
+      await problemOf(ask(AccountProblem.deviceRevoked));
+      expect(await keeper.load(), isNull);
+      expect(await keeper.wasBlocked(), isTrue);
+    });
+
+    test('a late answer is not about the next person', () async {
+      await signIn();
+      final answer = Completer<int>();
+      final asking = problemOf(keeper.ask((_) => answer.future));
+      await keeper.signOut();
+      await signIn();
+      answer.completeError(
+        const AccountException(AccountProblem.deviceRevoked),
+      );
+      await asking;
+      expect((await keeper.load())!.hasEnded, isFalse);
     });
   });
 

@@ -13,6 +13,11 @@ enum InternetAccess {
 /// A page of the phone settings.
 enum SettingsPage { internet, storage, batterySaver, app }
 
+/// When Android starts the app without a screen. There has to be internet too.
+/// [after] is the shortest time until then. An urgent one is not put off while
+/// the phone lies still. [failures] comes back with the work.
+typedef PlannedWork = ({Duration after, bool isUrgent, int failures});
+
 /// What the system says about this phone. Null means that it is not known.
 class DeviceReading {
   const DeviceReading({
@@ -20,6 +25,7 @@ class DeviceReading {
     this.batteryPercent,
     this.isCharging,
     this.internet,
+    this.isMetered,
     this.canRecordSound,
     this.appVersion,
     this.systemVersion,
@@ -31,6 +37,9 @@ class DeviceReading {
   final int? batteryPercent;
   final bool? isCharging;
   final InternetAccess? internet;
+
+  /// Whether every byte may cost money, as with mobile data.
+  final bool? isMetered;
   final bool? canRecordSound;
   final String? appVersion;
   final String? systemVersion;

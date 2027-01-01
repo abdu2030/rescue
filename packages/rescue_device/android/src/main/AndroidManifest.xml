@@ -1,4 +1,15 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Says whether there is a network. Android grants it without asking. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- What waits still leaves by itself after the phone was restarted. Android
+         grants it without asking. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <application>
+        <!-- Only Android itself has the permission to start it. -->
+        <service
+            android:name=".WorkService"
+            android:exported="true"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+    </application>
 </manifest>

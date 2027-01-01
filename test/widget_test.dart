@@ -308,6 +308,8 @@ void main() {
     var canDial = true;
     final calls = recordDeviceCalls(tester, answer: () => canDial);
     await openApp(tester);
+    // At its start the app offers to work when Android asks for it.
+    calls.clear();
 
     await tester.tap(find.text('907'));
     await tester.pumpAndSettle();

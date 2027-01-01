@@ -29,8 +29,8 @@ import '../support/screen_picture.dart';
 import '../support/tracking_fakes.dart';
 
 /// Every screen that somebody outside development can see is in one of the files
-/// of this folder, in every style. They are three files, so that they run at the
-/// same time.
+/// of this folder, in every style. They are several files, so that they run at
+/// the same time.
 ///
 /// After a wanted change, look at the new pictures and store them with
 /// `flutter test test/pictures --update-goldens`.
@@ -51,6 +51,7 @@ void main() {
       nearby: lookNearby(FakeMeshTransport()),
       uploads: null,
       account: null,
+      updates: null,
     );
   }
 
@@ -380,7 +381,7 @@ void main() {
       await takePictures(
         tester,
         'account_open',
-        () => AccountScreen(controller: account),
+        () => AccountScreen(controller: account, onUpdates: () {}),
       );
     });
 

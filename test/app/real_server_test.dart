@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rescue/app/config/app_environment.dart';
-import 'package:rescue/core/identifiers/opaque_id.dart';
 import 'package:rescue/core/network/server_connection.dart';
 import 'package:rescue/core/protocol/compact_form.dart';
 import 'package:rescue/core/protocol/message_envelope.dart';
@@ -94,21 +93,49 @@ void main() {
     uploads.dispose();
   }
 
-  /// Something changes on one phone, and the other one learns it.
+  /// What a member says, and what is new for them, as the app does it.
+  ({OrganisationSync sync, StoredSyncStock stock}) syncOn(
+    StoredPhone phone,
+    AccountKeeper account, {
+    bool losesFirstAnswer = false,
+  }) {
+    final stock = StoredSyncStock(
+      phone.store,
+      signer: phone.signer,
+      isExercise: true,
+    );
+    final server = HttpSyncServer(
+      ServerConnection(config.apiBaseUri!),
+      serverId: config.centreServerId!,
+    );
+    final sync = OrganisationSync(
+      openStock: () async => stock,
+      server: losesFirstAnswer ? _LostAnswer(server) : server,
+      account: account,
+      readDevice: () async =>
+          const DeviceReading(internet: InternetAccess.working),
+      usesLittleData: () => false,
+      onChange: () {},
+    );
+    addTearDown(sync.dispose);
+    return (sync: sync, stock: stock);
+  }
+
+  /// Somebody says "I can help" on one phone, and the office learns it.
   Future<void> tellsTheOffice({
     required StoredPhone from,
     required AccountKeeper by,
+    required StoredPhone at,
     required AccountKeeper to,
   }) async {
-    final connection = ServerConnection(config.apiBaseUri!);
-    addTearDown(connection.close);
-    final serverId = config.centreServerId!;
     final reader = (await to.load())!;
     final OfflineAuthorisationSnapshot(:accountId, :grants) =
         reader.authorisation.snapshot;
     final organisationId = grants.single.organisationId;
     const regionId = 'region_addis_bole';
 
+    final connection = ServerConnection(config.apiBaseUri!);
+    addTearDown(connection.close);
     final limited = await connection.send(
       'PUT',
       [
@@ -122,90 +149,54 @@ void main() {
     );
     expect(limited.status, HttpStatus.noContent, reason: '${limited.json}');
     await by.renew();
-    final writer = (await by.load())!;
-    expect(writer.authorisation.snapshot.grants.single.regionIds, [regionId]);
+    final writer = (await by.load())!.authorisation.snapshot;
+    expect(writer.grants.single.regionIds, [regionId]);
 
-    Future<SyncPage> ask(PhoneAccount account, {String? after}) async {
-      final answer = await connection.send(
-        'GET',
-        SyncPage.path,
-        query: SyncPage.question(organisationId, after: after),
-        session: account.session,
-      );
-      expect(answer.status, HttpStatus.ok, reason: '${answer.json}');
-      return SyncPage.read(
-        answer.json,
-        serverId: serverId,
-        deviceId: account.authorisation.snapshot.deviceId,
+    Future<List<String>> news() async => [
+      for (final row
+          in await at.database
+              .customSelect('SELECT message FROM sync_subjects')
+              .get())
+        row.read('message'),
+    ];
+    final office = syncOn(at, to);
+    await office.sync.workOnce();
+    expect(office.sync.problem, isNull);
+    expect(await office.stock.bookmark(accountId, organisationId), isNotNull);
+    expect(await news(), isEmpty);
+
+    final member = syncOn(from, by, losesFirstAnswer: true);
+    await member.stock.write([
+      NewCommand.availability(
+        accountId: writer.accountId,
         organisationId: organisationId,
-        after: after,
-      );
-    }
-
-    final before = await ask(reader);
-    expect(before.startsAgain, isTrue);
-    expect(before.changes, isEmpty);
-
-    final now = DateTime.now();
-    final payload = {
-      'accountId': writer.authorisation.snapshot.accountId,
-      'availableMinutes': 480,
-    };
-    final command = (
-      envelope: await from.signer.sign(
-        EnvelopeContent(
-          envelopeId: newOpaqueId('env'),
-          messageId: newOpaqueId('msg'),
-          createdAt: now,
-          expiresAt: now.add(const Duration(hours: 72)),
-          nodeId: writer.authorisation.snapshot.deviceId,
-          logicalCounter: 1,
-          priority: MessagePriority.normal,
-          trustLevel: SenderTrustLevel.verifiedVolunteer,
-          isExercise: true,
-          audience: {
-            'type': 'organisation',
-            'organisationId': organisationId,
-            'regionId': regionId,
-          },
-          hopLimit: 0,
-          payloadType: PayloadType.availabilityChanged,
-          payloadHash: payloadHashOf(payload),
-          encryption: unsealedEncryption,
-        ),
+        regionId: regionId,
+        lasts: const Duration(hours: 8),
       ),
-      payload: payload,
-    );
-    final times = <DateTime>[];
-    // The answer was lost, so the phone sends it again.
-    for (var i = 0; i < 2; i++) {
-      final push = SyncPush(newOpaqueId('push'), [command]);
-      final answer = await connection.send(
-        'POST',
-        SyncPush.path,
-        body: push.toJson(DateTime.now()),
-        session: writer.session,
-      );
-      expect(answer.status, HttpStatus.ok, reason: '${answer.json}');
-      final results = await push.readAnswer(
-        answer.json,
-        serverId: serverId,
-        deviceId: writer.authorisation.snapshot.deviceId,
-      );
-      times.add((results.single as CommandAccepted).at);
-    }
-    expect(times.last, times.first);
+    ]);
+    // The server has it, but its answer was lost. So the phone sends it again.
+    await member.sync.workOnce();
+    expect(member.sync.problem, SyncProblem.noAnswer);
+    final open = (await member.stock.told(writer.accountId)).single;
+    expect((open.state, open.hasLeft), (CommandState.queued, true));
+    await member.sync.updateNow();
+    expect(member.sync.problem, isNull);
+    final told = (await member.stock.told(writer.accountId)).single;
+    expect(told.state, CommandState.received);
 
-    final after = await ask(reader, after: before.cursor);
-    expect(after.startsAgain, isFalse);
-    final change = after.changes.single as SubjectChanged;
-    expect(change.accountId, writer.authorisation.snapshot.accountId);
-    final (:envelope, payload: content) = decodeCompact(
-      base64Url.decode(base64Url.normalize(change.message)),
+    await office.sync.updateNow();
+    final (:envelope, :payload) = decodeCompact(
+      base64Url.decode(base64Url.normalize((await news()).single)),
     );
-    expect(content, payload);
-    expect(envelope.messageId, command.envelope.messageId);
-    expect((await ask(reader, after: after.cursor)).changes, isEmpty);
+    expect(payload, {'accountId': writer.accountId, 'availableMinutes': 480});
+    expect(envelope.messageId, told.id);
+    final mark = await office.stock.bookmark(accountId, organisationId);
+    await office.sync.updateNow();
+    expect(await news(), hasLength(1));
+    expect(
+      (await office.stock.bookmark(accountId, organisationId))!.cursor,
+      mark!.cursor,
+    );
   }
 
   test(
@@ -289,7 +280,12 @@ void main() {
       );
       await signIn(lostAccount, 'Lost phone');
       expect(await lostAccount.renew(), isNotNull);
-      await tellsTheOffice(from: lost, by: lostAccount, to: officeAccount);
+      await tellsTheOffice(
+        from: lost,
+        by: lostAccount,
+        at: office,
+        to: officeAccount,
+      );
       final phones = await officeAccount.phones();
       expect(
         {for (final phone in phones) phone.label: phone.isThisPhone},
@@ -337,4 +333,33 @@ void main() {
     expect(response.statusCode, HttpStatus.badRequest);
     expect(response.headers.value('x-powered-by'), isNull);
   }, skip: address.isEmpty ? 'needs a running server' : false);
+}
+
+/// The connection breaks after the server took the first push.
+class _LostAnswer implements SyncServer {
+  _LostAnswer(this._server);
+
+  final SyncServer _server;
+  bool _wasLost = false;
+
+  @override
+  Future<List<CommandResult>> push(PhoneAccount account, SyncPush push) async {
+    final results = await _server.push(account, push);
+    if (_wasLost) return results;
+    _wasLost = true;
+    throw const AccountException(
+      AccountProblem.noAnswer,
+      mayHaveHappened: true,
+    );
+  }
+
+  @override
+  Future<SyncPage?> pull(
+    PhoneAccount account,
+    String organisationId, {
+    String? after,
+  }) => _server.pull(account, organisationId, after: after);
+
+  @override
+  void close() => _server.close();
 }

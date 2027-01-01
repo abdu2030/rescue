@@ -172,7 +172,10 @@ const _tables = [
   'inbound_ways',
   'trusted_devices',
   'peer_checkpoints',
-  'sync_cursors',
+  // Not what an organisation shared, and how far this phone knows it. The server
+  // sends that again. With only one of the two, something would be missing for
+  // ever.
+  'sync_commands',
 ];
 
 typedef _Row = Map<String, Object?>;

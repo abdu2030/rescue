@@ -135,9 +135,7 @@ class HttpAccountServer implements AccountServer {
         mayHaveHappened: true,
       );
     }
-    // Only the server writes this. The page of a Wi-Fi network must not sign
-    // anybody out.
-    if (json case {'type': 'refusal.v1', 'reason': final String reason}) {
+    if (answer.refusal case final reason?) {
       throw AccountException(
         _reasons[reason] ?? AccountProblem.refused,
         comeAgainAfter: answer.comeAgainAfter,

@@ -1,25 +1,14 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rescue/core/network/retry_pause.dart';
 import 'package:rescue/core/protocol/message_envelope.dart';
 import 'package:rescue/core/protocol/receipt_state.dart';
 import 'package:rescue/features/server_upload/server_upload.dart';
 import 'package:rescue_device/device_reading.dart';
 
 import '../../support/fake_upload.dart';
-
-/// Pauses have exactly the planned length with it.
-class _NoChance implements Random {
-  @override
-  double nextDouble() => 0.5;
-
-  @override
-  bool nextBool() => false;
-
-  @override
-  int nextInt(int max) => 0;
-}
+import '../../support/no_chance.dart';
 
 void main() {
   late FakeUploadStock stock;
@@ -42,7 +31,7 @@ void main() {
       readInternet: () async => internet,
       onChange: () => changes++,
       clock: tester.binding.clock.now,
-      random: _NoChance(),
+      random: NoChance(),
     );
     addTearDown(uploads.dispose);
     if (isOn) uploads.turn(isOn: true);
@@ -57,7 +46,9 @@ void main() {
       ['first'],
     ]);
     expect(uploads.answeredAt, tester.binding.clock.now());
-    expect((uploads.problem, uploads.nextTryAt, changes), (null, null, 1));
+    expect((uploads.problem, uploads.nextTryAt), (null, null));
+    // Once for the answer, and once because nothing waits any more.
+    expect(changes, 2);
 
     stock.add('second');
     await tester.pump();
@@ -271,7 +262,7 @@ void main() {
     await tester.pump(const Duration(seconds: 50));
     expect(
       uploads.nextTryAt,
-      tester.binding.clock.now().add(ServerUploads.longestPause),
+      tester.binding.clock.now().add(RetryPause.longest),
     );
     uploads.dispose();
   });
@@ -355,6 +346,76 @@ void main() {
     expect((server.batches.length, uploads.problem), (0, null));
     stock.isBroken = false;
     await tester.pump(ServerUploads.internetCheck);
+    expect(server.batches, hasLength(1));
+    uploads.dispose();
+  });
+
+  testWidgets('does one round while it is turned off', (tester) async {
+    stock
+      ..add('first')
+      ..add('SOS', priority: critical);
+    final uploads = await open(tester, isOn: false);
+    server.problem = const ServerException(ServerProblem.noAnswer);
+    await uploads.workOnce();
+    final now = tester.binding.clock.now();
+    expect((uploads.hasUrgent, uploads.failures), (true, 1));
+    expect(uploads.nextWorkAt, now.add(const Duration(seconds: 15)));
+    // It does not go on by itself.
+    await tester.pump(const Duration(hours: 1));
+    expect(server.batches, hasLength(1));
+
+    server.problem = null;
+    await uploads.workOnce();
+    expect(stock.items, isEmpty);
+    expect((uploads.hasUrgent, uploads.nextWorkAt), (false, null));
+    uploads.dispose();
+  });
+
+  testWidgets('says when the next one may leave', (tester) async {
+    final now = tester.binding.clock.now();
+    final turn = now.add(const Duration(minutes: 5));
+    stock.add('later', leavesAt: turn);
+    final uploads = await open(tester, isOn: false);
+    await uploads.workOnce();
+    expect((server.batches.length, uploads.nextWorkAt), (0, turn));
+
+    // A refused one does not start the closed app every few minutes.
+    stock.items.clear();
+    stock.add('bad');
+    server.refuses.add('bad');
+    await uploads.workOnce();
+    expect(server.batches, hasLength(1));
+    expect(uploads.nextWorkAt, now.add(const Duration(hours: 1)));
+    uploads.dispose();
+  });
+
+  testWidgets('notices what another phone hands over while it is off', (
+    tester,
+  ) async {
+    final uploads = await open(tester);
+    uploads.turn(isOn: false);
+    expect((uploads.nextWorkAt, changes), (null, 0));
+    stock.add('SOS', priority: critical);
+    await tester.pump();
+    expect((uploads.hasUrgent, changes), (true, 1));
+    expect(uploads.nextWorkAt, tester.binding.clock.now());
+    expect(server.batches, isEmpty);
+    // The next ones change nothing about that.
+    stock.add('second');
+    await tester.pump();
+    expect(changes, 1);
+    uploads.dispose();
+  });
+
+  testWidgets('goes on at once when the phone says that there is internet', (
+    tester,
+  ) async {
+    stock.add('first');
+    internet = InternetAccess.none;
+    final uploads = await open(tester);
+    internet = InternetAccess.working;
+    uploads.internetChanged();
+    await tester.pump();
     expect(server.batches, hasLength(1));
     uploads.dispose();
   });

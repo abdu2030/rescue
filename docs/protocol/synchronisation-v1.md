@@ -214,10 +214,72 @@ When something has no right form at all, there are no results, but a refusal as 
 - From 0 to 10080 minutes, which is 7 days. 0 means "not any more".
 - It counts from `writtenAt`. So it ends by itself, also when nobody has internet, and a wrong clock on the phone of the person changes nothing.
 - The latest one counts. From the same phone that is the one with the higher `logicalClock.counter`, and from different phones the one with the later `writtenAt`. An older one that arrives later is `accepted` and changes nothing.
-- The server keeps only the latest one. Nobody should be able to read when somebody was available in the past.
+- The server keeps only the latest one. Nobody should be able to read when somebody was available in the past. The phone of the person keeps only the latest one too.
 - When a person leaves the organisation, it is `removed`.
 
 Skills and distance come with the page for it.
+
+## How the Phone Does It
+
+`OrganisationSync` in `lib/features/synchronisation/` does all of this. One round has three steps, always in this order:
+
+1. **Ask what this phone may do**, when its authorisation is older than an hour. So it learns first that it was blocked, or that an organisation is gone.
+2. **Send what waits**, the oldest first, 20 at once.
+3. **Fetch what is new**, one organisation after the other, page by page.
+
+### When
+
+| What happens | What the phone does |
+| --- | --- |
+| The app is opened, or somebody signs in | A round |
+| Android says that there is internet now, or a better one | A round at once, also during a pause |
+| The person says something new | Sends it at once |
+| 5 minutes passed while the app is open | A round |
+| The person presses "Update now" | A round, also during a pause. Only when the server asked for a pause with `busy`, the phone waits for it |
+| The app is closed and something waits | Android starts the app without a screen as soon as there is internet, see below |
+| The app is closed and nothing waits | The same once an hour, and every 12 hours with "Use little mobile data" |
+
+Nothing of this happens without an account.
+
+### After a Problem
+
+- The phone leaves the server alone for 15 seconds, then 30, and so on up to 15 minutes, with up to 20% more or less, so that not all phones come back at once. `Retry-After` counts when it is longer, up to 15 minutes. The reports of `gateway-batch-v1.md` have the same pauses.
+- **No command is lost because of a problem.** It stays `queued`, under the same number. `has_left` is written down before it leaves the phone. From then on the app says "not confirmed yet" and not "only on this phone".
+- When the server refuses a whole push as `notValid`, the phone sends its commands one by one. So a broken one cannot hold up the others. It is tried again after a day.
+- `signInNeeded` and `notRegistered`: nothing is sent until the person signs in again. `deviceRevoked`: the account and everything from its organisations is deleted from the phone.
+- After a command that was `notAllowed`, and after an organisation that was `notAllowed`, the phone asks at once what it may do.
+
+### Low Data
+
+With the switch "Use little mobile data", and while Android says that the connection costs money (metered):
+
+- By itself the phone only sends what waits. It fetches nothing.
+- "Update now" is small: it sends, and fetches one page for each organisation, 160 KB at most. If there is more, the page says so.
+
+In a network that costs nothing, such as most Wi-Fi networks, the switch changes nothing. When Android does not say what it is, the phone saves.
+
+### Stopping
+
+- **A round** can be stopped at any time. The connection is closed at once. What was stored stays, and the next round goes on there.
+- **A command** can be taken back while `has_left` is not set. Then nobody else ever had it, and it is deleted. After that the person says something new instead, and the later one counts.
+
+### Nothing Is Lost in Between
+
+- The changes of a page and its cursor are stored in one transaction. Only the cursor that the question had can be replaced, so an answer that comes too late changes nothing.
+- While the server starts again, each subject gets the number of the new beginning. When `hasMore` is `false`, everything with an older number is deleted in the same transaction. The number is stored with the cursor, so this also works when days lie between two pages.
+- The results of a push are stored in one transaction. If the app ends before that, the phone sends the commands again and gets the same answer.
+- What the phone has belongs to the person who fetched it. When they sign out, or somebody else signs in, it is deleted. Commands that wait are kept for 72 hours and only go out when the same person signs in again.
+
+### With the App Closed
+
+SRS 2.0 names WorkManager. The app uses `JobScheduler` instead, which is a part of Android and does this work for WorkManager too on every phone that the app supports (Android 8 and newer). So the app needs no further library.
+
+- There is one job. Each time it ends, the phone decides when the next one is needed, or that none is. It needs a network that Android has tested, and it survives a restart of the phone. While the job runs, the phone does not plan another one, because Android would stop it.
+- The job is also planned while the app is open and something waits, one minute later at the earliest. So nothing is forgotten when the battery is suddenly empty.
+- The job starts the app without a screen, hands over the reports, does one round, and closes the storage again. If the app is there already, for example hidden, the job asks it to do the same.
+- When the app is opened, it first ends the job, so that only one of them has the storage open. It waits 3 seconds for that at most, because an SOS must not wait. See "Only One at a Time" in `docs/persistence/local-schema.md`.
+- An SOS that waits makes the job urgent (Android 12 and newer), so that Android does not put it off.
+- Android decides in the end. While the phone lies still with its screen off, in battery saver, or when the maker of the phone restricts the app, it can take much longer than the 60 seconds of SYNC-001. After "Force stop" in the settings nothing runs until somebody opens the app.
 
 ## Limits
 
@@ -237,7 +299,7 @@ Skills and distance come with the page for it.
 
 ## Known Limits
 
-- **The app does not use it yet.** It can read and check everything above. The part that sends by itself, keeps the cursor, and tries again comes next.
+- The app stores what it fetches, and shows nothing of it yet. The pages for it come with assignments and alerts.
 - There is one kind of command. Assignments, alerts, blocked phones, and settings of the server follow, and with the assignments the rule for single incidents.
 - An area is only an id. It has no name and no border on a map yet, and there is no list of the areas of an organisation. An administrator who mistypes one makes a new area that nobody else has.
 - Nobody can read the audit list over the internet yet, and nothing deletes its lines.

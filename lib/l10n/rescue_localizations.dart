@@ -3382,7 +3382,7 @@ abstract class RescueLocalizations {
   /// Below "Your account".
   ///
   /// In en, this message translates to:
-  /// **'If you sign in, this phone and the server keep your e-mail address, your organisations, and the name of this phone. The server also sees which reports are yours, and when this phone was online. Signing out deletes this only from the phone.'**
+  /// **'If you sign in, this phone and the server keep your e-mail address, your organisations, and the name of this phone. The server also sees which reports are yours, and when this phone was online. It can read what you tell your organisation, such as how long you can help. Signing out deletes this only from the phone.'**
   String get privacyAccountNote;
 
   /// Title. The app does not know where the phone is.
@@ -3781,6 +3781,12 @@ abstract class RescueLocalizations {
   /// **'Your reports stay on this phone. To come back you need internet and your password.'**
   String get accountSignOutNote;
 
+  /// Account of somebody who helps an organisation. After the note about signing out, when the server has not confirmed everything.
+  ///
+  /// In en, this message translates to:
+  /// **'Something still waits for your organisation. It goes out only if you sign in here again within 3 days.'**
+  String get accountSignOutWaiting;
+
   /// Account of somebody who helps an organisation. Answer.
   ///
   /// In en, this message translates to:
@@ -3918,6 +3924,366 @@ abstract class RescueLocalizations {
   /// In en, this message translates to:
   /// **'Try again later, or ask your organisation.'**
   String get accountRefusedNote;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Title of the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending and updates'**
+  String get syncTitle;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Below the link to the page.
+  ///
+  /// In en, this message translates to:
+  /// **'What waits on this phone, and when it was last updated'**
+  String get syncTitleNote;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Button. It sends what waits, and fetches what is new.
+  ///
+  /// In en, this message translates to:
+  /// **'Update now'**
+  String get syncNow;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Button while the phone talks with the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get syncStop;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Title while the phone talks with the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating now'**
+  String get syncBusy;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Below "Updating now".
+  ///
+  /// In en, this message translates to:
+  /// **'You can close this page. What you said stays on this phone until the server confirms it.'**
+  String get syncBusyNote;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Title when everything was sent and fetched.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to date'**
+  String get syncDone;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Below "Up to date".
+  ///
+  /// In en, this message translates to:
+  /// **'Last update: {time}.'**
+  String syncDoneNote(String time);
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Title when only a part was fetched, to save mobile data.
+  ///
+  /// In en, this message translates to:
+  /// **'There is more to fetch'**
+  String get syncMore;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Below "There is more to fetch".
+  ///
+  /// In en, this message translates to:
+  /// **'The rest comes by itself on Wi-Fi. Or press “Update now” again.'**
+  String get syncMoreNote;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Title before the first update.
+  ///
+  /// In en, this message translates to:
+  /// **'No update yet'**
+  String get syncNever;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Below "No update yet".
+  ///
+  /// In en, this message translates to:
+  /// **'This phone updates by itself when there is internet.'**
+  String get syncNeverNote;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Title when the server has not confirmed everything.
+  ///
+  /// In en, this message translates to:
+  /// **'Something still waits here'**
+  String get syncWaiting;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Below "Something still waits here".
+  ///
+  /// In en, this message translates to:
+  /// **'It goes out by itself when there is internet, also when the app is closed.'**
+  String get syncWaitingNote;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Title after the person pressed "Update now".
+  ///
+  /// In en, this message translates to:
+  /// **'No internet'**
+  String get syncNoInternet;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Below "No internet".
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is lost. This phone tries again by itself as soon as there is internet. You can look for a place with a better signal.'**
+  String get syncNoInternetNote;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Title of a problem.
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not answer'**
+  String get syncSilent;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Below "The server did not answer".
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is lost. This phone tries again by itself: {time}. Or press “Update now”.'**
+  String syncSilentNote(String time);
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Title of a problem: not the real server.
+  ///
+  /// In en, this message translates to:
+  /// **'Something else answered'**
+  String get syncNotBelieved;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Below "Something else answered".
+  ///
+  /// In en, this message translates to:
+  /// **'This phone tries again by itself: {time}. If the Wi-Fi network wants you to sign in, do that first.'**
+  String syncNotBelievedNote(String time);
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Title of a problem.
+  ///
+  /// In en, this message translates to:
+  /// **'The server said no'**
+  String get syncRefused;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Below "The server said no".
+  ///
+  /// In en, this message translates to:
+  /// **'This phone tries again by itself: {time}. If it stays like this, look for an update of this app.'**
+  String syncRefusedNote(String time);
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Title of a problem: the server wants the password again.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in again'**
+  String get syncSignIn;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Below "Sign in again".
+  ///
+  /// In en, this message translates to:
+  /// **'What you said waits on this phone. It goes out after you sign in on the page before this one.'**
+  String get syncSignInNote;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Title of a problem.
+  ///
+  /// In en, this message translates to:
+  /// **'The server has too much to do'**
+  String get syncCrowded;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Below "The server has too much to do".
+  ///
+  /// In en, this message translates to:
+  /// **'This phone goes on by itself: {time}. You need not do anything.'**
+  String syncCrowdedNote(String time);
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Title of a problem.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone could not save it'**
+  String get syncStorage;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Below "This phone could not save it".
+  ///
+  /// In en, this message translates to:
+  /// **'It may be full. Delete something that you do not need, then try again.'**
+  String get syncStorageNote;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Title above the organisations.
+  ///
+  /// In en, this message translates to:
+  /// **'Can you help?'**
+  String get availabilityTitle;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Below the name of an organisation.
+  ///
+  /// In en, this message translates to:
+  /// **'You have not said it yet.'**
+  String get availabilityUnknown;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Below the name of an organisation.
+  ///
+  /// In en, this message translates to:
+  /// **'You said: I can help until {time}.'**
+  String availabilityUntil(String time);
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Below the name of an organisation. The person could help until a time that has passed.
+  ///
+  /// In en, this message translates to:
+  /// **'The time that you said is over.'**
+  String get availabilityOver;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Below the name of an organisation.
+  ///
+  /// In en, this message translates to:
+  /// **'You said: I cannot help now.'**
+  String get availabilityNo;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Button below the name of an organisation. Opens the choice between some hours.
+  ///
+  /// In en, this message translates to:
+  /// **'Say how long'**
+  String get availabilityChange;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Question with some hours to choose from.
+  ///
+  /// In en, this message translates to:
+  /// **'How long can you help {organisation}?'**
+  String availabilityAsk(String organisation);
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Below the question how long somebody can help.
+  ///
+  /// In en, this message translates to:
+  /// **'It counts from now and ends by itself. You can change it at any time.'**
+  String get availabilityAskNote;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Answer to the question how long somebody can help.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hour} other{{count} hours}}'**
+  String availabilityHours(int count);
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Answer to the question how long somebody can help.
+  ///
+  /// In en, this message translates to:
+  /// **'I cannot help now'**
+  String get availabilityNotNow;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Closes the question how long somebody can help.
+  ///
+  /// In en, this message translates to:
+  /// **'Change nothing'**
+  String get availabilityKeep;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. What became of something that the person said. Nobody else has it.
+  ///
+  /// In en, this message translates to:
+  /// **'Only on this phone'**
+  String get commandOnlyHere;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Below "Only on this phone".
+  ///
+  /// In en, this message translates to:
+  /// **'It goes out by itself when there is internet.'**
+  String get commandOnlyHereNote;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. What became of something that the person said. The server may have it.
+  ///
+  /// In en, this message translates to:
+  /// **'Not confirmed yet'**
+  String get commandOpen;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Below "Not confirmed yet".
+  ///
+  /// In en, this message translates to:
+  /// **'The server may have it. This phone sends it again until the server confirms it.'**
+  String get commandOpenNote;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. What became of something that the person said. The server signed that.
+  ///
+  /// In en, this message translates to:
+  /// **'The server has it'**
+  String get commandReceived;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Below "The server has it".
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed: {time}.'**
+  String commandReceivedNote(String time);
+
+  /// Page for somebody who helps an organisation: what waits and what is new. What became of something that the person said. The server is older than the app.
+  ///
+  /// In en, this message translates to:
+  /// **'The server cannot take it yet'**
+  String get commandNotKnown;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Below "The server cannot take it yet".
+  ///
+  /// In en, this message translates to:
+  /// **'This phone tries again tomorrow. You need not do anything.'**
+  String get commandNotKnownNote;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. What became of something that the person said.
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not take it'**
+  String get commandNotAllowed;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Below "The server did not take it".
+  ///
+  /// In en, this message translates to:
+  /// **'Your role or your area may have changed. Say it again, or ask your coordinator.'**
+  String get commandNotAllowedNote;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. What became of something that the person said. It expired.
+  ///
+  /// In en, this message translates to:
+  /// **'It came too late'**
+  String get commandTooOld;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Below "It came too late".
+  ///
+  /// In en, this message translates to:
+  /// **'It could not leave within 3 days. Say it again if it is still true.'**
+  String get commandTooOldNote;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. What became of something that the person said.
+  ///
+  /// In en, this message translates to:
+  /// **'The server could not read it'**
+  String get commandNotValid;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Below "The server could not read it".
+  ///
+  /// In en, this message translates to:
+  /// **'Say it again. If that happens once more, look for an update of this app.'**
+  String get commandNotValidNote;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Button. Deletes something that only this phone has.
+  ///
+  /// In en, this message translates to:
+  /// **'Do not send it'**
+  String get commandTakeBack;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Title after "Do not send it" came too late.
+  ///
+  /// In en, this message translates to:
+  /// **'It was on its way already'**
+  String get commandHasLeft;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Below "It was on its way already".
+  ///
+  /// In en, this message translates to:
+  /// **'The server may have it. Say something new instead: the later one counts.'**
+  String get commandHasLeftNote;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Title above the choice how much is fetched.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile data'**
+  String get syncData;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Choice below "Mobile data".
+  ///
+  /// In en, this message translates to:
+  /// **'As needed'**
+  String get syncDataUsual;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Choice below "Mobile data".
+  ///
+  /// In en, this message translates to:
+  /// **'Use little'**
+  String get syncDataLittle;
+
+  /// Page for somebody who helps an organisation: what waits and what is new. Below the choice how much is fetched.
+  ///
+  /// In en, this message translates to:
+  /// **'With “Use little”, this phone fetches news by itself only on Wi-Fi. “Update now” then fetches a small part. What you say is always sent.'**
+  String get syncDataNote;
 }
 
 class _RescueLocalizationsDelegate

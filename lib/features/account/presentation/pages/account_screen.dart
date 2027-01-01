@@ -21,9 +21,20 @@ import '../widgets/sign_in_form.dart';
 
 /// For people who help an organisation. Nobody needs it for an SOS or a report.
 class AccountScreen extends StatefulWidget {
-  const AccountScreen({super.key, required this.controller});
+  const AccountScreen({
+    super.key,
+    required this.controller,
+    this.onUpdates,
+    this.hasWaiting = false,
+  });
 
   final AccountController controller;
+
+  /// Opens what waits for the organisations, and what came from them.
+  final VoidCallback? onUpdates;
+
+  /// Something that the person told an organisation is not confirmed.
+  final bool hasWaiting;
 
   @override
   State<AccountScreen> createState() => _AccountScreenState();
@@ -168,6 +179,13 @@ class _AccountScreenState extends State<AccountScreen> {
               title: texts.accountNoOrganisation,
               details: [texts.accountNoOrganisationNote],
             ),
+          if (widget.onUpdates case final onUpdates?)
+            SignRow(
+              icon: RescueIcons.register,
+              title: texts.syncTitle,
+              details: [texts.syncTitleNote],
+              onTap: onUpdates,
+            ),
         ],
       ),
       if (!account.hasEnded) ...[
@@ -293,7 +311,10 @@ class _AccountScreenState extends State<AccountScreen> {
     final isSure = await askToChoose<bool>(
       context,
       title: texts.accountSignOutAsk,
-      note: texts.accountSignOutNote,
+      note: [
+        texts.accountSignOutNote,
+        if (widget.hasWaiting) texts.accountSignOutWaiting,
+      ].join(' '),
       choices: {true: texts.accountSignOut},
       keepLabel: texts.accountStay,
     );

@@ -64,14 +64,22 @@ void main() {
     await wrong.close();
   });
 
-  /// Turns the open database back into the version 9 layout.
+  /// Turns the open database back into the version 11 layout.
+  Future<void> removeVersion12(RescueMeshDatabase database) async {
+    await database.customStatement('DROP TABLE sync_commands');
+    await database.customStatement('DROP TABLE sync_subjects');
+    await database.customStatement('PRAGMA user_version = 11');
+  }
+
   Future<void> removeVersion11(RescueMeshDatabase database) async {
+    await removeVersion12(database);
     await database.customStatement('DROP TABLE described_files');
     await database.customStatement('DROP TABLE carried_files');
     await database.customStatement('DROP INDEX idx_inbound_files');
     await database.customStatement('PRAGMA user_version = 10');
   }
 
+  /// Turns the open database back into the version 9 layout.
   Future<void> removeVersion10(RescueMeshDatabase database) async {
     await removeVersion11(database);
     await database.customStatement('DROP TABLE inbound_ways');
@@ -180,6 +188,42 @@ void main() {
     await upgraded.close();
   });
 
+  test('upgrades version 11', () async {
+    final original = open();
+    await DriftRescueMeshLocalStore(original).enqueueOutbound(_message, now);
+    await removeVersion12(original);
+    await original.close();
+
+    final upgraded = open();
+    final queued = await DriftRescueMeshLocalStore(upgraded).dueOutbound(now);
+    expect(queued.single.envelopeId, 'env_1');
+    Future<void> insert(String state, String refusal, String at) =>
+        upgraded.customStatement('''
+          INSERT INTO sync_commands (message_id, account_id, organisation_id,
+            subject, payload_type, envelope_json, payload_json, number,
+            written_at, expires_at, state, refusal, received_at)
+          VALUES ('msg', '', '', '', '', '', '', 1, '', '', '$state', $refusal,
+            $at)
+        ''');
+    // "Received" needs the time that the server signed.
+    await expectLater(insert('received', 'NULL', 'NULL'), throwsA(anything));
+    await expectLater(insert('queued', 'NULL', "'2026'"), throwsA(anything));
+    await expectLater(insert('refused', 'NULL', 'NULL'), throwsA(anything));
+    await insert('received', 'NULL', "'2026'");
+    await upgraded.close();
+  });
+
+  test('waits for another one that has it open', () async {
+    final first = open();
+    await first.customStatement('BEGIN IMMEDIATE');
+    final second = open();
+    final waits = await second.customSelect('PRAGMA busy_timeout').getSingle();
+    expect(waits.data.values.single, 5000);
+    await first.customStatement('COMMIT');
+    await second.close();
+    await first.close();
+  });
+
   test('upgrades version 10, also when an upgrade was interrupted', () async {
     final original = open();
     await DriftRescueMeshLocalStore(original).saveInbound(_message, now);
@@ -193,7 +237,7 @@ void main() {
 
     final upgraded = open();
     final counts = await readStorageCounts(upgraded, now);
-    expect((counts.schemaVersion, counts.carriedFiles), (11, 0));
+    expect((counts.schemaVersion, counts.carriedFiles), (12, 0));
     expect(await DriftRescueMeshLocalStore(upgraded).inboundCount(), 1);
     await upgraded.customStatement(
       'INSERT INTO carried_files (signature_key_id, message_id, file_name) '

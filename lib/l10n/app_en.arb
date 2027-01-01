@@ -3036,7 +3036,7 @@
     "description": "What this phone keeps: title above what an account adds.",
     "x-safety": true
   },
-  "privacyAccountNote": "If you sign in, this phone and the server keep your e-mail address, your organisations, and the name of this phone. The server also sees which reports are yours, and when this phone was online. Signing out deletes this only from the phone.",
+  "privacyAccountNote": "If you sign in, this phone and the server keep your e-mail address, your organisations, and the name of this phone. The server also sees which reports are yours, and when this phone was online. It can read what you tell your organisation, such as how long you can help. Signing out deletes this only from the phone.",
   "@privacyAccountNote": {
     "description": "Below \"Your account\".",
     "x-safety": true
@@ -3357,6 +3357,10 @@
   "@accountSignOutNote": {
     "description": "Account of somebody who helps an organisation. Below the question."
   },
+  "accountSignOutWaiting": "Something still waits for your organisation. It goes out only if you sign in here again within 3 days.",
+  "@accountSignOutWaiting": {
+    "description": "Account of somebody who helps an organisation. After the note about signing out, when the server has not confirmed everything."
+  },
   "accountStay": "Stay signed in",
   "@accountStay": {
     "description": "Account of somebody who helps an organisation. Answer."
@@ -3453,5 +3457,298 @@
   "accountRefusedNote": "Try again later, or ask your organisation.",
   "@accountRefusedNote": {
     "description": "Account of somebody who helps an organisation. Below \"The server said no\"."
+  },
+  "syncTitle": "Sending and updates",
+  "@syncTitle": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Title of the page."
+  },
+  "syncTitleNote": "What waits on this phone, and when it was last updated",
+  "@syncTitleNote": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Below the link to the page."
+  },
+  "syncNow": "Update now",
+  "@syncNow": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Button. It sends what waits, and fetches what is new."
+  },
+  "syncStop": "Stop",
+  "@syncStop": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Button while the phone talks with the server."
+  },
+  "syncBusy": "Updating now",
+  "@syncBusy": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Title while the phone talks with the server."
+  },
+  "syncBusyNote": "You can close this page. What you said stays on this phone until the server confirms it.",
+  "@syncBusyNote": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Below \"Updating now\"."
+  },
+  "syncDone": "Up to date",
+  "@syncDone": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Title when everything was sent and fetched."
+  },
+  "syncDoneNote": "Last update: {time}.",
+  "@syncDoneNote": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Below \"Up to date\".",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "12 min ago (14:18)"
+      }
+    }
+  },
+  "syncMore": "There is more to fetch",
+  "@syncMore": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Title when only a part was fetched, to save mobile data."
+  },
+  "syncMoreNote": "The rest comes by itself on Wi-Fi. Or press “Update now” again.",
+  "@syncMoreNote": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Below \"There is more to fetch\"."
+  },
+  "syncNever": "No update yet",
+  "@syncNever": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Title before the first update."
+  },
+  "syncNeverNote": "This phone updates by itself when there is internet.",
+  "@syncNeverNote": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Below \"No update yet\"."
+  },
+  "syncWaiting": "Something still waits here",
+  "@syncWaiting": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Title when the server has not confirmed everything."
+  },
+  "syncWaitingNote": "It goes out by itself when there is internet, also when the app is closed.",
+  "@syncWaitingNote": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Below \"Something still waits here\"."
+  },
+  "syncNoInternet": "No internet",
+  "@syncNoInternet": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Title after the person pressed \"Update now\"."
+  },
+  "syncNoInternetNote": "Nothing is lost. This phone tries again by itself as soon as there is internet. You can look for a place with a better signal.",
+  "@syncNoInternetNote": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Below \"No internet\"."
+  },
+  "syncSilent": "The server did not answer",
+  "@syncSilent": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Title of a problem."
+  },
+  "syncSilentNote": "Nothing is lost. This phone tries again by itself: {time}. Or press “Update now”.",
+  "@syncSilentNote": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Below \"The server did not answer\".",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "14:18"
+      }
+    }
+  },
+  "syncNotBelieved": "Something else answered",
+  "@syncNotBelieved": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Title of a problem: not the real server."
+  },
+  "syncNotBelievedNote": "This phone tries again by itself: {time}. If the Wi-Fi network wants you to sign in, do that first.",
+  "@syncNotBelievedNote": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Below \"Something else answered\".",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "14:18"
+      }
+    }
+  },
+  "syncRefused": "The server said no",
+  "@syncRefused": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Title of a problem."
+  },
+  "syncRefusedNote": "This phone tries again by itself: {time}. If it stays like this, look for an update of this app.",
+  "@syncRefusedNote": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Below \"The server said no\".",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "14:18"
+      }
+    }
+  },
+  "syncSignIn": "Sign in again",
+  "@syncSignIn": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Title of a problem: the server wants the password again."
+  },
+  "syncSignInNote": "What you said waits on this phone. It goes out after you sign in on the page before this one.",
+  "@syncSignInNote": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Below \"Sign in again\"."
+  },
+  "syncCrowded": "The server has too much to do",
+  "@syncCrowded": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Title of a problem."
+  },
+  "syncCrowdedNote": "This phone goes on by itself: {time}. You need not do anything.",
+  "@syncCrowdedNote": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Below \"The server has too much to do\".",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "14:18"
+      }
+    }
+  },
+  "syncStorage": "This phone could not save it",
+  "@syncStorage": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Title of a problem."
+  },
+  "syncStorageNote": "It may be full. Delete something that you do not need, then try again.",
+  "@syncStorageNote": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Below \"This phone could not save it\"."
+  },
+  "availabilityTitle": "Can you help?",
+  "@availabilityTitle": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Title above the organisations."
+  },
+  "availabilityUnknown": "You have not said it yet.",
+  "@availabilityUnknown": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Below the name of an organisation."
+  },
+  "availabilityUntil": "You said: I can help until {time}.",
+  "@availabilityUntil": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Below the name of an organisation.",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "22:00"
+      }
+    }
+  },
+  "availabilityOver": "The time that you said is over.",
+  "@availabilityOver": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Below the name of an organisation. The person could help until a time that has passed."
+  },
+  "availabilityNo": "You said: I cannot help now.",
+  "@availabilityNo": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Below the name of an organisation."
+  },
+  "availabilityChange": "Say how long",
+  "@availabilityChange": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Button below the name of an organisation. Opens the choice between some hours."
+  },
+  "availabilityAsk": "How long can you help {organisation}?",
+  "@availabilityAsk": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Question with some hours to choose from.",
+    "placeholders": {
+      "organisation": {
+        "type": "String",
+        "example": "Fire brigade of Bole"
+      }
+    }
+  },
+  "availabilityAskNote": "It counts from now and ends by itself. You can change it at any time.",
+  "@availabilityAskNote": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Below the question how long somebody can help."
+  },
+  "availabilityHours": "{count, plural, =1{1 hour} other{{count} hours}}",
+  "@availabilityHours": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Answer to the question how long somebody can help.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "availabilityNotNow": "I cannot help now",
+  "@availabilityNotNow": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Answer to the question how long somebody can help."
+  },
+  "availabilityKeep": "Change nothing",
+  "@availabilityKeep": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Closes the question how long somebody can help."
+  },
+  "commandOnlyHere": "Only on this phone",
+  "@commandOnlyHere": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. What became of something that the person said. Nobody else has it."
+  },
+  "commandOnlyHereNote": "It goes out by itself when there is internet.",
+  "@commandOnlyHereNote": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Below \"Only on this phone\"."
+  },
+  "commandOpen": "Not confirmed yet",
+  "@commandOpen": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. What became of something that the person said. The server may have it."
+  },
+  "commandOpenNote": "The server may have it. This phone sends it again until the server confirms it.",
+  "@commandOpenNote": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Below \"Not confirmed yet\"."
+  },
+  "commandReceived": "The server has it",
+  "@commandReceived": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. What became of something that the person said. The server signed that."
+  },
+  "commandReceivedNote": "Confirmed: {time}.",
+  "@commandReceivedNote": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Below \"The server has it\".",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "14:18"
+      }
+    }
+  },
+  "commandNotKnown": "The server cannot take it yet",
+  "@commandNotKnown": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. What became of something that the person said. The server is older than the app."
+  },
+  "commandNotKnownNote": "This phone tries again tomorrow. You need not do anything.",
+  "@commandNotKnownNote": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Below \"The server cannot take it yet\"."
+  },
+  "commandNotAllowed": "The server did not take it",
+  "@commandNotAllowed": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. What became of something that the person said."
+  },
+  "commandNotAllowedNote": "Your role or your area may have changed. Say it again, or ask your coordinator.",
+  "@commandNotAllowedNote": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Below \"The server did not take it\"."
+  },
+  "commandTooOld": "It came too late",
+  "@commandTooOld": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. What became of something that the person said. It expired."
+  },
+  "commandTooOldNote": "It could not leave within 3 days. Say it again if it is still true.",
+  "@commandTooOldNote": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Below \"It came too late\"."
+  },
+  "commandNotValid": "The server could not read it",
+  "@commandNotValid": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. What became of something that the person said."
+  },
+  "commandNotValidNote": "Say it again. If that happens once more, look for an update of this app.",
+  "@commandNotValidNote": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Below \"The server could not read it\"."
+  },
+  "commandTakeBack": "Do not send it",
+  "@commandTakeBack": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Button. Deletes something that only this phone has."
+  },
+  "commandHasLeft": "It was on its way already",
+  "@commandHasLeft": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Title after \"Do not send it\" came too late."
+  },
+  "commandHasLeftNote": "The server may have it. Say something new instead: the later one counts.",
+  "@commandHasLeftNote": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Below \"It was on its way already\"."
+  },
+  "syncData": "Mobile data",
+  "@syncData": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Title above the choice how much is fetched."
+  },
+  "syncDataUsual": "As needed",
+  "@syncDataUsual": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Choice below \"Mobile data\"."
+  },
+  "syncDataLittle": "Use little",
+  "@syncDataLittle": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Choice below \"Mobile data\"."
+  },
+  "syncDataNote": "With “Use little”, this phone fetches news by itself only on Wi-Fi. “Update now” then fetches a small part. What you say is always sent.",
+  "@syncDataNote": {
+    "description": "Page for somebody who helps an organisation: what waits and what is new. Below the choice how much is fetched."
   }
 }

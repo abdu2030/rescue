@@ -12,6 +12,7 @@ void main() {
     await first.showAs(ThemeMode.system);
     await first.useHand(isLeft: true);
     await first.searchForPhones(isOn: false);
+    await first.useLittleData(isOn: true);
     expect(first.isNotKept, isFalse);
 
     final second = AppSettings(store);
@@ -19,6 +20,7 @@ void main() {
     expect(second.display, ThemeMode.system);
     expect(second.isLeftHanded, isTrue);
     expect(second.searchesForPhones, isFalse);
+    expect(second.usesLittleData, isTrue);
   });
 
   test('says nothing about the search before it knows the choice', () async {
@@ -46,6 +48,7 @@ void main() {
         await settings.load();
         expect(settings.display, ThemeMode.light);
         expect(settings.isLeftHanded, isFalse);
+        expect(settings.usesLittleData, isFalse);
       }
     },
   );

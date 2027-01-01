@@ -19,10 +19,14 @@ class FakeUnlock implements DeviceUnlockAuthenticator {
 
 /// The account of one phone, with a pretended server, clock, and screen lock.
 class AccountOnPhone {
-  AccountOnPhone({DateTime? start}) : now = start ?? DateTime(2026, 8, 5, 12);
+  AccountOnPhone({DateTime? start, DateTime Function()? clock})
+    : now = start ?? DateTime(2026, 8, 5, 12),
+      _clock = clock;
 
+  /// Stands still, unless the test has a clock of its own.
   DateTime now;
-  late final server = FakeAccountServer(clock: () => now);
+  final DateTime Function()? _clock;
+  late final server = FakeAccountServer(clock: () => _clock?.call() ?? now);
   final store = MemorySecureStore();
   final identities = MemoryDeviceIdentities();
   final unlock = FakeUnlock();

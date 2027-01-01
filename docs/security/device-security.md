@@ -57,6 +57,7 @@ The server signs the receipts of the coordination centre with an Ed25519 key of 
 - The local database key is 256 random bits, created on first use and kept only in platform secure storage under `rescuemesh.database.key.v1`.
 - It is separate from the device signing key, so rotating the device identity does not affect stored reports.
 - A new key is never created for an existing database. If the key is lost or damaged, the old storage is put aside for 30 days and new storage is started, so new emergency reports can still be saved. See "Damaged Storage" in `docs/persistence/local-schema.md`.
+- The app without a screen reads the key in the same way. After a restart of the phone that works only when the person has unlocked it once, so before that nothing is sent.
 - If secure storage or SQLCipher is unavailable, reports stay in memory, the app says they are not saved, evidence is refused, and an SOS is shown as not saved with a way to try again. Nothing falls back to unencrypted storage.
 - Android backup and device transfer are disabled, because the key does not leave the device and a restored copy could not be opened.
 
