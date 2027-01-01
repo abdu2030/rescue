@@ -2782,7 +2782,7 @@ abstract class RescueLocalizations {
   /// Page about phones nearby. Why a phone was turned away
   ///
   /// In en, this message translates to:
-  /// **'You or an organisation turned it away before.'**
+  /// **'You turned it away before.'**
   String get nearbyRefusedBlocked;
 
   /// Page about phones nearby. Why a phone was turned away
@@ -2878,13 +2878,13 @@ abstract class RescueLocalizations {
   /// Page where two people compare the numbers on their phones
   ///
   /// In en, this message translates to:
-  /// **'An organisation withdrew this phone'**
+  /// **'An organisation blocked this phone'**
   String get compareRevoked;
 
   /// Page where two people compare the numbers on their phones
   ///
   /// In en, this message translates to:
-  /// **'Your phone does not connect to it any more.'**
+  /// **'Its SOS and reports still count. Do not trust it with anything else.'**
   String get compareRevokedNote;
 
   /// Page where two people compare the numbers on their phones

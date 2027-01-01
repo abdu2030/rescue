@@ -25,10 +25,6 @@ enum PhoneTrust {
 
   /// The codes were different.
   blocked,
-
-  /// An organisation withdrew the device. Only a signed list may say so, which
-  /// comes together with registration. A person cannot undo it.
-  revoked,
 }
 
 class KnownPhone {
@@ -51,6 +47,10 @@ class KnownPhone {
 abstract interface class KnownPhones {
   /// The one that was seen last comes first.
   Future<List<KnownPhone>> load();
+
+  /// The devices that their organisations blocked. A person cannot undo it, and
+  /// what they decided about the device themself does not count.
+  Future<Set<String>> loadWithdrawn();
 
   Future<void> decide(DeviceIdentity device, PhoneTrust trust);
 

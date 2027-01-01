@@ -23,7 +23,8 @@ Day 5 introduces the local-first persistence foundation for RescueMesh.
 | `incident_revisions` | Append-only immutable incident revisions. |
 | `audit_events` | Local audit chain for sensitive operations and delivery evidence. |
 | `peer_checkpoints` | Per-peer relay checkpoint and trust window. Not used by phones nearby: they compare their messages without remembering whom they met. |
-| `sync_cursors` | Up to where this phone knows what is new, one row for each organisation. The server makes the text, and the phone only sends it back, see `docs/protocol/synchronisation-v1.md`. It is written in the same transaction as the changes that came with it, and it belongs to the person who fetched them. |
+| `public_records` | What the server tells everybody, one row for each subject, as the server signed it: alerts, blocked phones, emergency numbers, settings, drop points, downloads, and other server keys. Checked before it is stored. See `docs/protocol/public-records-v1.md`. |
+| `sync_cursors` | Up to where this phone knows what is new, one row for each organisation and one for `public_records`. The server makes the text, and the phone only sends it back, see `docs/protocol/synchronisation-v1.md`. It is written in the same transaction as the changes that came with it, and the one of an organisation belongs to the person who fetched them. |
 | `sync_subjects` | What is new in an organisation, one row for each subject, as the server sent it. Deleted when the person signs out, when somebody else signs in, and when the organisation does not want this phone any more. |
 | `sync_commands` | What a member told an organisation, with its signed message and what became of it. `received` needs the time that the server signed. Deleted 7 days after it expired, and when the phone was blocked. |
 | `logical_clocks` | Last message number per device key. A number is never used twice. |
@@ -31,9 +32,9 @@ Day 5 introduces the local-first persistence foundation for RescueMesh.
 | `evidence_attachments` | Evidence linked to one draft. Deleted with the draft. |
 | `evidence_variants` | One encrypted file per original, transfer copy, or thumbnail, with its hash, sizes, and file key. |
 | `unsigned_incidents` | An SOS that is stored but not signed yet. Empty most of the time. |
-| `trusted_devices` | Devices nearby that the person compared or blocked, or that an organisation withdrew, with the public key and when each was last connected. Strangers are not in it. |
+| `trusted_devices` | Devices nearby that the person compared or blocked, with the public key and when each was last connected. Strangers are not in it. |
 | `refused_sessions` | How often a phone nearby was turned away, one row for each of five reasons. It does not say which phone. |
-| `refused_messages` | How often a message of another phone was not stored, one row for each of six reasons. It does not say which message or phone. |
+| `refused_messages` | How often a message of another phone was not stored, one row for each of five reasons. It does not say which message or phone. |
 | `battery_samples` | Battery level and charging state while the app is open, every ten minutes, for seven days. |
 
 ## Saving a Report or SOS
@@ -82,8 +83,8 @@ An SOS is safe before that. Signing takes up to seconds on a slow phone, so `sto
 - `from_peer_id` stays empty. Otherwise the table would show who met whom.
 - They are deleted when they expire, and 72 hours after they arrived at the latest, at every start and before each connection. The receipts that this phone gave for them go too.
 - At most 10,000 are stored. None is larger than 16 KB, so they need less than 200 MB (NFR-015).
-- `storeInbound` keeps the limits in the same transaction. First the writer of the new message loses what is too much: only its newest 3 open SOS, its newest 15 reports, and 100 messages in all stay. Then, when more than 10,000 are stored, the least important ones go: cancelled reports and what withdrawn devices wrote, then the lowest priority, then receipts before reports, then what ends sooner. If the new message is among them, everything is undone and it is refused as `full`.
-- A report whose cancellation is here, and everything that a withdrawn device wrote, stays but does not leave the phone any more (`mustStay`). This is not stored in the row. It is read each time from the messages and from `trusted_devices`, so the order in which they came does not matter. A cancelled report is deleted together with its cancellation at the latest, because without it the report would travel again.
+- `storeInbound` keeps the limits in the same transaction. First the writer of the new message loses what is too much: only its newest 3 open SOS, its newest 15 reports, and 100 messages in all stay. Then, when more than 10,000 are stored, the least important ones go: cancelled reports, then the lowest priority, then receipts before reports, then what ends sooner. If the new message is among them, everything is undone and it is refused as `full`.
+- A report whose cancellation is here stays but does not leave the phone any more (`mustStay`). This is not stored in the row. It is read each time from the messages, so the order in which they came does not matter. A cancelled report is deleted together with its cancellation at the latest, because without it the report would travel again.
 - To find the least important ones, the phone looks at all rows. That took about half a second on a computer with 10,000 rows, so 100 more go at the same time and the next 100 messages need no search.
 - `bytes` and `hops_made` repeat what is in the envelope. So the list for another phone needs only an index and never opens the messages: 3,000 took 130 ms instead of 320 ms on a computer.
 - "What this phone keeps" and "Is this phone ready?" say that the phone carries them, and how many. Cancelled ones do not count. The diagnostic report also says how many were cancelled and how many messages came more than once.
@@ -96,7 +97,7 @@ An SOS is safe before that. Signing takes up to seconds on a slow phone, so `sto
 - At the first use after a start, the phone compares the length of each file with the number. If the disk lost something, the number goes back.
 - After the last piece, the whole file is read once more. The state becomes `complete` in the same transaction that queues the receipt. A file that can never be right becomes `refused`, and its content is deleted.
 - **The room:** 200 MB together with the messages of others, which come first (NFR-015), and 64 MB for the files of one writer. The place goes to the more important reports, and then to files that have begun. Everything without a place is deleted.
-- Cancelled, expired, and withdrawn: the file is deleted the next time the phone looks at its files. That is at every start, and while another phone is connected with every change of the messages. Files without a row are deleted then too.
+- Cancelled and expired: the file is deleted the next time the phone looks at its files. That is at every start, and while another phone is connected with every change of the messages. Files without a row are deleted then too.
 - They are not taken over from damaged storage, because other phones have them.
 
 ## Files of This Phone
@@ -211,7 +212,7 @@ The app without a screen, which Android starts to send what waits, uses the same
 
 ## Migration Notes
 
-Schema version is currently `12`.
+Schema version is currently `13`.
 
 - Version 2 added the draft and evidence tables and left the version 1 tables unchanged.
 - Version 3 added `logical_clocks`, the incident links, and `outbound_messages.logical_counter`, and allowed deleting a cancelled report. Existing rows are kept. Every step can be repeated, because the app may be closed during an upgrade.
@@ -224,6 +225,7 @@ Schema version is currently `12`.
 - Version 10 added `inbound_ways`. Each report of others that is already there gets one way, from the time when it arrived.
 - Version 11 added `described_files` and `carried_files`, and an index for descriptions of files. Photos of reports that another phone has already are described at the next connection.
 - Version 12 added `sync_commands` and `sync_subjects`. Existing tables are unchanged.
+- Version 13 added `public_records`. Existing tables are unchanged. `trusted_devices` and `refused_messages` still allow the word `revoked`, which no version ever wrote and nothing reads any more.
 - Reports that version 2 only marked as saved are signed and queued at the next start, with their original time.
 
  Future migrations must preserve queued inbox/outbox state, immutable revisions, audit events, peer checkpoints, and sync cursors unless an explicit data migration and retention rule says otherwise.

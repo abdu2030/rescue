@@ -1,3 +1,4 @@
+import '../../support/stored_phone.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -64,8 +65,15 @@ void main() {
     await wrong.close();
   });
 
+  /// Turns the open database back into the version 12 layout.
+  Future<void> removeVersion13(RescueMeshDatabase database) async {
+    await database.customStatement('DROP TABLE public_records');
+    await database.customStatement('PRAGMA user_version = 12');
+  }
+
   /// Turns the open database back into the version 11 layout.
   Future<void> removeVersion12(RescueMeshDatabase database) async {
+    await removeVersion13(database);
     await database.customStatement('DROP TABLE sync_commands');
     await database.customStatement('DROP TABLE sync_subjects');
     await database.customStatement('PRAGMA user_version = 11');
@@ -213,6 +221,31 @@ void main() {
     await upgraded.close();
   });
 
+  test('upgrades version 12', () async {
+    final original = open();
+    await DriftRescueMeshLocalStore(original).enqueueOutbound(_message, now);
+    // What the person decided stays. That an organisation blocked the phone is
+    // something else, and only a signed record says it.
+    await original.customStatement(
+      'INSERT INTO trusted_devices '
+      '(device_id, public_key, trust_state, decided_at, seen_at) '
+      "VALUES ('dev_a', 'key', 'compared', '2026-08-05T09:00:00.000Z', "
+      "'2026-08-05T09:00:00.000Z')",
+    );
+    await removeVersion13(original);
+    await original.close();
+
+    final upgraded = open();
+    final queued = await DriftRescueMeshLocalStore(upgraded).dueOutbound(now);
+    expect(queued.single.envelopeId, 'env_1');
+    final known = StoredKnownPhones(upgraded);
+    expect((await known.load()).single.trust, PhoneTrust.compared);
+    expect(await known.loadWithdrawn(), isEmpty);
+    await blockForEverybody(upgraded, 'dev_a');
+    expect(await known.loadWithdrawn(), {'dev_a'});
+    await upgraded.close();
+  });
+
   test('waits for another one that has it open', () async {
     final first = open();
     await first.customStatement('BEGIN IMMEDIATE');
@@ -237,7 +270,7 @@ void main() {
 
     final upgraded = open();
     final counts = await readStorageCounts(upgraded, now);
-    expect((counts.schemaVersion, counts.carriedFiles), (12, 0));
+    expect((counts.schemaVersion, counts.carriedFiles), (13, 0));
     expect(await DriftRescueMeshLocalStore(upgraded).inboundCount(), 1);
     await upgraded.customStatement(
       'INSERT INTO carried_files (signature_key_id, message_id, file_name) '

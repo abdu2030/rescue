@@ -326,14 +326,11 @@ abstract interface class InboxRepository {
     required DateTime receivedBefore,
   });
 
-  /// Whether nobody else may get this message of another phone any more: its
-  /// writer cancelled the incident, or an organisation withdrew the device that
-  /// wrote it.
+  /// Whether nobody else may get this message of another phone any more, because
+  /// its writer cancelled the incident.
   Future<bool> mustStay(StoredMessage message);
 
   Future<void> countRefusedMessage(String reason, DateTime now);
-
-  Future<bool> isRevoked(String deviceId);
 }
 
 abstract interface class OutboxRepository {
@@ -636,20 +633,6 @@ class DriftRescueMeshLocalStore
         ''',
         [reason, _encodeDate(now)],
       );
-
-  @override
-  Future<bool> isRevoked(String deviceId) async {
-    final rows = await database
-        .customSelect(
-          '''
-        SELECT 1 FROM trusted_devices
-        WHERE device_id = ? AND trust_state = 'revoked'
-      ''',
-          variables: [Variable.withString(deviceId)],
-        )
-        .get();
-    return rows.isNotEmpty;
-  }
 
   @override
   Future<StoredMessage?> sentReceipt({
@@ -1439,10 +1422,7 @@ String writerSql(String message) =>
     instr($message.signature_key_id, '_ed25519_') - 5)''';
 
 /// See [InboxRepository.mustStay].
-String mustStaySql(String message) =>
-    '''
-  (${_isCancelled(message)} OR ${writerSql(message)}
-  IN (SELECT device_id FROM trusted_devices WHERE trust_state = 'revoked'))''';
+String mustStaySql(String message) => _isCancelled(message);
 
 /// Of messages of others. What may not travel on is of no use to anybody else, so
 /// it goes first. With the same priority, the news that a report arrived

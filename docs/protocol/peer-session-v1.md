@@ -82,7 +82,7 @@ A phone never sends everything it has. It offers a list of short ids, and the ot
 - **What is newer:** a message never changes. A correction or a cancellation is a message of its own, so a phone that has only the report is missing it, and asks for it alone.
 - **New messages:** the list only grows during a connection. When a phone gets one more message, it makes a new offer, and the other phone asks for the list from the place it knows. None of these texts is longer than 2 KB, so nothing waits long behind a list.
 - **A new SOS overtakes the list:** an offer names up to 20 new critical reports in `first`. Descriptions of files and receipts are never in it, because they help only a phone that has the report. When there are more, these are the ones that came last. The other phone asks for them at once, also when it has seen only the beginning of a long list. So a new SOS needs two short texts, however much is still missing. `first` is left out when there is none, and naming more ids than the list grew by is an error.
-- **In the list** are only messages that may leave the phone now and that the other phone takes: locked, or a receipt that the other phone may carry, not expired, with hops left, not cancelled, not written by a device that was withdrawn, their waiting time over, of a kind in `takes`, and not larger than `maxMessageBytes`. A phone that has nothing to give says nothing.
+- **In the list** are only messages that may leave the phone now and that the other phone takes: locked, or a receipt that the other phone may carry, not expired, with hops left, not cancelled, their waiting time over, of a kind in `takes`, and not larger than `maxMessageBytes`. A phone that has nothing to give says nothing.
 - A message that a coordinator has confirmed is not offered any more. `uploaded` does not stop it, because that is only the word of another phone.
 - A receipt of a phone that this one only carries is offered to nobody but the writer. Its own receipts for files and uploads, and what the coordination centre says, are offered to every phone. See "How a Receipt Comes Back" in `message-envelope-v1.md`.
 - A phone asks for at most 180 messages at the same time, the most important first. It asks for more when these have arrived, see "A Fair Share".
@@ -105,7 +105,6 @@ The phone that was asked gives one message, as the compact form of `message-enve
 | `notValid` | It cannot be unpacked or read, the hash or the signature is wrong, a field is missing or unknown, the device ids do not fit the key, or its writer used the number of a message or of an incident for something else before |
 | `notAllowed` | A readable report, another kind of message, a rank above guest that nobody can prove, practice mixed with real use, a message that lives longer than 72 hours, one for another audience than its kind has, one without the number of its incident, or one that this phone wrote itself |
 | `tooOld` | It has expired |
-| `revoked` | An organisation withdrew the device that wrote it |
 | `full` | Its writer has used its share, or this phone is full of messages that matter more, see "A Fair Share" |
 | `failed` | The storage did not work |
 
@@ -172,7 +171,7 @@ The phone checks this when it makes its list and once more when it hands a messa
 | Written by a device that an organisation withdrew later | Stays, and is not given. Its files are deleted |
 | Readable, or for another audience than its kind has | Never stored |
 
-What stays is not offered. A cancelled or withdrawn message still counts as here, so the phone does not ask for it again, and it goes first when the phone needs room. A copy that came over 7 phones can be replaced by a better one, see the next part.
+What stays is not offered. A cancelled message still counts as here, so the phone does not ask for it again, and it goes first when the phone needs room. A copy that came over 7 phones can be replaced by a better one, see the next part.
 
 ## The Same Message From Several Phones
 
@@ -207,7 +206,7 @@ Every phone nearby is a guest that nobody has checked. So no single one may take
 | All files of others | What the messages leave of 200 MB |
 
 - **The writer's own phone waits too.** The sixth report in 24 hours leaves when the first of the five before it is 24 hours old. The page of the report says so, with the time, and that an SOS is right when somebody is in danger. An SOS never waits for this, and neither do corrections and cancellations.
-- **A full phone makes room.** What goes first: cancelled reports and what withdrawn devices wrote, then the lowest priority, then receipts before reports, then what ends sooner. If the new message itself would be the first to go, it is refused as `full`. So an SOS always finds room among normal messages.
+- **A full phone makes room.** What goes first: cancelled reports, then the lowest priority, then receipts before reports, then what ends sooner. If the new message itself would be the first to go, it is refused as `full`. So an SOS always finds room among normal messages.
 - **Files make room for messages,** never the other way round. When the room gets less, the files of the least important reports are deleted first.
 - **Almost no battery or space.** When one of the two phones is below 10 % and does not charge, or the one that gets messages has less than 200 MB, only critical messages and receipts are given (MESH-007). This also holds for the own reports of the person. "Is this phone ready?" says so. Below 20 % only photos and recordings stop.
 - The limits count a device key, not a person. See "Known Limits".
@@ -227,7 +226,7 @@ Both phones show six digits: the first four bytes of SHA-256 over `rescuemesh-co
 | `otherVersion` | The first byte is not `1` | The single byte `1`, so that it can say the same |
 | `otherVersion` | No common message version, or a proven phone says something that cannot be read | What this phone can do, so that it can see the same |
 | `notProven` | A message is damaged, a signature is wrong, or a promise is broken | Nothing |
-| `blocked` | The person saw another number, or the device was withdrawn | Nothing |
+| `blocked` | The person saw another number | Nothing |
 | `silent` | Not everything was said within 10 seconds, or the connection ended | Nothing |
 | `failed` | This phone could not do its part | Nothing |
 
@@ -244,9 +243,10 @@ Both phones show six digits: the first four bytes of SHA-256 over `rescuemesh-co
 | None | A stranger with a proven device key. May connect | - |
 | `compared` | A person saw the same number on both phones | The person |
 | `blocked` | A person saw another number. Turned away | The person, who can allow it again |
-| `revoked` | An organisation withdrew the device. Turned away | Nobody on this phone |
 
-There is no server that registers devices yet. So nothing sets `revoked` today, and there are no certificates of an organisation. The check exists and is tested. Certificates and lists of withdrawn devices come with registration.
+**A phone that an organisation blocked is no state of its own.** This phone learns it from the server, see "Blocked Phones" in `public-records-v1.md`. Then the other phone counts as the phone of a guest, whatever the person decided before: it may connect, its SOS and reports are carried, and the app says that it was blocked. Nobody on this phone can undo that. A person can still turn it away after they saw another number.
+
+There are no certificates of an organisation yet, so no phone can prove to another one that it belongs to one.
 
 ## Known Limits
 
@@ -272,7 +272,7 @@ There is no server that registers devices yet. So nothing sets `revoked` today, 
 - When somebody cancels a report that another phone has just asked for, that phone does not get it and is not told why.
 - A report that was cancelled early may never reach the coordination centre. Then the centre gets only the cancellation, with the number of the incident and the reason.
 - A phone that has not met the cancellation yet goes on passing the report. The cancellation follows it, but it can be late.
-- A phone keeps a withdrawn device's messages from travelling only when it knows that the device was withdrawn. Nothing tells it yet, see `accounts-and-devices-v1.md`.
+- Phones do not tell each other which ones were blocked. Each one has to ask the server.
 - When only one phone is around, somebody can guess that the old and the new name belong together, because one appears when the other disappears.
 - If the storage cannot be read, blocked phones are not recognised. Strangers must still be able to pass an SOS on.
 - The number proves the phone, not the person who holds it.
@@ -280,7 +280,7 @@ There is no server that registers devices yet. So nothing sets `revoked` today, 
 ## Tests
 
 - `NoiseSessionTest.kt`: published test vector, messages that were changed, repeated, or cut, another environment, and speaking out of turn.
-- `phone_handshake_test.dart`: both roles, versions, broken promises, blocked devices, and that nothing is said before the proof.
+- `phone_handshake_test.dart`: both roles, versions, broken promises, devices that a person turned away, and that nothing is said before the proof.
 - `phone_capabilities_test.dart`: the example, later versions, and texts that no phone would send.
 - `phone_talk_test.dart`: a phone that writes more than anybody can read.
 - `inventory_message_test.dart`: the example, and texts that no phone would send.
@@ -290,7 +290,7 @@ There is no server that registers devices yet. So nothing sets `revoked` today, 
 - `message_exchange_test.dart`: what two phones ask for, long lists, a new SOS that overtakes them, limits, an almost empty battery, a message that unpacks to 15 MB, handing over, three phones that share the work, copies that may not travel on, and phones that break the rules.
 - `fair_share_test.dart` and `sender_quota_test.dart`: the limits and pauses themselves.
 - `stored_message_stock_test.dart`: which messages may leave the phone.
-- `message_transfer_test.dart`: what is checked before a message is stored, every reason for a refusal, how a full phone makes room, the ways and the best copy of a message, numbers that were used twice, and what travels no further: cancelled, withdrawn, or over 7 phones.
+- `message_transfer_test.dart`: what is checked before a message is stored, every reason for a refusal, how a full phone makes room, the ways and the best copy of a message, numbers that were used twice, what travels no further, cancelled or over 7 phones, and that the SOS of a blocked phone does travel.
 - `carried_receipts_test.dart`: who may carry which receipt, what replaces what, forged answers of the centre, and what a carrier forgets.
 - `passing_on_test.dart`: an SOS travels over two phones and its receipts come back, the same SOS arrives from three phones at once, and the centre answers over a phone that never had the SOS, with real storage and keys. Only the radio is missing.
 - `phone_links_test.dart`: who gets a place, and who gives it up.

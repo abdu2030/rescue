@@ -43,7 +43,7 @@ class RescueMeshDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => const [];
 
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 13;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -82,6 +82,9 @@ class RescueMeshDatabase extends GeneratedDatabase {
       if (from < 12) {
         await _createSyncSchema();
       }
+      if (from < 13) {
+        await _createRecordsSchema();
+      }
     },
     beforeOpen: (_) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -104,7 +107,19 @@ class RescueMeshDatabase extends GeneratedDatabase {
     await _createWaysSchema();
     await _createFilesSchema();
     await _createSyncSchema();
+    await _createRecordsSchema();
   }
+
+  /// Added in schema version 13. What the server tells everybody, see
+  /// `docs/protocol/public-records-v1.md`.
+  Future<void> _createRecordsSchema() => customStatement('''
+    CREATE TABLE IF NOT EXISTS public_records (
+      subject TEXT PRIMARY KEY NOT NULL,
+      payload_type TEXT NOT NULL,
+      message TEXT NOT NULL,
+      beginning INTEGER NOT NULL
+    );
+  ''');
 
   /// Added in schema version 12. For people who help an organisation, see
   /// `docs/protocol/synchronisation-v1.md`.

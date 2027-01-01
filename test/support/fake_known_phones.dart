@@ -6,6 +6,7 @@ class FakeKnownPhones implements KnownPhones {
     : trust = {...trust};
 
   final Map<String, PhoneTrust> trust;
+  final withdrawn = <String>{};
   final seen = <String>[];
   final refusals = <Refusal>[];
 
@@ -19,6 +20,9 @@ class FakeKnownPhones implements KnownPhones {
     for (final MapEntry(:key, :value) in trust.entries)
       KnownPhone(deviceId: key, trust: value, decidedAt: _time, seenAt: _time),
   ];
+
+  @override
+  Future<Set<String>> loadWithdrawn() async => {...withdrawn};
 
   @override
   Future<void> decide(DeviceIdentity device, PhoneTrust trust) async {

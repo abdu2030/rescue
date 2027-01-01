@@ -4,6 +4,8 @@ import 'package:rescue/core/persistence/storage_counts.dart';
 import 'package:rescue/core/security/device_identity.dart';
 import 'package:rescue/features/mesh_status/mesh_status.dart';
 
+import '../../support/stored_phone.dart';
+
 void main() {
   late RescueMeshDatabase database;
   late DateTime now;
@@ -48,17 +50,18 @@ void main() {
     expect(await stored(), [(device(1).deviceId, PhoneTrust.blocked)]);
   });
 
-  test('a person cannot undo what an organisation withdrew', () async {
-    await phones.decide(device(1), PhoneTrust.revoked);
+  test('a person cannot undo that an organisation blocked a phone', () async {
+    final blocked = device(1).deviceId;
     await phones.decide(device(1), PhoneTrust.compared);
-    await phones.forget(device(1).deviceId);
-    expect(await stored(), [(device(1).deviceId, PhoneTrust.revoked)]);
-  });
-
-  test('an organisation can withdraw a phone that was compared', () async {
+    expect(await phones.loadWithdrawn(), isEmpty);
+    await blockForEverybody(database, blocked);
+    await database.customStatement(
+      "INSERT INTO public_records VALUES ('settings', 'other', '', 0)",
+    );
+    expect(await phones.loadWithdrawn(), {blocked});
     await phones.decide(device(1), PhoneTrust.compared);
-    await phones.decide(device(1), PhoneTrust.revoked);
-    expect(await stored(), [(device(1).deviceId, PhoneTrust.revoked)]);
+    await phones.forget(blocked);
+    expect(await phones.loadWithdrawn(), {blocked});
   });
 
   test('counts refusals without the phone', () async {

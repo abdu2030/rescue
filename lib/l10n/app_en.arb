@@ -2560,7 +2560,7 @@
     "description": "Page about phones nearby. Why a phone was turned away",
     "x-safety": true
   },
-  "nearbyRefusedBlocked": "You or an organisation turned it away before.",
+  "nearbyRefusedBlocked": "You turned it away before.",
   "@nearbyRefusedBlocked": {
     "description": "Page about phones nearby. Why a phone was turned away",
     "x-safety": true
@@ -2650,12 +2650,12 @@
     "description": "Page where two people compare the numbers on their phones",
     "x-safety": true
   },
-  "compareRevoked": "An organisation withdrew this phone",
+  "compareRevoked": "An organisation blocked this phone",
   "@compareRevoked": {
     "description": "Page where two people compare the numbers on their phones",
     "x-safety": true
   },
-  "compareRevokedNote": "Your phone does not connect to it any more.",
+  "compareRevokedNote": "Its SOS and reports still count. Do not trust it with anything else.",
   "@compareRevokedNote": {
     "description": "Page where two people compare the numbers on their phones",
     "x-safety": true

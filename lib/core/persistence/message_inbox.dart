@@ -22,9 +22,6 @@ enum MessageRefusal {
   notAllowed,
   tooOld,
 
-  /// An organisation withdrew the device that wrote it.
-  revoked,
-
   /// Its writer has used its share, or this phone is full of messages that
   /// matter more.
   full,
@@ -467,6 +464,9 @@ class MessageInbox {
 
   /// Last, because a signature takes the most time. A message that is here was
   /// checked when it came for the first time.
+  ///
+  /// The phone may be one that its organisation blocked. What it writes as a
+  /// guest still counts, and here is nothing that needs more.
   Future<void> _checkAuthor(SignedMessage message) async {
     final (:envelope, :payload) = message;
     final isHere = await _store.hasSameInbound(
@@ -476,9 +476,6 @@ class MessageInbox {
         (!envelope.matchesPayload(payload) ||
             !await hasValidSignature(envelope))) {
       throw const MessageRefusedException(MessageRefusal.notValid);
-    }
-    if (await _store.isRevoked(envelope.senderId)) {
-      throw const MessageRefusedException(MessageRefusal.revoked);
     }
   }
 

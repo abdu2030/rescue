@@ -1740,7 +1740,7 @@ class RescueLocalizationsEn extends RescueLocalizations {
 
   @override
   String get nearbyRefusedBlocked =>
-      'You or an organisation turned it away before.';
+      'You turned it away before.';
 
   @override
   String get nearbyRefusedSilent =>
@@ -1797,11 +1797,11 @@ class RescueLocalizationsEn extends RescueLocalizations {
       'The number was not on the other phone. Somebody may have been between your phones. They do not connect any more.';
 
   @override
-  String get compareRevoked => 'An organisation withdrew this phone';
+  String get compareRevoked => 'An organisation blocked this phone';
 
   @override
   String get compareRevokedNote =>
-      'Your phone does not connect to it any more.';
+      'Its SOS and reports still count. Do not trust it with anything else.';
 
   @override
   String get compareGone => 'This phone is not connected';

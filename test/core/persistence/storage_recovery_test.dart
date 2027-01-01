@@ -8,6 +8,7 @@ import 'package:rescue/core/persistence/device_storage.dart';
 import 'package:rescue/core/protocol/message_envelope.dart';
 import 'package:rescue/core/protocol/receipt_state.dart';
 import 'package:rescue/core/security/envelope_signing.dart';
+import 'package:rescue/features/mesh_status/mesh_status.dart';
 import 'package:rescue/features/synchronisation/synchronisation.dart';
 
 import '../../support/damaged_database.dart';
@@ -178,7 +179,7 @@ void main() {
     await storage.receipts.accept(receipt.envelope, receipt.payload);
     await storage.database.customStatement(
       'INSERT INTO trusted_devices VALUES (?, ?, ?, ?, ?)',
-      ['dev_lost', 'key', 'revoked', '$now', '$now'],
+      ['dev_away', 'key', 'blocked', '$now', '$now'],
     );
     await storage.database.customStatement(
       '''
@@ -208,7 +209,8 @@ void main() {
       expect(reopened.putAsideAt, now);
       // Another phone may have it, so it cannot disappear without a trace.
       expect(await reopened.outbox.withdraw(relayed), isFalse);
-      expect(await reopened.messages.isRevoked('dev_lost'), isTrue);
+      final [known] = await StoredKnownPhones(reopened.database).load();
+      expect(known.deviceId, 'dev_away');
       expect(
         await reopened.messages.waysOf(keyId: 'key', messageId: 'msg'),
         hasLength(2),

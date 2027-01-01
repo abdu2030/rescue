@@ -120,12 +120,17 @@ class _PhoneRow extends StatelessWidget {
       code: shortCodeFor(deviceId),
       details: details,
       state: switch (controller.knownPhone(deviceId)?.trust) {
+        _ when controller.isWithdrawn(deviceId) => SignState(
+          texts.compareRevoked,
+          icon: RescueIcons.refused,
+          tone: RescueTone.warning,
+        ),
         PhoneTrust.compared => SignState(
           texts.nearbyCompared,
           icon: RescueIcons.confirm,
           tone: RescueTone.safe,
         ),
-        PhoneTrust.blocked || PhoneTrust.revoked => SignState(
+        PhoneTrust.blocked => SignState(
           texts.nearbyTurnedAway,
           icon: RescueIcons.refused,
           tone: RescueTone.warning,
