@@ -23,7 +23,7 @@ Day 5 introduces the local-first persistence foundation for RescueMesh.
 | `incident_revisions` | Append-only immutable incident revisions. |
 | `audit_events` | Local audit chain for sensitive operations and delivery evidence. |
 | `peer_checkpoints` | Per-peer relay checkpoint and trust window. Not used by phones nearby: they compare their messages without remembering whom they met. |
-| `sync_cursors` | Per-scope backend or mesh sync cursor. |
+| `sync_cursors` | Up to where this phone knows what is new, one row for each organisation. The server makes the text, and the phone only sends it back, see `docs/protocol/synchronisation-v1.md`. It must be written in the same transaction as the changes that came with it. Nothing writes it yet. |
 | `logical_clocks` | Last message number per device key. A number is never used twice. |
 | `incident_drafts` | Report being edited (`editing`) and reports the user saved (`saved`), linked to the incident made from them. |
 | `evidence_attachments` | Evidence linked to one draft. Deleted with the draft. |

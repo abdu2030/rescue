@@ -1,14 +1,18 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rescue/app/config/app_environment.dart';
+import 'package:rescue/core/identifiers/opaque_id.dart';
 import 'package:rescue/core/network/server_connection.dart';
+import 'package:rescue/core/protocol/compact_form.dart';
 import 'package:rescue/core/protocol/message_envelope.dart';
 import 'package:rescue/core/protocol/phone_capabilities.dart';
 import 'package:rescue/core/protocol/receipt_state.dart';
 import 'package:rescue/core/security/offline_authorisation.dart';
 import 'package:rescue/features/account/account.dart';
 import 'package:rescue/features/server_upload/server_upload.dart';
+import 'package:rescue/features/synchronisation/synchronisation.dart';
 import 'package:rescue_device/device_reading.dart';
 
 import '../support/memory_secure_store.dart';
@@ -32,9 +36,12 @@ void main() {
     apiBaseUri: Uri.tryParse(address),
   );
 
+  // The server may know the keys of an earlier run. Two phones that read the clock
+  // one after the other can get the same time, and so the same key.
+  var lastPhone = DateTime.now().microsecondsSinceEpoch;
   StoredPhone phone() {
     final phone = StoredPhone(
-      DateTime.now().microsecondsSinceEpoch,
+      ++lastPhone,
       centreKey: config.centreKey,
       clock: DateTime.now,
       provenTrustLevel: (deviceId) async => deviceId == config.centreServerId
@@ -85,6 +92,98 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 20));
     }
     uploads.dispose();
+  }
+
+  /// Something changes on one phone, and the other one learns it.
+  Future<void> tellsTheOffice({
+    required StoredPhone from,
+    required AccountKeeper by,
+    required AccountKeeper to,
+  }) async {
+    final connection = ServerConnection(config.apiBaseUri!);
+    addTearDown(connection.close);
+    final serverId = config.centreServerId!;
+    final (writer, reader) = ((await by.load())!, (await to.load())!);
+    final organisationId =
+        writer.authorisation.snapshot.grants.single.organisationId;
+
+    Future<SyncPage> ask(PhoneAccount account, {String? after}) async {
+      final answer = await connection.send(
+        'GET',
+        SyncPage.path,
+        query: SyncPage.question(organisationId, after: after),
+        session: account.session,
+      );
+      expect(answer.status, HttpStatus.ok, reason: '${answer.json}');
+      return SyncPage.read(
+        answer.json,
+        serverId: serverId,
+        deviceId: account.authorisation.snapshot.deviceId,
+        organisationId: organisationId,
+        after: after,
+      );
+    }
+
+    final before = await ask(reader);
+    expect(before.startsAgain, isTrue);
+    expect(before.changes, isEmpty);
+
+    final now = DateTime.now();
+    final payload = {
+      'accountId': writer.authorisation.snapshot.accountId,
+      'availableMinutes': 480,
+    };
+    final command = (
+      envelope: await from.signer.sign(
+        EnvelopeContent(
+          envelopeId: newOpaqueId('env'),
+          messageId: newOpaqueId('msg'),
+          createdAt: now,
+          expiresAt: now.add(const Duration(hours: 72)),
+          nodeId: writer.authorisation.snapshot.deviceId,
+          logicalCounter: 1,
+          priority: MessagePriority.normal,
+          trustLevel: SenderTrustLevel.verifiedVolunteer,
+          isExercise: true,
+          audience: {'type': 'organisation', 'organisationId': organisationId},
+          hopLimit: 0,
+          payloadType: PayloadType.availabilityChanged,
+          payloadHash: payloadHashOf(payload),
+          encryption: unsealedEncryption,
+        ),
+      ),
+      payload: payload,
+    );
+    final times = <DateTime>[];
+    // The answer was lost, so the phone sends it again.
+    for (var i = 0; i < 2; i++) {
+      final push = SyncPush(newOpaqueId('push'), [command]);
+      final answer = await connection.send(
+        'POST',
+        SyncPush.path,
+        body: push.toJson(DateTime.now()),
+        session: writer.session,
+      );
+      expect(answer.status, HttpStatus.ok, reason: '${answer.json}');
+      final results = await push.readAnswer(
+        answer.json,
+        serverId: serverId,
+        deviceId: writer.authorisation.snapshot.deviceId,
+      );
+      times.add((results.single as CommandAccepted).at);
+    }
+    expect(times.last, times.first);
+
+    final after = await ask(reader, after: before.cursor);
+    expect(after.startsAgain, isFalse);
+    final change = after.changes.single as SubjectChanged;
+    expect(change.accountId, writer.authorisation.snapshot.accountId);
+    final (:envelope, payload: content) = decodeCompact(
+      base64Url.decode(base64Url.normalize(change.message)),
+    );
+    expect(content, payload);
+    expect(envelope.messageId, command.envelope.messageId);
+    expect((await ask(reader, after: after.cursor)).changes, isEmpty);
   }
 
   test(
@@ -168,6 +267,7 @@ void main() {
       );
       await signIn(lostAccount, 'Lost phone');
       expect(await lostAccount.renew(), isNotNull);
+      await tellsTheOffice(from: lost, by: lostAccount, to: officeAccount);
       final phones = await officeAccount.phones();
       expect(
         {for (final phone in phones) phone.label: phone.isThisPhone},

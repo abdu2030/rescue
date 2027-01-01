@@ -44,6 +44,10 @@ abstract final class PayloadType {
   static const attachmentAdded = 'incident.attachment.added.v1';
   static const messageReceipt = 'message.receipt.v1';
   static const publicAlertIssued = 'public.alert.issued.v1';
+
+  /// For an organisation, and only over its server. See
+  /// `docs/protocol/synchronisation-v1.md`.
+  static const availabilityChanged = 'member.availability.changed.v1';
 }
 
 const _minimumTrustLevels = <String, SenderTrustLevel>{
@@ -55,6 +59,7 @@ const _minimumTrustLevels = <String, SenderTrustLevel>{
   // Most receipts need more. That depends on what they say.
   PayloadType.messageReceipt: SenderTrustLevel.guest,
   PayloadType.publicAlertIssued: SenderTrustLevel.organisation,
+  PayloadType.availabilityChanged: SenderTrustLevel.verifiedVolunteer,
 };
 
 /// Who each kind of message is for. Nobody else gets one, whatever its writer
@@ -67,6 +72,7 @@ const _audiences = <String, String>{
   PayloadType.attachmentAdded: 'incident',
   PayloadType.messageReceipt: 'device',
   PayloadType.publicAlertIssued: 'public',
+  PayloadType.availabilityChanged: 'organisation',
 };
 
 /// Everything the creator of a message signs.
@@ -331,9 +337,9 @@ class MessageEnvelope {
   String get encryptionMode =>
       (content['encryption']! as Map)['mode'] as String;
 
-  /// An unsealed report can be read by everybody, so it stays on the phone that
-  /// wrote it. A receipt can be read too, but it says nothing about what the
-  /// message says.
+  /// Whether another phone may get it. Everybody can read an unsealed report, so
+  /// it stays on the phone that wrote it. A receipt can be read too, but it says
+  /// nothing about what the message says.
   bool get mayLeave =>
       encryptionMode != unsealedEncryption['mode'] ||
       payloadType == PayloadType.messageReceipt;
