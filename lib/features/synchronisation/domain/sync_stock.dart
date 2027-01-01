@@ -1,5 +1,6 @@
 import '../../../core/protocol/compact_form.dart';
 import '../../../core/protocol/message_envelope.dart';
+import '../../assignments/domain/assignment.dart';
 import 'sync_page.dart';
 import 'sync_push.dart';
 
@@ -138,6 +139,10 @@ abstract interface class SyncStock {
 
   /// The latest about each subject.
   Future<List<ToldCommand>> told(String accountId);
+
+  /// What the person was asked to do, the newest first. Whether they may still see
+  /// it depends on their authorisation, which is not known here.
+  Future<List<Assignment>> assignments(String accountId);
 
   /// Call it before they leave. From then on the server may have them.
   Future<void> haveLeft(Iterable<String> ids);

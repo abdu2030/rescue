@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rescue/core/network/server_connection.dart';
+import 'package:rescue/core/security/server_keys.dart';
 import 'package:rescue/features/account/account.dart';
 import 'package:rescue/features/synchronisation/synchronisation.dart';
 
@@ -61,7 +62,7 @@ void main() {
     });
     client = HttpSyncServer(
       ServerConnection(Uri.parse('http://127.0.0.1:${http.port}')),
-      serverId: await phone.server.id,
+      keys: ServerKeys(await phone.server.id),
       clock: () => DateTime.utc(2026, 8, 5, 9),
     );
   });

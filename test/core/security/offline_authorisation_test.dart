@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rescue/core/security/envelope_signing.dart';
 import 'package:rescue/core/security/offline_authorisation.dart';
+import 'package:rescue/core/security/server_keys.dart';
 
 import '../../support/memory_device_identities.dart';
 
@@ -56,7 +57,7 @@ void main() {
     bool isExercise = true,
   }) => OfflineAuthorisationSnapshot.read(
     json,
-    serverId: from ?? serverId,
+    keys: ServerKeys(from ?? serverId),
     deviceId: by ?? deviceId,
     isExercise: isExercise,
   );

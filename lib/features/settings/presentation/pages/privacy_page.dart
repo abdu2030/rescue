@@ -14,12 +14,16 @@ class PrivacyPage extends StatelessWidget {
     super.key,
     required this.keepsDraftsFor,
     required this.keepsFilesFor,
+    required this.hasAlerts,
     required this.hasAccounts,
     required this.onMyReports,
   });
 
   final Duration keepsDraftsFor;
   final Duration keepsFilesFor;
+
+  /// Whether this version asks a server for alerts.
+  final bool hasAlerts;
 
   /// Whether somebody can sign in with this version.
   final bool hasAccounts;
@@ -61,6 +65,12 @@ class PrivacyPage extends StatelessWidget {
                   RescueIcons.savedHere,
                   texts.privacyOnlyHere,
                   [texts.privacyOnlyHereNote],
+                ),
+              if (hasAlerts)
+                (
+                  RescueIcons.warning,
+                  texts.privacyAlerts,
+                  [texts.privacyAlertsNote],
                 ),
               (RescueIcons.lock, texts.privacyLock, [texts.privacyLockNote]),
               (

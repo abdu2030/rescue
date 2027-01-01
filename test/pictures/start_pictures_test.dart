@@ -11,20 +11,24 @@ import 'package:rescue/design_system/components/choices.dart';
 import 'package:rescue/design_system/components/key_side.dart';
 import 'package:rescue/design_system/components/sos_key.dart';
 import 'package:rescue/features/account/account.dart';
+import 'package:rescue/features/alerts/alerts.dart';
 import 'package:rescue/features/delivery_tracking/delivery_tracking.dart';
 import 'package:rescue/features/diagnostics/diagnostics.dart';
 import 'package:rescue/features/emergency_numbers/emergency_numbers.dart';
 import 'package:rescue/features/incident_reporting/domain/incident_reporting_services.dart';
 import 'package:rescue/features/incident_reporting/incident_reporting.dart';
+import 'package:rescue/features/public_records/public_records.dart';
 import 'package:rescue_device/rescue_device.dart';
 
 import '../support/account_page.dart';
 import '../support/evidence_fakes.dart';
 import '../support/fake_mesh_transport.dart';
 import '../support/fake_phone_diagnostics.dart';
+import '../support/fake_records.dart';
 import '../support/guest_app.dart';
 import '../support/memory_secure_store.dart';
 import '../support/nearby_controller.dart';
+import '../support/public_alerts.dart';
 import '../support/screen_picture.dart';
 import '../support/tracking_fakes.dart';
 
@@ -35,7 +39,11 @@ import '../support/tracking_fakes.dart';
 /// After a wanted change, look at the new pictures and store them with
 /// `flutter test test/pictures --update-goldens`.
 void main() {
-  Widget shell({StoredStatus? stored = emptyStorage, bool hasSos = false}) {
+  Widget shell({
+    StoredStatus? stored = emptyStorage,
+    bool hasSos = false,
+    PublicRecordsController? records,
+  }) {
     final status = phoneStatus(
       device: const DeviceReading(internet: InternetAccess.none),
       stored: stored,
@@ -50,6 +58,7 @@ void main() {
       settings: AppSettings(MemorySecureStore()),
       nearby: lookNearby(FakeMeshTransport()),
       uploads: null,
+      records: records,
       account: null,
       updates: null,
     );
@@ -69,6 +78,35 @@ void main() {
       (tester) =>
           takePictures(tester, 'home_active_sos', () => shell(hasSos: true)),
     );
+
+    testWidgets('home with alerts', (tester) async {
+      final now = DateTime.now();
+      PublicAlert alert(String title, {required bool isPractice}) => floodAlert(
+        now,
+        title: title,
+        isPractice: isPractice,
+        // The page shows it, so it is not a time that depends on the test.
+        endsAt: DateTime(2100),
+      );
+      Future<void> take(String name, {required bool isPractice}) async {
+        final records = PublicRecordsController(
+          () async => KnownRecords(
+            PublicRecords(
+              alerts: [
+                for (final title in ['Flood warning', 'Flood watch', 'Third'])
+                  alert(title, isPractice: isPractice),
+              ],
+            ),
+          ),
+        );
+        addTearDown(records.dispose);
+        await records.refresh();
+        await takePictures(tester, name, () => shell(records: records));
+      }
+
+      await take('home_alert', isPractice: false);
+      await take('home_alert_practice', isPractice: true);
+    });
 
     testWidgets(
       'home after one tap on the field',

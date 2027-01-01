@@ -65,7 +65,8 @@ class OrganisationSync {
        _clock = clock,
        _pause = RetryPause(clock: clock, random: random, failures: failures);
 
-  static const fetchesEvery = Duration(minutes: 5);
+  /// The server may want another time.
+  Duration fetchesEvery = const Duration(minutes: 5);
 
   /// The server blocks a phone at once. This is only how fast the phone itself
   /// learns it, and a new role.

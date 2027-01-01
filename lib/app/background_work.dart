@@ -41,6 +41,7 @@ Future<void> takeWork(
           settings: settings,
           onUploaded: () {},
           onSynchronised: () {},
+          onRecords: () {},
           failures: failures,
           clock: clock,
         );

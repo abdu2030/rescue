@@ -8,11 +8,13 @@ import '../core/protocol/phone_capabilities.dart';
 import '../core/security/app_lock.dart';
 import '../core/security/device_identity.dart';
 import '../core/security/envelope_signing.dart';
+import '../core/security/server_keys.dart';
 import '../features/account/account.dart';
 import '../features/delivery_tracking/delivery_tracking.dart';
 import '../features/diagnostics/diagnostics.dart';
 import '../features/incident_reporting/incident_reporting.dart';
 import '../features/mesh_status/mesh_status.dart';
+import '../features/public_records/public_records.dart';
 import '../features/server_upload/server_upload.dart';
 import '../features/synchronisation/synchronisation.dart';
 import 'config/app_environment.dart';
@@ -21,6 +23,12 @@ import 'config/app_environment.dart';
 typedef UploadWay = ({
   CoordinationServer server,
   Future<UploadStock> Function() openStock,
+});
+
+/// The way to what the server tells everybody, and what is known of it here.
+typedef RecordsWay = ({
+  RecordServer server,
+  Future<RecordsStock> Function() openStock,
 });
 
 /// The way to the organisations of a member, and what waits for them.
@@ -40,6 +48,7 @@ class AppServices {
     required this.openKnownPhones,
     required this.openMessageStock,
     this.upload,
+    this.records,
     this.sync,
     this.account,
     this.closeStorage = _nothing,
@@ -54,11 +63,16 @@ class AppServices {
     bool hasScreen = true,
   }) {
     const device = RescueDevice();
+    final isExercise = !config.usesProductionData;
+    final serverKeys = switch (config.centreServerId) {
+      null => null,
+      final builtIn => ServerKeys(builtIn),
+    };
     final storage = SharedDeviceStorage(
       // Only production builds may create reports that count as real.
-      isExercise: !config.usesProductionData,
+      isExercise: isExercise,
       centreKey: config.centreKey,
-      centreServerId: config.centreServerId,
+      serverKeys: serverKeys,
       beforeOpening: hasScreen ? device.endWorkWithoutScreen : null,
       isBrief: !hasScreen,
     );
@@ -110,21 +124,33 @@ class AppServices {
         ),
         _ => null,
       },
-      sync: switch ((config.apiBaseUri, config.centreServerId)) {
-        (final address?, final serverId?) => (
-          server: HttpSyncServer(ServerConnection(address), serverId: serverId),
+      records: switch ((config.apiBaseUri, serverKeys)) {
+        (final address?, final keys?) => (
+          server: HttpRecordServer(
+            ServerConnection(address),
+            keys: keys,
+            isExercise: isExercise,
+          ),
+          openStock: () async =>
+              StoredRecords((await storage.open()).messages, keys: keys),
+        ),
+        _ => null,
+      },
+      sync: switch ((config.apiBaseUri, serverKeys)) {
+        (final address?, final keys?) => (
+          server: HttpSyncServer(ServerConnection(address), keys: keys),
           openStock: () async => StoredSyncStock(
             (await storage.open()).messages,
             signer: DeviceEnvelopeSigner(identities),
-            isExercise: !config.usesProductionData,
+            isExercise: isExercise,
           ),
         ),
         _ => null,
       },
       closeStorage: storage.close,
-      account: switch ((config.apiBaseUri, config.centreServerId)) {
+      account: switch ((config.apiBaseUri, serverKeys)) {
         // Without a server that this app believes, nobody can be registered.
-        (final address?, final serverId?) => (
+        (final address?, final keys?) => (
           keeper: AccountKeeper(
             server: HttpAccountServer(ServerConnection(address)),
             store: SecureAccountStore(secureStore),
@@ -136,8 +162,8 @@ class AppServices {
                 takes: await (await storage.open()).inbox.takes(),
               ),
             ),
-            serverId: serverId,
-            isExercise: !config.usesProductionData,
+            keys: keys,
+            isExercise: isExercise,
           ),
           lock: AppLockController(
             authenticator: LocalAuthDeviceUnlockAuthenticator(),
@@ -171,6 +197,9 @@ class AppServices {
   final UploadWay? upload;
 
   /// Null when this version knows no server that it could believe.
+  final RecordsWay? records;
+
+  /// Null in the same case.
   final SyncWay? sync;
 
   /// Null in the same case.

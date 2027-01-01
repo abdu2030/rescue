@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rescue/core/protocol/incident_payload.dart';
 import 'package:rescue/design_system/components/alert_band.dart';
 import 'package:rescue/design_system/components/sign_row.dart';
 import 'package:rescue/design_system/tokens/rescue_tone.dart';
@@ -12,7 +13,12 @@ void main() {
   final now = DateTime(2026, 8, 7, 14, 17);
   late int maps;
 
-  Future<void> openList(WidgetTester tester, List<PublicAlert> alerts) async {
+  Future<void> openList(
+    WidgetTester tester,
+    List<PublicAlert> alerts, {
+    bool canReceive = true,
+    DateTime? checkedAt,
+  }) async {
     maps = 0;
     tester.view.physicalSize = const Size(800, 2400);
     tester.view.devicePixelRatio = 1;
@@ -29,6 +35,8 @@ void main() {
         home: Scaffold(
           body: AlertsScreen(
             alerts: alerts,
+            canReceive: canReceive,
+            checkedAt: checkedAt,
             onMap: () => maps++,
             clock: () => now,
           ),
@@ -67,6 +75,8 @@ void main() {
         'Passed on by a person. Signature not checked.',
       ),
       (floodAlert(now, isExample: true), 'Example, not a real alert'),
+      // Signed by a real server, for an exercise.
+      (floodAlert(now, isPractice: true), 'Practice, not a real alert'),
     ]) {
       final band = await openAlert(tester, fake);
       expect(band.mark, mark);
@@ -120,10 +130,85 @@ void main() {
     expect(find.byType(AlertBand), findsNothing);
   });
 
-  testWidgets('says so when there is no alert', (tester) async {
-    await openList(tester, []);
-    expect(find.text('There is no alert on this phone.'), findsOneWidget);
+  testWidgets('says what the phone knows when there is no alert', (
+    tester,
+  ) async {
+    const none = 'There is no alert on this phone.';
+    const onlyOpen = 'Alerts come only while this app is open';
+
+    await openList(tester, [], canReceive: false);
+    expect(find.text(none), findsOneWidget);
     expect(find.textContaining('cannot receive alerts'), findsOneWidget);
+    expect(find.textContaining(onlyOpen), findsNothing);
+
+    await openList(tester, []);
+    expect(find.textContaining('does not know all alerts'), findsOneWidget);
+    expect(find.textContaining(onlyOpen), findsOneWidget);
+
+    await openList(
+      tester,
+      [],
+      checkedAt: now.subtract(const Duration(minutes: 5)),
+    );
+    expect(
+      find.text('This phone asked for alerts: 5 min ago (14:12)'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('leaves the first page at its end, without any news', (
+    tester,
+  ) async {
+    var time = now;
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: RescueLocalizations.localizationsDelegates,
+        home: Scaffold(
+          body: ActiveAlerts(
+            alerts: [
+              floodAlert(now, endsAt: now.add(const Duration(minutes: 3))),
+            ],
+            onAll: () {},
+            onMap: null,
+            clock: () => time,
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Alerts now'), findsOneWidget);
+    time = now.add(const Duration(minutes: 3));
+    await tester.pump(const Duration(minutes: 3));
+    expect(find.byType(SignRow), findsNothing);
+    expect(find.text('Alerts now'), findsNothing);
+  });
+
+  test('a danger to life comes first, then the newest', () {
+    PublicAlert alert(String title, AlertSeverity severity, int minutes) =>
+        PublicAlert(
+          kind: IncidentType.fire,
+          title: title,
+          area: 'Bole',
+          source: AlertSource.authority,
+          sender: 'An office',
+          isSignatureChecked: true,
+          urgency: AlertUrgency.immediate,
+          severity: severity,
+          certainty: AlertCertainty.observed,
+          steps: const ['Go.'],
+          issuedAt: now.subtract(Duration(minutes: minutes)),
+          endsAt: now.add(const Duration(hours: 1)),
+        );
+    final sorted = activeAlerts([
+      alert('small, new', AlertSeverity.minor, 1),
+      alert('large, old', AlertSeverity.extreme, 90),
+      alert('large, new', AlertSeverity.severe, 30),
+      floodAlert(now, title: 'over', endsAt: now),
+    ], now);
+    expect(sorted.map((it) => it.title), [
+      'large, new',
+      'large, old',
+      'small, new',
+    ]);
   });
 
   test('every example says that it is one', () {

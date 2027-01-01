@@ -1,4 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rescue/core/protocol/compact_form.dart';
+import 'package:rescue/core/protocol/message_envelope.dart';
 import 'package:rescue/core/security/envelope_signing.dart';
 import 'package:rescue/features/synchronisation/synchronisation.dart';
 
@@ -192,6 +196,115 @@ void main() {
     now = now.add(day * 2);
     await stock.keepOnly(me, const []);
     expect(await stock.told(me), isEmpty);
+  });
+
+  group('what somebody was asked to do', () {
+    Future<void> keep(List<SyncChange> changes, {String? after}) =>
+        stock.keepPage(
+          syncPage(after == null ? 'one' : 'two', changes: changes),
+          accountId: me,
+          organisationId: 'org_fire',
+          after: after,
+        );
+
+    test('is read from what the coordinator signed', () async {
+      await keep([
+        await assigned(me, regionId: 'region_bole'),
+        await assigned(
+          me,
+          number: '2',
+          writtenAt: DateTime.utc(2026, 8, 5, 9),
+          content: {'title': 'Bring water'},
+        ),
+      ]);
+      final [newest, task] = await stock.assignments(me);
+      expect(newest.title, 'Bring water');
+      expect(
+        (task.title, task.place, task.regionId),
+        ('Check the bridge', 'Bole, near the river', 'region_bole'),
+      );
+      expect(task.writtenAt, DateTime.utc(2026, 8, 5, 8));
+      expect(task.organisationId, 'org_fire');
+    });
+
+    test('goes when it is over', () async {
+      await keep([await assigned(me), await assigned(me, number: '2')]);
+      await keep(after: 'one', [
+        await assigned(me, content: {'isOpen': false}),
+        SubjectRemoved((await assigned(me, number: '2')).subject),
+      ]);
+      expect(await stock.assignments(me), isEmpty);
+    });
+
+    test('is not shown when something is wrong with it', () async {
+      final good = await assigned(me);
+      final (:envelope, :payload) = decodeCompact(
+        base64Url.decode(base64Url.normalize(good.message)),
+      );
+      final changed = encodeCompact((
+        envelope: MessageEnvelope(
+          content: {...envelope.content, 'hopLimit': 1},
+          signature: envelope.signature,
+        ),
+        payload: payload,
+      ));
+      for (final (reason, wrong) in [
+        ('for somebody else', await assigned('acc_other')),
+        (
+          'of another organisation',
+          await assigned(me, organisationId: 'org_b'),
+        ),
+        (
+          'written by somebody else',
+          SubjectChanged(
+            good.subject,
+            accountId: 'acc_other',
+            writtenAt: good.writtenAt,
+            message: good.message,
+          ),
+        ),
+        (
+          'another kind',
+          await assigned(
+            me,
+            changes: {'payloadType': PayloadType.availabilityChanged},
+          ),
+        ),
+        (
+          'other content',
+          await assigned(
+            me,
+            changes: {
+              'payloadHash': payloadHashOf(const {'title': 'Go home'}),
+            },
+          ),
+        ),
+        (
+          'signed before it was changed',
+          SubjectChanged(
+            good.subject,
+            accountId: good.accountId,
+            writtenAt: good.writtenAt,
+            message: base64Url.encode(changed).replaceAll('=', ''),
+          ),
+        ),
+        ('no title', await assigned(me, content: {'title': null})),
+        (
+          'nonsense',
+          SubjectChanged(
+            good.subject,
+            accountId: good.accountId,
+            writtenAt: good.writtenAt,
+            message: 'bm9uc2Vuc2U',
+          ),
+        ),
+      ]) {
+        await phone.database.customStatement('DELETE FROM sync_cursors');
+        await phone.database.customStatement('DELETE FROM sync_subjects');
+        await keep([wrong]);
+        expect(await stock.assignments(me), isEmpty, reason: reason);
+      }
+    });
   });
 
   group('what is new', () {

@@ -30,7 +30,7 @@ class CallRow extends StatelessWidget {
     final texts = context.texts;
     final isLarge = MediaQuery.textScalerOf(context).scale(10) > 13;
     final keys = [
-      for (final number in list.numbers) _key(context, number, isLarge),
+      for (final number in list.toCall) _key(context, number, isLarge),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -113,7 +113,15 @@ class CallRow extends StatelessWidget {
                 ? Row(
                     spacing: RescueSpace.m,
                     children: [
-                      SizedBox(width: 64, child: digits),
+                      // Most have three digits. A longer one gets smaller.
+                      SizedBox(
+                        width: 64,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: digits,
+                        ),
+                      ),
                       Expanded(child: Text(service)),
                       call,
                     ],

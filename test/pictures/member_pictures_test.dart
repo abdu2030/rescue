@@ -4,6 +4,7 @@ import 'package:rescue/features/account/account.dart';
 import 'package:rescue/features/synchronisation/synchronisation.dart';
 import 'package:rescue_device/device_reading.dart';
 
+import '../support/fake_sync.dart';
 import '../support/screen_picture.dart';
 import '../support/updates_page.dart';
 
@@ -25,6 +26,32 @@ void main() {
     await page.sync.workOnce();
     page.phone.now = DateTime(2026, 8, 5, 12, 3);
     await takePictures(tester, 'updates_done', page.screen);
+  });
+
+  testWidgets('tasks', (tester) async {
+    final page = await open();
+    page.server.pages['org_fire'] = [
+      syncPage(
+        'one',
+        changes: [
+          await assigned(
+            'acc_abeba',
+            writtenAt: DateTime(2026, 8, 5, 11, 40).toUtc(),
+          ),
+          await assigned(
+            'acc_abeba',
+            number: '2',
+            writtenAt: DateTime(2026, 8, 5, 9, 5).toUtc(),
+            content: {
+              'title': 'Bring drinking water to the school',
+              'place': 'School of Bole, the gate at the market',
+            },
+          ),
+        ],
+      ),
+    ];
+    await page.sync.updateNow();
+    await takePictures(tester, 'updates_tasks', page.screen);
   });
 
   testWidgets('only on this phone', (tester) async {

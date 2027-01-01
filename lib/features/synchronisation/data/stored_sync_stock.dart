@@ -6,8 +6,10 @@ import '../../../core/identifiers/opaque_id.dart';
 import '../../../core/persistence/local_database.dart';
 import '../../../core/persistence/repositories.dart';
 import '../../../core/protocol/canonical_json.dart';
+import '../../../core/protocol/compact_form.dart';
 import '../../../core/protocol/message_envelope.dart';
 import '../../../core/security/envelope_signing.dart';
+import '../../assignments/domain/assignment.dart';
 import '../domain/sync_page.dart';
 import '../domain/sync_push.dart';
 import '../domain/sync_stock.dart';
@@ -198,6 +200,59 @@ class StoredSyncStock implements SyncStock {
           },
         ),
     ];
+  }
+
+  @override
+  Future<List<Assignment>> assignments(String accountId) async {
+    final rows = await _rows('''
+      SELECT organisation_id, account_id, written_at, message
+      FROM sync_subjects WHERE subject LIKE 'assignment/%'
+      ORDER BY written_at DESC
+    ''', const []);
+    return [for (final row in rows) ?await _assignmentIn(row, accountId)];
+  }
+
+  /// Null when it is over, for somebody else, or not as it should be. The server
+  /// says who wrote it, and the phone of that person signed what it says.
+  static Future<Assignment?> _assignmentIn(
+    QueryRow row,
+    String accountId,
+  ) async {
+    final organisationId = row.read<String>('organisation_id');
+    try {
+      final (:envelope, :payload) = decodeCompact(
+        base64Url.decode(base64Url.normalize(row.read('message'))),
+      );
+      final audience = envelope.content['audience']! as Map<String, Object?>;
+      if (payload
+          case {
+            'accountId': final String writer,
+            'assignmentId': final String id,
+            'assigneeId': final String assignee,
+            'isOpen': true,
+            'title': final String title,
+            'place': final String place,
+          }
+          when writer == row.read<String>('account_id') &&
+              assignee == accountId &&
+              envelope.payloadType == PayloadType.assignmentChanged &&
+              envelope.hasRightAudience &&
+              audience['organisationId'] == organisationId &&
+              envelope.matchesPayload(payload) &&
+              await hasValidSignature(envelope)) {
+        return Assignment(
+          id: id,
+          organisationId: organisationId,
+          regionId: audience['regionId'] as String?,
+          title: title,
+          place: place,
+          writtenAt: DateTime.parse(row.read('written_at')),
+        );
+      }
+    } on Object {
+      // A later version of the server may say it in another way.
+    }
+    return null;
   }
 
   @override

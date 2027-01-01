@@ -9,11 +9,15 @@ import 'package:rescue/core/protocol/message_envelope.dart';
 import 'package:rescue/core/protocol/phone_capabilities.dart';
 import 'package:rescue/core/protocol/receipt_state.dart';
 import 'package:rescue/core/security/offline_authorisation.dart';
+import 'package:rescue/core/security/server_keys.dart';
 import 'package:rescue/features/account/account.dart';
+import 'package:rescue/features/mesh_status/mesh_status.dart';
+import 'package:rescue/features/public_records/public_records.dart';
 import 'package:rescue/features/server_upload/server_upload.dart';
 import 'package:rescue/features/synchronisation/synchronisation.dart';
 import 'package:rescue_device/device_reading.dart';
 
+import '../support/fake_sync.dart';
 import '../support/memory_secure_store.dart';
 import '../support/stored_phone.dart';
 
@@ -26,10 +30,13 @@ import '../support/stored_phone.dart';
 ///   test/app/real_server_test.dart
 /// ```
 ///
-/// The invitation is for admin@example.org, and works once.
+/// The invitation is for admin@example.org, and works once. With
+/// `RESCUEMESH_TEST_ALERT=…`, it also looks for an alert with this headline, which
+/// was published before.
 void main() {
   const address = String.fromEnvironment('RESCUEMESH_TEST_SERVER');
   const invitation = String.fromEnvironment('RESCUEMESH_TEST_INVITATION');
+  const alert = String.fromEnvironment('RESCUEMESH_TEST_ALERT');
   final config = AppEnvironmentConfig(
     environment: AppEnvironment.development,
     apiBaseUri: Uri.tryParse(address),
@@ -62,9 +69,38 @@ void main() {
         takes: await phone.inbox.takes(),
       ),
     ),
-    serverId: config.centreServerId!,
+    keys: ServerKeys(config.centreServerId!),
     isExercise: true,
   );
+
+  /// Everything that the server tells everybody, as the app fetches it. [later] is
+  /// how much time passed, because a phone does not ask all the time.
+  Future<PublicRecords> askForRecords(
+    StoredPhone phone, {
+    Duration later = Duration.zero,
+  }) async {
+    final keys = ServerKeys(config.centreServerId!);
+    final stock = StoredRecords(phone.store, keys: keys);
+    final fetch = PublicRecordFetch(
+      openStock: () async => stock,
+      server: HttpRecordServer(
+        ServerConnection(config.apiBaseUri!),
+        keys: keys,
+        isExercise: true,
+      ),
+      readDevice: () async =>
+          const DeviceReading(internet: InternetAccess.working),
+      usesLittleData: () => false,
+      onChange: () {},
+      clock: () => DateTime.now().add(later),
+    );
+    addTearDown(fetch.dispose);
+    final watch = Stopwatch()..start();
+    await fetch.workOnce();
+    expect(watch.elapsed, lessThan(const Duration(seconds: 20)));
+    expect((await stock.bookmark())?.isComplete, isTrue);
+    return stock.load();
+  }
 
   /// Until there is nothing more to upload.
   Future<void> upload(StoredPhone phone) async {
@@ -106,7 +142,7 @@ void main() {
     );
     final server = HttpSyncServer(
       ServerConnection(config.apiBaseUri!),
-      serverId: config.centreServerId!,
+      keys: ServerKeys(config.centreServerId!),
     );
     final sync = OrganisationSync(
       openStock: () async => stock,
@@ -197,6 +233,58 @@ void main() {
       (await office.stock.bookmark(accountId, organisationId))!.cursor,
       mark!.cursor,
     );
+  }
+
+  /// The office asks somebody to do something, and takes it back. The app cannot
+  /// write that yet, so the test does.
+  Future<void> asksForHelp({
+    required StoredPhone from,
+    required AccountKeeper by,
+    required StoredPhone at,
+    required AccountKeeper to,
+  }) async {
+    await by.renew();
+    final writer = (await by.load())!;
+    final reader = (await to.load())!.authorisation.snapshot;
+    final grant = writer.authorisation.snapshot.grants.single;
+    final server = HttpSyncServer(
+      ServerConnection(config.apiBaseUri!),
+      keys: ServerKeys(config.centreServerId!),
+    );
+    addTearDown(server.close);
+    final task = (++lastPhone).toRadixString(16).padLeft(32, '0');
+    var counter = 0;
+    Future<void> say({required bool isOpen}) async {
+      final results = await server.push(
+        writer,
+        SyncPush('push_${(++lastPhone).toRadixString(16).padLeft(32, '0')}', [
+          await signedAssignment(
+            from.signer,
+            id: (++lastPhone).toRadixString(16).padLeft(32, '0'),
+            accountId: writer.authorisation.snapshot.accountId,
+            assigneeId: reader.accountId,
+            organisationId: grant.organisationId,
+            regionId: grant.regionIds.single,
+            at: DateTime.now().toUtc(),
+            counter: ++counter,
+            content: {'assignmentId': 'task_$task', 'isOpen': isOpen},
+          ),
+        ]),
+      );
+      expect(results.single, isA<CommandAccepted>());
+    }
+
+    final member = syncOn(at, to);
+    await say(isOpen: true);
+    await member.sync.updateNow();
+    expect(member.sync.problem, isNull);
+    final asked = (await member.stock.assignments(reader.accountId)).single;
+    expect((asked.id, asked.title), ('task_$task', 'Check the bridge'));
+    expect(asked.regionId, grant.regionIds.single);
+
+    await say(isOpen: false);
+    await member.sync.updateNow();
+    expect(await member.stock.assignments(reader.accountId), isEmpty);
   }
 
   test(
@@ -292,10 +380,26 @@ void main() {
         {'የቢሮ ስልክ': true, 'Lost phone': false},
       );
 
+      await asksForHelp(
+        from: office,
+        by: officeAccount,
+        at: lost,
+        to: lostAccount,
+      );
+
+      // Somebody else meets the phone without internet later.
+      final stranger = phone();
+      final lostId = (await lost.identities.loadOrCreate()).deviceId;
+      final known = StoredKnownPhones(stranger.database);
+      await askForRecords(stranger);
+      expect(await known.loadWithdrawn(), isNot(contains(lostId)));
+
       await officeAccount.block(
         phones.firstWhere((phone) => !phone.isThisPhone),
         BlockReason.lost,
       );
+      await askForRecords(stranger, later: const Duration(minutes: 16));
+      expect(await known.loadWithdrawn(), contains(lostId));
 
       await expectLater(
         lostAccount.renew(),
@@ -319,6 +423,15 @@ void main() {
     },
     skip: invitation.isEmpty ? 'needs a running server and a code' : false,
   );
+
+  test('a guest gets the alert that was published', () async {
+    final guest = phone();
+    final records = await askForRecords(guest);
+    final found = records.alerts.where((it) => it.title == alert);
+    expect(found.single.isActiveAt(DateTime.now()), isTrue);
+    expect(found.single.isPractice, isTrue);
+    expect(records.fetchedAt, isNotNull);
+  }, skip: alert.isEmpty ? 'needs a running server and an alert' : false);
 
   test('the server says no more than it must', () async {
     final client = HttpClient();

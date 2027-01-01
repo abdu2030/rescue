@@ -11,6 +11,7 @@ import '../features/account/account.dart';
 import '../features/delivery_tracking/delivery_tracking.dart';
 import '../features/diagnostics/diagnostics.dart';
 import '../features/mesh_status/mesh_status.dart';
+import '../features/public_records/public_records.dart';
 import '../features/synchronisation/synchronisation.dart';
 import '../l10n/report_travel.dart';
 import '../l10n/texts.dart';
@@ -75,7 +76,12 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
       _planWork();
     },
     onSynchronised: _showUpdates,
+    onRecords: _showRecords,
   );
+  late final _records = switch (_services.records) {
+    null => null,
+    (server: _, :final openStock) => PublicRecordsController(openStock),
+  };
   late final _account = switch (_services.account) {
     null => null,
     (:final keeper, :final lock) => AccountController(
@@ -115,6 +121,8 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
     _settings.addListener(_turnSearch);
     unawaited(_settings.load());
     unawaited(_reports.load());
+    // Alerts and numbers of the last time, also without internet.
+    unawaited(_records?.refresh());
     _account?.addListener(_showAccount);
     unawaited(_account?.load());
     _internetChanges = _services.device.internetChanges.listen((_) {
@@ -205,6 +213,13 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
     _planWork();
   }
 
+  /// The phone asked for what everybody may know. It may have got new alerts, and
+  /// the names of phones that an organisation blocked.
+  void _showRecords() {
+    unawaited(_records?.refresh());
+    unawaited(_nearby.reloadKnown());
+  }
+
   void _showAccount() {
     final account = _account!;
     if (account.isLoading || account.account?.session == _session) return;
@@ -257,6 +272,7 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
     _measuring?.cancel();
     unawaited(_internetChanges?.cancel());
     _work.dispose();
+    _records?.dispose();
     _updates?.dispose();
     _account?.dispose();
     _phoneStatus.dispose();
@@ -297,6 +313,7 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
         settings: _settings,
         nearby: _nearby,
         uploads: _work.uploads,
+        records: _records,
         account: _account,
         updates: _updates,
       ),

@@ -11,6 +11,8 @@ import '../domain/public_alert.dart';
 String alertMark(RescueLocalizations texts, PublicAlert alert) =>
     alert.isExample
     ? texts.alertExample
+    : alert.isPractice
+    ? texts.alertPractice
     : [
         // Anybody can claim to be an authority.
         alert.source == AlertSource.authority && !alert.isSignatureChecked
@@ -20,7 +22,8 @@ String alertMark(RescueLocalizations texts, PublicAlert alert) =>
       ].join(' ');
 
 /// Yellow is only for an alert that is proven to be official.
-RescueTone alertTone(PublicAlert alert, DateTime now) => alert.isExample
+RescueTone alertTone(PublicAlert alert, DateTime now) =>
+    alert.isExample || alert.isPractice
     ? RescueTone.exercise
     : alert.isProvenOfficial && alert.isActiveAt(now)
     ? RescueTone.warning
@@ -36,7 +39,7 @@ RescueTone alertSignTone(PublicAlert alert, DateTime now) =>
 
 /// [alertMark] for a list. Green is only for a proof.
 SignState alertState(RescueLocalizations texts, PublicAlert alert) {
-  final (icon, tone) = alert.isExample
+  final (icon, tone) = alert.isExample || alert.isPractice
       ? (RescueIcons.practice, RescueTone.exercise)
       : alert.isProvenOfficial
       ? (RescueIcons.verified, RescueTone.safe)

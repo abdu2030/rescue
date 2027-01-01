@@ -29,6 +29,8 @@ final guestPages = {
   'Nearby phones',
   'Diagnostic report',
   'Access for organisations',
+  'Alerts',
+  'Alert',
 };
 
 /// A report has so many questions that they are half of the walk. Two files, so

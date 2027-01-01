@@ -24,6 +24,7 @@ import '../../features/incident_reporting/incident_reporting.dart';
 import '../../features/mesh_status/mesh_status.dart';
 import '../../features/offline_maps/offline_maps.dart';
 import '../../features/onboarding/onboarding.dart';
+import '../../features/public_records/public_records.dart';
 import '../../features/server_upload/server_upload.dart';
 import '../../features/settings/settings.dart';
 import '../../features/synchronisation/synchronisation.dart';
@@ -45,6 +46,7 @@ class RescueShell extends StatefulWidget {
     required this.settings,
     required this.nearby,
     required this.uploads,
+    required this.records,
     required this.account,
     required this.updates,
   });
@@ -64,6 +66,9 @@ class RescueShell extends StatefulWidget {
   final ServerUploads? uploads;
 
   /// Null when this version knows no server that it could believe.
+  final PublicRecordsController? records;
+
+  /// Null in the same case.
   final AccountController? account;
 
   /// Null in the same case.
@@ -250,18 +255,53 @@ class _RescueShellState extends State<RescueShell> {
       phone: widget.phoneStatus,
     ),
     callRow: _callRow(_open),
+    alerts: _withRecords(
+      (records) => ActiveAlerts(
+        alerts: records.alerts,
+        onAll: _openAlerts,
+        onMap: _showMap,
+      ),
+    ),
     sosField: _sosField(_openSos),
     onReport: (type) => _openReportFlow(type: type),
   );
 
-  Widget _callRow(Future<void> Function(Widget page) open) => CallRow(
-    list: bundledEmergencyNumbers,
-    openDialer: widget.services.device.openDialer,
-    onAbout: () => open(EmergencyNumbersPage(list: bundledEmergencyNumbers)),
+  /// Shows also what the phone learns while the page is open.
+  Widget _withRecords(Widget Function(PublicRecords records) build) =>
+      switch (widget.records) {
+        null => build(const PublicRecords()),
+        final controller => ListenableBuilder(
+          listenable: controller,
+          builder: (context, _) => build(controller.records),
+        ),
+      };
+
+  Widget _callRow(Future<void> Function(Widget page) open) =>
+      _withRecords((records) {
+        final list = bundledEmergencyNumbers.orNewer(records.numbers);
+        return CallRow(
+          list: list,
+          openDialer: widget.services.device.openDialer,
+          onAbout: () => open(EmergencyNumbersPage(list: list)),
+        );
+      });
+
+  /// Guests have no map yet. All others have it second.
+  VoidCallback? get _showMap =>
+      _role == UserRole.guest ? null : () => _select(1);
+
+  Widget _alerts() => _withRecords(
+    (records) => AlertsScreen(
+      alerts: [...records.alerts, if (widget.showsExamples) ..._examples],
+      canReceive: widget.records != null,
+      checkedAt: records.fetchedAt,
+      onMap: _showMap,
+    ),
   );
 
-  /// Only roles in development have this page. All of them have a map second.
-  Widget _alerts() => AlertsScreen(alerts: _examples, onMap: () => _select(1));
+  void _openAlerts() => _open(
+    Scaffold(appBar: RescueAppBar(context.texts.navAlerts), body: _alerts()),
+  );
 
   Widget _reports() => ReportsScreen(
     openTracking: widget.services.openTracking,
@@ -289,6 +329,7 @@ class _RescueShellState extends State<RescueShell> {
         isLeftHanded: widget.settings.isLeftHanded,
         onLeftHanded: (isLeft) => widget.settings.useHand(isLeft: isLeft),
         isNotKept: widget.settings.isNotKept,
+        onAlerts: widget.records == null ? null : _openAlerts,
         onPrivacy: _openPrivacy,
         onReadiness: _openReadiness,
         onAccess: switch (widget.account) {
@@ -331,6 +372,7 @@ class _RescueShellState extends State<RescueShell> {
       PrivacyPage(
         keepsDraftsFor: policy.unfinishedDraftLifetime,
         keepsFilesFor: policy.closedReportEvidenceLifetime,
+        hasAlerts: widget.records != null,
         hasAccounts: widget.account != null,
         onMyReports: _openMyReports,
       ),

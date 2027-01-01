@@ -7,6 +7,7 @@ PublicAlert floodAlert(
   String title = 'Flood warning',
   AlertSource source = AlertSource.authority,
   bool isSignatureChecked = true,
+  bool isPractice = false,
   bool isExample = false,
   DateTime? endsAt,
   DateTime? replacedAt,
@@ -17,8 +18,9 @@ PublicAlert floodAlert(
   source: source,
   sender: 'City emergency coordination',
   isSignatureChecked: isSignatureChecked,
-  isDangerToLife: true,
-  certainty: 'Now, seen by teams',
+  urgency: AlertUrgency.immediate,
+  severity: AlertSeverity.severe,
+  certainty: AlertCertainty.observed,
   steps: const [
     'Move to higher ground.',
     'Stay off bridges and low crossings.',
@@ -27,5 +29,6 @@ PublicAlert floodAlert(
   issuedAt: now.subtract(const Duration(minutes: 22)),
   endsAt: endsAt ?? DateTime(now.year, now.month, now.day, 18),
   replacedAt: replacedAt,
+  isPractice: isPractice,
   isExample: isExample,
 );

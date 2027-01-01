@@ -20,6 +20,7 @@ class MenuScreen extends StatelessWidget {
     required this.isLeftHanded,
     required this.onLeftHanded,
     required this.isNotKept,
+    required this.onAlerts,
     required this.onPrivacy,
     required this.onReadiness,
     required this.onAccess,
@@ -32,6 +33,9 @@ class MenuScreen extends StatelessWidget {
 
   /// The last choice could not be stored.
   final bool isNotKept;
+
+  /// Null when this version cannot receive alerts.
+  final VoidCallback? onAlerts;
   final VoidCallback onPrivacy;
   final VoidCallback onReadiness;
 
@@ -52,6 +56,13 @@ class MenuScreen extends StatelessWidget {
               details: [texts.menuLanguageName],
               note: texts.menuLanguageNote,
             ),
+            if (onAlerts != null)
+              SignRow(
+                icon: RescueIcons.warning,
+                title: texts.navAlerts,
+                details: [texts.menuAlertsNote],
+                onTap: onAlerts,
+              ),
             SignRow(
               icon: RescueIcons.privacy,
               title: texts.privacyTitle,

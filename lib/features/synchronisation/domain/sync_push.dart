@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../../../core/protocol/compact_form.dart';
 import '../../../core/protocol/message_envelope.dart';
+import '../../../core/security/server_keys.dart';
 import 'signed_answer.dart';
 
 /// Why the server did not take a command.
@@ -76,13 +77,13 @@ class SyncPush {
   /// answer to this push. Then nobody knows what became of the commands.
   Future<List<CommandResult>> readAnswer(
     Object? json, {
-    required String serverId,
+    required ServerKeys keys,
     required String deviceId,
   }) async {
     final answer = await readSignedAnswer(
       json,
       type: 'sync.push.answer.v1',
-      serverId: serverId,
+      keys: keys,
       deviceId: deviceId,
     );
     if (answer case {

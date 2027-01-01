@@ -9,10 +9,12 @@ import 'package:rescue/app/background_work.dart';
 import 'package:rescue/app/config/app_environment.dart';
 import 'package:rescue/app/server_work.dart';
 import 'package:rescue/core/protocol/message_envelope.dart';
+import 'package:rescue/features/public_records/public_records.dart';
 import 'package:rescue/features/server_upload/server_upload.dart';
 import 'package:rescue_device/rescue_device.dart';
 
 import '../support/account_page.dart';
+import '../support/fake_records.dart';
 import '../support/fake_rescue_device.dart';
 import '../support/fake_sync.dart';
 import '../support/fake_upload.dart';
@@ -30,19 +32,22 @@ void main() {
   late AccountOnPhone phone;
   late SyncStockOnPhone commands;
   late FakeSyncServer organisations;
+  late RecordsOnPhone records;
+  late FakeRecordServer everybody;
   late int closed;
   late DateTime Function() clock;
 
   Future<AppServices> services() async => guestServices(
     hasSos: false,
     upload: (server: centre, openStock: () async => reports),
+    records: (server: everybody, openStock: () async => records.stock),
     sync: (server: organisations, openStock: () async => commands.stock),
     account: (keeper: await phone.keeper(), lock: phone.lock),
     device: device,
     closeStorage: () async => closed++,
   );
 
-  setUp(() {
+  setUp(() async {
     reports = FakeUploadStock();
     centre = FakeCoordinationServer();
     device = FakeRescueDevice();
@@ -50,9 +55,14 @@ void main() {
     phone = AccountOnPhone(clock: () => clock());
     commands = SyncStockOnPhone(() => clock(), identities: phone.identities);
     organisations = FakeSyncServer();
+    records = await RecordsOnPhone.open(() => clock());
+    everybody = FakeRecordServer();
     closed = 0;
   });
-  tearDown(() => commands.database.close());
+  tearDown(() async {
+    await commands.database.close();
+    await records.database.close();
+  });
 
   group('without a screen', () {
     setUp(() => clock = tickingClock());
@@ -77,6 +87,21 @@ void main() {
       expect(plan, (after: hour, isUrgent: false, failures: 0));
       expect(closed, 1);
       expect((centre.isClosed, organisations.closed), (true, 1));
+      expect((everybody.asked.length, everybody.closed), (1, 1));
+    });
+
+    test('asks for alerts also when a report cannot leave', () async {
+      reports.add('SOS', priority: critical);
+      centre.problem = const ServerException(ServerProblem.noAnswer);
+      expect((await start())!.isUrgent, isTrue);
+      expect(everybody.asked, hasLength(1));
+    });
+
+    test('no alert is a reason to start the app again', () async {
+      reports.add('first');
+      everybody.problems.add(const NotFetchedException());
+      expect(await start(), isNull);
+      expect(everybody.asked, hasLength(1));
     });
 
     test('a guest needs no next time when nothing waits', () async {
@@ -141,6 +166,7 @@ void main() {
         settings: settings,
         onUploaded: () {},
         onSynchronised: () {},
+        onRecords: () {},
       );
       addTearDown(work.dispose);
       await work.workOnce();
@@ -152,6 +178,22 @@ void main() {
       expect(work.nextWork(isClosing: true)!.after, hour);
       await settings.useLittleData(isOn: true);
       expect(work.nextWork(isClosing: true)!.after, hour * 12);
+    });
+
+    test('with an organisation is as the server wants it', () async {
+      await phone.signIn();
+      everybody.pages.add(
+        recordsPage(
+          'one',
+          changes: [
+            await published('settings', PayloadType.serviceSettings, {
+              'changesEveryMinutes': 30,
+            }),
+          ],
+        ),
+      );
+      await open();
+      expect(work.sync!.fetchesEvery, const Duration(minutes: 30));
     });
 
     test('is now when something waits and the app closes', () async {

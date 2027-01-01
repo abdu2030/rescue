@@ -18,6 +18,7 @@ class EmergencyHomeScreen extends StatelessWidget {
     required this.showsExamples,
     required this.activeSos,
     required this.callRow,
+    required this.alerts,
     required this.sosField,
     required this.onReport,
   });
@@ -28,6 +29,9 @@ class EmergencyHomeScreen extends StatelessWidget {
   /// Empty while no SOS is active.
   final Widget activeSos;
   final Widget callRow;
+
+  /// Empty while there is no alert.
+  final Widget alerts;
 
   /// Always in the same place and within reach of the thumb, however large the
   /// text is.
@@ -54,6 +58,7 @@ class EmergencyHomeScreen extends StatelessWidget {
               band: activeSos,
               children: [
                 callRow,
+                alerts,
                 if (showsExamples) ...[
                   const ExampleAlert(),
                   const SizedBox(height: RescueSpace.edge),
