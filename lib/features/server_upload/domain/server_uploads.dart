@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:rescue_device/device_reading.dart';
 
 import '../../../core/identifiers/opaque_id.dart';
+import '../../../core/network/retry_pause.dart';
 import '../../../core/protocol/compact_form.dart';
 import '../../../core/protocol/gateway_batch.dart';
 import '../../../core/protocol/message_envelope.dart';
@@ -25,18 +26,19 @@ class ServerUploads {
     required void Function() onChange,
     DateTime Function() clock = DateTime.now,
     Random? random,
+    int failures = 0,
   }) : _openStock = openStock,
        _server = server,
        _readInternet = readInternet,
        _onChange = onChange,
        _clock = clock,
-       _random = random ?? Random();
-
-  static const firstPause = Duration(seconds: 15);
-  static const longestPause = Duration(minutes: 15);
+       _pause = RetryPause(clock: clock, random: random, failures: failures);
 
   /// How soon this phone notices that there is internet again.
   static const internetCheck = Duration(seconds: 30);
+
+  /// While the app is closed, nobody remembers how often something was refused.
+  static const _refusedRest = Duration(hours: 1);
 
   /// For [RefusalPauses], which knows other phones by their name.
   static const _serverName = 'server';
@@ -46,7 +48,9 @@ class ServerUploads {
   final Future<InternetAccess?> Function() _readInternet;
   final void Function() _onChange;
   final DateTime Function() _clock;
-  final Random _random;
+
+  /// Runs while the server is left alone after a problem.
+  final RetryPause _pause;
 
   final _refusals = RefusalPauses();
   UploadStock? _stock;
@@ -58,12 +62,12 @@ class ServerUploads {
 
   /// What the server was asked to take since its last answer.
   final _tried = <(String, String)>{};
-  int _failures = 0;
-
-  /// Runs while the server is left alone after a problem.
-  Timer? _pause;
   Timer? _next;
   bool _isOn = false;
+
+  /// How many wait for [workOnce].
+  int _asked = 0;
+  Future<void> _work = Future.value();
   bool _isWorking = false;
   bool _isStale = false;
   bool _isDisposed = false;
@@ -77,38 +81,68 @@ class ServerUploads {
   ServerProblem? _problem;
 
   /// When the pause after a problem ends.
-  DateTime? get nextTryAt => _nextTryAt;
-  DateTime? _nextTryAt;
+  DateTime? get nextTryAt => _pause.endsAt;
 
-  /// Uses the internet only while the app is open or an SOS is active.
+  /// How often it did not work, one time after the other.
+  int get failures => _pause.failures;
+
+  /// When there is something to do again, as far as this phone knew the last time
+  /// that it looked. Null when nothing waits.
+  DateTime? get nextWorkAt => _nextWorkAt;
+  DateTime? _nextWorkAt;
+
+  /// Whether an SOS is among what waits.
+  bool get hasUrgent => _hasUrgent;
+  bool _hasUrgent = false;
+
+  /// Looks for reports by itself while the app is open or an SOS is active.
   void turn({required bool isOn}) {
     if (isOn == _isOn) return;
     _isOn = isOn;
     _next?.cancel();
-    if (isOn) _wake();
+    if (isOn) unawaited(_wake());
   }
 
   void dispose() {
     _isDisposed = true;
     _isOn = false;
     _next?.cancel();
-    _pause?.cancel();
+    _pause.end();
     unawaited(_changes?.cancel());
     _server.close();
   }
 
-  void _wake() {
-    _isStale = true;
-    if (!_isWorking) unawaited(_work());
+  /// Hands over what can leave now, also while this is turned off. For the time
+  /// when the app is closed.
+  Future<void> workOnce() async {
+    _asked++;
+    try {
+      await _wake();
+    } finally {
+      _asked--;
+    }
   }
 
-  Future<void> _work() async {
+  /// The internet may have come back, or become better.
+  void internetChanged() {
+    if (_isOn) unawaited(_wake());
+  }
+
+  bool get _mayWork => !_isDisposed && (_isOn || _asked > 0);
+
+  Future<void> _wake() {
+    _isStale = true;
+    return _isWorking ? _work : _work = _workOn();
+  }
+
+  Future<void> _workOn() async {
     _isWorking = true;
     _next?.cancel();
     try {
       while (_isStale) {
         _isStale = false;
-        while (_isOn && await _uploadNext()) {}
+        if (_stock case final stock? when !_mayWork) await _look(stock);
+        while (_mayWork && await _uploadNext()) {}
       }
     } on Object {
       // The storage may be full or damaged. Nothing is lost, but trying the same
@@ -116,12 +150,24 @@ class ServerUploads {
       _rest();
     } finally {
       _isWorking = false;
+      // Whoever plans the next work has to know it, also when another phone
+      // handed something over while nobody looks at this one.
+      if (_told != _waiting) _tell();
     }
   }
 
-  /// Returns true when there may be more to do right away.
-  Future<bool> _uploadNext() async {
-    final stock = _stock ??= await _openOnce();
+  /// Whether something waits, and whether an SOS does.
+  (bool, bool) get _waiting => (_nextWorkAt != null, _hasUrgent);
+  var _told = (false, false);
+
+  void _tell() {
+    if (_isDisposed) return;
+    _told = _waiting;
+    _onChange();
+  }
+
+  /// What can leave now, the most important first.
+  Future<List<UploadItem>> _look(UploadStock stock) async {
     final items = await stock.load();
     final now = _clock();
     final ready = [
@@ -130,12 +176,26 @@ class ServerUploads {
             !_refusals.contains(item, deviceId: _serverName, now: now))
           item,
     ];
+    _hasUrgent = items.any((item) => item.priority == MessagePriority.critical);
+    _nextWorkAt = switch (items) {
+      [] => null,
+      _ when ready.isNotEmpty => now,
+      // They wait for their turn, or until the server is asked once more.
+      _ => _turnOf(items, now),
+    };
+    return ready;
+  }
+
+  /// Returns true when there may be more to do right away.
+  Future<bool> _uploadNext() async {
+    final stock = _stock ??= await _openOnce();
+    final ready = await _look(stock);
     if (ready.isEmpty) {
-      // Some may wait for their turn, or until the server is asked once more.
-      if (items.isNotEmpty) _lookAgain(longestPause);
+      if (_nextWorkAt != null) _lookAgain(RetryPause.longest);
       return false;
     }
     if (!await _mayTry(ready.first)) {
+      _nextWorkAt = _pause.endsAt ?? _nextWorkAt;
       _lookAgain(internetCheck);
       return false;
     }
@@ -156,6 +216,14 @@ class ServerUploads {
     if (chosen.isEmpty) return true;
     return _handOver(stock, chosen);
   }
+
+  /// The first turn of all. Without one, the server refused it a moment ago.
+  static DateTime _turnOf(List<UploadItem> items, DateTime now) => items
+      .map(
+        (item) =>
+            item.leavesAt.isAfter(now) ? item.leavesAt : now.add(_refusedRest),
+      )
+      .reduce((a, b) => a.isBefore(b) ? a : b);
 
   Future<bool> _handOver(
     UploadStock stock,
@@ -204,18 +272,19 @@ class ServerUploads {
       _rest(const ServerException(ServerProblem.notBelieved));
       return false;
     }
-    _endPause();
-    _failures = 0;
+    _pause
+      ..end()
+      ..forgetFailures();
     _tried.clear();
     _problem = null;
     _answeredAt = _clock();
-    if (!_isDisposed) _onChange();
+    _tell();
     return true;
   }
 
   Future<UploadStock> _openOnce() async {
     final stock = await _openStock();
-    _changes = stock.changes.listen((_) => _wake());
+    _changes = stock.changes.listen((_) => unawaited(_wake()));
     return stock;
   }
 
@@ -225,9 +294,9 @@ class ServerUploads {
     final before = _internet;
     final internet = _internet = await _readInternet();
     if (internet == InternetAccess.none) return false;
-    if (_pause == null) return true;
+    if (!_pause.isOn) return true;
     if (internet != null && before != null && internet.index > before.index) {
-      _failures = 0;
+      _pause.forgetFailures();
       return true;
     }
     return first.priority == MessagePriority.critical &&
@@ -238,40 +307,23 @@ class ServerUploads {
   /// a problem.
   void _rest([ServerException? error]) {
     if (_isDisposed) return;
-    _failures++;
-    final doubled = firstPause * pow(2, min(_failures - 1, 10)).toInt();
-    var length = switch (error?.problem) {
-      ServerProblem.refused => longestPause,
-      _ => doubled < longestPause ? doubled : longestPause,
-    };
-    // Not all phones come back at once after the server had a problem.
-    length *= 0.8 + _random.nextDouble() * 0.4;
-    if (error?.comeAgainAfter case final asked? when asked > length) {
-      length = asked < longestPause ? asked : longestPause;
-    }
-    _pause?.cancel();
-    _pause = Timer(length, () {
-      _endPause();
-      _wake();
-    });
-    _nextTryAt = _clock().add(length);
+    _pause.begin(
+      () => unawaited(_wake()),
+      asked: error?.comeAgainAfter,
+      isLongest: error?.problem == ServerProblem.refused,
+    );
+    _nextWorkAt = _pause.endsAt;
     // To have to wait after many answers is no problem.
     if (error?.problem case final it? when it != ServerProblem.busy) {
       _problem = it;
     }
     _lookAgain(internetCheck);
-    _onChange();
-  }
-
-  void _endPause() {
-    _pause?.cancel();
-    _pause = null;
-    _nextTryAt = null;
+    _tell();
   }
 
   void _lookAgain(Duration after) {
     _next?.cancel();
-    if (_isOn) _next = Timer(after, _wake);
+    if (_isOn) _next = Timer(after, () => unawaited(_wake()));
   }
 
   void _refuse(UploadItem item) => _refusals.add(

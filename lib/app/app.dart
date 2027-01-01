@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rescue_device/rescue_device.dart';
 import 'package:rescue_mesh_transport/mesh_transport.dart';
 
 import '../core/security/session_proof.dart';
@@ -10,7 +11,7 @@ import '../features/account/account.dart';
 import '../features/delivery_tracking/delivery_tracking.dart';
 import '../features/diagnostics/diagnostics.dart';
 import '../features/mesh_status/mesh_status.dart';
-import '../features/server_upload/server_upload.dart';
+import '../features/synchronisation/synchronisation.dart';
 import '../l10n/report_travel.dart';
 import '../l10n/texts.dart';
 import 'app_services.dart';
@@ -18,6 +19,7 @@ import 'app_settings.dart';
 import 'config/app_environment.dart';
 import 'foundation/foundation_status.dart';
 import 'router/rescue_shell.dart';
+import 'server_work.dart';
 import 'silent_mode.dart';
 import 'theme/rescue_theme.dart';
 
@@ -65,15 +67,15 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
         : SearchProfile.normal,
     notice: _searchNotice,
   )..addListener(_showNearby);
-  late final _uploads = switch (_services.upload) {
-    null => null,
-    (:final server, :final openStock) => ServerUploads(
-      server: server,
-      openStock: openStock,
-      readInternet: () async => (await _services.device.read()).internet,
-      onChange: () => unawaited(_phoneStatus.refresh()),
-    ),
-  };
+  late final _work = ServerWork(
+    _services,
+    settings: _settings,
+    onUploaded: () {
+      unawaited(_phoneStatus.refresh());
+      _planWork();
+    },
+    onSynchronised: _showUpdates,
+  );
   late final _account = switch (_services.account) {
     null => null,
     (:final keeper, :final lock) => AccountController(
@@ -81,6 +83,22 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
       lock: lock,
     ),
   };
+  late final _updates = switch ((_work.sync, _services.sync, _account)) {
+    (final sync?, (server: _, :final openStock), _?) => UpdatesController(
+      sync: sync,
+      account: _services.account!.keeper,
+      openStock: openStock,
+    ),
+    _ => null,
+  };
+  StreamSubscription<void>? _internetChanges;
+
+  /// Who was signed in when the work with the servers looked last.
+  String? _session;
+
+  /// What Android knows about the next work: whether something waits, and whether
+  /// an SOS does.
+  (bool, bool)? _planned;
   bool _isVisible = false;
   late final AppLifecycleListener _lifecycle;
   static const _hiddenCheckInterval = Duration(minutes: 15);
@@ -97,7 +115,20 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
     _settings.addListener(_turnSearch);
     unawaited(_settings.load());
     unawaited(_reports.load());
+    _account?.addListener(_showAccount);
     unawaited(_account?.load());
+    _internetChanges = _services.device.internetChanges.listen((_) {
+      _work.internetChanged();
+      if (_isVisible) unawaited(_phoneStatus.refresh());
+    });
+    unawaited(
+      _services.device.takeWork(
+        _workWhenAsked,
+        // The app goes on as long as it may.
+        onStop: () {},
+        hasScreen: true,
+      ),
+    );
     _lifecycle = AppLifecycleListener(
       onShow: _startMeasuring,
       onHide: _stopMeasuring,
@@ -145,6 +176,40 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
     _account?.hideApp();
     _isVisible = false;
     _showSos();
+    _planWork(isHiding: true);
+  }
+
+  /// Android asks for it while nobody looks at the app.
+  Future<PlannedWork?> _workWhenAsked(int failures) async {
+    await _work.workOnce();
+    _planned = _kindOfWork;
+    return _work.nextWork(isClosing: false);
+  }
+
+  (bool, bool) get _kindOfWork => (_work.hasWaiting, _work.hasUrgent);
+
+  /// From now on Android has to send what waits. While the app is open, this is
+  /// only for the case that the phone goes off.
+  void _planWork({bool isHiding = false}) {
+    if (!isHiding && _kindOfWork == _planned) return;
+    _planned = _kindOfWork;
+    unawaited(
+      _services.device.planWork(_work.nextWork(isClosing: !_isVisible)),
+    );
+  }
+
+  /// A round ended or began. It may have learned something about the account.
+  void _showUpdates() {
+    unawaited(_updates?.refresh());
+    unawaited(_account?.reread());
+    _planWork();
+  }
+
+  void _showAccount() {
+    final account = _account!;
+    if (account.isLoading || account.account?.session == _session) return;
+    _session = account.account?.session;
+    _work.sync?.accountChanged();
   }
 
   void _showPhoneStatus() {
@@ -159,7 +224,7 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
   void _showSos() {
     final hasSos = _reports.activeSos(DateTime.now()) != null;
     _nearby.hurry(isUrgent: hasSos);
-    _uploads?.turn(isOn: _isVisible || hasSos);
+    _work.turn(isVisible: _isVisible, hasSos: hasSos);
   }
 
   void _showNearby() =>
@@ -190,7 +255,9 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
   void dispose() {
     _lifecycle.dispose();
     _measuring?.cancel();
-    _uploads?.dispose();
+    unawaited(_internetChanges?.cancel());
+    _work.dispose();
+    _updates?.dispose();
     _account?.dispose();
     _phoneStatus.dispose();
     _reports.dispose();
@@ -229,8 +296,9 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
         showsExamples: _config.showsExamples,
         settings: _settings,
         nearby: _nearby,
-        uploads: _uploads,
+        uploads: _work.uploads,
         account: _account,
+        updates: _updates,
       ),
     );
   }

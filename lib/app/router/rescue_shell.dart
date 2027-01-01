@@ -26,6 +26,7 @@ import '../../features/offline_maps/offline_maps.dart';
 import '../../features/onboarding/onboarding.dart';
 import '../../features/server_upload/server_upload.dart';
 import '../../features/settings/settings.dart';
+import '../../features/synchronisation/synchronisation.dart';
 import '../app_services.dart';
 import '../app_settings.dart';
 import '../foundation/foundation_status.dart';
@@ -45,6 +46,7 @@ class RescueShell extends StatefulWidget {
     required this.nearby,
     required this.uploads,
     required this.account,
+    required this.updates,
   });
 
   final FoundationStatusController foundationStatusController;
@@ -63,6 +65,9 @@ class RescueShell extends StatefulWidget {
 
   /// Null when this version knows no server that it could believe.
   final AccountController? account;
+
+  /// Null in the same case.
+  final UpdatesController? updates;
 
   @override
   State<RescueShell> createState() => _RescueShellState();
@@ -288,11 +293,37 @@ class _RescueShellState extends State<RescueShell> {
         onReadiness: _openReadiness,
         onAccess: switch (widget.account) {
           null => null,
-          final account => () => _open(AccountScreen(controller: account)),
+          final account => () => _open(_accountPage(account)),
         },
       ),
     ),
   );
+
+  Widget _accountPage(AccountController account) => switch (widget.updates) {
+    null => AccountScreen(controller: account),
+    final updates => ListenableBuilder(
+      listenable: updates,
+      builder: (context, _) => AccountScreen(
+        controller: account,
+        hasWaiting: updates.hasWaiting,
+        onUpdates: () => _open(_updatesPage(account, updates)),
+      ),
+    ),
+  };
+
+  /// It shows no more than the page of the account, so it locks with it.
+  Widget _updatesPage(AccountController account, UpdatesController updates) =>
+      ListenableBuilder(
+        listenable: Listenable.merge([account, widget.settings]),
+        builder: (context, _) => account.isLocked || account.account == null
+            ? AccountScreen(controller: account)
+            : UpdatesScreen(
+                controller: updates,
+                usesLittleData: widget.settings.usesLittleData,
+                onLittleData: (isOn) =>
+                    widget.settings.useLittleData(isOn: isOn),
+              ),
+      );
 
   void _openPrivacy() {
     const policy = EvidencePolicy();

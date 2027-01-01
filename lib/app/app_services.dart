@@ -14,6 +14,7 @@ import '../features/diagnostics/diagnostics.dart';
 import '../features/incident_reporting/incident_reporting.dart';
 import '../features/mesh_status/mesh_status.dart';
 import '../features/server_upload/server_upload.dart';
+import '../features/synchronisation/synchronisation.dart';
 import 'config/app_environment.dart';
 
 /// The way to the coordination centre over the internet, and what is handed over.
@@ -21,6 +22,9 @@ typedef UploadWay = ({
   CoordinationServer server,
   Future<UploadStock> Function() openStock,
 });
+
+/// The way to the organisations of a member, and what waits for them.
+typedef SyncWay = ({SyncServer server, Future<SyncStock> Function() openStock});
 
 /// Who is signed in, and what keeps their organisation's data closed.
 typedef AccountWay = ({AccountKeeper keeper, AppLockController lock});
@@ -36,19 +40,27 @@ class AppServices {
     required this.openKnownPhones,
     required this.openMessageStock,
     this.upload,
+    this.sync,
     this.account,
+    this.closeStorage = _nothing,
     this.device = const RescueDevice(),
     this.transport = const NearbyTransport(),
     this.sessions = const NoiseSessions(),
   });
 
-  factory AppServices.onDevice(AppEnvironmentConfig config) {
+  /// [hasScreen] is false when Android started the app only for some work.
+  factory AppServices.onDevice(
+    AppEnvironmentConfig config, {
+    bool hasScreen = true,
+  }) {
     const device = RescueDevice();
     final storage = SharedDeviceStorage(
       // Only production builds may create reports that count as real.
       isExercise: !config.usesProductionData,
       centreKey: config.centreKey,
       centreServerId: config.centreServerId,
+      beforeOpening: hasScreen ? device.endWorkWithoutScreen : null,
+      isBrief: !hasScreen,
     );
     final secureStore = FlutterSecureKeyValueStore();
     final identities = SecureStorageDeviceIdentityRepository(
@@ -98,6 +110,18 @@ class AppServices {
         ),
         _ => null,
       },
+      sync: switch ((config.apiBaseUri, config.centreServerId)) {
+        (final address?, final serverId?) => (
+          server: HttpSyncServer(ServerConnection(address), serverId: serverId),
+          openStock: () async => StoredSyncStock(
+            (await storage.open()).messages,
+            signer: DeviceEnvelopeSigner(identities),
+            isExercise: !config.usesProductionData,
+          ),
+        ),
+        _ => null,
+      },
+      closeStorage: storage.close,
       account: switch ((config.apiBaseUri, config.centreServerId)) {
         // Without a server that this app believes, nobody can be registered.
         (final address?, final serverId?) => (
@@ -147,7 +171,13 @@ class AppServices {
   final UploadWay? upload;
 
   /// Null when this version knows no server that it could believe.
+  final SyncWay? sync;
+
+  /// Null in the same case.
   final AccountWay? account;
+
+  /// For work without a screen, which ends while the process may go on.
+  final Future<void> Function() closeStorage;
   final RescueDevice device;
 
   /// Reaches phones nearby. Another radio can replace it here.
@@ -155,4 +185,6 @@ class AppServices {
 
   /// Protects what is sent to them.
   final SecureSessions sessions;
+
+  static Future<void> _nothing() async {}
 }

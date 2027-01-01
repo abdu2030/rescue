@@ -101,14 +101,14 @@ The limits for a phone and a writer protect against mistakes, not against an att
 ## When a Phone Hands Reports Over
 
 - Only when the build has an address of a server and a key of a centre. A production build has no key yet, so it uploads nothing.
-- While the app is open, and during an SOS also with the screen off. With the app closed nothing is uploaded yet. That comes with WorkManager (SYNC-001).
+- While the app is open, and during an SOS also with the screen off. With the app closed, Android starts it without a screen as soon as there is internet, see "With the App Closed" in `synchronisation-v1.md` (SYNC-001). That is also for reports that another phone handed over in the meantime.
 - The most important first, and only messages of the same priority in one batch. So an SOS is not held up by a report that comes with it.
 - A report waits here for its turn as between phones: 10 seconds after an SOS, so that it can still be taken back, and at most 5 reports in 24 hours.
 - After a problem the phone waits 15 seconds, then twice as long each time, up to 15 minutes. Each pause is up to 20 % shorter or longer, so that not all phones come back in the same second.
 - A new SOS is tried at once in spite of a pause, one time. Better internet ends the pause.
-- Without internet the phone does not try. It looks again every 30 seconds.
+- Without internet the phone does not try. Android says when there is some, and the phone looks by itself every 30 seconds too.
 - The battery level changes nothing here, because these messages are small. Only phones nearby get less from an almost empty phone.
-- A refused message is offered again after 15 minutes, then less often, up to every 8 hours. Phones nearby still get it.
+- A refused message is offered again after 15 minutes, then less often, up to every 8 hours. With the app closed the phone does not remember how often that was, so it asks once an hour. Phones nearby still get it.
 
 ## Fixture
 
@@ -120,4 +120,4 @@ The limits for a phone and a writer protect against mistakes, not against an att
 - The server knows the internet address of a phone, and which device uploads. It stores neither. But reports that came in one batch have the same time of arrival, so whoever reads the storage can see that one phone brought them together.
 - A phone whose storage was damaged locks a report once more. If the server has the first copy already, it refuses the new one, and the writer gets the answer only when another phone brings it back.
 - A phone that carries a report goes on carrying it after the server has it, until it expires. It does not hand it over a second time.
-- The app was tested together with a server on the same computer, not with phones and not over the internet. There is no public server yet.
+- The app was tested together with a server on the same computer, not with phones, not with the app closed, and not over the internet. There is no public server yet.

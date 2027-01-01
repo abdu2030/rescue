@@ -36,6 +36,9 @@ class RescueMeshTransportPlugin :
     private val main = Handler(Looper.getMainLooper())
     private var activity: ActivityPluginBinding? = null
 
+    /** The app can also run without a screen, for other work. */
+    private var startedService = false
+
     /** Waits for the answer of the person. */
     private var asking: MethodChannel.Result? = null
 
@@ -63,7 +66,7 @@ class RescueMeshTransportPlugin :
         // Nobody is left who could decide about other phones.
         radio.stop()
         sessions.stop()
-        SearchService.stop()
+        if (startedService) SearchService.stop()
     }
 
     private fun tell(event: String, about: Map<String, Any>) {
@@ -116,6 +119,7 @@ class RescueMeshTransportPlugin :
             SearchService.stop()
             return true
         }
+        startedService = true
         return SearchService.start(
             context,
             channel = call.argument<String>("channel")!!,

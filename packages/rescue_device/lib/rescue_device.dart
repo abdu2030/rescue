@@ -9,6 +9,7 @@ class RescueDevice {
   const RescueDevice();
 
   static const _channel = MethodChannel('org.rescuemesh.device');
+  static const _internet = EventChannel('org.rescuemesh.device/internet');
 
   /// Never throws. What cannot be read stays null.
   Future<DeviceReading> read() async {
@@ -26,12 +27,51 @@ class RescueDevice {
       batteryPercent: values['batteryPercent'] as int?,
       isCharging: values['isCharging'] as bool?,
       internet: InternetAccess.values.asNameMap()[values['internet']],
+      isMetered: values['isMetered'] as bool?,
       canRecordSound: values['canRecordSound'] as bool?,
       appVersion: values['appVersion'] as String?,
       systemVersion: values['systemVersion'] as String?,
       model: values['model'] as String?,
     );
   }
+
+  /// Fires when a network comes or goes, or begins to reach the internet.
+  Stream<void> get internetChanges => _internet.receiveBroadcastStream();
+
+  /// Replaces the last plan. With null, Android does not start the app.
+  Future<void> planWork(PlannedWork? plan) =>
+      _open('planWork', plan == null ? null : _toMap(plan));
+
+  /// Does the planned [work] when its time has come. Its answer is the next
+  /// plan. [onStop] asks to end it soon, because Android or the person needs the
+  /// phone. [hasScreen] is false when Android started the app only for this.
+  Future<void> takeWork(
+    Future<PlannedWork?> Function(int failures) work, {
+    required void Function() onStop,
+    required bool hasScreen,
+  }) async {
+    _channel.setMethodCallHandler((call) async {
+      switch (call.method) {
+        case 'work':
+          final plan = await work(call.arguments as int);
+          return plan == null ? null : _toMap(plan);
+        case 'stopWork':
+          onStop();
+      }
+      return null;
+    });
+    await _open('takeWork', hasScreen);
+  }
+
+  /// Ends what runs without a screen, so that only one of the two has the
+  /// storage open. Waits for that, but not for long, because an SOS may wait.
+  Future<void> endWorkWithoutScreen() => _open('endWorkWithoutScreen', null);
+
+  static Map<String, Object> _toMap(PlannedWork plan) => {
+    'afterMilliseconds': plan.after.inMilliseconds,
+    'isUrgent': plan.isUrgent,
+    'failures': plan.failures,
+  };
 
   /// Returns false when this phone has no such page.
   Future<bool> openSettings(SettingsPage page) =>
@@ -49,7 +89,7 @@ class RescueDevice {
   /// Lets the person choose an app for [text]. Returns false when there is none.
   Future<bool> shareText(String text) => _open('shareText', text);
 
-  Future<bool> _open(String method, Object argument) async {
+  Future<bool> _open(String method, Object? argument) async {
     try {
       return await _channel.invokeMethod<bool>(method, argument) ?? false;
     } on PlatformException {

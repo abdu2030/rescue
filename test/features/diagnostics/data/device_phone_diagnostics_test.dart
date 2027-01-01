@@ -322,7 +322,7 @@ List<String> _encodings(Uint8List bytes) => [
   bytes.join(', '),
 ];
 
-class _FakeDevice implements RescueDevice {
+class _FakeDevice extends RescueDevice {
   const _FakeDevice();
 
   @override

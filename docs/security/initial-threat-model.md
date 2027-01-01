@@ -147,6 +147,7 @@ Initial retention policy until jurisdiction-specific rules are defined:
 - Delivery events: keep as audit evidence for the related report while the report remains active.
 - Diagnostics exports: generate redacted, user-initiated exports only; do not auto-upload.
 - Map packages: expire by package metadata and remove when revoked or superseded.
+- What an organisation shares: on the phone until signing out or blocking, or until the organisation does not want this phone any more. What the person told it: 7 days after it expired.
 - Accounts: on the phone until signing out or blocking. On the server the e-mail address, roles, phones with their names and the time when they were last online, and the audit list. Nothing deletes them yet. A schedule must be set with the organisation before real use.
 - When a member can help: on the server only the latest one for each person, organisation, and area, until the next one, or until the person loses the area or leaves the organisation. The number, time, and signature of each command stay for 30 days, so that none counts twice. The audit list keeps for good who wrote a command, from which phone, for which organisation, and when, but not what it said.
 - Secrets and tokens: keep only in secure runtime storage; rotate on suspected exposure.
@@ -250,8 +251,9 @@ When a build has the address of a server and the key of a centre, the phone hand
 - Outside of development the address must begin with `https`. The app checks certificates as Android does and accepts no others. It does not follow a server to another address, and it reads at most 256 KB of an answer.
 - A sign-in page of a Wi-Fi network, or a false server with a valid certificate, can hold reports back but not confirm them. The phone then says that it did not reach the coordination centre, and goes on over other phones.
 - Whoever signs in tells the server which device is theirs. The server can then see which reports are from this person, and when the phone was online. "Access for organisations" says so before signing in, and "What this phone keeps" says it too. Of guests the server knows only a device id.
-- Uploading uses mobile data. At most 512 KB go in one request, an SOS needs about 1 KB, and photos are not uploaded yet.
-- What a member tells an organisation is not locked, because the server has to apply it, see `docs/protocol/synchronisation-v1.md`. `https` protects it on the way, and whoever runs the server can read it. So nothing about an incident, a place, or the health of a person may go this way before it is decided who may open it. The app sends nothing of this kind yet.
+- Uploading uses mobile data. At most 512 KB go in one request, an SOS needs about 1 KB, and photos are not uploaded yet. With "Use little mobile data" a phone of a member fetches nothing by itself over a connection that costs money.
+- With the app closed, Android starts it without a screen when something waits, and once an hour for somebody who is signed in. It shows nothing and asks for nothing. The server can see from that when this phone is online. A guest from whom nothing waits has no such job.
+- What a member tells an organisation is not locked, because the server has to apply it, see `docs/protocol/synchronisation-v1.md`. `https` protects it on the way, and whoever runs the server can read it. So nothing about an incident, a place, or the health of a person may go this way before it is decided who may open it. The app sends only how long somebody can help, and "What this phone keeps" says who can read it.
 
 ## Security Requirements for Future Implementation
 

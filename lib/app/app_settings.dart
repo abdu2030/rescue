@@ -12,6 +12,7 @@ class AppSettings extends ChangeNotifier {
   static const _displayKey = 'rescuemesh.settings.display';
   static const _handKey = 'rescuemesh.settings.hand';
   static const _searchKey = 'rescuemesh.settings.search';
+  static const _dataKey = 'rescuemesh.settings.data';
   static const _left = 'left';
   static const _right = 'right';
   static const _on = 'on';
@@ -21,6 +22,7 @@ class AppSettings extends ChangeNotifier {
   ThemeMode _display = ThemeMode.light;
   bool _isLeftHanded = false;
   bool? _searchesForPhones;
+  bool _usesLittleData = false;
   bool _isNotKept = false;
 
   /// The keys of what the person chose before [load] was complete.
@@ -36,6 +38,10 @@ class AppSettings extends ChangeNotifier {
   /// until that is known, so that the radio does not start too early.
   bool? get searchesForPhones => _searchesForPhones;
 
+  /// Whether mobile data costs this person too much for more than what has to be
+  /// sent.
+  bool get usesLittleData => _usesLittleData;
+
   /// True when the last choice is lost as soon as the app closes.
   bool get isNotKept => _isNotKept;
 
@@ -44,10 +50,12 @@ class AppSettings extends ChangeNotifier {
       final display = await _store.read(_displayKey);
       final hand = await _store.read(_handKey);
       final search = await _store.read(_searchKey);
+      final data = await _store.read(_dataKey);
       if (!_changed.contains(_displayKey)) {
         _display = ThemeMode.values.asNameMap()[display] ?? _display;
       }
       if (!_changed.contains(_handKey)) _isLeftHanded = hand == _left;
+      if (!_changed.contains(_dataKey)) _usesLittleData = data == _on;
       _searchesForPhones ??= search != _off;
     } on Object {
       _searchesForPhones ??= true;
@@ -68,6 +76,11 @@ class AppSettings extends ChangeNotifier {
   Future<void> searchForPhones({required bool isOn}) {
     _searchesForPhones = isOn;
     return _keep(_searchKey, isOn ? _on : _off);
+  }
+
+  Future<void> useLittleData({required bool isOn}) {
+    _usesLittleData = isOn;
+    return _keep(_dataKey, isOn ? _on : _off);
   }
 
   Future<void> _keep(String key, String value) async {

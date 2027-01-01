@@ -19,6 +19,7 @@ import android.view.WindowManager
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
+import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 
@@ -30,6 +31,8 @@ class RescueDevicePlugin :
     ActivityAware,
     MethodChannel.MethodCallHandler {
     private lateinit var channel: MethodChannel
+    private lateinit var internetChannel: EventChannel
+    private lateinit var internetChanges: InternetChanges
     private lateinit var context: Context
     private var activity: Activity? = null
     private var isSilent = false
@@ -38,11 +41,35 @@ class RescueDevicePlugin :
         context = binding.applicationContext
         channel = MethodChannel(binding.binaryMessenger, "org.rescuemesh.device")
         channel.setMethodCallHandler(this)
+        internetChannel = EventChannel(binding.binaryMessenger, "org.rescuemesh.device/internet")
+        internetChanges = InternetChanges(connectivity)
+        internetChannel.setStreamHandler(internetChanges)
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         channel.setMethodCallHandler(null)
+        internetChannel.setStreamHandler(null)
+        internetChanges.onCancel(null)
+        Worker.left(this)
     }
+
+    /** [onEnd] gets the next plan. Without an answer the work is not done. */
+    internal fun work(failures: Int, onEnd: (isDone: Boolean, plan: Plan?) -> Unit) {
+        channel.invokeMethod(
+            "work",
+            failures,
+            object : MethodChannel.Result {
+                override fun success(result: Any?) = onEnd(true, result as Plan?)
+
+                override fun error(code: String, message: String?, details: Any?) =
+                    onEnd(false, null)
+
+                override fun notImplemented() = onEnd(false, null)
+            },
+        )
+    }
+
+    internal fun stopWork() = channel.invokeMethod("stopWork", null)
 
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
         activity = binding.activity
@@ -67,6 +94,17 @@ class RescueDevicePlugin :
             "openDialer" -> result.success(
                 open(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", call.arguments as String, null))),
             )
+            "planWork" -> {
+                // Android would stop the work that is under way. It ends with a
+                // plan of its own.
+                if (!Worker.isWorking) planWork(context, call.arguments as Plan?)
+                result.success(true)
+            }
+            "takeWork" -> {
+                result.success(true)
+                Worker.take(this, hasScreen = call.arguments as Boolean)
+            }
+            "endWorkWithoutScreen" -> Worker.endWithoutScreen { result.success(true) }
             "setSilent" -> {
                 isSilent = call.arguments as Boolean
                 result.success(applySilence())
@@ -99,6 +137,7 @@ class RescueDevicePlugin :
             "batteryPercent" to battery?.let(::percent),
             "isCharging" to battery?.let { it.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0 },
             "internet" to internet(),
+            "isMetered" to connectivity.isActiveNetworkMetered,
             "canRecordSound" to (
                 context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
                     PackageManager.PERMISSION_GRANTED
@@ -115,9 +154,11 @@ class RescueDevicePlugin :
         return if (level < 0 || scale <= 0) null else level * 100 / scale
     }
 
+    private val connectivity: ConnectivityManager
+        get() = context.getSystemService(ConnectivityManager::class.java)
+
     private fun internet(): String {
-        val manager = context.getSystemService(ConnectivityManager::class.java)
-        val network = manager.getNetworkCapabilities(manager.activeNetwork)
+        val network = connectivity.getNetworkCapabilities(connectivity.activeNetwork)
         return when {
             network == null -> "none"
             network.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) -> "working"

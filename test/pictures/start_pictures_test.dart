@@ -51,6 +51,7 @@ void main() {
       nearby: lookNearby(FakeMeshTransport()),
       uploads: null,
       account: null,
+      updates: null,
     );
   }
 

@@ -36,6 +36,10 @@ AppServices guestServices({
   FakeMeshTransport? transport,
   MemorySecureStore? settingsStore,
   UploadWay? upload,
+  SyncWay? sync,
+  AccountWay? account,
+  RescueDevice device = const _ReadyDevice(),
+  Future<void> Function()? closeStorage,
 }) => AppServices(
   reportingStorage: IncidentReportingStorage(
     openEncrypted: () async => IncidentReportingServices(
@@ -57,20 +61,24 @@ AppServices guestServices({
   settingsStore: settingsStore ?? MemorySecureStore(),
   transport: transport ?? FakeMeshTransport(),
   sessions: FakeSecureSessions('own'),
-  device: const _ReadyDevice(),
+  device: device,
   identities: MemoryDeviceIdentities(),
   openKnownPhones: () async => FakeKnownPhones(),
   openMessageStock: () async => FakeMessageStock(),
   upload: upload,
-  account: (
-    keeper: keeperFor(
-      FakeAccountServer(clock: DateTime.now)..hasAccount = false,
-      store: MemorySecureStore(),
-      identities: MemoryDeviceIdentities(),
-      serverId: 'dev_nobody',
-    ),
-    lock: AppLockController(authenticator: FakeUnlock()),
-  ),
+  sync: sync,
+  closeStorage: closeStorage ?? () async {},
+  account:
+      account ??
+      (
+        keeper: keeperFor(
+          FakeAccountServer(clock: DateTime.now)..hasAccount = false,
+          store: MemorySecureStore(),
+          identities: MemoryDeviceIdentities(),
+          serverId: 'dev_nobody',
+        ),
+        lock: AppLockController(authenticator: FakeUnlock()),
+      ),
 );
 
 /// Tests have no Android that could answer.
@@ -79,4 +87,7 @@ class _ReadyDevice extends RescueDevice {
 
   @override
   Future<DeviceReading> read() async => readyDevice;
+
+  @override
+  Stream<void> get internetChanges => const Stream.empty();
 }

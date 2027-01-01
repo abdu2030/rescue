@@ -1,0 +1,44 @@
+import 'dart:async';
+
+import 'package:rescue_device/rescue_device.dart';
+
+import 'fake_phone_diagnostics.dart';
+
+/// Android, as the test wants it.
+class FakeRescueDevice extends RescueDevice {
+  DeviceReading reading = readyDevice;
+
+  /// Every plan, null when nothing has to be done.
+  final plans = <PlannedWork?>[];
+  final _internet = StreamController<void>.broadcast();
+
+  /// What the app does when Android starts it.
+  late Future<PlannedWork?> Function(int failures) work;
+  late void Function() stopWork;
+  late bool hasScreen;
+
+  void changeInternet(InternetAccess internet, {bool isMetered = false}) {
+    reading = DeviceReading(internet: internet, isMetered: isMetered);
+    _internet.add(null);
+  }
+
+  @override
+  Future<DeviceReading> read() async => reading;
+
+  @override
+  Stream<void> get internetChanges => _internet.stream;
+
+  @override
+  Future<void> planWork(PlannedWork? plan) async => plans.add(plan);
+
+  @override
+  Future<void> takeWork(
+    Future<PlannedWork?> Function(int failures) work, {
+    required void Function() onStop,
+    required bool hasScreen,
+  }) async {
+    this.work = work;
+    stopWork = onStop;
+    this.hasScreen = hasScreen;
+  }
+}
