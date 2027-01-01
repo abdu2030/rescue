@@ -39,7 +39,7 @@ Signing in gives a random secret of 256 bits. The phone sends it as `Authorizati
 | On a phone that proved its key | After 30 days | After 90 days |
 | Everywhere else | After 1 hour | After 12 hours |
 
-Inviting, removing a member, and blocking a phone need a password that was typed in the last 10 minutes. Otherwise the answer is `passwordNeeded`, and `confirm` takes the password again.
+Inviting, changing the areas of a member, removing a member, and blocking a phone need a password that was typed in the last 10 minutes. Otherwise the answer is `passwordNeeded`, and `confirm` takes the password again.
 
 ## Registering a Phone
 
@@ -95,6 +95,7 @@ The answer to a registration, and to `GET /api/mobile/authorisation`, is signed 
         "organisationId": "org_fire",
         "organisationName": "Fire brigade",
         "role": "responder",
+        "regionIds": ["region_addis_bole"],
         "expiresAt": "2026-08-09T09:00:00.000Z"
       }
     ]
@@ -107,6 +108,7 @@ The answer to a registration, and to `GET /api/mobile/authorisation`, is signed 
 - The app believes it only from the server that is built in (`AppEnvironmentConfig.centreServerId`), for its own device id, and for the same kind of use (`exercise`).
 - **The phone never compares its clock with that of the server**, because clocks of phones are often wrong. It counts the time since the snapshot arrived.
 - The phone remembers the latest time that it saw. When its clock is more than five minutes before that, the snapshot has expired until the internet is back. So nobody gains time by turning the clock back.
+- `regionIds` are the areas that the member is limited to, see [Areas](synchronisation-v1.md#areas). Empty means the whole organisation.
 - A role that the app does not know allows nothing, and the other grants still count.
 - The app asks for a new one when it is opened or comes back, once an hour at most.
 
@@ -142,6 +144,7 @@ The answer to a registration, and to `GET /api/mobile/authorisation`, is signed 
 | `GET /api/mobile/sync/pull` | A registered phone | What is new in one of them |
 | `POST /api/organisations/:id/invitations` | Administrator, new password | `{email, role}` → `{code, expiresAt}` |
 | `GET /api/organisations/:id/members` | Administrator | `{members: […]}` |
+| `PUT /api/organisations/:id/members/:accountId/regions` | Administrator, new password | `{regionIds}`, 20 at most and each one once → 204. Empty for the whole organisation |
 | `DELETE /api/organisations/:id/members/:accountId` | Administrator, new password | 204. Not for the last administrator |
 | `GET /api/organisations/:id/devices` | Administrator | `{devices: […]}` of all members |
 
@@ -171,7 +174,7 @@ When no answer comes, the server may have done it nevertheless. An invitation ca
 
 ## What the Server Writes Down
 
-`audit_events` in `accounts.sqlite` has one line for each: organisation made, invitation made and accepted, account made, sign-in, wrong password, device registered, signed out and blocked, authorisation given, and member removed. It names who did it by account id, and when. Triggers refuse to change or delete a line. It has no e-mail addresses: not of a person who was only invited, and not one that somebody typed and that has no account.
+`audit_events` in `accounts.sqlite` has one line for each: organisation made, invitation made and accepted, account made, sign-in, wrong password, device registered, signed out and blocked, authorisation given, areas of a member changed, and member removed. Commands of members are there too, see `synchronisation-v1.md`. It names who did it by account id, and when. Triggers refuse to change or delete a line. It has no e-mail addresses: not of a person who was only invited, and not one that somebody typed and that has no account.
 
 ## Fixture
 

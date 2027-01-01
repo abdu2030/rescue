@@ -21,14 +21,16 @@ export interface NewInvitation {
   expiresAt: string;
 }
 
-export type MemberView = Pick<Membership, "accountId" | "email" | "role"> & {
-  since: string;
-};
+export type MemberView = Pick<
+  Membership,
+  "accountId" | "email" | "role" | "regionIds"
+> & { since: string };
 
 export type MemberDeviceView = Omit<DeviceView, "isThisDevice"> &
   Pick<Membership, "accountId" | "email">;
 
 const invitationLifetime = 7 * 24 * 60 * 60 * 1000;
+export const mostRegions = 20;
 
 /** What an administrator does. Everybody else gets the same answer as a stranger. */
 @Injectable()
@@ -91,10 +93,11 @@ export class OrganisationsService {
     this.requireAdministrator(session, organisationId);
     return this.store
       .membersOf(organisationId)
-      .map(({ accountId, email, role, since }) => ({
+      .map(({ accountId, email, role, regionIds, since }) => ({
         accountId,
         email,
         role,
+        regionIds,
         since: new Date(since).toISOString(),
       }));
   }
@@ -110,6 +113,41 @@ export class OrganisationsService {
       );
   }
 
+  /** Limits a member to areas, or to none. The phones learn it as below. */
+  setRegions(
+    session: Session,
+    organisationId: string,
+    accountId: string,
+    body: unknown,
+    now = new Date(),
+  ): void {
+    this.requireAdministrator(session, organisationId);
+    requirePassword(session, now);
+    const regionIds = hasOnly(body, ["regionIds"])
+      ? readRegions(body.regionIds)
+      : null;
+    if (!regionIds) throw new Refusal("notValid");
+    this.store.atOnce(() => {
+      const member = this.memberOf(organisationId, accountId);
+      this.store.setRegions(accountId, organisationId, regionIds);
+      // Nobody speaks for an area that is not theirs any more.
+      const stays = availabilitiesOf({ accountId, regionIds });
+      for (const subject of availabilitiesOf(member)) {
+        if (!stays.includes(subject)) {
+          this.changes.remove(organisationId, subject);
+        }
+      }
+      this.store.note({
+        at: now.getTime(),
+        action: "member.regionsChanged",
+        actorId: session.accountId,
+        organisationId,
+        target: accountId,
+        detail: regionIds.join(" "),
+      });
+    });
+  }
+
   /**
    * The phones of the person learn it when they ask for a new authorisation, and
    * without internet when the old one ends.
@@ -123,16 +161,15 @@ export class OrganisationsService {
     this.requireAdministrator(session, organisationId);
     requirePassword(session, now);
     this.store.atOnce(() => {
-      const member = this.store
-        .membersOf(organisationId)
-        .find((member) => member.accountId === accountId);
-      if (!member) throw new Refusal("notFound");
+      const member = this.memberOf(organisationId, accountId);
       if (this.store.isLastAdministrator(accountId, organisationId)) {
         throw new Refusal("lastAdministrator");
       }
       this.store.removeMembership(accountId, organisationId);
       // Nobody should ask a person for help who is no member any more.
-      this.changes.remove(organisationId, availabilityOf(accountId));
+      for (const subject of availabilitiesOf(member)) {
+        this.changes.remove(organisationId, subject);
+      }
       this.store.note({
         at: now.getTime(),
         action: "member.removed",
@@ -142,6 +179,14 @@ export class OrganisationsService {
         detail: member.role,
       });
     });
+  }
+
+  private memberOf(organisationId: string, accountId: string): Membership {
+    const member = this.store
+      .membersOf(organisationId)
+      .find((member) => member.accountId === accountId);
+    if (!member) throw new Refusal("notFound");
+    return member;
   }
 
   private requireAdministrator(session: Session, organisationId: string): void {
@@ -181,4 +226,28 @@ export class OrganisationsService {
     });
     return { code, expiresAt: new Date(expiresAt).toISOString() };
   }
+}
+
+/** What the person can have said about when they can help. */
+function availabilitiesOf({
+  accountId,
+  regionIds,
+}: Pick<Membership, "accountId" | "regionIds">): string[] {
+  return regionIds.length === 0
+    ? [availabilityOf(accountId)]
+    : regionIds.map((regionId) => availabilityOf(accountId, regionId));
+}
+
+/** In one order, so that the same areas are always the same. */
+function readRegions(value: unknown): string[] | null {
+  return Array.isArray(value) &&
+    value.length <= mostRegions &&
+    new Set(value).size === value.length &&
+    value.every(
+      (regionId): regionId is string =>
+        typeof regionId === "string" &&
+        /^region_[a-z0-9_]{1,60}$/.test(regionId),
+    )
+    ? value.sort()
+    : null;
 }

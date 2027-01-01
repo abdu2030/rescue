@@ -8,4 +8,6 @@ module.exports = {
   collectCoverageFrom: ['src/**/*.ts'],
   coverageDirectory: './coverage',
   testEnvironment: 'node',
+  // Passwords are slow on purpose, and slower on a busy computer.
+  testTimeout: 20000,
 };

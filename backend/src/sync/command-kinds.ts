@@ -1,4 +1,3 @@
-import { Role } from "../protocol/authorisation-snapshot";
 import { hasOnly } from "../protocol/message-envelope";
 
 /**
@@ -14,13 +13,15 @@ export interface CommandKind {
   isContent(payload: unknown): payload is CommandContent;
 
   /** What it is about. The latest command about it counts. */
-  subjectOf(accountId: string): string;
+  subjectOf(accountId: string, regionId?: string): string;
 }
 
 const mostAvailableMinutes = 7 * 24 * 60;
 
-export function availabilityOf(accountId: string): string {
-  return `availability/${accountId}`;
+/** A subject belongs to one area for ever, so who may read it never changes. */
+export function availabilityOf(accountId: string, regionId?: string): string {
+  const subject = `availability/${accountId}`;
+  return regionId === undefined ? subject : `${subject}/${regionId}`;
 }
 
 /** By `payloadType`. The lowest level of each is in `minimumTrustLevels`. */
@@ -38,11 +39,3 @@ export const commandKinds: ReadonlyMap<string, CommandKind> = new Map([
     },
   ],
 ]);
-
-/** What a role proves about the writer of a message. */
-export const provenTrustLevels: Readonly<Record<Role, number>> = {
-  volunteer: 2,
-  responder: 3,
-  coordinator: 3,
-  administrator: 3,
-};

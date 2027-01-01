@@ -120,10 +120,10 @@ Each kind of message has one audience. A phone neither stores nor passes on a me
 | `incident.sos.created.v1`, `incident.report.created.v1`, `incident.corrected.v1`, `incident.cancelled.v1`, `incident.attachment.added.v1` | `incident` |
 | `message.receipt.v1` | `device`. It proves nothing when it names another one than the writer of the message. Who may carry it is in [How a Receipt Comes Back](#how-a-receipt-comes-back) |
 | `public.alert.issued.v1` | `public` |
-| `member.availability.changed.v1` | `organisation`, and nothing else in it than the organisation |
+| `member.availability.changed.v1` | `organisation`, and nothing else in it than the organisation and `regionId` for a member with areas |
 
 - **Organisation and team:** only the server can check who is a member. So a message for an organisation goes straight to the server, see `synchronisation-v1.md`, and phones refuse such messages from each other. There is no type for a team yet.
-- **Place:** only an alert names a region. The place of a phone never decides whether it carries or hands over a message, and no phone tells another one where it is. When a region decides what is shown first, a place that is unknown, old, or not exact enough counts as inside. So a wrong place can show one alert too many, but never hide one. The app does not know its place yet, so nothing uses this rule today.
+- **Place:** only an alert names a region, and a command of a member with areas, see `synchronisation-v1.md`. The place of a phone never decides whether it carries or hands over a message, and no phone tells another one where it is. When a region decides what is shown first, a place that is unknown, old, or not exact enough counts as inside. So a wrong place can show one alert too many, but never hide one. The app does not know its place yet, so nothing uses this rule today.
 
 ## Expiry and Hop Limit
 

@@ -177,10 +177,11 @@ export class DevicesService {
       graceEndsAt,
       grants: this.store
         .membershipsOf(accountId)
-        .map(({ organisationId, organisationName, role }) => ({
+        .map(({ organisationId, organisationName, role, regionIds }) => ({
           organisationId,
           organisationName,
           role,
+          regionIds,
           expiresAt: graceEndsAt,
         })),
     };

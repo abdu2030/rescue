@@ -14,6 +14,9 @@ export interface RoleGrant {
   organisationName: string;
   role: Role;
 
+  /** The areas that the person is limited to. None means everywhere. */
+  regionIds: string[];
+
   /** A role never lasts longer than this, also when the phone is offline. */
   expiresAt: string;
 }

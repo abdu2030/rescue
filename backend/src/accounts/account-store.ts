@@ -47,6 +47,9 @@ export interface Membership {
   email: string;
   role: Role;
   since: number;
+
+  /** The areas that the person is limited to. None means everywhere. */
+  regionIds: string[];
 }
 
 export function isAdministrator({ role }: Membership): boolean {
@@ -64,6 +67,7 @@ export type AuditAction =
   | "organisation.created"
   | "invitation.created"
   | "invitation.accepted"
+  | "member.regionsChanged"
   | "member.removed"
   | "account.created"
   | "account.signedIn"
@@ -71,7 +75,9 @@ export type AuditAction =
   | "device.registered"
   | "device.signedOut"
   | "device.revoked"
-  | "authorisation.issued";
+  | "authorisation.issued"
+  | "command.accepted"
+  | "command.refused";
 
 export interface AuditEvent {
   at: number;
@@ -82,6 +88,12 @@ export interface AuditEvent {
   organisationId: string | null;
   target: string;
   detail: string | null;
+
+  /** The phone that sent a command. */
+  deviceId?: string | null;
+
+  /** The number that the phone knows the command by. */
+  correlationId?: string | null;
 }
 
 /**
@@ -110,6 +122,7 @@ export class AccountStore {
         organisation_id TEXT NOT NULL REFERENCES organisations (id),
         role TEXT NOT NULL,
         since INTEGER NOT NULL,
+        region_ids TEXT NOT NULL DEFAULT '[]',
         PRIMARY KEY (account_id, organisation_id)
       ) STRICT;
 
@@ -163,8 +176,12 @@ export class AccountStore {
         actor_id TEXT,
         organisation_id TEXT,
         target TEXT NOT NULL,
-        detail TEXT
+        detail TEXT,
+        device_id TEXT,
+        correlation_id TEXT
       ) STRICT;
+      CREATE INDEX IF NOT EXISTS refused_commands ON audit_events (device_id, at)
+        WHERE action = 'command.refused';
       CREATE TRIGGER IF NOT EXISTS audit_is_never_changed
         BEFORE UPDATE ON audit_events
         BEGIN SELECT RAISE(ABORT, 'Audit events never change.'); END;
@@ -191,6 +208,13 @@ export class AccountStore {
     ]);
   }
 
+  hasOrganisation(id: string): boolean {
+    return (
+      this.file.get(`SELECT 1 FROM organisations WHERE id = ?`, [id]) !==
+      undefined
+    );
+  }
+
   addAccount({ id, email, password }: Account, now: Date): void {
     this.file.run(`INSERT INTO accounts VALUES (?, ?, ?, ?)`, [
       id,
@@ -214,7 +238,7 @@ export class AccountStore {
     );
   }
 
-  /** Another role replaces the one before. */
+  /** Another role replaces the one before. The areas stay. */
   setMembership(
     accountId: string,
     organisationId: string,
@@ -222,9 +246,22 @@ export class AccountStore {
     now: Date,
   ): void {
     this.file.run(
-      `INSERT INTO memberships VALUES (?, ?, ?, ?)
+      `INSERT INTO memberships (account_id, organisation_id, role, since)
+       VALUES (?, ?, ?, ?)
        ON CONFLICT DO UPDATE SET role = excluded.role`,
       [accountId, organisationId, role, now.getTime()],
+    );
+  }
+
+  setRegions(
+    accountId: string,
+    organisationId: string,
+    regionIds: string[],
+  ): void {
+    this.file.run(
+      `UPDATE memberships SET region_ids = ?
+       WHERE account_id = ? AND organisation_id = ?`,
+      [JSON.stringify(regionIds), accountId, organisationId],
     );
   }
 
@@ -236,17 +273,29 @@ export class AccountStore {
   }
 
   membershipsOf(accountId: string): Membership[] {
-    return this.file.all<Membership>(
-      `${selectMemberships} WHERE account_id = ? ORDER BY organisation_id`,
-      [accountId],
+    return this.memberships(
+      "WHERE account_id = ? ORDER BY organisation_id",
+      accountId,
     );
   }
 
   membersOf(organisationId: string): Membership[] {
-    return this.file.all<Membership>(
-      `${selectMemberships} WHERE organisation_id = ? ORDER BY email`,
-      [organisationId],
+    return this.memberships(
+      "WHERE organisation_id = ? ORDER BY email",
+      organisationId,
     );
+  }
+
+  private memberships(which: string, id: string): Membership[] {
+    return this.file
+      .all<Omit<Membership, "regionIds"> & { regionIds: string }>(
+        `${selectMemberships} ${which}`,
+        [id],
+      )
+      .map((membership) => ({
+        ...membership,
+        regionIds: JSON.parse(membership.regionIds) as string[],
+      }));
   }
 
   /** Without this person, nobody could manage the organisation any more. */
@@ -420,8 +469,9 @@ export class AccountStore {
   note(event: AuditEvent): void {
     this.file.run(
       `INSERT INTO audit_events
-         (at, action, actor_id, organisation_id, target, detail)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+         (at, action, actor_id, organisation_id, target, detail, device_id,
+          correlation_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         event.at,
         event.action,
@@ -429,14 +479,28 @@ export class AccountStore {
         event.organisationId,
         event.target,
         event.detail,
+        event.deviceId ?? null,
+        event.correlationId ?? null,
       ],
+    );
+  }
+
+  /** How many commands of a phone were refused and written down since then. */
+  refusedSince(deviceId: string, time: number): number {
+    return (
+      this.file.get<{ count: number }>(
+        `SELECT count(*) AS count FROM audit_events
+         WHERE action = 'command.refused' AND device_id = ? AND at > ?`,
+        [deviceId, time],
+      )?.count ?? 0
     );
   }
 
   auditEvents(): AuditEvent[] {
     return this.file.all<AuditEvent>(
       `SELECT at, action, actor_id AS actorId,
-         organisation_id AS organisationId, target, detail
+         organisation_id AS organisationId, target, detail,
+         device_id AS deviceId, correlation_id AS correlationId
        FROM audit_events ORDER BY number`,
     );
   }
@@ -444,7 +508,8 @@ export class AccountStore {
 
 const selectMemberships = `
   SELECT account_id AS accountId, organisation_id AS organisationId,
-    organisations.name AS organisationName, accounts.email AS email, role, since
+    organisations.name AS organisationName, accounts.email AS email, role, since,
+    region_ids AS regionIds
   FROM memberships
   JOIN organisations ON organisations.id = organisation_id
   JOIN accounts ON accounts.id = account_id`;

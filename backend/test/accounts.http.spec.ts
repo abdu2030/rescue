@@ -94,10 +94,19 @@ describe("accounts and devices over HTTP", () => {
       exercise: true,
       grants: [{ organisationId, role: "responder" }],
     });
+    const limited = await call(
+      "PUT",
+      `/api/organisations/${organisationId}/members/${first.snapshot.accountId}/regions`,
+      { session: chief.session, body: { regionIds: ["region_bole"] } },
+    );
+    expect(limited.status).toBe(204);
     const second = await read<SignedAuthorisationSnapshot>(
       await call("GET", "/api/mobile/authorisation", { session }),
     );
     expect(second.snapshot.snapshotId).not.toBe(first.snapshot.snapshotId);
+    expect(second.snapshot.grants).toMatchObject([
+      { organisationId, role: "responder", regionIds: ["region_bole"] },
+    ]);
     const { devices } = await read<{ devices: DeviceView[] }>(
       await call("GET", "/api/mobile/devices", { session }),
     );
