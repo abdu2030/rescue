@@ -121,6 +121,7 @@ class NearbyPhonesController extends ChangeNotifier {
 
   KnownPhones? _knownPhones;
   List<KnownPhone> _known = const [];
+  Set<String> _withdrawn = const {};
   Refusal? _lastRefusal;
 
   bool _isAsking = false;
@@ -156,6 +157,13 @@ class NearbyPhonesController extends ChangeNotifier {
 
   KnownPhone? knownPhone(String deviceId) =>
       _known.where((phone) => phone.deviceId == deviceId).firstOrNull;
+
+  /// Whether an organisation blocked the phone. Then it is no more than the
+  /// phone of a guest, whatever the person decided before.
+  bool isWithdrawn(String deviceId) => _withdrawn.contains(deviceId);
+
+  /// An organisation may have blocked another phone.
+  Future<void> reloadKnown() => _loadKnown();
 
   /// Why the last phone was turned away. Null after another one was connected.
   Refusal? get lastRefusal => _lastRefusal;
@@ -236,6 +244,7 @@ class NearbyPhonesController extends ChangeNotifier {
       final known = _knownPhones ??= await _openKnownPhones();
       await action(known);
       _known = await known.load();
+      _withdrawn = await known.loadWithdrawn();
     } on Object {
       return false;
     }
@@ -245,14 +254,12 @@ class NearbyPhonesController extends ChangeNotifier {
 
   Future<bool> _loadKnown() => _change((_) async {});
 
-  /// Every phone may connect that nobody decided against. An SOS must also pass
-  /// strangers, and also when the storage is damaged.
+  /// Every phone may connect that this person did not turn away. An SOS must also
+  /// pass strangers, phones that an organisation blocked, and a phone whose
+  /// storage is damaged.
   Future<bool> _isBlocked(String deviceId) async {
     if (_knownPhones == null) await _loadKnown();
-    return switch (knownPhone(deviceId)?.trust) {
-      PhoneTrust.blocked || PhoneTrust.revoked => true,
-      PhoneTrust.compared || null => false,
-    };
+    return knownPhone(deviceId)?.trust == PhoneTrust.blocked;
   }
 
   /// Measured for each connection. A new name ends all of them after 15 minutes,

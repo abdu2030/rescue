@@ -19,6 +19,21 @@ import {
   SignatureMetadata,
 } from "../protocol/message-envelope";
 
+/** What a message of this server says besides its content. */
+export interface ServerMessage extends Pick<
+  MessageEnvelope,
+  | "priority"
+  | "exercise"
+  | "audience"
+  | "hopLimit"
+  | "payloadType"
+  | "encryption"
+> {
+  counter: number;
+  createdAt: Date;
+  expiresAt: Date;
+}
+
 /** The key with which this server speaks for the coordination centre. */
 export class ServerIdentity {
   readonly deviceId: string;
@@ -45,22 +60,37 @@ export class ServerIdentity {
    * form as base64url. Every phone on the way back can check it.
    */
   receiptFor(about: MessageEnvelope, counter: number, now: Date): string {
-    const payload = { messageId: about.messageId, state: "received" };
+    return this.messageWith(
+      { messageId: about.messageId, state: "received" },
+      {
+        counter,
+        createdAt: now,
+        expiresAt: new Date(now.getTime() + messageLifetime),
+        priority: about.priority,
+        exercise: about.exercise,
+        audience: { type: "device", deviceId: about.logicalClock.nodeId },
+        hopLimit: guestHops,
+        payloadType: "message.receipt.v1",
+        encryption: { mode: "unsealed" },
+      },
+    );
+  }
+
+  /** In the compact form as base64url. */
+  messageWith(
+    payload: unknown,
+    { counter, createdAt, expiresAt, ...rest }: ServerMessage,
+  ): string {
     const content = {
+      ...rest,
       schemaVersion: messageEnvelopeSchemaVersion,
       envelopeId: newId("env"),
       messageId: newId("msg"),
-      createdAt: now.toISOString(),
-      expiresAt: new Date(now.getTime() + messageLifetime).toISOString(),
+      createdAt: createdAt.toISOString(),
+      expiresAt: expiresAt.toISOString(),
       logicalClock: { nodeId: this.deviceId, counter },
-      priority: about.priority,
       trustLevel: maxTrustLevel,
-      exercise: about.exercise,
-      audience: { type: "device", deviceId: about.logicalClock.nodeId },
-      hopLimit: guestHops,
-      payloadType: "message.receipt.v1",
       payloadHash: payloadHashFor(payload),
-      encryption: { mode: "unsealed" },
     } satisfies Omit<MessageEnvelope, "signature" | "hopsMade">;
     const envelope: MessageEnvelope = {
       ...content,

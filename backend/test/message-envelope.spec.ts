@@ -312,9 +312,12 @@ describe("envelope rules", () => {
     expect(validateMessageEnvelope({ ...alert, trustLevel: 0 })).toContain(
       "public.alert.issued.v1 needs a higher trustLevel.",
     );
-    expect(validateMessageEnvelope({ ...sos, payloadType: "x.v1" })).toContain(
-      "payloadType is not supported.",
-    );
+    // Every object has something called "constructor".
+    for (const payloadType of ["x.v1", "constructor", "__proto__"]) {
+      expect(validateMessageEnvelope({ ...sos, payloadType })).toContain(
+        "payloadType is not supported.",
+      );
+    }
   });
 });
 

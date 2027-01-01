@@ -22,8 +22,36 @@ class EmergencyNumber {
 
 /// The numbers of one region. In another region they can be wrong.
 class EmergencyNumberList {
-  const EmergencyNumberList({required this.region, required this.numbers});
+  const EmergencyNumberList({
+    required this.regionId,
+    required this.region,
+    required this.numbers,
+  });
 
+  final String regionId;
   final String region;
+
+  /// At least one. The first one of each service is the one to call.
   final List<EmergencyNumber> numbers;
+
+  List<EmergencyNumber> get toCall => [
+    for (final service in EmergencyService.values)
+      ?numbers.where((number) => number.service == service).firstOrNull,
+  ];
+
+  DateTime get checkedOn => numbers
+      .map((number) => number.checkedOn)
+      .reduce((a, b) => a.isAfter(b) ? a : b);
+
+  /// The list of [published] for the same region, unless this one was checked on
+  /// a later day.
+  EmergencyNumberList orNewer(Iterable<EmergencyNumberList> published) =>
+      published
+          .where(
+            (list) =>
+                list.regionId == regionId &&
+                !list.checkedOn.isBefore(checkedOn),
+          )
+          .firstOrNull ??
+      this;
 }

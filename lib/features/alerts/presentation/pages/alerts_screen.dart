@@ -7,9 +7,9 @@ import '../../../../design_system/components/sign_row.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../l10n/texts.dart';
+import '../../../../l10n/time_text.dart';
 import '../../domain/public_alert.dart';
-import '../alert_texts.dart';
-import 'alert_page.dart';
+import '../widgets/alert_row.dart';
 
 /// The alerts of this phone. One that ended or was replaced never stands between
 /// those that are active.
@@ -17,12 +17,22 @@ class AlertsScreen extends StatelessWidget {
   const AlertsScreen({
     super.key,
     required this.alerts,
+    required this.canReceive,
+    required this.checkedAt,
     required this.onMap,
     this.clock = DateTime.now,
   });
 
   final List<PublicAlert> alerts;
-  final VoidCallback onMap;
+
+  /// False when this version knows no server that it could believe.
+  final bool canReceive;
+
+  /// When this phone knew all alerts of the server. Null when it does not.
+  final DateTime? checkedAt;
+
+  /// Null when this person has no map.
+  final VoidCallback? onMap;
   final DateTime Function() clock;
 
   @override
@@ -31,54 +41,41 @@ class AlertsScreen extends StatelessWidget {
   Widget _page(BuildContext context) {
     final texts = context.texts;
     final now = clock();
-    final active = [
-      for (final alert in alerts)
-        if (alert.isActiveAt(now)) alert,
-    ];
+    final active = activeAlerts(alerts, now);
     final past = [
       for (final alert in alerts)
         if (!alert.isActiveAt(now)) alert,
     ];
+    final checked = switch (checkedAt) {
+      _ when !canReceive => texts.alertsNoneNote,
+      null => texts.alertsNotChecked,
+      final time => texts.alertsChecked(timeText(context, time, now)),
+    };
     return RescuePageScaffold(
       children: [
         if (active.isEmpty)
           SignRow(
             icon: RescueIcons.info,
             title: texts.alertsNone,
-            details: [texts.alertsNoneNote],
+            details: [checked],
           )
-        else
-          SignRows(
-            children: [for (final alert in active) _row(context, alert, now)],
-          ),
+        else ...[
+          SignRows(children: [for (final alert in active) _row(alert)]),
+          const SizedBox(height: RescueSpace.s),
+          Text(checked),
+        ],
+        if (canReceive) ...[
+          const SizedBox(height: RescueSpace.s),
+          Text(texts.alertsOnlyOpen),
+        ],
         if (past.isNotEmpty) ...[
           const SizedBox(height: RescueSpace.l),
           SectionTitle(texts.alertsPast),
-          SignRows(
-            children: [for (final alert in past) _row(context, alert, now)],
-          ),
+          SignRows(children: [for (final alert in past) _row(alert)]),
         ],
       ],
     );
   }
 
-  Widget _row(BuildContext context, PublicAlert alert, DateTime now) => SignRow(
-    icon: RescueIcons.forIncident(alert.kind.name),
-    tone: alertSignTone(alert, now),
-    title: alert.title,
-    details: [alertTimeText(context, alert, now)],
-    state: alertState(context.texts, alert),
-    onTap: () => Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (context) => AlertPage(
-          alert: alert,
-          clock: clock,
-          onMap: () {
-            Navigator.pop(context);
-            onMap();
-          },
-        ),
-      ),
-    ),
-  );
+  Widget _row(PublicAlert alert) => AlertRow(alert, onMap: onMap, clock: clock);
 }

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import '../../../core/network/server_connection.dart';
+import '../../../core/security/server_keys.dart';
 import '../../account/domain/account_keeper.dart';
 import '../../account/domain/account_server.dart';
 import '../domain/sync_page.dart';
@@ -10,13 +11,13 @@ import '../domain/sync_server.dart';
 class HttpSyncServer implements SyncServer {
   HttpSyncServer(
     this._connection, {
-    required String serverId,
+    required ServerKeys keys,
     DateTime Function() clock = DateTime.now,
-  }) : _serverId = serverId,
+  }) : _keys = keys,
        _clock = clock;
 
   final ServerConnection _connection;
-  final String _serverId;
+  final ServerKeys _keys;
   final DateTime Function() _clock;
 
   @override
@@ -31,7 +32,7 @@ class HttpSyncServer implements SyncServer {
         if (answer.status != HttpStatus.ok) throw _problemOf(answer);
         return push.readAnswer(
           answer.json,
-          serverId: _serverId,
+          keys: _keys,
           deviceId: account.authorisation.snapshot.deviceId,
         );
       });
@@ -52,7 +53,7 @@ class HttpSyncServer implements SyncServer {
     if (answer.status != HttpStatus.ok) throw _problemOf(answer);
     return SyncPage.read(
       answer.json,
-      serverId: _serverId,
+      keys: _keys,
       deviceId: account.authorisation.snapshot.deviceId,
       organisationId: organisationId,
       after: after,

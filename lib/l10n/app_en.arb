@@ -1625,6 +1625,39 @@
     "description": "Below \"There is no alert on this phone.\"",
     "x-safety": true
   },
+  "alertsChecked": "This phone asked for alerts: {time}",
+  "@alertsChecked": {
+    "description": "Below the alerts. The time is like \"5 min ago (14:12)\"",
+    "x-safety": true,
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "alertsNotChecked": "This phone does not know all alerts yet. It needs internet for that.",
+  "@alertsNotChecked": {
+    "description": "Below the alerts, when the phone could not ask for all of them",
+    "x-safety": true
+  },
+  "alertsOnlyOpen": "Alerts come only while this app is open and there is internet.",
+  "@alertsOnlyOpen": {
+    "description": "Below the alerts. Nobody may rely on the phone to ring",
+    "x-safety": true
+  },
+  "alertsActive": "Alerts now",
+  "@alertsActive": {
+    "description": "Title above the alerts on the first page"
+  },
+  "alertsMore": "{count, plural, =1{1 more alert} other{{count} more alerts}}",
+  "@alertsMore": {
+    "description": "Opens the page with all alerts",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "alertsPast": "Not active any more",
   "@alertsPast": {
     "description": "Title above alerts that ended or were replaced.",
@@ -1638,6 +1671,11 @@
   "alertExample": "Example, not a real alert",
   "@alertExample": {
     "description": "Above an invented alert.",
+    "x-safety": true
+  },
+  "alertPractice": "Practice, not a real alert",
+  "@alertPractice": {
+    "description": "On every alert that was written for an exercise",
     "x-safety": true
   },
   "alertSource": "{source, select, authority{Official.} organisation{From an organisation.} other{Passed on by a person.}}",
@@ -1692,6 +1730,30 @@
   "@alertHappening": {
     "description": "Label. A few words follow about how sure it is, such as \"Now, seen by teams\".",
     "x-safety": true
+  },
+  "alertUrgency": "{urgency, select, immediate{Now} expected{Within the hour} future{Later} past{It is over} other{Not known}}",
+  "@alertUrgency": {
+    "description": "Next to \"Happening\": how soon it happens",
+    "x-safety": true,
+    "placeholders": {
+      "urgency": {
+        "type": "String"
+      }
+    }
+  },
+  "alertSure": "How sure",
+  "@alertSure": {
+    "description": "Label in front of how sure an alert is"
+  },
+  "alertCertainty": "{certainty, select, observed{It was seen} likely{Likely} possible{Possible} unlikely{Not likely} other{Not known}}",
+  "@alertCertainty": {
+    "description": "Next to \"How sure\"",
+    "x-safety": true,
+    "placeholders": {
+      "certainty": {
+        "type": "String"
+      }
+    }
   },
   "alertIssued": "Issued",
   "@alertIssued": {
@@ -2560,7 +2622,7 @@
     "description": "Page about phones nearby. Why a phone was turned away",
     "x-safety": true
   },
-  "nearbyRefusedBlocked": "You or an organisation turned it away before.",
+  "nearbyRefusedBlocked": "You turned it away before.",
   "@nearbyRefusedBlocked": {
     "description": "Page about phones nearby. Why a phone was turned away",
     "x-safety": true
@@ -2650,12 +2712,12 @@
     "description": "Page where two people compare the numbers on their phones",
     "x-safety": true
   },
-  "compareRevoked": "An organisation withdrew this phone",
+  "compareRevoked": "An organisation blocked this phone",
   "@compareRevoked": {
     "description": "Page where two people compare the numbers on their phones",
     "x-safety": true
   },
-  "compareRevokedNote": "Your phone does not connect to it any more.",
+  "compareRevokedNote": "Its SOS and reports still count. Do not trust it with anything else.",
   "@compareRevokedNote": {
     "description": "Page where two people compare the numbers on their phones",
     "x-safety": true
@@ -2962,6 +3024,10 @@
   "@menuAccessNote": {
     "description": "Below \"Access for organisations\"."
   },
+  "menuAlertsNote": "Warnings from authorities and organisations",
+  "@menuAlertsNote": {
+    "description": "Below \"Alerts\" in the menu"
+  },
   "privacyTitle": "What this phone keeps",
   "@privacyTitle": {
     "description": "Title of the page about personal data."
@@ -3013,6 +3079,15 @@
   "travelOthersNote": "This phone can carry them, also photos and recordings, with up to 200 MB. Nobody can read them here, and they are deleted after 72 hours.",
   "@travelOthersNote": {
     "description": "Explains \"Reports of other people\".",
+    "x-safety": true
+  },
+  "privacyAlerts": "Asking for alerts",
+  "@privacyAlerts": {
+    "description": "Title about what the server sees when the phone asks for alerts"
+  },
+  "privacyAlertsNote": "While this app is open, the phone asks for alerts and numbers. The server sees its internet address, but not who you are.",
+  "@privacyAlertsNote": {
+    "description": "Explains \"Asking for alerts\"",
     "x-safety": true
   },
   "privacyLock": "Use a screen lock",
@@ -3465,6 +3540,27 @@
   "syncTitleNote": "What waits on this phone, and when it was last updated",
   "@syncTitleNote": {
     "description": "Page for somebody who helps an organisation: what waits and what is new. Below the link to the page."
+  },
+  "tasksYours": "Your tasks",
+  "@tasksYours": {
+    "description": "Title above what an organisation asked this person to do"
+  },
+  "taskFrom": "{organisation}, {time}",
+  "@taskFrom": {
+    "description": "Who gave a task, and when. The time is like \"5 min ago (14:12)\"",
+    "placeholders": {
+      "organisation": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "tasksNoAnswer": "You cannot answer a task in this app yet. Tell your organisation in another way.",
+  "@tasksNoAnswer": {
+    "description": "Below the tasks",
+    "x-safety": true
   },
   "syncNow": "Update now",
   "@syncNow": {

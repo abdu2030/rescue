@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rescue/core/protocol/compact_form.dart';
 import 'package:rescue/core/protocol/message_envelope.dart';
 import 'package:rescue/core/security/envelope_signing.dart';
+import 'package:rescue/core/security/server_keys.dart';
 import 'package:rescue/features/synchronisation/synchronisation.dart';
 
 import '../../support/memory_device_identities.dart';
@@ -79,7 +80,7 @@ void main() {
 
   group('sending', () {
     Future<List<CommandResult>> read(Object? json) =>
-        push.readAnswer(json, serverId: serverId, deviceId: deviceId);
+        push.readAnswer(json, keys: ServerKeys(serverId), deviceId: deviceId);
 
     test('writes a command exactly as the server expects it', () async {
       final sentAt = DateTime.parse(written['sentAt']! as String);
@@ -201,7 +202,7 @@ void main() {
   group('asking', () {
     Future<SyncPage> read(Object? json, {String? after}) => SyncPage.read(
       json,
-      serverId: serverId,
+      keys: ServerKeys(serverId),
       deviceId: deviceId,
       organisationId: organisationId,
       after: after,

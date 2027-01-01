@@ -5,6 +5,7 @@ import 'package:rescue/app/config/app_environment.dart';
 import 'package:rescue/core/security/app_lock.dart';
 import 'package:rescue/features/incident_reporting/domain/incident_reporting_services.dart';
 import 'package:rescue/features/incident_reporting/incident_reporting.dart';
+import 'package:rescue/features/public_records/public_records.dart';
 import 'package:rescue_device/rescue_device.dart';
 
 import 'account_page.dart';
@@ -14,21 +15,42 @@ import 'fake_known_phones.dart';
 import 'fake_mesh_transport.dart';
 import 'fake_message_stock.dart';
 import 'fake_phone_diagnostics.dart';
+import 'fake_records.dart';
 import 'fake_secure_sessions.dart';
 import 'memory_device_identities.dart';
 import 'memory_secure_store.dart';
+import 'public_alerts.dart';
 import 'tracking_fakes.dart';
 
-/// The app as everybody gets it, with one saved SOS. Away from the storage of
-/// this computer.
+/// The app as everybody gets it, with one saved SOS and one alert. Away from the
+/// storage of this computer.
 RescueMeshApp guestApp({FakeMeshTransport? transport}) => RescueMeshApp(
   key: UniqueKey(),
   config: AppEnvironmentConfig(
     environment: AppEnvironment.production,
     apiBaseUri: Uri.parse('https://example.invalid'),
   ),
-  services: guestServices(transport: transport),
+  services: guestServices(
+    transport: transport,
+    records: recordsOf(
+      PublicRecords(
+        alerts: [
+          floodAlert(
+            DateTime.now(),
+            endsAt: DateTime.now().add(const Duration(hours: 3)),
+          ),
+        ],
+        fetchedAt: DateTime.now(),
+      ),
+    ),
+  ),
 );
+
+/// A phone that knows [records], and a server that has nothing new.
+RecordsWay recordsOf(PublicRecords records) {
+  final stock = KnownRecords(records);
+  return (server: FakeRecordServer(), openStock: () async => stock);
+}
 
 AppServices guestServices({
   bool hasSos = true,
@@ -36,6 +58,7 @@ AppServices guestServices({
   FakeMeshTransport? transport,
   MemorySecureStore? settingsStore,
   UploadWay? upload,
+  RecordsWay? records,
   SyncWay? sync,
   AccountWay? account,
   RescueDevice device = const _ReadyDevice(),
@@ -66,6 +89,7 @@ AppServices guestServices({
   openKnownPhones: () async => FakeKnownPhones(),
   openMessageStock: () async => FakeMessageStock(),
   upload: upload,
+  records: records,
   sync: sync,
   closeStorage: closeStorage ?? () async {},
   account:

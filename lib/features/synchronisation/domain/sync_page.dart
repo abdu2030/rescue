@@ -1,3 +1,4 @@
+import '../../../core/security/server_keys.dart';
 import 'signed_answer.dart';
 
 /// What is new about one subject. It replaces all that the phone has about it.
@@ -66,7 +67,7 @@ class SyncPage {
   /// answer to this question.
   static Future<SyncPage> read(
     Object? json, {
-    required String serverId,
+    required ServerKeys keys,
     required String deviceId,
     required String organisationId,
     String? after,
@@ -74,7 +75,7 @@ class SyncPage {
     final answer = await readSignedAnswer(
       json,
       type: 'sync.pull.answer.v1',
-      serverId: serverId,
+      keys: keys,
       deviceId: deviceId,
     );
     if (answer case {

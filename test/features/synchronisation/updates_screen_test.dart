@@ -233,6 +233,76 @@ void main() {
     expect(find.text('The server did not take it'), findsOneWidget);
   });
 
+  group('what the person was asked to do', () {
+    Future<void> openWithTasks(
+      WidgetTester tester, {
+      List<String> regions = const [],
+    }) => open(
+      tester,
+      before: () async {
+        page.phone.server.regions = regions;
+        await (await page.phone.keeper()).renew();
+        page.server.pages['org_fire'] = [
+          syncPage(
+            'one',
+            changes: [
+              await assigned('acc_abeba', regionId: 'region_bole'),
+              await assigned(
+                'acc_abeba',
+                number: '2',
+                content: {'title': 'Bring water'},
+              ),
+              await assigned(
+                'acc_other',
+                number: '3',
+                content: {'title': 'Not for this person'},
+              ),
+            ],
+          ),
+        ];
+        await page.sync.updateNow();
+      },
+    );
+
+    testWidgets('is there, and nobody claims that it can be answered', (
+      tester,
+    ) async {
+      await openWithTasks(tester);
+      expect(find.text('Your tasks'), findsOneWidget);
+      expect(find.text('Check the bridge'), findsOneWidget);
+      expect(find.text('Bole, near the river'), findsNWidgets(2));
+      expect(find.text('Bring water'), findsOneWidget);
+      expect(find.text('Not for this person'), findsNothing);
+      expect(
+        find.text(
+          'You cannot answer a task in this app yet. Tell your organisation in another way.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('is not there after too long without internet', (tester) async {
+      await openWithTasks(tester);
+      page.phone.now = page.phone.now.add(const Duration(days: 5));
+      await page.controller.refresh();
+      await tester.pumpAndSettle();
+      expect(find.text('Your tasks'), findsNothing);
+    });
+
+    testWidgets('is there only for the areas of the person', (tester) async {
+      await openWithTasks(tester, regions: ['region_yeka']);
+      expect(find.text('Check the bridge'), findsNothing);
+      expect(find.text('Bring water'), findsOneWidget);
+    });
+
+    testWidgets('goes when the person signs out', (tester) async {
+      await openWithTasks(tester);
+      await (await page.phone.keeper()).signOut();
+      await page.controller.refresh();
+      expect(page.controller.assignments, isEmpty);
+    });
+  });
+
   testWidgets('with little data it says that there is more', (tester) async {
     await open(tester, before: () => page.isMetered = true);
     await press(tester, 'Use little');

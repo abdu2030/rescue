@@ -2,6 +2,7 @@ import '../../../core/protocol/phone_capabilities.dart';
 import '../../../core/security/device_identity.dart';
 import '../../../core/security/envelope_signing.dart';
 import '../../../core/security/offline_authorisation.dart';
+import '../../../core/security/server_keys.dart';
 import 'account_server.dart';
 
 /// Who is signed in on this phone.
@@ -68,14 +69,14 @@ class AccountKeeper {
     required AccountStore store,
     required DeviceIdentityRepository identities,
     required Future<PhoneDescription> Function() describe,
-    required String serverId,
+    required ServerKeys keys,
     required bool isExercise,
     DateTime Function()? clock,
   }) : _server = server,
        _store = store,
        _identities = identities,
        _describe = describe,
-       _serverId = serverId,
+       _keys = keys,
        _isExercise = isExercise,
        _clock = clock ?? DateTime.now;
 
@@ -83,7 +84,7 @@ class AccountKeeper {
   final AccountStore _store;
   final DeviceIdentityRepository _identities;
   final Future<PhoneDescription> Function() _describe;
-  final String _serverId;
+  final ServerKeys _keys;
   final bool _isExercise;
   final DateTime Function() _clock;
 
@@ -201,7 +202,7 @@ class AccountKeeper {
       return OfflineAuthorisation(
         await OfflineAuthorisationSnapshot.read(
           json,
-          serverId: _serverId,
+          keys: _keys,
           deviceId: identity.deviceId,
           isExercise: _isExercise,
         ),

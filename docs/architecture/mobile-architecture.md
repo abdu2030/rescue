@@ -27,6 +27,7 @@ lib/
     mesh_status/
     offline_maps/
     onboarding/
+    public_records/
     server_upload/
     settings/
     synchronisation/
@@ -76,8 +77,10 @@ packages/
 - `ServerConnection` in `lib/core/network` is the only place in the app that opens an internet connection. It uses `HttpClient` of Dart, so no package was added. `HttpCoordinationServer` and `HttpAccountServer` say what goes over it.
 - `account` signs in and registers this phone, see `docs/protocol/accounts-and-devices-v1.md`. `AccountKeeper` has the rules, one step after the other, so that a renewal never brings back an account that was signed out. `AccountController` keeps the page locked with `AppLockController`. Other features get only `OfflineAuthorisation` of `lib/core/security` when they need a role.
 - `synchronisation` holds what a phone and the server of an organisation tell each other, see `docs/protocol/synchronisation-v1.md`. `OrganisationSync` decides when to send and to fetch. It knows the storage only as `SyncStock` and the server only as `SyncServer`. `UpdatesController` and its page show what waits and why.
-- `RetryPause` in `lib/core/network` has the pauses after a problem, for both.
-- `ServerWork` in `lib/app` holds both and says when Android has to start the app. `RescueMeshApp` uses it while the app is there, and `workInBackground` in `lib/main.dart` while it is not.
+- `public_records` fetches what the server tells everybody, see `docs/protocol/public-records-v1.md`. `PublicRecordFetch` decides when to ask, `RecordsPage` checks an answer, and `StoredRecords` stores a page in one transaction. It makes the `PublicAlert`s of `alerts` and the lists of `emergency_numbers`, whose pages know nothing of a server. Blocked phones are read from the same table by `StoredKnownPhones`.
+- `ServerKeys` in `lib/core/security` says which servers the app believes. `AppServices` makes one of them and gives it to everything that reads an answer.
+- `RetryPause` in `lib/core/network` has the pauses after a problem, for all three.
+- `ServerWork` in `lib/app` holds all three and says when Android has to start the app. `RescueMeshApp` uses it while the app is there, and `workInBackground` in `lib/main.dart` while it is not.
 - `PlannedWork.kt` in `packages/rescue_device` is the part for Android. It hands the work to the app when it is there, and otherwise starts a second Flutter engine without a screen. `SharedDeviceStorage` ends that one before it opens the storage.
 - `AppServices.upload` is null when the build has no address or no key of a centre. Then nothing of this runs, and `ReportTravel` lets no page speak of the internet.
 - `app` turns it on while the app is visible or an SOS is active, the same rule as for the radio. The two know nothing of each other. They meet only in the storage: an answer that the server gave is a message like any other, so the radio carries it back.
@@ -95,7 +98,7 @@ packages/
 - `RescueShell` in `app` has a navigator of its own above the bar at the bottom, so pages keep the bar and the SOS key. An SOS and a new report cover the bar, because nobody should leave them by accident.
 - `app` puts features together on one page: Help gets the emergency numbers and the band of an active SOS as widgets, and the SOS page gets the numbers, the state of silent mode, and what is proven about the SOS (`IncidentFollower`). The page after a report gets the same. So no feature imports the pages of another one.
 - `AppSettings` in `app` keeps the display, the side of the SOS key, and whether this phone looks for others nearby. The menu only shows them and says what was chosen.
-- `alerts/domain` decides if an alert may look official and if it is still active. `app` gives the page its alerts. Until phones can receive any, these are invented examples in development builds only.
+- `alerts/domain` decides if an alert may look official and if it is still active. `app` gives the pages the alerts that `public_records` fetched. Development builds add invented examples.
 - `app` creates `IncidentReportingStorage` once and passes it to the report flow, so presentation code never imports `data`.
 
 ## Current Refactor Decisions

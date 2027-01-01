@@ -1813,6 +1813,36 @@ abstract class RescueLocalizations {
   /// **'This version cannot receive alerts yet.'**
   String get alertsNoneNote;
 
+  /// Below the alerts. The time is like "5 min ago (14:12)"
+  ///
+  /// In en, this message translates to:
+  /// **'This phone asked for alerts: {time}'**
+  String alertsChecked(String time);
+
+  /// Below the alerts, when the phone could not ask for all of them
+  ///
+  /// In en, this message translates to:
+  /// **'This phone does not know all alerts yet. It needs internet for that.'**
+  String get alertsNotChecked;
+
+  /// Below the alerts. Nobody may rely on the phone to ring
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts come only while this app is open and there is internet.'**
+  String get alertsOnlyOpen;
+
+  /// Title above the alerts on the first page
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts now'**
+  String get alertsActive;
+
+  /// Opens the page with all alerts
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 more alert} other{{count} more alerts}}'**
+  String alertsMore(int count);
+
   /// Title above alerts that ended or were replaced.
   ///
   /// In en, this message translates to:
@@ -1830,6 +1860,12 @@ abstract class RescueLocalizations {
   /// In en, this message translates to:
   /// **'Example, not a real alert'**
   String get alertExample;
+
+  /// On every alert that was written for an exercise
+  ///
+  /// In en, this message translates to:
+  /// **'Practice, not a real alert'**
+  String get alertPractice;
 
   /// Who an alert is from. It is followed by a sentence about the signature.
   ///
@@ -1878,6 +1914,24 @@ abstract class RescueLocalizations {
   /// In en, this message translates to:
   /// **'Happening'**
   String get alertHappening;
+
+  /// Next to "Happening": how soon it happens
+  ///
+  /// In en, this message translates to:
+  /// **'{urgency, select, immediate{Now} expected{Within the hour} future{Later} past{It is over} other{Not known}}'**
+  String alertUrgency(String urgency);
+
+  /// Label in front of how sure an alert is
+  ///
+  /// In en, this message translates to:
+  /// **'How sure'**
+  String get alertSure;
+
+  /// Next to "How sure"
+  ///
+  /// In en, this message translates to:
+  /// **'{certainty, select, observed{It was seen} likely{Likely} possible{Possible} unlikely{Not likely} other{Not known}}'**
+  String alertCertainty(String certainty);
 
   /// Label. The time follows.
   ///
@@ -2782,7 +2836,7 @@ abstract class RescueLocalizations {
   /// Page about phones nearby. Why a phone was turned away
   ///
   /// In en, this message translates to:
-  /// **'You or an organisation turned it away before.'**
+  /// **'You turned it away before.'**
   String get nearbyRefusedBlocked;
 
   /// Page about phones nearby. Why a phone was turned away
@@ -2878,13 +2932,13 @@ abstract class RescueLocalizations {
   /// Page where two people compare the numbers on their phones
   ///
   /// In en, this message translates to:
-  /// **'An organisation withdrew this phone'**
+  /// **'An organisation blocked this phone'**
   String get compareRevoked;
 
   /// Page where two people compare the numbers on their phones
   ///
   /// In en, this message translates to:
-  /// **'Your phone does not connect to it any more.'**
+  /// **'Its SOS and reports still count. Do not trust it with anything else.'**
   String get compareRevokedNote;
 
   /// Page where two people compare the numbers on their phones
@@ -3277,6 +3331,12 @@ abstract class RescueLocalizations {
   /// **'For people with an invitation. An SOS or a report needs none.'**
   String get menuAccessNote;
 
+  /// Below "Alerts" in the menu
+  ///
+  /// In en, this message translates to:
+  /// **'Warnings from authorities and organisations'**
+  String get menuAlertsNote;
+
   /// Title of the page about personal data.
   ///
   /// In en, this message translates to:
@@ -3348,6 +3408,18 @@ abstract class RescueLocalizations {
   /// In en, this message translates to:
   /// **'This phone can carry them, also photos and recordings, with up to 200 MB. Nobody can read them here, and they are deleted after 72 hours.'**
   String get travelOthersNote;
+
+  /// Title about what the server sees when the phone asks for alerts
+  ///
+  /// In en, this message translates to:
+  /// **'Asking for alerts'**
+  String get privacyAlerts;
+
+  /// Explains "Asking for alerts"
+  ///
+  /// In en, this message translates to:
+  /// **'While this app is open, the phone asks for alerts and numbers. The server sees its internet address, but not who you are.'**
+  String get privacyAlertsNote;
 
   /// Advice to lock the phone.
   ///
@@ -3936,6 +4008,24 @@ abstract class RescueLocalizations {
   /// In en, this message translates to:
   /// **'What waits on this phone, and when it was last updated'**
   String get syncTitleNote;
+
+  /// Title above what an organisation asked this person to do
+  ///
+  /// In en, this message translates to:
+  /// **'Your tasks'**
+  String get tasksYours;
+
+  /// Who gave a task, and when. The time is like "5 min ago (14:12)"
+  ///
+  /// In en, this message translates to:
+  /// **'{organisation}, {time}'**
+  String taskFrom(String organisation, String time);
+
+  /// Below the tasks
+  ///
+  /// In en, this message translates to:
+  /// **'You cannot answer a task in this app yet. Tell your organisation in another way.'**
+  String get tasksNoAnswer;
 
   /// Page for somebody who helps an organisation: what waits and what is new. Button. It sends what waits, and fetches what is new.
   ///

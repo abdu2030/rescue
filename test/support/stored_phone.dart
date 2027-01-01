@@ -22,6 +22,14 @@ import 'package:rescue/features/mesh_status/mesh_status.dart';
 
 import 'memory_device_identities.dart';
 
+/// As if the server had told this phone that an organisation blocked another one.
+Future<void> blockForEverybody(RescueMeshDatabase database, String deviceId) =>
+    database.customStatement('INSERT INTO public_records VALUES (?, ?, ?, 1)', [
+      'device/$deviceId',
+      PayloadType.deviceRevoked,
+      '',
+    ]);
+
 /// A phone with the real storage, in memory, and with a key of its own.
 class StoredPhone {
   StoredPhone(

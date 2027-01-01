@@ -2,11 +2,13 @@ import '../domain/entities/emergency_number.dart';
 
 final _checkedOn = DateTime.utc(2026, 12, 27);
 
-/// Comes with the app, until it can load a signed list for each region.
+/// Comes with the app, so that there are always numbers. The server can publish a
+/// newer list for the same region.
 ///
 /// Public sources name 990, 991 and 911 for the police. Most of the recent ones
 /// say 991. See `docs/security/emergency-numbers.md` before changing a number.
 final bundledEmergencyNumbers = EmergencyNumberList(
+  regionId: 'region_addis_ababa',
   region: 'Addis Ababa',
   numbers: [
     EmergencyNumber(

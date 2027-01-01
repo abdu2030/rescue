@@ -34,6 +34,8 @@ export const heardAs = {
   notMember: "notAllowed",
   roleTooLow: "notAllowed",
   otherArea: "notAllowed",
+  readerNotMember: "notAllowed",
+  readerOtherArea: "notAllowed",
 } as const satisfies Record<string, CommandRefusal>;
 
 export type CommandProblem = keyof typeof heardAs;
@@ -46,6 +48,11 @@ const provenTrustLevels: Readonly<Record<Role, number>> = {
   administrator: 3,
 };
 
+/** Who may tell others what to do, and sees what they say. */
+export function isLeader({ role }: Membership): boolean {
+  return role === "coordinator" || role === "administrator";
+}
+
 /** What is wrong with the command itself, whatever the person may do now. */
 export function problemWithOrigin(
   { envelope, payload }: Command,
@@ -55,7 +62,7 @@ export function problemWithOrigin(
   const { audience, hopLimit, logicalClock } = envelope;
   if (logicalClock.nodeId !== sender.deviceId) return "otherPhone";
   if (payload.accountId !== sender.accountId) return "otherPerson";
-  // Also an incident, because this server does not know who works on which.
+  // An assignment names its incident inside. Nothing else is about one yet.
   const isForOrganisation =
     audience.type === "organisation" &&
     Object.keys(audience).every((field) =>
@@ -71,17 +78,36 @@ export function problemWithOrigin(
 
 /** What the person may not do at this moment. */
 export function problemWithMember(
-  { audience, trustLevel }: MessageEnvelope,
+  { kind, envelope: { audience, trustLevel } }: Command,
   member: Membership | undefined,
 ): CommandProblem | null {
   if (!member) return "notMember";
-  if (trustLevel > provenTrustLevels[member.role]) return "roleTooLow";
+  if (
+    trustLevel > provenTrustLevels[member.role] ||
+    (kind.isForLeaders && !isLeader(member))
+  ) {
+    return "roleTooLow";
+  }
   const { regionIds } = member;
   const isTheirs =
     regionIds.length === 0
       ? audience.regionId === undefined
       : regionIds.some((regionId) => regionId === audience.regionId);
   return isTheirs ? null : "otherArea";
+}
+
+/** Whether the person that the command is for could read it. */
+export function problemWithReader(
+  { audience }: MessageEnvelope,
+  reader: Membership | undefined,
+): CommandProblem | null {
+  if (!reader) return "readerNotMember";
+  const { regionIds } = reader;
+  return audience.regionId === undefined ||
+    regionIds.length === 0 ||
+    regionIds.includes(audience.regionId)
+    ? null
+    : "readerOtherArea";
 }
 
 export function lifetimeOf({ createdAt, expiresAt }: MessageEnvelope): number {

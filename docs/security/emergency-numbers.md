@@ -29,4 +29,4 @@ Other places have other numbers. France names 620 for the police of Dire Dawa.
 - The app opens the dialler with the number and never calls by itself. It has no permission to call.
 - A number needs a source that people can look up. `isConfirmedByService` is true only when the service itself publishes the number.
 - Check every number again before a release, and set the new date.
-- Later, the app loads a signed list for each region, so that a number can change without an update of the app (SOS-007). Until then, a wrong number needs a new version.
+- **A number can change without an update of the app** (SOS-007): whoever runs the server publishes a signed list for the region, see `docs/protocol/public-records-v1.md`. The app uses it when it was checked on the same day as the list above, or later. Phones without internet keep the numbers that they have. So the list above must also be changed, for the next version.

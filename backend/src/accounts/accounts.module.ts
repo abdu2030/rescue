@@ -3,6 +3,9 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { BackendEnvironment } from "../config/app-environment";
+import { PublicRecordStore } from "../public-records/public-record-store";
+import { PublicRecordsController } from "../public-records/public-records.controller";
+import { PublicRecords } from "../public-records/public-records.service";
 import { ServerIdentity } from "../server-identity/server-identity";
 import { SqliteFile } from "../storage/sqlite-file";
 import { ChangeStore } from "../sync/change-store";
@@ -27,6 +30,7 @@ export class AccountsModule {
         AccountController,
         DevicesController,
         OrganisationsController,
+        PublicRecordsController,
       ],
       providers: [
         {
@@ -35,16 +39,36 @@ export class AccountsModule {
         },
         AccountStore,
         ChangeStore,
+        PublicRecordStore,
         AccountsService,
         OrganisationsService,
         {
+          provide: PublicRecords,
+          inject: [
+            PublicRecordStore,
+            AccountStore,
+            ChangeStore,
+            ServerIdentity,
+          ],
+          useFactory: (
+            records: PublicRecordStore,
+            accounts: AccountStore,
+            changes: ChangeStore,
+            identity: ServerIdentity,
+          ): PublicRecords =>
+            new PublicRecords(records, accounts, changes, identity, {
+              isExercise: environment.name !== "production",
+            }),
+        },
+        {
           provide: DevicesService,
-          inject: [AccountStore, ServerIdentity],
+          inject: [AccountStore, ServerIdentity, PublicRecords],
           useFactory: (
             store: AccountStore,
             identity: ServerIdentity,
+            records: PublicRecords,
           ): DevicesService =>
-            new DevicesService(store, identity, {
+            new DevicesService(store, identity, records, {
               isExercise: environment.name !== "production",
               offlineGrace: environment.offlineGrace,
             }),
@@ -55,7 +79,10 @@ export class AccountsModule {
   }
 }
 
-/** The members of all organisations, and what they tell each other. */
+/**
+ * The members of all organisations, what they tell each other, and what everybody
+ * may know.
+ */
 export function openAccounts({
   dataDirectory,
 }: BackendEnvironment): SqliteFile {

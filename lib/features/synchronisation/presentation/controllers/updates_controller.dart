@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../../core/security/offline_authorisation.dart';
 import '../../../account/domain/account_keeper.dart';
+import '../../../assignments/domain/assignment.dart';
 import '../../domain/organisation_sync.dart';
 import '../../domain/sync_stock.dart';
 
@@ -29,6 +30,26 @@ class UpdatesController extends ChangeNotifier {
 
   /// The latest about each subject.
   List<ToldCommand> told = const [];
+
+  List<Assignment> _assignments = const [];
+
+  /// What the person was asked to do, as far as they may see it now. Nothing when
+  /// the time without internet is over.
+  List<Assignment> get assignments => [
+    for (final assignment in _assignments)
+      if (organisations.any((grant) => _mayRead(grant, assignment))) assignment,
+  ];
+
+  bool _mayRead(OrganisationRoleGrant grant, Assignment assignment) =>
+      grant.organisationId == assignment.organisationId &&
+      (grant.regionIds.isEmpty ||
+          assignment.regionId == null ||
+          grant.regionIds.contains(assignment.regionId)) &&
+      account!.authorisation.allows(
+        organisationId: grant.organisationId,
+        role: grant.role,
+        at: now,
+      );
 
   /// When everything was fetched the last time. Null before that.
   DateTime? fetchedAt;
@@ -87,6 +108,7 @@ class UpdatesController extends ChangeNotifier {
       final account = this.account = await _keeper.load();
       if (account == null) {
         told = const [];
+        _assignments = const [];
         fetchedAt = null;
         hasMore = false;
       } else {
@@ -101,6 +123,7 @@ class UpdatesController extends ChangeNotifier {
   Future<void> _read(SyncStock stock, PhoneAccount account) async {
     final accountId = account.authorisation.snapshot.accountId;
     told = await stock.told(accountId);
+    _assignments = await stock.assignments(accountId);
     final marks = [
       for (final organisation in organisations)
         await stock.bookmark(accountId, organisation.organisationId),

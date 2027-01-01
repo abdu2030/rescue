@@ -64,6 +64,17 @@ class ComparePage extends StatelessWidget {
   List<Widget> _state(BuildContext context, RescueLocalizations texts) {
     final known = controller.knownPhone(deviceId);
     final phone = _phone;
+    if (controller.isWithdrawn(deviceId)) {
+      return [
+        InfoBand(
+          icon: RescueIcons.refused,
+          title: texts.compareRevoked,
+          body: texts.compareRevokedNote,
+          tone: RescueTone.warning,
+          isLive: true,
+        ),
+      ];
+    }
     return switch (known?.trust) {
       PhoneTrust.compared => [
         InfoBand(
@@ -91,14 +102,6 @@ class ComparePage extends StatelessWidget {
         OutlinedButton(
           onPressed: () => _forget(context),
           child: Text(texts.compareAllow),
-        ),
-      ],
-      PhoneTrust.revoked => [
-        InfoBand(
-          icon: RescueIcons.refused,
-          title: texts.compareRevoked,
-          body: texts.compareRevokedNote,
-          tone: RescueTone.warning,
         ),
       ],
       null when phone != null => _comparison(context, texts, phone),

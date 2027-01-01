@@ -22,7 +22,10 @@ import {
   DeviceRegistration,
   SignedDeviceRegistration,
 } from "../src/protocol/device-registration";
-import { signerOf } from "../src/protocol/message-envelope";
+import { decodeCompact, signerOf } from "../src/protocol/message-envelope";
+import { recordsPullType } from "../src/protocol/public-records";
+import { PublicRecordStore } from "../src/public-records/public-record-store";
+import { PublicRecords } from "../src/public-records/public-records.service";
 import { ServerIdentity } from "../src/server-identity/server-identity";
 import { SqliteFile } from "../src/storage/sqlite-file";
 import { ChangeStore } from "../src/sync/change-store";
@@ -72,6 +75,7 @@ describe("accounts and devices", () => {
   let accounts: AccountsService;
   let organisations: OrganisationsService;
   let devices: DevicesService;
+  let records: PublicRecords;
   let passwordHash: string;
 
   beforeAll(async () => {
@@ -83,7 +87,14 @@ describe("accounts and devices", () => {
     store = new AccountStore(file);
     accounts = new AccountsService(store);
     organisations = new OrganisationsService(store, new ChangeStore(file));
-    devices = new DevicesService(store, identity, {
+    records = new PublicRecords(
+      new PublicRecordStore(file),
+      store,
+      new ChangeStore(file),
+      identity,
+      { isExercise: true },
+    );
+    devices = new DevicesService(store, identity, records, {
       isExercise: true,
       offlineGrace: 3 * day,
     });
@@ -654,6 +665,36 @@ describe("accounts and devices", () => {
       expect(attempt(later(10 * minute))).toBe("passwordNeeded");
       await accounts.confirm(other, { password }, later(10 * minute));
       expect(attempt(later(11 * minute))).toBe("none");
+    });
+
+    it("tells all other phones, and neither whose it was nor why", () => {
+      const owner = person("abeba");
+      register(owner);
+      devices.revoke(owner, phone.deviceId, { reason: "stolen" }, now);
+      devices.revoke(owner, phone.deviceId, { reason: "stolen" }, now);
+
+      const page = records.page({ type: recordsPullType }, now);
+
+      const [change, ...others] = page.answer.changes;
+      expect(others).toEqual([]);
+      if (!change || "removed" in change) throw new Error("It is there.");
+      expect(change.subject).toBe(`device/${phone.deviceId}`);
+      const { payload } = decodeCompact(
+        Buffer.from(change.message, "base64url"),
+      );
+      expect(payload).toEqual({ deviceId: phone.deviceId });
+    });
+
+    it("is not done when nobody can be told", () => {
+      register(person("abeba"));
+      jest.spyOn(records, "tellRevoked").mockImplementation(() => {
+        throw new Error("The disk is full.");
+      });
+      expect(() =>
+        devices.revoke(person("abeba"), phone.deviceId, lost, now),
+      ).toThrow("full");
+      expect(store.device(phone.deviceId)?.state).toBe("active");
+      expect(actions()).not.toContain("device.revoked");
     });
 
     it("still works after the thief signed out on it", () => {

@@ -29,6 +29,7 @@ void main() {
     isLeftHanded: false,
     onLeftHanded: (_) {},
     isNotKept: isNotKept,
+    onAlerts: () {},
     onPrivacy: () {},
     onReadiness: () {},
     onAccess: () {},
@@ -50,6 +51,7 @@ void main() {
       () => PrivacyPage(
         keepsDraftsFor: const Duration(days: 3),
         keepsFilesFor: const Duration(days: 30),
+        hasAlerts: false,
         hasAccounts: false,
         onMyReports: () {},
       ),
@@ -66,6 +68,7 @@ void main() {
         child: PrivacyPage(
           keepsDraftsFor: const Duration(days: 3),
           keepsFilesFor: const Duration(days: 30),
+          hasAlerts: true,
           hasAccounts: true,
           onMyReports: () {},
         ),
@@ -221,6 +224,19 @@ void main() {
   );
 
   testWidgets(
+    'alert of an exercise, without a map',
+    (tester) => takePictures(
+      tester,
+      'alert_practice',
+      () => AlertPage(
+        alert: floodAlert(now, isPractice: true),
+        onMap: null,
+        clock: () => now,
+      ),
+    ),
+  );
+
+  testWidgets(
     'example of an alert',
     (tester) => takePictures(
       tester,
@@ -250,7 +266,26 @@ void main() {
               replacedAt: now.subtract(const Duration(minutes: 22)),
             ),
           ],
+          canReceive: true,
+          checkedAt: now.subtract(const Duration(minutes: 5)),
           onMap: () {},
+          clock: () => now,
+        ),
+      ),
+    ),
+  );
+
+  testWidgets(
+    'no alert, and not asked yet',
+    (tester) => takePictures(
+      tester,
+      'alerts_none',
+      () => Scaffold(
+        body: AlertsScreen(
+          alerts: const [],
+          canReceive: true,
+          checkedAt: null,
+          onMap: null,
           clock: () => now,
         ),
       ),

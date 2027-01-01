@@ -3,12 +3,19 @@
   "testKeyLabel": "rescuemesh test organisation",
   "payload": {
     "alertId": "alert_20260805_public_rain_001",
-    "category": "weather",
-    "severity": "watch",
+    "category": "flood",
+    "source": "authority",
+    "sender": "Addis Ababa practice office",
     "regionId": "region_addis_bole",
-    "headline": "Heavy rain watch",
-    "body": "Avoid low crossings and follow official instructions when available.",
-    "issuedBy": "org_addis_exercise_public_safety"
+    "area": "Bole, near the river",
+    "headline": "Heavy rain",
+    "urgency": "future",
+    "severity": "moderate",
+    "certainty": "possible",
+    "steps": [
+      "Avoid low crossings.",
+      "Follow official instructions."
+    ]
   },
   "envelope": {
     "schemaVersion": "rescuemesh.message-envelope.v1.1",
@@ -27,7 +34,7 @@
       "type": "public",
       "regionId": "region_addis_bole"
     },
-    "hopLimit": 12,
+    "hopLimit": 7,
     "payloadType": "public.alert.issued.v1",
     "encryption": {
       "mode": "none"
@@ -35,13 +42,13 @@
     "payloadHash": {
       "algorithm": "sha-256",
       "canonicalization": "json-c14n-v1",
-      "value": "-VLKY_bLVdtDJG9oqn7JMpFwcpw0BsFVhelmszjShQM"
+      "value": "6m_NkwBToJD6oslahqS9uQu4I_hCehWPUMOPYzfxdv8"
     },
     "signature": {
       "algorithm": "ed25519",
       "keyId": "key_dev_c968d6f8f18f43664e381976_ed25519_d51f56896687ed67",
       "publicKey": "uQWMsziGfhrjv_IpotPA2fU8GdLzV5dO_lX5w5hlftM",
-      "value": "MpsFz7qwvPfeMbzvj6wzv4kP-8Oo7CthtyVCCn21VU0mSRriQbD8zXKRQQTdX1m_fMSzv334x9M6Fh6Ct0kCDw"
+      "value": "JE0rsMqagNCEqH2dM0kgXP4mZ1iqSY7x54MyqOTm7sEJgdxPOZhJ7P82LRrc3Vt-F0DElNf5zY2lRVJejGn6Bg"
     },
     "hopsMade": 0
   }

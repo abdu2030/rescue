@@ -79,6 +79,27 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
                 label: Text(texts.syncNow),
               ),
       ),
+      if (_controller.assignments case final assignments
+          when assignments.isNotEmpty) ...[
+        const SizedBox(height: RescueSpace.l),
+        SectionTitle(texts.tasksYours),
+        SignRows(
+          children: [
+            for (final assignment in assignments)
+              SignRow(
+                icon: RescueIcons.task,
+                title: assignment.title,
+                details: [assignment.place],
+                note: texts.taskFrom(
+                  _nameOf(assignment.organisationId),
+                  timeText(context, assignment.writtenAt, _controller.now),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: RescueSpace.s),
+        Text(texts.tasksNoAnswer),
+      ],
       const SizedBox(height: RescueSpace.l),
       SectionTitle(texts.availabilityTitle),
       if (_controller.wasNotKept || _controller.hasLeft) ...[
@@ -130,6 +151,10 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
       Text(texts.syncDataNote),
     ];
   }
+
+  String _nameOf(String organisationId) => _controller.organisations
+      .firstWhere((grant) => grant.organisationId == organisationId)
+      .organisationName;
 
   Widget _organisation(
     BuildContext context,

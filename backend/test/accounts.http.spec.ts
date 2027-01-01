@@ -8,6 +8,7 @@ import {
 } from "../src/accounts/organisations.service";
 import { SignedAuthorisationSnapshot } from "../src/protocol/authorisation-snapshot";
 import { signerOf } from "../src/protocol/message-envelope";
+import { SignedPublicRecords } from "../src/protocol/public-records";
 import { RunningServer, startServer } from "./support/running-server";
 import { TestPhone, today } from "./support/test-phone";
 
@@ -125,6 +126,22 @@ describe("accounts and devices over HTTP", () => {
     );
     expect(revoked.status).toBe(204);
 
+    // Everybody learns it, without an account.
+    const told = await call(
+      "GET",
+      "/api/mobile/reference?type=public.records.pull.v1",
+    );
+    const { answer, signature } = await read<SignedPublicRecords>(told);
+    expect(signerOf(answer, signature)).toBe(server.deviceId);
+    expect(answer.changes).toMatchObject([
+      { subject: `device/${phone.deviceId}` },
+    ]);
+    const nothing = await call("GET", "/api/mobile/reference?type=other");
+    expect(await read(nothing, 400)).toEqual({
+      type: "refusal.v1",
+      reason: "notValid",
+    });
+
     const refused = await call("GET", "/api/mobile/authorisation", { session });
     expect(await read(refused, 403)).toEqual({
       type: "refusal.v1",
@@ -160,6 +177,7 @@ describe("accounts and devices over HTTP", () => {
       "POST /api/mobile/account/join",
       "POST /api/mobile/account/sign-in",
       "POST /api/mobile/gateway/batch",
+      "GET /api/mobile/reference",
     ];
     const all = addresses();
     expect(all.map((address) => address.join(" "))).toEqual(

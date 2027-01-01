@@ -1058,6 +1058,7 @@ describe("synchronisation", () => {
         changes.put(fire, {
           subject: `large/${index}`,
           accountId: "acc_abeba",
+          readerId: null,
           regionId: null,
           message: largest,
           writtenAt: 0,
@@ -1099,6 +1100,174 @@ describe("synchronisation", () => {
       member("abeba", { [fire]: "volunteer" });
       push(abeba, [can(abeba, 30)], { sentAt: at(0), now: at(-hour) });
       expect(minutes(pull(chief, after.cursor))).toEqual({ abeba: 30 });
+    });
+
+    describe("assignments", () => {
+      const dawit = (): Member => member("dawit", { [fire]: "responder" });
+      const ask = (
+        by: Member,
+        to: unknown,
+        content: Record<string, unknown> = {},
+        changes: Partial<MessageEnvelope> = {},
+      ): TestMessage =>
+        by.phone.assignment(fire, by.session.accountId, to, content, changes);
+      const subject = `assignment/task_${"1".repeat(32)}/acc_dawit`;
+      const subjects = (by: Member, after?: string): string[] =>
+        pull(by, after).changes.map((change) =>
+          "removed" in change ? `-${change.subject}` : change.subject,
+        );
+      const refusals = (): (string | null)[] =>
+        accounts
+          .auditEvents()
+          .flatMap(({ action, detail }) =>
+            action === "command.refused" ? [detail] : [],
+          );
+
+      it("reach the person, those who lead, and nobody else", () => {
+        const [reader, other] = [
+          dawit(),
+          member("sara", { [fire]: "responder" }),
+        ];
+        expect(push(chief, [ask(chief, "acc_dawit")])).toMatchObject([
+          { outcome: "accepted" },
+        ]);
+
+        expect(subjects(reader)).toEqual([subject]);
+        expect(subjects(chief)).toEqual([subject]);
+        expect(subjects(other)).toEqual([]);
+        expect(subjects(abeba)).toEqual([]);
+        expect(pull(reader).changes).toMatchObject([
+          { accountId: "acc_chief" },
+        ]);
+      });
+
+      it("can be changed by everybody who leads", () => {
+        const reader = dawit();
+        const boss = member("boss", { [fire]: "administrator" });
+        push(chief, [ask(chief, "acc_dawit")]);
+        const { cursor } = pull(reader);
+        const over = ask(boss, "acc_dawit", { isOpen: false });
+        push(boss, [over], { sentAt: at(minute) });
+
+        expect(pull(reader, cursor).changes).toMatchObject([
+          { subject, accountId: "acc_boss", message: compact(over) },
+        ]);
+      });
+
+      it("come only from those who lead, whatever their phone says", () => {
+        const reader = dawit();
+        for (const by of [reader, abeba]) {
+          expect(push(by, [ask(by, "acc_dawit")])).toMatchObject([
+            { reason: "notAllowed" },
+          ]);
+        }
+        expect(
+          push(chief, [ask(chief, "acc_dawit", {}, { trustLevel: 2 })]),
+        ).toMatchObject([{ reason: "notValid" }]);
+        expect(refusals()).toEqual(["roleTooLow", "roleTooLow", "notValid"]);
+        expect(subjects(reader)).toEqual([]);
+      });
+
+      it("go only to somebody who may read them", () => {
+        dawit();
+        accounts.setRegions("acc_dawit", fire, [bole]);
+        const area = member("leader", { [fire]: "coordinator" });
+        accounts.setRegions("acc_leader", fire, [arada, bole]);
+
+        const outcomes = push(area, [
+          ask(area, "acc_nobody", {}, inArea(bole)),
+          ask(area, "acc_dawit", {}, inArea(arada)),
+          ask(area, "acc_dawit", {}, inArea(bole)),
+        ]).map(({ outcome }) => outcome);
+
+        expect(outcomes).toEqual(["refused", "refused", "accepted"]);
+        expect(refusals()).toEqual(["readerNotMember", "readerOtherArea"]);
+        // For the whole organisation is for everybody in it.
+        expect(push(chief, [ask(chief, "acc_dawit")])).toMatchObject([
+          { outcome: "accepted" },
+        ]);
+      });
+
+      it("go away with the person, and with the area", () => {
+        const organisations = new OrganisationsService(accounts, changes);
+        const boss = member("boss", { [fire]: "administrator" });
+        const reader = dawit();
+        const leads = (regionId: string): Member => {
+          const leader = member(`leads_${regionId}`, { [fire]: "coordinator" });
+          accounts.setRegions(leader.session.accountId, fire, [regionId]);
+          return leader;
+        };
+        for (const regionId of [bole, arada]) {
+          const leader = leads(regionId);
+          push(leader, [ask(leader, "acc_dawit", {}, inArea(regionId))]);
+        }
+        const sara = member("sara", { [fire]: "responder" });
+        push(chief, [ask(chief, "acc_dawit"), ask(chief, "acc_sara")]);
+        expect(subjects(reader)).toHaveLength(3);
+        const ofSara = subjects(sara);
+        expect(ofSara).toHaveLength(1);
+        const { cursor } = pull(chief);
+
+        const setAreas = (regionIds: string[]): void =>
+          organisations.setRegions(
+            boss.session,
+            fire,
+            "acc_dawit",
+            { regionIds },
+            written,
+          );
+        setAreas([bole]);
+        expect(subjects(reader).sort()).toEqual([
+          subject,
+          `${subject}/${bole}`,
+        ]);
+        expect(subjects(chief, cursor)).toEqual([`-${subject}/${arada}`]);
+        setAreas([]);
+        expect(
+          subjects(reader).filter((it) => !it.startsWith("-")),
+        ).toHaveLength(2);
+
+        organisations.remove(boss.session, fire, "acc_dawit", written);
+        expect(subjects(chief).filter((it) => !it.startsWith("-"))).toEqual(
+          ofSara,
+        );
+        expect(subjects(sara)).toEqual(ofSara);
+      });
+
+      it("have to say what, where, and for whom", () => {
+        dawit();
+        for (const content of [
+          { assigneeId: 1 },
+          { assignmentId: "task_1" },
+          { isOpen: 1 },
+          { title: " " },
+          { title: "a".repeat(121) },
+          { title: "Turned \u202e round" },
+          { place: "" },
+          { incidentId: "inc_1" },
+          { more: 1 },
+        ]) {
+          expect(push(chief, [ask(chief, "acc_dawit", content)])).toMatchObject(
+            [{ reason: "notValid" }],
+          );
+        }
+        const about = { incidentId: `inc_${"0".repeat(32)}` };
+        expect(push(chief, [ask(chief, "acc_dawit", about)])).toMatchObject([
+          { outcome: "accepted" },
+        ]);
+      });
+
+      it("fit into a storage of the version before them", () => {
+        push(abeba, [can(abeba, 60)]);
+        file.run(`ALTER TABLE sync_changes DROP COLUMN reader_id`);
+        changes = new ChangeStore(file);
+        sync = serviceWith(changes);
+
+        push(chief, [ask(chief, dawit().session.accountId)]);
+
+        expect(subjects(chief)).toEqual(["availability/acc_abeba", subject]);
+        expect(() => new ChangeStore(file)).not.toThrow();
+      });
     });
 
     it("says no to everything that is no question", () => {

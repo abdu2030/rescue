@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:rescue/core/persistence/local_database.dart';
 import 'package:rescue/core/persistence/repositories.dart';
+import 'package:rescue/core/protocol/compact_form.dart';
+import 'package:rescue/core/protocol/message_envelope.dart';
 import 'package:rescue/core/security/envelope_signing.dart';
 import 'package:rescue/features/account/account.dart';
 import 'package:rescue/features/synchronisation/synchronisation.dart';
@@ -105,6 +107,90 @@ SubjectChanged subject(String id, {String message = 'bWVzc2FnZQ'}) =>
       writtenAt: DateTime.utc(2026, 8, 5, 8),
       message: message,
     );
+
+/// What a coordinator asks [assigneeId] to do. [id] has 32 hexadecimal digits.
+Future<SignedMessage> signedAssignment(
+  DeviceEnvelopeSigner signer, {
+  required String id,
+  required String accountId,
+  required String assigneeId,
+  required String organisationId,
+  required DateTime at,
+  int counter = 1,
+  String? regionId,
+  Map<String, Object?> content = const {},
+  Map<String, Object?> changes = const {},
+}) async {
+  final payload = {
+    'accountId': accountId,
+    'assignmentId': 'task_$id',
+    'assigneeId': assigneeId,
+    'isOpen': true,
+    'title': 'Check the bridge',
+    'place': 'Bole, near the river',
+    ...content,
+  };
+  final envelope = await signer.signJson({
+    ...EnvelopeContent(
+      envelopeId: 'env_$id',
+      messageId: 'msg_$id',
+      createdAt: at,
+      expiresAt: at.add(const Duration(days: 3)),
+      nodeId: (await signer.identity()).deviceId,
+      logicalCounter: counter,
+      priority: MessagePriority.normal,
+      trustLevel: SenderTrustLevel.responder,
+      isExercise: true,
+      audience: {
+        'type': 'organisation',
+        'organisationId': organisationId,
+        'regionId': ?regionId,
+      },
+      hopLimit: 0,
+      payloadType: PayloadType.assignmentChanged,
+      payloadHash: payloadHashOf(payload),
+      encryption: const {'mode': 'unsealed'},
+    ).toJson(),
+    ...changes,
+  });
+  return (envelope: envelope, payload: payload);
+}
+
+/// The same as the server passes it on.
+Future<SubjectChanged> assigned(
+  String assigneeId, {
+  String number = '1',
+  String organisationId = 'org_fire',
+  String? regionId,
+  DateTime? writtenAt,
+  Map<String, Object?> content = const {},
+  Map<String, Object?> changes = const {},
+}) async {
+  const accountId = 'acc_coordinator';
+  final at = writtenAt ?? DateTime.utc(2026, 8, 5, 8);
+  final id = number * 32;
+  final message = await signedAssignment(
+    DeviceEnvelopeSigner(
+      MemoryDeviceIdentities.withSeed(
+        sha256.convert(utf8.encode('a coordinator')).bytes,
+      ),
+    ),
+    id: id,
+    accountId: accountId,
+    assigneeId: assigneeId,
+    organisationId: organisationId,
+    regionId: regionId,
+    at: at,
+    content: content,
+    changes: changes,
+  );
+  return SubjectChanged(
+    ['assignment', 'task_$id', assigneeId, ?regionId].join('/'),
+    accountId: accountId,
+    writtenAt: at,
+    message: base64Url.encode(encodeCompact(message)).replaceAll('=', ''),
+  );
+}
 
 /// The real rules and the real storage, in memory.
 class SyncStockOnPhone {

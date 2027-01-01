@@ -416,23 +416,23 @@ void main() {
       expect(await carrier.store.inboundCount(), 0);
     });
 
-    test('what a withdrawn device wrote before goes no further', () async {
-      final given = (await author.give(await author.writeSos()))!;
-      final other = (await third.give(await third.writeSos()))!;
-      await carrier.inbox.take(given);
-      await carrier.inbox.take(other);
-      expect(await leaving(carrier), hasLength(2));
-      await StoredKnownPhones(
+    test('an SOS of a blocked phone travels like every other', () async {
+      final before = (await author.give(await author.writeSos()))!;
+      await carrier.inbox.take(before);
+      await blockForEverybody(
         carrier.database,
-      ).decide(await author.signer.identity(), PhoneTrust.revoked);
-      expect(await leaving(carrier), hasLength(1));
-      Future<SignedMessage?> next(SignedMessage message) =>
-          carrier.outgoing.give(
-            keyId: message.envelope.signature.keyId,
-            messageId: message.envelope.messageId,
-          );
-      expect(await next(given), isNull);
-      expect(await next(other), isNotNull);
+        (await author.signer.identity()).deviceId,
+      );
+      final after = (await author.give(await author.writeSos()))!;
+      await carrier.inbox.take(after);
+      expect(await leaving(carrier), hasLength(2));
+      for (final (:envelope, payload: _) in [before, after]) {
+        final next = await carrier.outgoing.give(
+          keyId: envelope.signature.keyId,
+          messageId: envelope.messageId,
+        );
+        expect(next, isNotNull);
+      }
     });
 
     test('a message reaches seven phones, whatever its writer wants', () async {
@@ -586,17 +586,15 @@ void main() {
       expect(await refusalOf(given, by: author), MessageRefusal.notAllowed);
     });
 
-    test('a report of a withdrawn device is refused', () async {
+    test('a report counts also from a phone that is not wanted', () async {
       final given = (await author.give(await author.writeSos()))!;
       final device = await author.signer.identity();
+      // This one may not connect. Another phone can bring its SOS.
       await StoredKnownPhones(
         carrier.database,
-      ).decide(device, PhoneTrust.revoked);
-      expect(await refusalOf(given), MessageRefusal.revoked);
-      // One that the person blocked only may not connect. Its SOS still counts.
-      await StoredKnownPhones(
-        third.database,
       ).decide(device, PhoneTrust.blocked);
+      expect(await refusalOf(given), isNull);
+      await blockForEverybody(third.database, device.deviceId);
       expect(await refusalOf(given, by: third), isNull);
     });
 

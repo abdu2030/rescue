@@ -1,4 +1,5 @@
 import '../../../core/persistence/local_database.dart';
+import '../../../core/protocol/message_envelope.dart';
 import '../../../core/security/device_identity.dart';
 import '../domain/known_phones.dart';
 
@@ -26,6 +27,17 @@ class StoredKnownPhones implements KnownPhones {
   }
 
   @override
+  Future<Set<String>> loadWithdrawn() async {
+    final rows = await _database
+        .customSelect(
+          'SELECT substr(subject, 8) AS id FROM public_records '
+          "WHERE payload_type = '${PayloadType.deviceRevoked}'",
+        )
+        .get();
+    return {for (final row in rows) row.read<String>('id')};
+  }
+
+  @override
   Future<void> decide(DeviceIdentity device, PhoneTrust trust) =>
       _database.customStatement(
         '''
@@ -36,7 +48,6 @@ class StoredKnownPhones implements KnownPhones {
             trust_state = excluded.trust_state,
             decided_at = excluded.decided_at,
             seen_at = excluded.seen_at
-          WHERE trust_state != 'revoked'
         ''',
         [device.deviceId, device.publicKey, trust.name, _now()],
       );
@@ -49,7 +60,7 @@ class StoredKnownPhones implements KnownPhones {
 
   @override
   Future<void> forget(String deviceId) => _database.customStatement(
-    "DELETE FROM trusted_devices WHERE device_id = ? AND trust_state != 'revoked'",
+    'DELETE FROM trusted_devices WHERE device_id = ?',
     [deviceId],
   );
 

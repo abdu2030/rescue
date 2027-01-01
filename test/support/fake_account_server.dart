@@ -6,6 +6,7 @@ import 'package:rescue/core/protocol/phone_capabilities.dart';
 import 'package:rescue/core/security/device_identity.dart';
 import 'package:rescue/core/security/envelope_signing.dart';
 import 'package:rescue/core/security/offline_authorisation.dart';
+import 'package:rescue/core/security/server_keys.dart';
 import 'package:rescue/features/account/account.dart';
 
 import 'memory_device_identities.dart';
@@ -252,7 +253,7 @@ AccountKeeper keeperFor(
       takes: {'incident.sos.created.v1'},
     ),
   ),
-  serverId: serverId,
+  keys: ServerKeys(serverId),
   isExercise: true,
   clock: server.clock,
 );

@@ -33,17 +33,18 @@ Reports leave a phone only locked, so that the coordination centre alone can ope
 
 The server signs the receipts of the coordination centre with an Ed25519 key of its own. It is not the key that opens reports, and the server does not have that one.
 
-- The app believes only one server: the device id in `AppEnvironmentConfig.centreServerId`. Every other server can take a report, but cannot make a phone say "received".
+- The app believes the server whose device id is built in (`AppEnvironmentConfig.centreServerId`), and up to four others that this one named. `ServerKeys` in `lib/core/security` holds them, for receipts, accounts, organisations, and public records alike. Every other server can take a report, but cannot make a phone say "received".
+- Only the built-in key can name others. So whoever steals a second key cannot add a third one, and the built-in key can take the stolen one back. See "Another Server Key" in `docs/protocol/public-records-v1.md`.
 - Development, staging, and exercise builds know the id of the test server. **A production build knows none.** A test fails when somebody gives it the test server.
 - The secret half of the test key is on the computer of the developer, not in this repository. The server reads it from `RESCUEMESH_SERVER_KEY_FILE`. Outside of development it does not start without the file.
 - In development without that file, the server makes a new key for each run. It takes reports, but phones do not believe its receipts.
-- Whoever gets the secret half can confirm reports that nobody has. Changing the key needs a new version of the app until phones can learn keys in another way. Only then can the server get a second key.
+- Whoever gets the secret half of the built-in key can confirm reports that nobody has, and invent alerts and server keys. Taking it back needs a new version of the app. So the built-in key should stay offline later, and a second one should do the daily work.
 
 ## Proving the Device to a Phone Nearby
 
 - The device key also signs the key of each connection with another phone. `SessionProver` is the only place that does it. Its text begins with `rescuemesh-session-key-v1:`, so that this signature never fits a report, and a report never fits a connection.
 - Seven public keys of Ed25519 fit a signature that anybody can write. `isWeakPublicKey` refuses them, for connections and for reports.
-- `trusted_devices` holds which devices a person compared or blocked. A device that an organisation withdrew (`revoked`) is turned away, and the person cannot change that. Nothing sets it yet, because other phones do not learn it.
+- `trusted_devices` holds which devices a person compared or blocked. A device that an organisation blocked is in `public_records`, as the server signed it. It counts as the phone of a guest, whatever the person decided, and its SOS still travels.
 - See `docs/protocol/peer-session-v1.md`.
 
 ## Proving the Device to the Server
@@ -101,6 +102,6 @@ The server signs which roles a person has, and how long this phone may go on wit
 
 ## What Is Missing
 
-- Other phones do not learn yet that a phone was blocked. `trusted_devices` can already hold it.
+- A phone without internet does not learn that another one was blocked. Phones do not pass that on yet.
 - A second factor, a new password, and the way back after a forgotten one.
 - Every phone still signs its reports as a guest (`trustLevel` 0), also when somebody is signed in, because no other phone could check more.

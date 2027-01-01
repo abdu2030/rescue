@@ -168,7 +168,7 @@ The same two devices. A separate start file gave the app its own storage, so rea
 | The largest report: 2,000 Amharic letters and 10 photo entries | 9 KB, 5 seconds until the receipt |
 | Carry the SOS of a third phone, which was made up | It goes over with 2 hops, and the receipt is kept for its writer |
 | A message that was changed on the way | Refused as `notValid`. The writer reads "Could not be passed on. Trying again." The connection stays |
-| A message of a device that was withdrawn | Refused as `revoked`. The connection stays |
+| A message of a device that was withdrawn | Refused as `revoked`. The connection stays. Since Week 5 Day 5 it is carried like that of every guest |
 | Turn Bluetooth off while the largest report is on its way | Noted as failed as soon as the connection ends. The report goes over by itself, 22 seconds after Bluetooth is on again |
 
 - Found and fixed: an SOS gave the radio more power at once, which ended the connection for about 15 seconds. Now the SOS and its end go to the connected phones first, and the radio changes 20 seconds later.

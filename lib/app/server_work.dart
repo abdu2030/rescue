@@ -3,13 +3,15 @@ import 'dart:math';
 
 import 'package:rescue_device/rescue_device.dart';
 
+import '../features/public_records/public_records.dart';
 import '../features/server_upload/server_upload.dart';
 import '../features/synchronisation/synchronisation.dart';
 import 'app_services.dart';
 import 'app_settings.dart';
 
 /// Everything that this phone does with its servers by itself: handing over
-/// reports for everybody, and working with the organisations of a member.
+/// reports, fetching what everybody may know, and working with the organisations
+/// of a member.
 ///
 /// The app uses it while it is open, and `workInBackground` while it is closed.
 class ServerWork {
@@ -18,6 +20,7 @@ class ServerWork {
     required AppSettings settings,
     required void Function() onUploaded,
     required void Function() onSynchronised,
+    required void Function() onRecords,
     int failures = 0,
     DateTime Function() clock = DateTime.now,
   }) : _settings = settings,
@@ -46,7 +49,23 @@ class ServerWork {
              clock: clock,
            ),
          _ => null,
-       };
+       } {
+    records = switch (services.records) {
+      null => null,
+      (:final server, :final openStock) => PublicRecordFetch(
+        server: server,
+        openStock: openStock,
+        readDevice: services.device.read,
+        usesLittleData: () => settings.usesLittleData,
+        onChange: () {
+          sync?.fetchesEvery = records!.settings.changesEvery;
+          onRecords();
+        },
+        failures: failures,
+        clock: clock,
+      ),
+    };
+  }
 
   /// While nothing waits. The server blocks a phone at once in any case.
   static const _usualRest = Duration(hours: 1);
@@ -65,15 +84,20 @@ class ServerWork {
   /// Null when this version knows no server that it could believe.
   final OrganisationSync? sync;
 
+  /// Null in the same case. It is no reason to start the closed app.
+  late final PublicRecordFetch? records;
+
   /// An SOS looks for a way also while nobody looks at the phone. What waits for
   /// an organisation has time until Android finds a good moment.
   void turn({required bool isVisible, required bool hasSos}) {
     uploads?.turn(isOn: isVisible || hasSos);
+    records?.turn(isOn: isVisible);
     sync?.turn(isOn: isVisible);
   }
 
   void internetChanged() {
     uploads?.internetChanged();
+    records?.internetChanged();
     sync?.internetChanged();
   }
 
@@ -81,6 +105,7 @@ class ServerWork {
   Future<void> workOnce() async {
     await uploads?.workOnce();
     await sync?.workOnce();
+    await records?.workOnce();
   }
 
   Iterable<DateTime> get _turns =>
@@ -123,6 +148,7 @@ class ServerWork {
 
   void dispose() {
     uploads?.dispose();
+    records?.dispose();
     sync?.dispose();
   }
 }

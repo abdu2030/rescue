@@ -98,7 +98,7 @@ void main() {
     // That alone is no reason to fetch again.
     expect(server.pulls, hasLength(2));
 
-    await settle(tester, OrganisationSync.fetchesEvery);
+    await settle(tester, const Duration(minutes: 5));
     expect(server.pulls.last, ('org_fire', 'two'));
     expect(server.pulls, hasLength(3));
   });
@@ -320,7 +320,7 @@ void main() {
     ];
     await settle(tester);
     phone.server.roles = {};
-    await settle(tester, OrganisationSync.fetchesEvery);
+    await settle(tester, const Duration(minutes: 5));
 
     expect(server.pulls, [('org_fire', null), ('org_fire', 'one')]);
     expect(phone.server.calls, ['authorisation']);
@@ -331,7 +331,7 @@ void main() {
   testWidgets('asks for its rights once in an hour', (tester) async {
     await open(tester);
     for (var i = 0; i < 24; i++) {
-      await settle(tester, OrganisationSync.fetchesEvery);
+      await settle(tester, const Duration(minutes: 5));
     }
     expect(phone.server.calls, ['authorisation', 'authorisation']);
   });

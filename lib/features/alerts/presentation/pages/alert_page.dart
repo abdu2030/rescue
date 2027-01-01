@@ -23,7 +23,9 @@ class AlertPage extends StatelessWidget {
   });
 
   final PublicAlert alert;
-  final VoidCallback onMap;
+
+  /// Null when this person has no map.
+  final VoidCallback? onMap;
   final DateTime Function() clock;
 
   @override
@@ -50,7 +52,16 @@ class AlertPage extends StatelessWidget {
           const SizedBox(height: RescueSpace.l),
         ],
         ReviewRow(texts.alertFrom, alert.sender, RescueIcons.identity),
-        ReviewRow(texts.alertHappening, alert.certainty, RescueIcons.seen),
+        ReviewRow(
+          texts.alertHappening,
+          texts.alertUrgency(alert.urgency.name),
+          RescueIcons.seen,
+        ),
+        ReviewRow(
+          texts.alertSure,
+          texts.alertCertainty(alert.certainty.name),
+          RescueIcons.info,
+        ),
         ReviewRow(
           texts.alertIssued,
           timeText(context, alert.issuedAt, now),
@@ -64,7 +75,7 @@ class AlertPage extends StatelessWidget {
             child: Text(texts.alertRead),
           ),
         ),
-        if (isActive) ...[
+        if (isActive && onMap != null) ...[
           const SizedBox(height: RescueSpace.s),
           SizedBox(
             width: double.infinity,

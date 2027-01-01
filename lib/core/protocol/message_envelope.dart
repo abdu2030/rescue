@@ -43,11 +43,20 @@ abstract final class PayloadType {
   /// see `AttachedFile`.
   static const attachmentAdded = 'incident.attachment.added.v1';
   static const messageReceipt = 'message.receipt.v1';
+
+  /// From the server for everybody. See `docs/protocol/public-records-v1.md`.
   static const publicAlertIssued = 'public.alert.issued.v1';
+  static const deviceRevoked = 'device.revoked.v1';
+  static const emergencyNumbers = 'emergency.numbers.published.v1';
+  static const serviceSettings = 'service.settings.published.v1';
+  static const dropPoint = 'courier.drop-point.published.v1';
+  static const download = 'download.published.v1';
+  static const serverKeys = 'server.keys.published.v1';
 
   /// For an organisation, and only over its server. See
   /// `docs/protocol/synchronisation-v1.md`.
   static const availabilityChanged = 'member.availability.changed.v1';
+  static const assignmentChanged = 'assignment.changed.v1';
 }
 
 const _minimumTrustLevels = <String, SenderTrustLevel>{
@@ -59,7 +68,14 @@ const _minimumTrustLevels = <String, SenderTrustLevel>{
   // Most receipts need more. That depends on what they say.
   PayloadType.messageReceipt: SenderTrustLevel.guest,
   PayloadType.publicAlertIssued: SenderTrustLevel.organisation,
+  PayloadType.deviceRevoked: SenderTrustLevel.organisation,
+  PayloadType.emergencyNumbers: SenderTrustLevel.organisation,
+  PayloadType.serviceSettings: SenderTrustLevel.organisation,
+  PayloadType.dropPoint: SenderTrustLevel.organisation,
+  PayloadType.download: SenderTrustLevel.organisation,
+  PayloadType.serverKeys: SenderTrustLevel.organisation,
   PayloadType.availabilityChanged: SenderTrustLevel.verifiedVolunteer,
+  PayloadType.assignmentChanged: SenderTrustLevel.responder,
 };
 
 /// Who each kind of message is for. Nobody else gets one, whatever its writer
@@ -72,7 +88,14 @@ const _audiences = <String, String>{
   PayloadType.attachmentAdded: 'incident',
   PayloadType.messageReceipt: 'device',
   PayloadType.publicAlertIssued: 'public',
+  PayloadType.deviceRevoked: 'public',
+  PayloadType.emergencyNumbers: 'public',
+  PayloadType.serviceSettings: 'public',
+  PayloadType.dropPoint: 'public',
+  PayloadType.download: 'public',
+  PayloadType.serverKeys: 'public',
   PayloadType.availabilityChanged: 'organisation',
+  PayloadType.assignmentChanged: 'organisation',
 };
 
 /// Everything the creator of a message signs.

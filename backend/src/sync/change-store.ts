@@ -11,6 +11,9 @@ export interface Change {
   /** Who wrote it. */
   accountId: string;
 
+  /** The member that it is for. Null when it is for those who lead. */
+  readerId: string | null;
+
   /** The area that it is for. Null for the whole organisation. */
   regionId: string | null;
 
@@ -23,7 +26,7 @@ export interface Change {
 
 /** What somebody may read. */
 export interface Visible {
-  /** Null for what everybody wrote. */
+  /** Who sees only what they wrote and what is for them. Null for everything. */
   accountId: string | null;
 
   /** None means everywhere. */
@@ -68,11 +71,19 @@ export class ChangeStore {
         region_id TEXT,
         message TEXT,
         written_at INTEGER NOT NULL,
+        reader_id TEXT,
         UNIQUE (organisation_id, subject)
       ) STRICT;
       CREATE INDEX IF NOT EXISTS sync_changes_in_order
         ON sync_changes (organisation_id, number);
     `);
+    // The first version did not have it.
+    const hasReader = file.get(
+      `SELECT 1 FROM pragma_table_info('sync_changes') WHERE name = 'reader_id'`,
+    );
+    if (!hasReader) {
+      file.create(`ALTER TABLE sync_changes ADD COLUMN reader_id TEXT`);
+    }
     file.run(`INSERT OR IGNORE INTO sync_feed VALUES (1, ?)`, [newId("feed")]);
     this.feedId =
       file.get<{ feed_id: string }>(`SELECT feed_id FROM sync_feed`)?.feed_id ??
@@ -109,8 +120,8 @@ export class ChangeStore {
 
   latest(organisationId: string, subject: string): Change | undefined {
     return this.file.get<Change>(
-      `SELECT subject, account_id AS accountId, region_id AS regionId, message,
-         written_at AS writtenAt
+      `SELECT subject, account_id AS accountId, reader_id AS readerId,
+         region_id AS regionId, message, written_at AS writtenAt
        FROM sync_changes WHERE organisation_id = ? AND subject = ?`,
       [organisationId, subject],
     );
@@ -118,14 +129,23 @@ export class ChangeStore {
 
   put(
     organisationId: string,
-    { subject, accountId, regionId, message, writtenAt }: Change,
+    { subject, accountId, readerId, regionId, message, writtenAt }: Change,
   ): void {
     // Replacing gives a new number, which is higher than all others.
     this.file.run(
       `INSERT OR REPLACE INTO sync_changes
-         (organisation_id, subject, account_id, region_id, message, written_at)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-      [organisationId, subject, accountId, regionId, message, writtenAt],
+         (organisation_id, subject, account_id, reader_id, region_id, message,
+          written_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [
+        organisationId,
+        subject,
+        accountId,
+        readerId,
+        regionId,
+        message,
+        writtenAt,
+      ],
     );
   }
 
@@ -136,8 +156,27 @@ export class ChangeStore {
   }
 
   /**
+   * Removes what was for somebody who may not read it any more: everything when
+   * they left, or what is for areas that are not in [regionIds].
+   */
+  removeFor(
+    organisationId: string,
+    readerId: string,
+    regionIds: string[] = [],
+  ): void {
+    const lost = this.file.all<{ subject: string }>(
+      `SELECT subject FROM sync_changes
+       WHERE organisation_id = ?1 AND reader_id = ?2
+         AND (json_array_length(?3) = 0
+           OR region_id NOT IN (SELECT value FROM json_each(?3)))`,
+      [organisationId, readerId, JSON.stringify(regionIds)],
+    );
+    for (const { subject } of lost) this.remove(organisationId, subject);
+  }
+
+  /**
    * In their order. What is for the whole organisation is for each area too, so
-   * nobody misses it.
+   * nobody misses it. What somebody wrote, they see in every area.
    */
   after(
     number: number,
@@ -146,13 +185,14 @@ export class ChangeStore {
     most: number,
   ): (Change & { number: number })[] {
     return this.file.all(
-      `SELECT number, subject, account_id AS accountId, region_id AS regionId,
-         message, written_at AS writtenAt
+      `SELECT number, subject, account_id AS accountId, reader_id AS readerId,
+         region_id AS regionId, message, written_at AS writtenAt
        FROM sync_changes
        WHERE organisation_id = ?1 AND number > ?2
-         AND account_id = coalesce(?3, account_id)
-         AND (region_id IS NULL OR json_array_length(?4) = 0
-           OR region_id IN (SELECT value FROM json_each(?4)))
+         AND (account_id = ?3
+           OR (?3 IS NULL OR reader_id = ?3)
+             AND (region_id IS NULL OR json_array_length(?4) = 0
+               OR region_id IN (SELECT value FROM json_each(?4))))
        ORDER BY number LIMIT ?5`,
       [organisationId, number, accountId, JSON.stringify(regionIds), most],
     );

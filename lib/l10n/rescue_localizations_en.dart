@@ -1122,6 +1122,33 @@ class RescueLocalizationsEn extends RescueLocalizations {
   String get alertsNoneNote => 'This version cannot receive alerts yet.';
 
   @override
+  String alertsChecked(String time) {
+    return 'This phone asked for alerts: $time';
+  }
+
+  @override
+  String get alertsNotChecked =>
+      'This phone does not know all alerts yet. It needs internet for that.';
+
+  @override
+  String get alertsOnlyOpen =>
+      'Alerts come only while this app is open and there is internet.';
+
+  @override
+  String get alertsActive => 'Alerts now';
+
+  @override
+  String alertsMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count more alerts',
+      one: '1 more alert',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get alertsPast => 'Not active any more';
 
   @override
@@ -1129,6 +1156,9 @@ class RescueLocalizationsEn extends RescueLocalizations {
 
   @override
   String get alertExample => 'Example, not a real alert';
+
+  @override
+  String get alertPractice => 'Practice, not a real alert';
 
   @override
   String alertSource(String source) {
@@ -1162,6 +1192,33 @@ class RescueLocalizationsEn extends RescueLocalizations {
 
   @override
   String get alertHappening => 'Happening';
+
+  @override
+  String alertUrgency(String urgency) {
+    String _temp0 = intl.Intl.selectLogic(urgency, {
+      'immediate': 'Now',
+      'expected': 'Within the hour',
+      'future': 'Later',
+      'past': 'It is over',
+      'other': 'Not known',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get alertSure => 'How sure';
+
+  @override
+  String alertCertainty(String certainty) {
+    String _temp0 = intl.Intl.selectLogic(certainty, {
+      'observed': 'It was seen',
+      'likely': 'Likely',
+      'possible': 'Possible',
+      'unlikely': 'Not likely',
+      'other': 'Not known',
+    });
+    return '$_temp0';
+  }
 
   @override
   String get alertIssued => 'Issued';
@@ -1739,8 +1796,7 @@ class RescueLocalizationsEn extends RescueLocalizations {
       'It could not prove which phone it is, or somebody disturbed the connection.';
 
   @override
-  String get nearbyRefusedBlocked =>
-      'You or an organisation turned it away before.';
+  String get nearbyRefusedBlocked => 'You turned it away before.';
 
   @override
   String get nearbyRefusedSilent =>
@@ -1797,11 +1853,11 @@ class RescueLocalizationsEn extends RescueLocalizations {
       'The number was not on the other phone. Somebody may have been between your phones. They do not connect any more.';
 
   @override
-  String get compareRevoked => 'An organisation withdrew this phone';
+  String get compareRevoked => 'An organisation blocked this phone';
 
   @override
   String get compareRevokedNote =>
-      'Your phone does not connect to it any more.';
+      'Its SOS and reports still count. Do not trust it with anything else.';
 
   @override
   String get compareGone => 'This phone is not connected';
@@ -2018,6 +2074,9 @@ class RescueLocalizationsEn extends RescueLocalizations {
       'For people with an invitation. An SOS or a report needs none.';
 
   @override
+  String get menuAlertsNote => 'Warnings from authorities and organisations';
+
+  @override
   String get privacyTitle => 'What this phone keeps';
 
   @override
@@ -2058,6 +2117,13 @@ class RescueLocalizationsEn extends RescueLocalizations {
   @override
   String get travelOthersNote =>
       'This phone can carry them, also photos and recordings, with up to 200 MB. Nobody can read them here, and they are deleted after 72 hours.';
+
+  @override
+  String get privacyAlerts => 'Asking for alerts';
+
+  @override
+  String get privacyAlertsNote =>
+      'While this app is open, the phone asks for alerts and numbers. The server sees its internet address, but not who you are.';
 
   @override
   String get privacyLock => 'Use a screen lock';
@@ -2415,6 +2481,18 @@ class RescueLocalizationsEn extends RescueLocalizations {
   @override
   String get syncTitleNote =>
       'What waits on this phone, and when it was last updated';
+
+  @override
+  String get tasksYours => 'Your tasks';
+
+  @override
+  String taskFrom(String organisation, String time) {
+    return '$organisation, $time';
+  }
+
+  @override
+  String get tasksNoAnswer =>
+      'You cannot answer a task in this app yet. Tell your organisation in another way.';
 
   @override
   String get syncNow => 'Update now';

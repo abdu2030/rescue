@@ -1,5 +1,6 @@
 import '../../../core/protocol/message_envelope.dart';
 import '../../../core/security/envelope_signing.dart';
+import '../../../core/security/server_keys.dart';
 
 /// What the server of the coordination centre said to this phone.
 ///
@@ -8,7 +9,7 @@ import '../../../core/security/envelope_signing.dart';
 Future<Map<String, Object?>> readSignedAnswer(
   Object? json, {
   required String type,
-  required String serverId,
+  required ServerKeys keys,
   required String deviceId,
 }) async {
   if (json case {
@@ -19,7 +20,7 @@ Future<Map<String, Object?>> readSignedAnswer(
       answer,
       EnvelopeSignature.fromJson(signature),
     );
-    if (signer == serverId) return answer;
+    if (keys.believes(signer)) return answer;
   }
   throw const FormatException('This is no answer of the server.');
 }

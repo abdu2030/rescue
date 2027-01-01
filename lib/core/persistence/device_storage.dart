@@ -8,6 +8,7 @@ import '../security/database_key.dart';
 import '../security/device_identity.dart';
 import '../security/envelope_signing.dart';
 import '../security/sealed_payload.dart';
+import '../security/server_keys.dart';
 import 'battery_log.dart';
 import 'carried_files.dart';
 import 'delivery_receipts.dart';
@@ -21,6 +22,7 @@ import 'outgoing_files.dart';
 import 'outgoing_messages.dart';
 import 'repositories.dart';
 import 'storage_recovery.dart';
+import 'stored_server_keys.dart';
 
 /// The encrypted storage of this phone, shared by the features that use it.
 class DeviceStorage {
@@ -33,7 +35,7 @@ class DeviceStorage {
     required DeviceEnvelopeSigner signer,
     required bool isExercise,
     required CentreKey? centreKey,
-    required String? centreServerId,
+    required ServerKeys? serverKeys,
     required DateTime Function() clock,
   }) : messages = DriftRescueMeshLocalStore(database),
        evidence = DriftEvidenceStore(database),
@@ -48,7 +50,8 @@ class DeviceStorage {
     receipts = DeliveryReceipts(
       store: messages,
       signer: signer,
-      provenTrustLevel: (deviceId) async => deviceId == centreServerId
+      provenTrustLevel: (deviceId) async =>
+          serverKeys?.believes(deviceId) ?? false
           ? SenderTrustLevel.organisation
           : SenderTrustLevel.guest,
       clock: clock,
@@ -141,7 +144,7 @@ Future<DeviceStorage> openDeviceStorage({
   required SecureKeyValueStore secureStore,
   required bool isExercise,
   CentreKey? centreKey,
-  String? centreServerId,
+  ServerKeys? serverKeys,
   bool isBrief = false,
   DateTime Function() clock = DateTime.now,
 }) async {
@@ -176,6 +179,7 @@ Future<DeviceStorage> openDeviceStorage({
     database = await openNow();
   }
 
+  if (serverKeys != null) await loadServerKeys(database, serverKeys);
   final signer = DeviceEnvelopeSigner(
     SecureStorageDeviceIdentityRepository(store: secureStore, clock: clock),
   );
@@ -202,7 +206,7 @@ Future<DeviceStorage> openDeviceStorage({
     signer: signer,
     isExercise: isExercise,
     centreKey: centreKey,
-    centreServerId: centreServerId,
+    serverKeys: serverKeys,
     clock: clock,
   );
   if (isBrief) return storage;
@@ -233,26 +237,26 @@ Future<RescueMeshDatabase> _openNow(
 /// Opens the storage once for the lifetime of the app.
 class SharedDeviceStorage {
   /// [isExercise] marks everything written by this app as practice. Without a
-  /// [centreKey] its reports stay on this phone. Only the device
-  /// [centreServerId] can say that they arrived at the coordination centre.
+  /// [centreKey] its reports stay on this phone. Only a server of [serverKeys]
+  /// can say that they arrived at the coordination centre.
   ///
   /// [beforeOpening] makes sure that nothing else has it open. For [isBrief] see
   /// [openDeviceStorage].
   SharedDeviceStorage({
     required bool isExercise,
     required CentreKey? centreKey,
-    required String? centreServerId,
+    required ServerKeys? serverKeys,
     Future<void> Function()? beforeOpening,
     bool isBrief = false,
   }) : _isExercise = isExercise,
        _centreKey = centreKey,
-       _centreServerId = centreServerId,
+       _serverKeys = serverKeys,
        _beforeOpening = beforeOpening,
        _isBrief = isBrief;
 
   final bool _isExercise;
   final CentreKey? _centreKey;
-  final String? _centreServerId;
+  final ServerKeys? _serverKeys;
   final Future<void> Function()? _beforeOpening;
   final bool _isBrief;
   Future<DeviceStorage>? _opening;
@@ -268,7 +272,7 @@ class SharedDeviceStorage {
         secureStore: FlutterSecureKeyValueStore(),
         isExercise: _isExercise,
         centreKey: _centreKey,
-        centreServerId: _centreServerId,
+        serverKeys: _serverKeys,
         isBrief: _isBrief,
       );
     } on Object {

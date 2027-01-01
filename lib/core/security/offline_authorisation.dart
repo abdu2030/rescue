@@ -1,5 +1,6 @@
 import '../protocol/message_envelope.dart';
 import 'envelope_signing.dart';
+import 'server_keys.dart';
 
 enum OfflineAuthorisationStatus {
   /// The person belongs to no organisation.
@@ -59,12 +60,12 @@ class OfflineAuthorisationSnapshot {
   final DateTime graceEndsAt;
   final List<OrganisationRoleGrant> grants;
 
-  /// Throws a [FormatException] unless the server [serverId] signed exactly this
-  /// for the device [deviceId]. A certificate alone is not enough, because
+  /// Throws a [FormatException] unless a server of [keys] signed exactly this for
+  /// the device [deviceId]. A certificate alone is not enough, because
   /// whoever controls the address could otherwise make anybody a responder.
   static Future<OfflineAuthorisationSnapshot> read(
     Object? json, {
-    required String serverId,
+    required ServerKeys keys,
     required String deviceId,
     required bool isExercise,
   }) async {
@@ -76,7 +77,7 @@ class OfflineAuthorisationSnapshot {
         snapshot,
         EnvelopeSignature.fromJson(signature),
       );
-      if (signer == serverId &&
+      if (keys.believes(signer) &&
           snapshot['type'] == type &&
           snapshot['deviceId'] == deviceId &&
           snapshot['exercise'] == isExercise) {

@@ -421,10 +421,27 @@ void main() {
       expect(nearby.lastRefusal, isNull);
     });
 
-    testWidgets('turns a withdrawn phone away', (tester) async {
-      await beginKnowing(tester, PhoneTrust.revoked);
+    testWidgets('a phone that an organisation blocked may still bring an SOS', (
+      tester,
+    ) async {
+      await beginKnowing(tester, PhoneTrust.compared);
+      final deviceId = await phone.deviceId;
+      expect(nearby.isWithdrawn(deviceId), isFalse);
+      known.withdrawn.add(deviceId);
+      await nearby.reloadKnown();
+      expect(nearby.isWithdrawn(deviceId), isTrue);
+      await phone.connectTo(radio);
+      expect(nearby.connected, 1);
+      expect(known.refusals, isEmpty);
+    });
+
+    testWidgets('a phone that this person turned away stays away', (
+      tester,
+    ) async {
+      await beginKnowing(tester, PhoneTrust.blocked);
+      known.withdrawn.add(await phone.deviceId);
+      await nearby.reloadKnown();
       expect(await phone.connectTo(radio), isNull);
-      expect(nearby.connected, 0);
       expect(known.refusals, [Refusal.blocked]);
     });
 
