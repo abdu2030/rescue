@@ -227,8 +227,9 @@ void main() {
       expect(page.cursor, endsWith('.1'));
       expect(page.serverTime, now);
       final change = page.changes.single as SubjectChanged;
-      expect(change.subject, 'availability/${example['accountId']}');
-      expect(change.accountId, example['accountId']);
+      final {'accountId': accountId, 'regionId': regionId} = example;
+      expect(change.subject, 'availability/$accountId/$regionId');
+      expect(change.accountId, accountId);
       // Two hours before it was sent, on a clock that is 90 seconds behind.
       expect(change.writtenAt, DateTime.utc(2026, 8, 5, 7));
       final (:envelope, :payload) = decodeCompact(

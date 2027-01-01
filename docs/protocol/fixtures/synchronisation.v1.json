@@ -1,9 +1,10 @@
 {
-  "name": "a volunteer can help for eight hours, and a coordinator learns it",
+  "name": "a volunteer can help in one area for eight hours, and a coordinator learns it",
   "testKeyLabel": "rescuemesh test phone",
   "serverKeyLabel": "rescuemesh test organisation",
   "at": "2026-08-05T09:00:00.000Z",
   "organisationId": "org_fire",
+  "regionId": "region_addis_bole",
   "accountId": "acc_fixture",
   "coordinatorId": "acc_reader",
   "feedId": "feed_fe955fc824bafba24ee8f9eb745c6ade",
@@ -24,7 +25,8 @@
         "exercise": true,
         "audience": {
           "type": "organisation",
-          "organisationId": "org_fire"
+          "organisationId": "org_fire",
+          "regionId": "region_addis_bole"
         },
         "hopLimit": 0,
         "payloadType": "member.availability.changed.v1",
@@ -40,7 +42,7 @@
           "algorithm": "ed25519",
           "keyId": "key_dev_63a872ee399ccefe66fd91c7_ed25519_3e6526d7c36753e7",
           "publicKey": "128ViHVjri0W4wBCRVOr4imXQLVFyuBvTEeR0IgBehY",
-          "value": "qx64-OWn27vQ0iIA-nZ_FA42mNNHzWnd7A2RZnpUUKbX_p93OB3yQ-dwWiLRXX4tBMiIAvYrSKyOysrM59ooAg"
+          "value": "2sgc3v_JM3Omkl0vftDV74DbdX0jJwz64Wwz6Uo-Qll8ma_gj146yJ1xWQ5kA9Uvp4fv-k0s5-w0nXv5BrNoDA"
         },
         "hopsMade": 0
       },
@@ -98,7 +100,7 @@
     "commands": [
       {
         "commandId": "msg_220f50c7a2462278ced04a72a62ec846",
-        "message": "ePkqTjNyvdTbTsJAEAbgd-HaknW73d1y16oI4VBBKEVjmmU7hTU9aGmBmvjuBoIHoCReGN9g5p_5_sdDwj85tD-1hCqDc2KqOHMNGSNEGwZv6Gc47_0WyRJEBEGtyh3GKDSQZAITijHjEgJEBMOCYpCc0AOXeVZUsuQa4iezfLNEv2VJjl1SXXCGAXTTlBJCoDQMzEvJqrz-YpM_9lzk_RGL7zI3GMnU7Cvwnz18i7ohjXvXqeNeoTt_mketyFuf0o9h-x51sRIqEjMVqbysy4VI5hUNkKRZ_I_-z6X-1Qs6UAPTgEmdMkMHdtQTl5i7quU-ZwpNyNq-GrpORlTsDbpusyzs1egGhqg9t2Ex_ZHm64YSzZkkmK0GSLUtLXnwmxbBcb_fepskAbPw8CF5GY87M89_MXXH1suBFqwnqjv0PJLbPdW2VtPsvlM65TLrGWaaWvPjosLbohJy93K7pYWUfqg2u4QuavtzRNBTSZHDstYgHL0_fQBXNjU2"
+        "message": "ePkqTjNyvdTJbsIwEAbgd-HcIOM4tsOtQBcQS0FpSFVVkXEmqcFJqqxQqe9egbrSIPVQ9eaLrZnxfP_9d8JfOQzftYQqg8Pt6PO9_dEXQaByf5VqOAWqSTs3kOUg2rV41zyh_Y13meQgNAStJpYYo9BCkglMKMaMSwgQEQwLikFyQr-xLbKyUS03EP9Ry6da9Fu15JgtNQVnGMC0bSkhBErDwO5I1sT5F538MfeymDosvsncwJGpPVXgrz18hcYhjSeDdOb20Y1_V-hr7dU_kyGG_fa0RSWUFiulVbFry0eRRA0BkaRZ_I_xcGrqH7FhArUwDZg0KbNMYEcx0sHcVdfuOlNoSepef-HOMqJibz52L3dlr3IuYIGGUQ8e775ME-eRNCt_NDFn8UajKiwGLiODVeCh9ah-pmRZP9Pb1JhrzWPhR-sOobtRZ7ucW5tz-7Z6ImFlbFBuGTVKvMrqZdN0cH6cY3ifY0IeVu7QtJDSD9X2MKGz1tt3aJiopCwgb3UJRy8Pr76oQHc"
       },
       {
         "commandId": "msg_87c9265f015dbee61b77fddeac7a1432",
@@ -142,20 +144,20 @@
       "startsAgain": true,
       "changes": [
         {
-          "subject": "availability/acc_fixture",
+          "subject": "availability/acc_fixture/region_addis_bole",
           "accountId": "acc_fixture",
           "writtenAt": "2026-08-05T07:00:00.000Z",
-          "message": "ePkqTjNyvdTbTsJAEAbgd-HaknW73d1y16oI4VBBKEVjmmU7hTU9aGmBmvjuBoIHoCReGN9g5p_5_sdDwj85tD-1hCqDc2KqOHMNGSNEGwZv6Gc47_0WyRJEBEGtyh3GKDSQZAITijHjEgJEBMOCYpCc0AOXeVZUsuQa4iezfLNEv2VJjl1SXXCGAXTTlBJCoDQMzEvJqrz-YpM_9lzk_RGL7zI3GMnU7Cvwnz18i7ohjXvXqeNeoTt_mketyFuf0o9h-x51sRIqEjMVqbysy4VI5hUNkKRZ_I_-z6X-1Qs6UAPTgEmdMkMHdtQTl5i7quU-ZwpNyNq-GrpORlTsDbpusyzs1egGhqg9t2Ex_ZHm64YSzZkkmK0GSLUtLXnwmxbBcb_fepskAbPw8CF5GY87M89_MXXH1suBFqwnqjv0PJLbPdW2VtPsvlM65TLrGWaaWvPjosLbohJy93K7pYWUfqg2u4QuavtzRNBTSZHDstYgHL0_fQBXNjU2"
+          "message": "ePkqTjNyvdTJbsIwEAbgd-HcIOM4tsOtQBcQS0FpSFVVkXEmqcFJqqxQqe9egbrSIPVQ9eaLrZnxfP_9d8JfOQzftYQqg8Pt6PO9_dEXQaByf5VqOAWqSTs3kOUg2rV41zyh_Y13meQgNAStJpYYo9BCkglMKMaMSwgQEQwLikFyQr-xLbKyUS03EP9Ry6da9Fu15JgtNQVnGMC0bSkhBErDwO5I1sT5F538MfeymDosvsncwJGpPVXgrz18hcYhjSeDdOb20Y1_V-hr7dU_kyGG_fa0RSWUFiulVbFry0eRRA0BkaRZ_I_xcGrqH7FhArUwDZg0KbNMYEcx0sHcVdfuOlNoSepef-HOMqJibz52L3dlr3IuYIGGUQ8e775ME-eRNCt_NDFn8UajKiwGLiODVeCh9ah-pmRZP9Pb1JhrzWPhR-sOobtRZ7ucW5tz-7Z6ImFlbFBuGTVKvMrqZdN0cH6cY3ifY0IeVu7QtJDSD9X2MKGz1tt3aJiopCwgb3UJRy8Pr76oQHc"
         }
       ],
-      "cursor": "54b985265dc8f20f.1",
+      "cursor": "8e026a0569d2bb9a.1",
       "hasMore": false
     },
     "signature": {
       "algorithm": "ed25519",
       "keyId": "key_dev_c968d6f8f18f43664e381976_ed25519_d51f56896687ed67",
       "publicKey": "uQWMsziGfhrjv_IpotPA2fU8GdLzV5dO_lX5w5hlftM",
-      "value": "QXOaWZ-rgEYaRjMGPxKuuKrBtt4WUJS_L23hokVncBhUDEgOBaLgBGLcZHwdLcTQq3eXPVhilB5W_YaGGhrbBw"
+      "value": "Cb-a8LqRPt_-vtKzj8hJVNTazNT-bx_v1duBknpPKPSKgWUoG8kXsfr40h6nCOZ4ToEXdkY-rKA0T3ygXdzuCw"
     }
   }
 }

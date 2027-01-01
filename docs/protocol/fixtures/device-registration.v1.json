@@ -45,6 +45,9 @@
           "organisationId": "org_fire",
           "organisationName": "Fire brigade",
           "role": "responder",
+          "regionIds": [
+            "region_addis_bole"
+          ],
           "expiresAt": "2026-08-09T09:00:00.000Z"
         }
       ]
@@ -53,7 +56,7 @@
       "algorithm": "ed25519",
       "keyId": "key_dev_c968d6f8f18f43664e381976_ed25519_d51f56896687ed67",
       "publicKey": "uQWMsziGfhrjv_IpotPA2fU8GdLzV5dO_lX5w5hlftM",
-      "value": "kkPKGyQSQ1bxsPVT9bef4iST-5B2jTf7xtKb2ZXnbld_21hThKnDWHz7bLUkxk38ciMKcudIQyRF3vIeUyjLBg"
+      "value": "MGw-rLDiVmphPyEdP3rng3X8ehBqxlove2ilKjKSATsrx25X5A6KPCXuLPIpv0rnPY62p4w1wZ_x9a47-CLmBQ"
     }
   }
 }

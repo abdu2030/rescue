@@ -37,6 +37,18 @@ void main() {
       jsonDecode(jsonEncode((example['authorisation']! as Map)['snapshot']))
           as Map<String, Object?>;
 
+  /// With something else about the only organisation.
+  Map<String, Object?> withGrant(Map<String, Object?> changes) {
+    final snapshot = written();
+    final grant = (snapshot['grants']! as List).single as Map<String, Object?>;
+    return {
+      ...snapshot,
+      'grants': [
+        {...grant, ...changes},
+      ],
+    };
+  }
+
   Future<OfflineAuthorisationSnapshot> read(
     Object? json, {
     String? from,
@@ -79,6 +91,7 @@ void main() {
       (grant.organisationId, grant.organisationName, grant.role),
       ('org_fire', 'Fire brigade', OrganisationRole.responder),
     );
+    expect(grant.regionIds, ['region_addis_bole']);
     // The same after it was stored.
     final again = OfflineAuthorisationSnapshot.fromJson(
       jsonDecode(jsonEncode(snapshot.toJson())) as Map<String, Object?>,
@@ -107,6 +120,13 @@ void main() {
       'a receipt that was signed for something else': () =>
           signed({...written(), 'type': 'message.receipt.v1'}).then(read),
       'half of it': () => signed(written()..remove('graceEndsAt')).then(read),
+      'nothing about areas': () =>
+          signed(withGrant({'regionIds': null})).then(read),
+      'an area that is none': () => signed(
+        withGrant({
+          'regionIds': ['region_bole', 1],
+        }),
+      ).then(read),
       'no time': () => signed({...written(), 'expiresAt': 'soon'}).then(read),
     };
     for (final MapEntry(key: what, value: result) in wrong.entries) {

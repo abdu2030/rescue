@@ -19,12 +19,17 @@ class OrganisationRoleGrant {
     required this.organisationId,
     required this.organisationName,
     required this.role,
+    required this.regionIds,
     required this.expiresAt,
   });
 
   final String organisationId;
   final String organisationName;
   final OrganisationRole role;
+
+  /// The areas that the person is limited to. None means everywhere. Each
+  /// command must name one of them, see `docs/protocol/synchronisation-v1.md`.
+  final List<String> regionIds;
 
   /// On the clock of the server.
   final DateTime expiresAt;
@@ -120,6 +125,7 @@ class OfflineAuthorisationSnapshot {
           'organisationId': grant.organisationId,
           'organisationName': grant.organisationName,
           'role': grant.role.name,
+          'regionIds': grant.regionIds,
           'expiresAt': grant.expiresAt.toIso8601String(),
         },
     ],
@@ -132,6 +138,7 @@ class OfflineAuthorisationSnapshot {
       'organisationId': final String organisationId,
       'organisationName': final String organisationName,
       'role': final String role,
+      'regionIds': final List<Object?> regionIds,
       'expiresAt': final String expiresAt,
     } =>
       switch (OrganisationRole.values.asNameMap()[role]) {
@@ -139,6 +146,12 @@ class OfflineAuthorisationSnapshot {
           organisationId: organisationId,
           organisationName: organisationName,
           role: role,
+          regionIds: List.unmodifiable([
+            for (final regionId in regionIds)
+              regionId is String
+                  ? regionId
+                  : throw const FormatException('An area is malformed.'),
+          ]),
           expiresAt: DateTime.parse(expiresAt).toUtc(),
         ),
         null => null,

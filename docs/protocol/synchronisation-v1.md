@@ -50,7 +50,7 @@ The answer has one result for each command, in the same order, and each one name
 | Reason | Meaning | What the phone does |
 | --- | --- | --- |
 | `notValid` | It cannot be read, hash or signature do not fit, or other content came under this number before | Never sends it again |
-| `notAllowed` | It is from another phone or person, for another organisation or kind of use, or the role is not enough | Never sends it again by itself. The role can change, so the person may |
+| `notAllowed` | It is from another phone or person, for another organisation, area, or kind of use, or the role is not enough | Never sends it again by itself. Role and areas can change, so the person may |
 | `tooOld` | It expired before it arrived | Never sends it again |
 | `notKnown` | This server does not know this kind of command | Keeps it, and tries again after a day. The server may be older than the app |
 
@@ -63,23 +63,64 @@ The answer has one result for each command, in the same order, and each one name
 
 ## What the Server Checks
 
-It checks each command by itself, in this order:
+First the phone: it is registered, it belongs to the person who is signed in, and nobody blocked it. Otherwise the whole push gets a refusal, and no command is looked at.
+
+Then it checks each command by itself, in this order:
 
 1. The kind is known. Otherwise `notKnown`.
 2. It is a complete message, with this `commandId`, and hash, signature, and content are valid. Otherwise `notValid`.
-3. It was signed by this phone, and written by the person who is signed in. It is for an organisation and nobody else, for the same kind of use (`exercise`), and valid for 72 hours at most. `hopLimit` is 0. Otherwise `notAllowed`.
+3. It was signed by this phone, and written by the person who is signed in. So nobody else can send a command that they saw somewhere. It is for an organisation or an area of it and nobody else, for the same kind of use (`exercise`), and valid for 72 hours at most. `hopLimit` is 0. Otherwise `notAllowed`.
 4. The number is new. Otherwise the earlier result, or `notValid` for other content.
 5. It has not expired. Otherwise `tooOld`.
-6. The person is a member of this organisation now, and the role proves the `trustLevel` of the message. Otherwise `notAllowed`.
+6. The person is a member of this organisation now, the role proves the `trustLevel` of the message, and it names the right [area](#areas). Otherwise `notAllowed`.
 
 | Role | Proven `trustLevel` |
 | --- | --- |
 | `volunteer` | 2 |
 | `responder`, `coordinator`, `administrator` | 3 |
 
-The server asks for the role at this moment. What the phone was allowed without internet does not matter.
+The server asks for the role and the areas at this moment. What the phone was allowed without internet does not matter.
+
+Last, it [writes down](#what-the-server-writes-down) what it did.
 
 **These messages are readable** (`encryption.mode: unsealed`), because the server has to apply them. So they go only between a registered phone and the server, over `https`. No phone passes them on: `hopLimit` is 0, and phones refuse readable messages and messages for organisations from each other.
+
+## Areas
+
+An administrator can limit a member to areas of the organisation, 20 at most. An area is an id such as `region_addis_bole`. A member without any works for the whole organisation. That is how everybody begins.
+
+- **A command says for which area it is**, in `audience.regionId`. Whoever has areas must name one of them. Whoever has none names none.
+- So nobody speaks for a place that is not theirs. The server never has to believe where a phone says it is, and no phone tells where it is.
+- The phone learns its areas from its signed authorisation, in `regionIds`.
+- Coordinators and administrators with areas get what was said for these areas and for the whole organisation. Somebody who helps everywhere also helps there.
+- When the areas of a member change, everything that they said for another area is `removed`. They say it again for the new one.
+- Areas limit what a person says and reads here. They do not limit an administrator, who could change their own.
+- Who must never see the whole organisation is invited as a volunteer first, then gets the areas, and then an invitation for the higher role. It keeps the areas.
+
+### Single Incidents
+
+No kind of command is about one incident yet, and the server does not know who works on which. So it refuses every command that names one. The rule "only who works on it may change it" comes together with the assignments.
+
+## What the Server Writes Down
+
+Every command that was accepted or refused gets a line in the audit list of `accounts-and-devices-v1.md`, in the same transaction as what it changes. There is no accepted command without its line.
+
+- The line has the time, the person, the phone, the organisation, the kind, the `commandId`, and for a refused one the reason. **It never has what the command said.** So the list shows that somebody wrote about their availability, and not whether they can help.
+- A command that comes again after it was accepted gets no second line.
+- Of a command that cannot be read, is of an unknown kind, or is not signed right, the line says neither kind nor organisation, because nothing in it is proven. An organisation that does not exist is left out too.
+- Of one phone, 20 refused commands in an hour are written down at most. So nobody can fill the list with nonsense.
+
+The list knows more exactly than the phone why a command was refused. The phone hears less, so that nobody can find out from outside which organisations and areas there are.
+
+| In the list | The phone hears |
+| --- | --- |
+| `notKnown` | `notKnown` |
+| `notValid`, `numberUsed` | `notValid` |
+| `otherPhone`, `otherPerson`, `otherAudience`, `otherUse`, `goesTooFar` | `notAllowed` |
+| `tooOld` | `tooOld` |
+| `notMember`, `roleTooLow`, `otherArea` | `notAllowed` |
+
+`goesTooFar` is a `hopLimit` above 0 or more than 72 hours.
 
 ## Times
 
@@ -132,7 +173,7 @@ A phone never sets its clock by `serverTime`. It may tell the person that the cl
 The cursor is a text without meaning for the phone. When it does not fit any more, the server sends everything from the beginning and says `startsAgain: true`. That happens:
 
 - the first time,
-- when the role changed, because somebody else may be visible now,
+- when the role or the areas changed, because somebody else may be visible now,
 - when another person signed in on the phone,
 - when the server lost its data, or had to go back to an older copy.
 
@@ -140,7 +181,7 @@ It is no error, so a phone can never get stuck with a broken cursor. What the ph
 
 ### Who Gets What
 
-Coordinators and administrators get the changes of everybody in the organisation. Everybody else gets only what they wrote themself, also on their other phones. The server decides that for every answer anew.
+Coordinators and administrators get the changes of everybody in the organisation, or in their [areas](#areas) when they have some. Everybody else gets only what they wrote themself, also on their other phones. The server decides that for every answer anew.
 
 When the server says `notAllowed` for an organisation, the phone asks for a new authorisation. It deletes what it has from there only when the signed authorisation does not name the organisation any more.
 
@@ -160,11 +201,11 @@ When something has no right form at all, there are no results, but a refusal as 
 
 | `payloadType` | Lowest level | Subject | Who may read it |
 | --- | --- | --- | --- |
-| `member.availability.changed.v1` | 2 | `availability/<account id>` | Coordinators and administrators, and the person |
+| `member.availability.changed.v1` | 2 | `availability/<account id>`, or `availability/<account id>/<region id>` for an area | Coordinators and administrators, and the person |
 
 ### Availability
 
-"I can help for the next 8 hours." A member says it for one organisation (VOL-001).
+"I can help for the next 8 hours." A member says it for one organisation (VOL-001), and with areas for each area by itself.
 
 ```json
 { "accountId": "acc_abeba", "availableMinutes": 480 }
@@ -192,13 +233,14 @@ Skills and distance come with the page for it.
 
 ## Fixture
 
-`synchronisation.v1.json` holds a push with one good and one refused command, the exact answer of the server at the time `at`, and the exact answer to a coordinator who asks for the first time. The keys are made from their labels as in the other fixtures. They are public and must never be trusted outside tests.
+`synchronisation.v1.json` holds a push with one good command for an area and one refused command, the exact answer of the server at the time `at`, and the exact answer to a coordinator who asks for the first time. The keys are made from their labels as in the other fixtures. They are public and must never be trusted outside tests.
 
 ## Known Limits
 
 - **The app does not use it yet.** It can read and check everything above. The part that sends by itself, keeps the cursor, and tries again comes next.
-- There is one kind of command. Assignments, alerts, blocked phones, and settings of the server follow, and so do rules for places and for single incidents.
-- Accepted and refused commands are not in the audit list yet.
+- There is one kind of command. Assignments, alerts, blocked phones, and settings of the server follow, and with the assignments the rule for single incidents.
+- An area is only an id. It has no name and no border on a map yet, and there is no list of the areas of an organisation. An administrator who mistypes one makes a new area that nobody else has.
+- Nobody can read the audit list over the internet yet, and nothing deletes its lines.
 - Two people who change the same thing need more than "the latest one counts". Availability has only one author.
 - Cursors count in the storage of one server. After going back to an older copy of the storage, numbers that were given before are given again. The server notices that only while the cursor is ahead of it. So whoever restores a copy must also delete the row in `sync_feed`, and then all phones start again.
 - The server can read these messages, and so can whoever runs it.

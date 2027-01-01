@@ -1,6 +1,10 @@
 import { randomBytes } from "node:crypto";
 
-import { AccountStore, Session } from "../src/accounts/account-store";
+import {
+  AccountStore,
+  AuditEvent,
+  Session,
+} from "../src/accounts/account-store";
 import { OrganisationsService } from "../src/accounts/organisations.service";
 import { RefusalReason } from "../src/accounts/refusal";
 import { UploadLimits } from "../src/gateway/upload-limits";
@@ -42,11 +46,21 @@ const at = (time: number): Date => new Date(written.getTime() + time);
 const identity = new ServerIdentity(testKey("rescuemesh test organisation"));
 const fire = "org_fire";
 const water = "org_water";
+const bole = "region_bole";
+const arada = "region_arada";
 
 interface Member {
   phone: TestPhone;
   session: Session;
 }
+
+const inArea = (regionId: unknown): Partial<MessageEnvelope> => ({
+  audience: {
+    type: "organisation",
+    organisationId: fire,
+    regionId: regionId as string,
+  },
+});
 
 function reasonOf(work: () => unknown): RefusalReason | "none" {
   try {
@@ -192,6 +206,7 @@ describe("synchronisation", () => {
       at: string;
       accountId: string;
       organisationId: string;
+      regionId: string;
       feedId: string;
       push: SyncPush;
       pushAnswer: { answer: SyncPushAnswer };
@@ -207,6 +222,9 @@ describe("synchronisation", () => {
       { [fixture.organisationId]: "volunteer" },
       phone,
     );
+    accounts.setRegions("acc_fixture", fixture.organisationId, [
+      fixture.regionId,
+    ]);
     const reader = member(
       "reader",
       { [fixture.organisationId]: "coordinator" },
@@ -348,6 +366,18 @@ describe("synchronisation", () => {
         },
         "notAllowed",
       ],
+      [
+        "an incident of the organisation",
+        {
+          audience: {
+            type: "organisation",
+            organisationId: fire,
+            incidentId: "inc_1",
+          },
+        },
+        "notAllowed",
+      ],
+      ["an area that is not theirs", inArea(bole), "notAllowed"],
       ["real use", { exercise: false }, "notAllowed"],
       ["other phones too", { hopLimit: 1 }, "notAllowed"],
       [
@@ -583,6 +613,286 @@ describe("synchronisation", () => {
     });
   });
 
+  describe("areas", () => {
+    let organisations: OrganisationsService;
+    let boss: Member;
+    beforeEach(() => {
+      organisations = new OrganisationsService(accounts, changes);
+      boss = member("boss", { [fire]: "administrator" });
+    });
+
+    const limit = ({ session }: Member, ...regionIds: string[]): void =>
+      organisations.setRegions(
+        boss.session,
+        fire,
+        session.accountId,
+        { regionIds },
+        written,
+      );
+
+    /** What everybody reads, as area or person and minutes. */
+    const read = (by: Member, after?: string): Record<string, unknown> =>
+      minutes(pull(by, after));
+
+    it("takes a command only for an area of the person", () => {
+      limit(abeba, bole, arada);
+
+      const results = push(abeba, [
+        can(abeba, 1, inArea(bole)),
+        can(abeba, 2, inArea(arada)),
+        can(abeba, 3, inArea("region_lideta")),
+        can(abeba, 4),
+        ...[null, [bole], ""].map((value) => can(abeba, 5, inArea(value))),
+      ]);
+
+      expect(results.map(({ outcome }) => outcome)).toEqual([
+        "accepted",
+        "accepted",
+        ...Array.from({ length: 5 }, () => "refused"),
+      ]);
+      expect(read(chief)).toEqual({
+        "abeba/region_bole": 1,
+        "abeba/region_arada": 2,
+      });
+      expect(read(abeba)).toEqual(read(chief));
+    });
+
+    it("looks at the areas now", () => {
+      const before = can(abeba, 60, inArea(bole));
+      expect(push(abeba, [before])).toMatchObject([{ reason: "notAllowed" }]);
+
+      limit(abeba, bole);
+      // The same command gets a new look.
+      expect(push(abeba, [before])).toMatchObject([{ outcome: "accepted" }]);
+
+      limit(abeba, arada);
+      expect(push(abeba, [can(abeba, 30, inArea(bole))])).toMatchObject([
+        { reason: "notAllowed" },
+      ]);
+    });
+
+    it("shows a coordinator their areas, and who helps everywhere", () => {
+      const dawit = member("dawit", { [fire]: "responder" });
+      const eden = member("eden", { [fire]: "volunteer" });
+      limit(abeba, bole);
+      limit(dawit, arada);
+      push(abeba, [can(abeba, 1, inArea(bole))]);
+      push(dawit, [can(dawit, 2, inArea(arada))]);
+      push(eden, [can(eden, 3)]);
+      const everybody = pull(chief);
+
+      limit(chief, bole);
+
+      const limited = pull(chief, everybody.cursor);
+      expect(limited.startsAgain).toBe(true);
+      expect(minutes(limited)).toEqual({ "abeba/region_bole": 1, eden: 3 });
+      push(dawit, [can(dawit, 4, inArea(arada))]);
+      expect(pull(chief, limited.cursor)).toMatchObject({
+        startsAgain: false,
+        changes: [],
+      });
+      limit(chief, bole, arada);
+      expect(read(chief)).toHaveProperty(["dawit/region_arada"], 4);
+      limit(chief);
+      expect(read(chief)).toHaveProperty(["dawit/region_arada"], 4);
+    });
+
+    it("takes back what somebody said for an area that they lost", () => {
+      push(abeba, [can(abeba, 1)]);
+      limit(abeba, bole, arada);
+      push(abeba, [can(abeba, 2, inArea(bole)), can(abeba, 3, inArea(arada))]);
+      const before = pull(chief);
+      expect(minutes(before)).toEqual({
+        abeba: null,
+        "abeba/region_bole": 2,
+        "abeba/region_arada": 3,
+      });
+
+      limit(abeba, arada);
+      expect(read(chief, before.cursor)).toEqual({ "abeba/region_bole": null });
+      expect(read(abeba)).toMatchObject({ "abeba/region_bole": null });
+      limit(abeba);
+      expect(read(chief, before.cursor)).toEqual({
+        "abeba/region_bole": null,
+        "abeba/region_arada": null,
+      });
+    });
+
+    it("leaves nothing of a person who was removed", () => {
+      limit(abeba, bole, arada);
+      push(abeba, [can(abeba, 2, inArea(bole)), can(abeba, 3, inArea(arada))]);
+
+      organisations.remove(boss.session, fire, "acc_abeba", written);
+
+      expect(read(chief)).toEqual({
+        "abeba/region_bole": null,
+        "abeba/region_arada": null,
+      });
+      // Who comes back is a new member.
+      member("abeba", { [fire]: "volunteer" });
+      expect(push(abeba, [can(abeba, 4)])).toMatchObject([
+        { outcome: "accepted" },
+      ]);
+    });
+  });
+
+  describe("the audit list", () => {
+    const commandLines = (): AuditEvent[] =>
+      accounts
+        .auditEvents()
+        .filter(({ action }) => action.startsWith("command."));
+    const lineOf = (
+      message: TestMessage,
+      changes: Partial<AuditEvent>,
+    ): AuditEvent => ({
+      at: at(1000).getTime(),
+      action: "command.accepted",
+      actorId: "acc_abeba",
+      organisationId: fire,
+      target: "member.availability.changed.v1",
+      detail: null,
+      deviceId: abeba.phone.deviceId,
+      correlationId: message.envelope.messageId,
+      ...changes,
+    });
+
+    it("has one line for an accepted command, without what it said", () => {
+      const command = can(abeba, 4321);
+      push(abeba, [command]);
+      push(abeba, [command], { sentAt: at(hour) });
+
+      expect(commandLines()).toEqual([lineOf(command, {})]);
+      expect(JSON.stringify(commandLines())).not.toContain("4321");
+    });
+
+    it("says exactly why a command was refused", () => {
+      const dawit = member("dawit", { [fire]: "volunteer" }, abeba.phone);
+      const first = can(abeba, 1);
+      push(abeba, [first]);
+      accounts.setRegions("acc_abeba", fire, [bole]);
+      const { messageId } = first.envelope;
+      const mine = inArea(bole);
+      const signature = can(abeba, 1).envelope.signature;
+      const good = can(abeba, 1, mine);
+      const broken: TestMessage = {
+        ...good,
+        envelope: { ...good.envelope, signature },
+      };
+      const nothing = { organisationId: null, target: "unknown" };
+      const cases: [string, TestMessage, Partial<AuditEvent>][] = [
+        [
+          "notKnown",
+          can(abeba, 1, { payloadType: "member.mood.changed.v1" }),
+          nothing,
+        ],
+        ["notValid", broken, nothing],
+        ["numberUsed", can(abeba, 2, { messageId, ...mine }), {}],
+        ["otherPhone", can(chief, 1, mine), {}],
+        ["otherPerson", can(dawit, 1, mine), {}],
+        [
+          "otherAudience",
+          can(abeba, 1, {
+            audience: { type: "incident", incidentId: "inc_1" },
+          }),
+          { organisationId: null },
+        ],
+        ["otherUse", can(abeba, 1, { exercise: false, ...mine }), {}],
+        ["goesTooFar", can(abeba, 1, { hopLimit: 1, ...mine }), {}],
+        [
+          "goesTooFar",
+          can(abeba, 1, {
+            expiresAt: at(messageLifetime + 1).toISOString(),
+            ...mine,
+          }),
+          {},
+        ],
+        [
+          "tooOld",
+          can(abeba, 1, {
+            createdAt: at(-2 * hour).toISOString(),
+            expiresAt: at(-hour).toISOString(),
+            ...mine,
+          }),
+          {},
+        ],
+        ["notMember", says(abeba, water, 1), { organisationId: water }],
+        // Nobody made this one.
+        ["notMember", says(abeba, "org_none", 1), { organisationId: null }],
+        ["roleTooLow", can(abeba, 1, { trustLevel: 3, ...mine }), {}],
+        ["otherArea", can(abeba, 1, inArea(arada)), {}],
+      ];
+      const before = commandLines().length;
+
+      const results = push(
+        abeba,
+        cases.map(([, message]) => message),
+      );
+
+      expect(commandLines().slice(before)).toEqual(
+        cases.map(([detail, message, changes]) =>
+          lineOf(message, { action: "command.refused", detail, ...changes }),
+        ),
+      );
+      // The phone hears less.
+      expect(
+        results.map((result) => result.outcome === "refused" && result.reason),
+      ).toEqual([
+        "notKnown",
+        ...["notValid", "notValid"],
+        ...Array.from({ length: 6 }, () => "notAllowed"),
+        "tooOld",
+        ...Array.from({ length: 4 }, () => "notAllowed"),
+      ]);
+    });
+
+    it("cannot be filled with nonsense", () => {
+      const nonsense = (by: Member, now: number): CommandResult[] =>
+        push(
+          by,
+          Array.from({ length: maxPushCommands }, () => says(by, water, 1)),
+          { now: at(now) },
+        );
+      const countOf = ({ phone }: Member): number =>
+        commandLines().filter(({ deviceId }) => deviceId === phone.deviceId)
+          .length;
+      const most = SyncService.mostRefusalsWritten;
+
+      nonsense(abeba, 0);
+      expect(nonsense(abeba, hour - 1)).toHaveLength(maxPushCommands);
+      expect(countOf(abeba)).toBe(most);
+      // The good ones are always there, and those of others too.
+      push(abeba, [can(abeba, 1)], { now: at(hour - 1) });
+      nonsense(chief, hour - 1);
+      expect(countOf(abeba)).toBe(most + 1);
+      expect(countOf(chief)).toBe(most);
+
+      nonsense(abeba, hour);
+      expect(countOf(abeba)).toBe(2 * most + 1);
+    });
+
+    it("has nothing of a push that was not kept", () => {
+      jest.spyOn(changes, "put").mockImplementationOnce(() => {
+        throw new Error("The disk is full.");
+      });
+
+      expect(() => push(abeba, [says(abeba, water, 1), can(abeba, 1)])).toThrow(
+        "The disk is full.",
+      );
+      jest.restoreAllMocks();
+      expect(commandLines()).toEqual([]);
+    });
+
+    it("has the line of every command that was kept", () => {
+      jest.spyOn(accounts, "note").mockImplementationOnce(() => {
+        throw new Error("The disk is full.");
+      });
+
+      expect(() => push(abeba, [can(abeba, 1)])).toThrow("The disk is full.");
+      jest.restoreAllMocks();
+      expect(pull(chief).changes).toEqual([]);
+    });
+  });
+
   describe("asking", () => {
     it("gives only what came after the cursor", () => {
       push(abeba, [can(abeba, 60)]);
@@ -748,6 +1058,7 @@ describe("synchronisation", () => {
         changes.put(fire, {
           subject: `large/${index}`,
           accountId: "acc_abeba",
+          regionId: null,
           message: largest,
           writtenAt: 0,
         });

@@ -5,7 +5,10 @@ import {
 } from "../src/accounts/account-store";
 import { AccountsService, NewSession } from "../src/accounts/accounts.service";
 import { DevicesService, mostDevices } from "../src/accounts/devices.service";
-import { OrganisationsService } from "../src/accounts/organisations.service";
+import {
+  mostRegions,
+  OrganisationsService,
+} from "../src/accounts/organisations.service";
 import { hashPassword } from "../src/accounts/passwords";
 import { RefusalReason } from "../src/accounts/refusal";
 import { hashOf } from "../src/accounts/secrets";
@@ -35,6 +38,7 @@ const password = "seven green lanterns";
 const identity = new ServerIdentity(testKey("rescuemesh test organisation"));
 const phone = new TestPhone("rescuemesh test phone");
 const otherPhone = new TestPhone("another phone");
+const abebaMail = "abeba@example.org";
 const fire = "org_fire";
 const water = "org_water";
 
@@ -133,8 +137,6 @@ describe("accounts and devices", () => {
   }
 
   describe("joining and signing in", () => {
-    const abebaMail = "abeba@example.org";
-
     function invite(role: Role = "responder", email = abebaMail): string {
       const administrator = person("admin", { [fire]: "administrator" });
       return organisations.invite(administrator, fire, { email, role }, now)
@@ -414,12 +416,14 @@ describe("accounts and devices", () => {
             organisationId: fire,
             organisationName: "Fire brigade",
             role: "responder",
+            regionIds: [],
             expiresAt: later(4 * day).toISOString(),
           },
           {
             organisationId: water,
             organisationName: "Water rescue",
             role: "volunteer",
+            regionIds: [],
             expiresAt: later(4 * day).toISOString(),
           },
         ],
@@ -445,6 +449,7 @@ describe("accounts and devices", () => {
         authorisation: SignedAuthorisationSnapshot;
       }>("device-registration.v1.json");
       const session = person("abeba", { [fire]: "responder" });
+      store.setRegions("acc_abeba", fire, ["region_addis_bole"]);
       const { registration } = example.registration;
       store.setChallenge(session.tokenHash, {
         hash: hashOf(registration.challenge),
@@ -602,7 +607,7 @@ describe("accounts and devices", () => {
       expect(reasonOf(() => register(person("somebody")))).toBe(
         "deviceRevoked",
       );
-      expect(store.auditEvents().at(-1)).toEqual({
+      expect(store.auditEvents().at(-1)).toMatchObject({
         at: now.getTime(),
         action: "device.revoked",
         actorId: "acc_abeba",
@@ -688,6 +693,7 @@ describe("accounts and devices", () => {
           accountId: "acc_abeba",
           email: "abeba@example.org",
           role: "responder",
+          regionIds: [],
           since: now.toISOString(),
         },
         expect.objectContaining({ accountId: "acc_chief" }),
@@ -714,6 +720,14 @@ describe("accounts and devices", () => {
             organisations.invite(session, organisationId, invitation, now),
           (): unknown =>
             organisations.remove(session, organisationId, "acc_chief", now),
+          (): unknown =>
+            organisations.setRegions(
+              session,
+              organisationId,
+              "acc_chief",
+              { regionIds: [] },
+              now,
+            ),
         ].map(reasonOf);
         expect(new Set(attempts)).toEqual(new Set(["notAllowed"]));
       }
@@ -724,7 +738,13 @@ describe("accounts and devices", () => {
       person("abeba", { [fire]: "responder" });
       const body = { email: "new@example.org", role: "responder" };
       const at = later(10 * minute);
+      const regions = { regionIds: [] };
 
+      expect(
+        reasonOf(() =>
+          organisations.setRegions(chief, fire, "acc_abeba", regions, at),
+        ),
+      ).toBe("passwordNeeded");
       expect(reasonOf(() => organisations.invite(chief, fire, body, at))).toBe(
         "passwordNeeded",
       );
@@ -743,6 +763,66 @@ describe("accounts and devices", () => {
       expect(reasonOf(() => organisations.invite(chief, fire, body, now))).toBe(
         "notValid",
       );
+    });
+
+    it("limit a member to areas, and take the limit away", async () => {
+      const chief = person("chief", { [fire]: "administrator" });
+      const member = person("abeba", {
+        [fire]: "volunteer",
+        [water]: "volunteer",
+      });
+      register(member);
+      const limit = (regionIds: unknown, accountId = "acc_abeba"): unknown =>
+        organisations.setRegions(chief, fire, accountId, { regionIds }, now);
+      const areas = (): unknown => {
+        const { snapshot } = devices.authorisation(again(member), now);
+        return snapshot.grants.map(({ regionIds }) => regionIds);
+      };
+
+      limit(["region_bole", "region_arada"]);
+
+      expect(store.auditEvents().at(-1)).toMatchObject({
+        action: "member.regionsChanged",
+        actorId: "acc_chief",
+        organisationId: fire,
+        target: "acc_abeba",
+        detail: "region_arada region_bole",
+      });
+      // In the organisation of this administrator, and nowhere else.
+      expect(areas()).toEqual([["region_arada", "region_bole"], []]);
+      expect(organisations.members(chief, fire)).toMatchObject([
+        { regionIds: ["region_arada", "region_bole"] },
+        { regionIds: [] },
+      ]);
+
+      // A higher role does not open the other areas.
+      const invitation = organisations.invite(
+        chief,
+        fire,
+        { email: abebaMail, role: "coordinator" },
+        now,
+      ).code;
+      await accounts.join({ email: abebaMail, password, invitation }, now);
+      expect(areas()).toEqual([["region_arada", "region_bole"], []]);
+
+      expect(reasonOf(() => limit([], "acc_nobody"))).toBe("notFound");
+      for (const wrong of [
+        undefined,
+        "region_bole",
+        ["bole"],
+        ["region_"],
+        ["region_Bole"],
+        [1],
+        [["region_bole"]],
+        ["region_bole", "region_bole"],
+        Array.from({ length: mostRegions + 1 }, (_, n) => `region_${n}`),
+      ]) {
+        expect(reasonOf(() => limit(wrong))).toBe("notValid");
+      }
+      expect(areas()).toEqual([["region_arada", "region_bole"], []]);
+      limit(Array.from({ length: mostRegions }, (_, n) => `region_${n}`));
+      limit([]);
+      expect(areas()).toEqual([[], []]);
     });
 
     it("take a role away, also from a phone that asks later", () => {

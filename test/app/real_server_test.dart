@@ -103,9 +103,27 @@ void main() {
     final connection = ServerConnection(config.apiBaseUri!);
     addTearDown(connection.close);
     final serverId = config.centreServerId!;
-    final (writer, reader) = ((await by.load())!, (await to.load())!);
-    final organisationId =
-        writer.authorisation.snapshot.grants.single.organisationId;
+    final reader = (await to.load())!;
+    final OfflineAuthorisationSnapshot(:accountId, :grants) =
+        reader.authorisation.snapshot;
+    final organisationId = grants.single.organisationId;
+    const regionId = 'region_addis_bole';
+
+    final limited = await connection.send(
+      'PUT',
+      [
+        ...['api', 'organisations', organisationId],
+        ...['members', accountId, 'regions'],
+      ],
+      body: {
+        'regionIds': [regionId],
+      },
+      session: reader.session,
+    );
+    expect(limited.status, HttpStatus.noContent, reason: '${limited.json}');
+    await by.renew();
+    final writer = (await by.load())!;
+    expect(writer.authorisation.snapshot.grants.single.regionIds, [regionId]);
 
     Future<SyncPage> ask(PhoneAccount account, {String? after}) async {
       final answer = await connection.send(
@@ -145,7 +163,11 @@ void main() {
           priority: MessagePriority.normal,
           trustLevel: SenderTrustLevel.verifiedVolunteer,
           isExercise: true,
-          audience: {'type': 'organisation', 'organisationId': organisationId},
+          audience: {
+            'type': 'organisation',
+            'organisationId': organisationId,
+            'regionId': regionId,
+          },
           hopLimit: 0,
           payloadType: PayloadType.availabilityChanged,
           payloadHash: payloadHashOf(payload),

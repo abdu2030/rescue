@@ -6,6 +6,7 @@ import {
   HttpCode,
   Param,
   Post,
+  Put,
   UseFilters,
   UseGuards,
 } from "@nestjs/common";
@@ -42,6 +43,17 @@ export class OrganisationsController {
     @Param("organisationId") organisationId: string,
   ): { members: MemberView[] } {
     return { members: this.organisations.members(session, organisationId) };
+  }
+
+  @Put("members/:accountId/regions")
+  @HttpCode(204)
+  setRegions(
+    @CurrentSession() session: Session,
+    @Param("organisationId") organisationId: string,
+    @Param("accountId") accountId: string,
+    @Body() body: unknown,
+  ): void {
+    this.organisations.setRegions(session, organisationId, accountId, body);
   }
 
   @Delete("members/:accountId")

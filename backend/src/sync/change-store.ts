@@ -11,11 +11,23 @@ export interface Change {
   /** Who wrote it. */
   accountId: string;
 
+  /** The area that it is for. Null for the whole organisation. */
+  regionId: string | null;
+
   /** In the compact form, as base64url. Null when there is nothing any more. */
   message: string | null;
 
   /** On the clock of this server. */
   writtenAt: number;
+}
+
+/** What somebody may read. */
+export interface Visible {
+  /** Null for what everybody wrote. */
+  accountId: string | null;
+
+  /** None means everywhere. */
+  regionIds: string[];
 }
 
 /**
@@ -53,6 +65,7 @@ export class ChangeStore {
         organisation_id TEXT NOT NULL,
         subject TEXT NOT NULL,
         account_id TEXT NOT NULL,
+        region_id TEXT,
         message TEXT,
         written_at INTEGER NOT NULL,
         UNIQUE (organisation_id, subject)
@@ -96,7 +109,7 @@ export class ChangeStore {
 
   latest(organisationId: string, subject: string): Change | undefined {
     return this.file.get<Change>(
-      `SELECT subject, account_id AS accountId, message,
+      `SELECT subject, account_id AS accountId, region_id AS regionId, message,
          written_at AS writtenAt
        FROM sync_changes WHERE organisation_id = ? AND subject = ?`,
       [organisationId, subject],
@@ -105,14 +118,14 @@ export class ChangeStore {
 
   put(
     organisationId: string,
-    { subject, accountId, message, writtenAt }: Change,
+    { subject, accountId, regionId, message, writtenAt }: Change,
   ): void {
     // Replacing gives a new number, which is higher than all others.
     this.file.run(
       `INSERT OR REPLACE INTO sync_changes
-         (organisation_id, subject, account_id, message, written_at)
-       VALUES (?, ?, ?, ?, ?)`,
-      [organisationId, subject, accountId, message, writtenAt],
+         (organisation_id, subject, account_id, region_id, message, written_at)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [organisationId, subject, accountId, regionId, message, writtenAt],
     );
   }
 
@@ -122,21 +135,26 @@ export class ChangeStore {
     if (change?.message) this.put(organisationId, { ...change, message: null });
   }
 
-  /** In their order. With an account, only what this person wrote. */
+  /**
+   * In their order. What is for the whole organisation is for each area too, so
+   * nobody misses it.
+   */
   after(
     number: number,
     organisationId: string,
-    accountId: string | null,
+    { accountId, regionIds }: Visible,
     most: number,
   ): (Change & { number: number })[] {
     return this.file.all(
-      `SELECT number, subject, account_id AS accountId, message,
-         written_at AS writtenAt
+      `SELECT number, subject, account_id AS accountId, region_id AS regionId,
+         message, written_at AS writtenAt
        FROM sync_changes
-       WHERE organisation_id = ? AND number > ?
-         AND account_id = coalesce(?, account_id)
-       ORDER BY number LIMIT ?`,
-      [organisationId, number, accountId, most],
+       WHERE organisation_id = ?1 AND number > ?2
+         AND account_id = coalesce(?3, account_id)
+         AND (region_id IS NULL OR json_array_length(?4) = 0
+           OR region_id IN (SELECT value FROM json_each(?4)))
+       ORDER BY number LIMIT ?5`,
+      [organisationId, number, accountId, JSON.stringify(regionIds), most],
     );
   }
 

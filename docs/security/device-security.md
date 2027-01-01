@@ -93,6 +93,7 @@ The server signs which roles a person has, and how long this phone may go on wit
 
 - `OfflineAuthorisationSnapshot.read` is the only way to get one from the server. It checks the signature, the server that is built in, the device, and exercise or real use.
 - `active` for a day, `grace` for three more, then `expired`. In its grace it still allows the same, and the page asks for internet. A role never lasts longer than its own end.
+- Each grant also has `regionIds`, the areas that the person is limited to. The phone needs them, because each command must name one. See `docs/protocol/synchronisation-v1.md`.
 - `OfflineAuthorisation.allows` needs the organisation and the role. A role in one organisation says nothing about another one.
 - The phone counts the time since the snapshot arrived, and remembers the latest time that it saw. A clock that was turned back ends the snapshot, see the contract.
 - An expired snapshot must not show protected data, receive any, or confirm anything in the name of an organisation.
