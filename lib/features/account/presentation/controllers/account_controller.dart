@@ -67,6 +67,14 @@ class AccountController extends ChangeNotifier {
     await _renewWhenOld();
   }
 
+  /// Something else asked the server, and may have learned that this phone does
+  /// not belong to the account any more.
+  Future<void> reread() async {
+    if (isLoading || isBusy) return;
+    await _read();
+    _changed();
+  }
+
   Future<void> _read() async {
     try {
       account = await _keeper.load();
@@ -95,7 +103,7 @@ class AccountController extends ChangeNotifier {
     if (!age.isNegative && age < _renewEvery) return;
     _askedAt = now;
     try {
-      this.account = await _keeper.renew();
+      this.account = await _keeper.renew(olderThan: _renewEvery);
     } on AccountException {
       await _read();
     }

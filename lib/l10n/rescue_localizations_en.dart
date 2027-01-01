@@ -2078,7 +2078,7 @@ class RescueLocalizationsEn extends RescueLocalizations {
 
   @override
   String get privacyAccountNote =>
-      'If you sign in, this phone and the server keep your e-mail address, your organisations, and the name of this phone. The server also sees which reports are yours, and when this phone was online. Signing out deletes this only from the phone.';
+      'If you sign in, this phone and the server keep your e-mail address, your organisations, and the name of this phone. The server also sees which reports are yours, and when this phone was online. It can read what you tell your organisation, such as how long you can help. Signing out deletes this only from the phone.';
 
   @override
   String get privacyPosition => 'No position';
@@ -2321,6 +2321,10 @@ class RescueLocalizationsEn extends RescueLocalizations {
       'Your reports stay on this phone. To come back you need internet and your password.';
 
   @override
+  String get accountSignOutWaiting =>
+      'Something still waits for your organisation. It goes out only if you sign in here again within 3 days.';
+
+  @override
   String get accountStay => 'Stay signed in';
 
   @override
@@ -2404,4 +2408,225 @@ class RescueLocalizationsEn extends RescueLocalizations {
 
   @override
   String get accountRefusedNote => 'Try again later, or ask your organisation.';
+
+  @override
+  String get syncTitle => 'Sending and updates';
+
+  @override
+  String get syncTitleNote =>
+      'What waits on this phone, and when it was last updated';
+
+  @override
+  String get syncNow => 'Update now';
+
+  @override
+  String get syncStop => 'Stop';
+
+  @override
+  String get syncBusy => 'Updating now';
+
+  @override
+  String get syncBusyNote =>
+      'You can close this page. What you said stays on this phone until the server confirms it.';
+
+  @override
+  String get syncDone => 'Up to date';
+
+  @override
+  String syncDoneNote(String time) {
+    return 'Last update: $time.';
+  }
+
+  @override
+  String get syncMore => 'There is more to fetch';
+
+  @override
+  String get syncMoreNote =>
+      'The rest comes by itself on Wi-Fi. Or press “Update now” again.';
+
+  @override
+  String get syncNever => 'No update yet';
+
+  @override
+  String get syncNeverNote =>
+      'This phone updates by itself when there is internet.';
+
+  @override
+  String get syncWaiting => 'Something still waits here';
+
+  @override
+  String get syncWaitingNote =>
+      'It goes out by itself when there is internet, also when the app is closed.';
+
+  @override
+  String get syncNoInternet => 'No internet';
+
+  @override
+  String get syncNoInternetNote =>
+      'Nothing is lost. This phone tries again by itself as soon as there is internet. You can look for a place with a better signal.';
+
+  @override
+  String get syncSilent => 'The server did not answer';
+
+  @override
+  String syncSilentNote(String time) {
+    return 'Nothing is lost. This phone tries again by itself: $time. Or press “Update now”.';
+  }
+
+  @override
+  String get syncNotBelieved => 'Something else answered';
+
+  @override
+  String syncNotBelievedNote(String time) {
+    return 'This phone tries again by itself: $time. If the Wi-Fi network wants you to sign in, do that first.';
+  }
+
+  @override
+  String get syncRefused => 'The server said no';
+
+  @override
+  String syncRefusedNote(String time) {
+    return 'This phone tries again by itself: $time. If it stays like this, look for an update of this app.';
+  }
+
+  @override
+  String get syncSignIn => 'Sign in again';
+
+  @override
+  String get syncSignInNote =>
+      'What you said waits on this phone. It goes out after you sign in on the page before this one.';
+
+  @override
+  String get syncCrowded => 'The server has too much to do';
+
+  @override
+  String syncCrowdedNote(String time) {
+    return 'This phone goes on by itself: $time. You need not do anything.';
+  }
+
+  @override
+  String get syncStorage => 'This phone could not save it';
+
+  @override
+  String get syncStorageNote =>
+      'It may be full. Delete something that you do not need, then try again.';
+
+  @override
+  String get availabilityTitle => 'Can you help?';
+
+  @override
+  String get availabilityUnknown => 'You have not said it yet.';
+
+  @override
+  String availabilityUntil(String time) {
+    return 'You said: I can help until $time.';
+  }
+
+  @override
+  String get availabilityOver => 'The time that you said is over.';
+
+  @override
+  String get availabilityNo => 'You said: I cannot help now.';
+
+  @override
+  String get availabilityChange => 'Say how long';
+
+  @override
+  String availabilityAsk(String organisation) {
+    return 'How long can you help $organisation?';
+  }
+
+  @override
+  String get availabilityAskNote =>
+      'It counts from now and ends by itself. You can change it at any time.';
+
+  @override
+  String availabilityHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hours',
+      one: '1 hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get availabilityNotNow => 'I cannot help now';
+
+  @override
+  String get availabilityKeep => 'Change nothing';
+
+  @override
+  String get commandOnlyHere => 'Only on this phone';
+
+  @override
+  String get commandOnlyHereNote =>
+      'It goes out by itself when there is internet.';
+
+  @override
+  String get commandOpen => 'Not confirmed yet';
+
+  @override
+  String get commandOpenNote =>
+      'The server may have it. This phone sends it again until the server confirms it.';
+
+  @override
+  String get commandReceived => 'The server has it';
+
+  @override
+  String commandReceivedNote(String time) {
+    return 'Confirmed: $time.';
+  }
+
+  @override
+  String get commandNotKnown => 'The server cannot take it yet';
+
+  @override
+  String get commandNotKnownNote =>
+      'This phone tries again tomorrow. You need not do anything.';
+
+  @override
+  String get commandNotAllowed => 'The server did not take it';
+
+  @override
+  String get commandNotAllowedNote =>
+      'Your role or your area may have changed. Say it again, or ask your coordinator.';
+
+  @override
+  String get commandTooOld => 'It came too late';
+
+  @override
+  String get commandTooOldNote =>
+      'It could not leave within 3 days. Say it again if it is still true.';
+
+  @override
+  String get commandNotValid => 'The server could not read it';
+
+  @override
+  String get commandNotValidNote =>
+      'Say it again. If that happens once more, look for an update of this app.';
+
+  @override
+  String get commandTakeBack => 'Do not send it';
+
+  @override
+  String get commandHasLeft => 'It was on its way already';
+
+  @override
+  String get commandHasLeftNote =>
+      'The server may have it. Say something new instead: the later one counts.';
+
+  @override
+  String get syncData => 'Mobile data';
+
+  @override
+  String get syncDataUsual => 'As needed';
+
+  @override
+  String get syncDataLittle => 'Use little';
+
+  @override
+  String get syncDataNote =>
+      'With “Use little”, this phone fetches news by itself only on Wi-Fi. “Update now” then fetches a small part. What you say is always sent.';
 }
