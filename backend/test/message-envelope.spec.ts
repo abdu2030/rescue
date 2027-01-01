@@ -21,7 +21,7 @@ import {
   validateDeliveryReceipt,
   validateMessageEnvelope,
 } from "../src/protocol/message-envelope";
-import { readFixture, testKey } from "./support/test-phone";
+import { readFixture, testKey, TestPhone } from "./support/test-phone";
 
 const incidentFile = "incident-report-envelope.v1.1.json";
 const sosFile = "sos-envelope.v1.1.json";
@@ -289,6 +289,19 @@ describe("envelope rules", () => {
         encryption: { mode: "unsealed" },
       }),
     ).toContain("unsealed messages must not leave the phone that wrote them.");
+  });
+
+  it("lets a member write to an organisation that can read it", () => {
+    const { envelope } = new TestPhone("member").availability(
+      "org_fire",
+      "acc_abeba",
+      60,
+    );
+
+    expect(validateMessageEnvelope(envelope)).toEqual([]);
+    expect(validateMessageEnvelope({ ...envelope, trustLevel: 1 })).toContain(
+      "member.availability.changed.v1 needs a higher trustLevel.",
+    );
   });
 
   it("lets a guest send an SOS but not a public alert", () => {

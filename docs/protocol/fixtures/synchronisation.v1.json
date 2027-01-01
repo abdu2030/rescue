@@ -1,0 +1,161 @@
+{
+  "name": "a volunteer can help for eight hours, and a coordinator learns it",
+  "testKeyLabel": "rescuemesh test phone",
+  "serverKeyLabel": "rescuemesh test organisation",
+  "at": "2026-08-05T09:00:00.000Z",
+  "organisationId": "org_fire",
+  "accountId": "acc_fixture",
+  "coordinatorId": "acc_reader",
+  "feedId": "feed_fe955fc824bafba24ee8f9eb745c6ade",
+  "messages": [
+    {
+      "envelope": {
+        "schemaVersion": "rescuemesh.message-envelope.v1.1",
+        "envelopeId": "env_220f50c7a2462278ced04a72a62ec846",
+        "messageId": "msg_220f50c7a2462278ced04a72a62ec846",
+        "createdAt": "2026-08-05T06:58:30.000Z",
+        "expiresAt": "2026-08-08T06:58:30.000Z",
+        "logicalClock": {
+          "nodeId": "dev_63a872ee399ccefe66fd91c7",
+          "counter": 41
+        },
+        "priority": "normal",
+        "trustLevel": 2,
+        "exercise": true,
+        "audience": {
+          "type": "organisation",
+          "organisationId": "org_fire"
+        },
+        "hopLimit": 0,
+        "payloadType": "member.availability.changed.v1",
+        "encryption": {
+          "mode": "unsealed"
+        },
+        "payloadHash": {
+          "algorithm": "sha-256",
+          "canonicalization": "json-c14n-v1",
+          "value": "utNT7mPrVdTco9Nie_jX2G0Lf6mMDoOVC0P_YtlHlXw"
+        },
+        "signature": {
+          "algorithm": "ed25519",
+          "keyId": "key_dev_63a872ee399ccefe66fd91c7_ed25519_3e6526d7c36753e7",
+          "publicKey": "128ViHVjri0W4wBCRVOr4imXQLVFyuBvTEeR0IgBehY",
+          "value": "qx64-OWn27vQ0iIA-nZ_FA42mNNHzWnd7A2RZnpUUKbX_p93OB3yQ-dwWiLRXX4tBMiIAvYrSKyOysrM59ooAg"
+        },
+        "hopsMade": 0
+      },
+      "payload": {
+        "accountId": "acc_fixture",
+        "availableMinutes": 480
+      }
+    },
+    {
+      "envelope": {
+        "schemaVersion": "rescuemesh.message-envelope.v1.1",
+        "envelopeId": "env_87c9265f015dbee61b77fddeac7a1432",
+        "messageId": "msg_87c9265f015dbee61b77fddeac7a1432",
+        "createdAt": "2026-08-05T06:58:30.000Z",
+        "expiresAt": "2026-08-08T06:58:30.000Z",
+        "logicalClock": {
+          "nodeId": "dev_63a872ee399ccefe66fd91c7",
+          "counter": 42
+        },
+        "priority": "normal",
+        "trustLevel": 2,
+        "exercise": true,
+        "audience": {
+          "type": "organisation",
+          "organisationId": "org_water"
+        },
+        "hopLimit": 0,
+        "payloadType": "member.availability.changed.v1",
+        "encryption": {
+          "mode": "unsealed"
+        },
+        "payloadHash": {
+          "algorithm": "sha-256",
+          "canonicalization": "json-c14n-v1",
+          "value": "utNT7mPrVdTco9Nie_jX2G0Lf6mMDoOVC0P_YtlHlXw"
+        },
+        "signature": {
+          "algorithm": "ed25519",
+          "keyId": "key_dev_63a872ee399ccefe66fd91c7_ed25519_3e6526d7c36753e7",
+          "publicKey": "128ViHVjri0W4wBCRVOr4imXQLVFyuBvTEeR0IgBehY",
+          "value": "XDoU4sLME-_43ql9hhtiC5n9KSK4rPgTu-gXBLVwWalk2yNc5Qt0xnf9K6TYuPY2wEGKz3jdczjnfc6p617lDQ"
+        },
+        "hopsMade": 0
+      },
+      "payload": {
+        "accountId": "acc_fixture",
+        "availableMinutes": 480
+      }
+    }
+  ],
+  "push": {
+    "type": "sync.push.v1",
+    "pushId": "push_68f1f19ba1429e3254c5526aa8fba261",
+    "sentAt": "2026-08-05T08:58:30.000Z",
+    "commands": [
+      {
+        "commandId": "msg_220f50c7a2462278ced04a72a62ec846",
+        "message": "ePkqTjNyvdTbTsJAEAbgd-HaknW73d1y16oI4VBBKEVjmmU7hTU9aGmBmvjuBoIHoCReGN9g5p_5_sdDwj85tD-1hCqDc2KqOHMNGSNEGwZv6Gc47_0WyRJEBEGtyh3GKDSQZAITijHjEgJEBMOCYpCc0AOXeVZUsuQa4iezfLNEv2VJjl1SXXCGAXTTlBJCoDQMzEvJqrz-YpM_9lzk_RGL7zI3GMnU7Cvwnz18i7ohjXvXqeNeoTt_mketyFuf0o9h-x51sRIqEjMVqbysy4VI5hUNkKRZ_I_-z6X-1Qs6UAPTgEmdMkMHdtQTl5i7quU-ZwpNyNq-GrpORlTsDbpusyzs1egGhqg9t2Ex_ZHm64YSzZkkmK0GSLUtLXnwmxbBcb_fepskAbPw8CF5GY87M89_MXXH1suBFqwnqjv0PJLbPdW2VtPsvlM65TLrGWaaWvPjosLbohJy93K7pYWUfqg2u4QuavtzRNBTSZHDstYgHL0_fQBXNjU2"
+      },
+      {
+        "commandId": "msg_87c9265f015dbee61b77fddeac7a1432",
+        "message": "ePkqTjNyvdTtboIwGAXge_H3NKWFFvzpx9T47RhiloXU8qJ1BTcEUZPd-6Jxmx-Y-GPZHfQ9Pc95OSd8yqH1rSXj-2beIJPn2Swiw0a0bJhlcsPzEXAarYAr8At58EwmLEyNAGmGPwWg2pSxwPeBC8Y1neAzmEmc5ro0i8i8esuvS3SvSx1fwKSEmwwDEMsSAgKgNPAtTbA8sHdc8seg06Rns3AQO74tllZPgrdwcQN1Ahp2a8u-U0UDb5KopnKza_sh7PtR4msuFZ9KJZNtScx5NMuZgGgZh_84ALdS_xkGAtTA1GeCUGYQYBdDoWHTkU1nEUs01rNKdeT0Y12G7rDjPG7Tytquwwi1ZhWYT07SdGvLZ33V6daLnk4-lDWfJ7JqRFb7qa3Hg5mdFmdupeNkY67e8LYnjGGCNlFgtak9SQcTnNUb7R1Z-GK3iAJB36nGVG14uVR4v1RcHCp3OJoL4QVyc0jooXD8DgVdGaUJrApl3USfr1_HGje2"
+      }
+    ]
+  },
+  "pushAnswer": {
+    "answer": {
+      "type": "sync.push.answer.v1",
+      "pushId": "push_68f1f19ba1429e3254c5526aa8fba261",
+      "deviceId": "dev_63a872ee399ccefe66fd91c7",
+      "serverTime": "2026-08-05T09:00:00.000Z",
+      "results": [
+        {
+          "commandId": "msg_220f50c7a2462278ced04a72a62ec846",
+          "outcome": "accepted",
+          "at": "2026-08-05T09:00:00.000Z"
+        },
+        {
+          "commandId": "msg_87c9265f015dbee61b77fddeac7a1432",
+          "outcome": "refused",
+          "reason": "notAllowed"
+        }
+      ]
+    },
+    "signature": {
+      "algorithm": "ed25519",
+      "keyId": "key_dev_c968d6f8f18f43664e381976_ed25519_d51f56896687ed67",
+      "publicKey": "uQWMsziGfhrjv_IpotPA2fU8GdLzV5dO_lX5w5hlftM",
+      "value": "A93q-g0LSFfhNo-sNWCtybusey6Tu5U8oswsp0jOvEbw4g-V9BEo6Rkh9LzPnas_UQJFMDi-naqTydG1fbEsBA"
+    }
+  },
+  "pullAnswer": {
+    "answer": {
+      "type": "sync.pull.answer.v1",
+      "deviceId": "dev_63a872ee399ccefe66fd91c7",
+      "organisationId": "org_fire",
+      "after": null,
+      "serverTime": "2026-08-05T09:00:00.000Z",
+      "startsAgain": true,
+      "changes": [
+        {
+          "subject": "availability/acc_fixture",
+          "accountId": "acc_fixture",
+          "writtenAt": "2026-08-05T07:00:00.000Z",
+          "message": "ePkqTjNyvdTbTsJAEAbgd-HaknW73d1y16oI4VBBKEVjmmU7hTU9aGmBmvjuBoIHoCReGN9g5p_5_sdDwj85tD-1hCqDc2KqOHMNGSNEGwZv6Gc47_0WyRJEBEGtyh3GKDSQZAITijHjEgJEBMOCYpCc0AOXeVZUsuQa4iezfLNEv2VJjl1SXXCGAXTTlBJCoDQMzEvJqrz-YpM_9lzk_RGL7zI3GMnU7Cvwnz18i7ohjXvXqeNeoTt_mketyFuf0o9h-x51sRIqEjMVqbysy4VI5hUNkKRZ_I_-z6X-1Qs6UAPTgEmdMkMHdtQTl5i7quU-ZwpNyNq-GrpORlTsDbpusyzs1egGhqg9t2Ex_ZHm64YSzZkkmK0GSLUtLXnwmxbBcb_fepskAbPw8CF5GY87M89_MXXH1suBFqwnqjv0PJLbPdW2VtPsvlM65TLrGWaaWvPjosLbohJy93K7pYWUfqg2u4QuavtzRNBTSZHDstYgHL0_fQBXNjU2"
+        }
+      ],
+      "cursor": "54b985265dc8f20f.1",
+      "hasMore": false
+    },
+    "signature": {
+      "algorithm": "ed25519",
+      "keyId": "key_dev_c968d6f8f18f43664e381976_ed25519_d51f56896687ed67",
+      "publicKey": "uQWMsziGfhrjv_IpotPA2fU8GdLzV5dO_lX5w5hlftM",
+      "value": "QXOaWZ-rgEYaRjMGPxKuuKrBtt4WUJS_L23hokVncBhUDEgOBaLgBGLcZHwdLcTQq3eXPVhilB5W_YaGGhrbBw"
+    }
+  }
+}

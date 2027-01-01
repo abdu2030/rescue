@@ -1,0 +1,204 @@
+# Synchronisation with an Organisation v1
+
+A registered phone tells its organisation what changed, and asks what is new there. Both work in small steps, so a broken connection costs little, and nothing counts twice.
+
+**Reports and SOS do not go this way.** They need no account and have `gateway-batch-v1.md`. This way is only for members, see `accounts-and-devices-v1.md`.
+
+The rules are implemented twice: in `backend/src/sync/` with `backend/src/protocol/sync-exchange.ts`, and in `lib/features/synchronisation/`. Both read `docs/protocol/fixtures/synchronisation.v1.json` in their tests.
+
+## The Idea
+
+- **A command** is a message in the envelope of `message-envelope-v1.md`, for one organisation, and signed by the phone that wrote it. Its content always names the person in `accountId`. The key of a phone stays the same when somebody else signs in there, so without the name a command of the first person could count as one of the second.
+- **A change** is what the server tells everybody who may know it. It holds the signed message of its author.
+- **A cursor** is a bookmark. The phone sends it back, and gets only what came after it.
+
+## Sending: `POST /api/mobile/sync/push`
+
+```json
+{
+  "type": "sync.push.v1",
+  "pushId": "push_<32 hexadecimal digits>",
+  "sentAt": "2026-08-05T09:00:00.000Z",
+  "commands": [{ "commandId": "msg_<32 hexadecimal digits>", "message": "<compact form as base64url>" }]
+}
+```
+
+- `commands` holds 1 to 20 commands. `commandId` is the `messageId` of the message. It comes only once in a push.
+- `sentAt` is what the clock of the phone shows now. The server never believes it. It only calculates how long ago a command was written, see [Times](#times).
+- An unknown field makes the push invalid.
+
+The answer has one result for each command, in the same order, and each one names its command:
+
+```json
+{
+  "answer": {
+    "type": "sync.push.answer.v1",
+    "pushId": "push_…",
+    "deviceId": "dev_…",
+    "serverTime": "2026-08-05T09:00:00.000Z",
+    "results": [
+      { "commandId": "msg_…", "outcome": "accepted", "at": "2026-08-05T09:00:00.000Z" },
+      { "commandId": "msg_…", "outcome": "refused", "reason": "notAllowed" }
+    ]
+  },
+  "signature": { "…": "…" }
+}
+```
+
+**One refused command does not stop the others.** The status is 200 as soon as every command has a result.
+
+| Reason | Meaning | What the phone does |
+| --- | --- | --- |
+| `notValid` | It cannot be read, hash or signature do not fit, or other content came under this number before | Never sends it again |
+| `notAllowed` | It is from another phone or person, for another organisation or kind of use, or the role is not enough | Never sends it again by itself. The role can change, so the person may |
+| `tooOld` | It expired before it arrived | Never sends it again |
+| `notKnown` | This server does not know this kind of command | Keeps it, and tries again after a day. The server may be older than the app |
+
+## Only Once
+
+- The signing key together with `commandId` counts once. Whoever sends the command again gets `accepted` with the same time as before, and nothing happens a second time (SYNC-002). So a phone that did not hear the answer simply sends it again.
+- That is also true after the command expired, and after the person left the organisation. It was accepted, so the server says so. It remembers the number for 30 days.
+- A push as a whole is not remembered. A refused command gets a new look each time.
+- All commands of a push, what they change, and the numbers that were used are written in one transaction and flushed to the disk before the answer leaves.
+
+## What the Server Checks
+
+It checks each command by itself, in this order:
+
+1. The kind is known. Otherwise `notKnown`.
+2. It is a complete message, with this `commandId`, and hash, signature, and content are valid. Otherwise `notValid`.
+3. It was signed by this phone, and written by the person who is signed in. It is for an organisation and nobody else, for the same kind of use (`exercise`), and valid for 72 hours at most. `hopLimit` is 0. Otherwise `notAllowed`.
+4. The number is new. Otherwise the earlier result, or `notValid` for other content.
+5. It has not expired. Otherwise `tooOld`.
+6. The person is a member of this organisation now, and the role proves the `trustLevel` of the message. Otherwise `notAllowed`.
+
+| Role | Proven `trustLevel` |
+| --- | --- |
+| `volunteer` | 2 |
+| `responder`, `coordinator`, `administrator` | 3 |
+
+The server asks for the role at this moment. What the phone was allowed without internet does not matter.
+
+**These messages are readable** (`encryption.mode: unsealed`), because the server has to apply them. So they go only between a registered phone and the server, over `https`. No phone passes them on: `hopLimit` is 0, and phones refuse readable messages and messages for organisations from each other.
+
+## Times
+
+Clocks of phones are often wrong, and without internet nobody corrects them. So the server calculates with differences:
+
+- The age of a command is `sentAt` minus `createdAt`, and never negative. Both are from the same clock.
+- It expired when its age has reached the time from `createdAt` to `expiresAt`.
+- It was written at the time of the server minus its age. That is `writtenAt` in a change.
+
+A phone never sets its clock by `serverTime`. It may tell the person that the clock is wrong.
+
+## Asking: `GET /api/mobile/sync/pull`
+
+| Parameter | Value |
+| --- | --- |
+| `type` | `sync.pull.v1` |
+| `organisation` | One organisation of this person. Otherwise the answer is the refusal `notAllowed` |
+| `after` | The last cursor for this organisation. Left out the first time |
+
+```json
+{
+  "answer": {
+    "type": "sync.pull.answer.v1",
+    "deviceId": "dev_…",
+    "organisationId": "org_fire",
+    "after": "5d0c….17",
+    "serverTime": "2026-08-05T09:00:00.000Z",
+    "startsAgain": false,
+    "changes": [
+      { "subject": "availability/acc_abeba", "accountId": "acc_abeba", "writtenAt": "…", "message": "<compact form as base64url>" },
+      { "subject": "availability/acc_dawit", "removed": true }
+    ],
+    "cursor": "5d0c….23",
+    "hasMore": false
+  },
+  "signature": { "…": "…" }
+}
+```
+
+- **`subject`** says what the change is about. A later change replaces everything that the phone has about the same subject. `removed` means that there is nothing about it any more.
+- **Only the latest change of each subject is there.** Whoever was away for a week gets where things stand, and not every step in between.
+- `accountId` is the author, as the server proved it. `message` is the signed command, so its author can be checked too.
+- The answer has up to 100 changes and about 160 KB. With `hasMore` the phone asks again at once, with the new cursor.
+- A phone stores the changes and the cursor **in one transaction**. So after a crash it gets some changes again, and never misses one.
+- A phone may get a change that it has already, also its own. That changes nothing.
+- A change of a kind that the app does not know is stored and not shown, so it can be read after an update.
+
+### Starting Again
+
+The cursor is a text without meaning for the phone. When it does not fit any more, the server sends everything from the beginning and says `startsAgain: true`. That happens:
+
+- the first time,
+- when the role changed, because somebody else may be visible now,
+- when another person signed in on the phone,
+- when the server lost its data, or had to go back to an older copy.
+
+It is no error, so a phone can never get stuck with a broken cursor. What the phone has about this organisation and did not get again until `hasMore` is `false` is gone, and the phone deletes it then. Until then it keeps the old, because the connection can break in between.
+
+### Who Gets What
+
+Coordinators and administrators get the changes of everybody in the organisation. Everybody else gets only what they wrote themself, also on their other phones. The server decides that for every answer anew.
+
+When the server says `notAllowed` for an organisation, the phone asks for a new authorisation. It deletes what it has from there only when the signed authorisation does not name the organisation any more.
+
+## Why the Answers Are Signed
+
+Both answers carry a signature of the server key over the canonical JSON of `answer`. A phone believes an answer only when:
+
+1. the signature is from the server that is built into the app (`AppEnvironmentConfig.centreServerId`),
+2. `type` and `deviceId` fit,
+3. it belongs to the question: `pushId` with the same commands in the same order, or `organisationId` and `after`.
+
+So the page of a Wi-Fi network or another server cannot say that a command arrived, and cannot invent changes. Only a signed `accepted` counts as `received` for a command. Until then it is `queued`.
+
+When something has no right form at all, there are no results, but a refusal as in `accounts-and-devices-v1.md`: `notValid`, `signInNeeded`, `notRegistered`, `deviceRevoked`, `notAllowed`, or `busy` with `Retry-After`. These are not signed, and no command is lost because of one.
+
+## Kinds of Commands
+
+| `payloadType` | Lowest level | Subject | Who may read it |
+| --- | --- | --- | --- |
+| `member.availability.changed.v1` | 2 | `availability/<account id>` | Coordinators and administrators, and the person |
+
+### Availability
+
+"I can help for the next 8 hours." A member says it for one organisation (VOL-001).
+
+```json
+{ "accountId": "acc_abeba", "availableMinutes": 480 }
+```
+
+- From 0 to 10080 minutes, which is 7 days. 0 means "not any more".
+- It counts from `writtenAt`. So it ends by itself, also when nobody has internet, and a wrong clock on the phone of the person changes nothing.
+- The latest one counts. From the same phone that is the one with the higher `logicalClock.counter`, and from different phones the one with the later `writtenAt`. An older one that arrives later is `accepted` and changes nothing.
+- The server keeps only the latest one. Nobody should be able to read when somebody was available in the past.
+- When a person leaves the organisation, it is `removed`.
+
+Skills and distance come with the page for it.
+
+## Limits
+
+| What | Limit |
+| --- | --- |
+| Commands in one push | 20 |
+| Size of a push | 512 KB |
+| Size of one message, packed and unpacked | 16 KB |
+| Commands from one phone | 200 in a minute |
+| Questions from one phone | 200 in a minute, counted apart from the commands |
+| Changes in one answer | 100, and no more after 160 KB |
+| Size of an answer that a phone reads | 256 KB |
+
+## Fixture
+
+`synchronisation.v1.json` holds a push with one good and one refused command, the exact answer of the server at the time `at`, and the exact answer to a coordinator who asks for the first time. The keys are made from their labels as in the other fixtures. They are public and must never be trusted outside tests.
+
+## Known Limits
+
+- **The app does not use it yet.** It can read and check everything above. The part that sends by itself, keeps the cursor, and tries again comes next.
+- There is one kind of command. Assignments, alerts, blocked phones, and settings of the server follow, and so do rules for places and for single incidents.
+- Accepted and refused commands are not in the audit list yet.
+- Two people who change the same thing need more than "the latest one counts". Availability has only one author.
+- Cursors count in the storage of one server. After going back to an older copy of the storage, numbers that were given before are given again. The server notices that only while the cursor is ahead of it. So whoever restores a copy must also delete the row in `sync_feed`, and then all phones start again.
+- The server can read these messages, and so can whoever runs it.

@@ -35,7 +35,14 @@ export const minimumTrustLevels: Readonly<Record<string, number>> = {
   // Most receipts need more. That depends on what they say.
   "message.receipt.v1": 0,
   "public.alert.issued.v1": 4,
+  "member.availability.changed.v1": 2,
 };
+
+/**
+ * What may leave a phone readable. Receipts say no more than that a phone or the
+ * centre has a message. The others go to this server and nowhere else.
+ */
+const readableTypes = ["message.receipt.v1", "member.availability.changed.v1"];
 
 /** Shared with the phones. Changing one character needs a new schema version. */
 const compactDictionary = [
@@ -757,8 +764,7 @@ function validateEncryption(
   }
 
   if (value.mode === "unsealed") {
-    // It says no more than that a phone or the centre has a message.
-    if (envelope.payloadType !== "message.receipt.v1") {
+    if (!readableTypes.includes(String(envelope.payloadType))) {
       failures.push(
         "unsealed messages must not leave the phone that wrote them.",
       );

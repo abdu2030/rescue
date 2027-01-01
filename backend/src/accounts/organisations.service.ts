@@ -2,6 +2,8 @@ import { Injectable } from "@nestjs/common";
 
 import { Role, roles } from "../protocol/authorisation-snapshot";
 import { hasOnly } from "../protocol/message-envelope";
+import { ChangeStore } from "../sync/change-store";
+import { availabilityOf } from "../sync/command-kinds";
 import {
   AccountStore,
   isAdministrator,
@@ -31,7 +33,10 @@ const invitationLifetime = 7 * 24 * 60 * 60 * 1000;
 /** What an administrator does. Everybody else gets the same answer as a stranger. */
 @Injectable()
 export class OrganisationsService {
-  constructor(private readonly store: AccountStore) {}
+  constructor(
+    private readonly store: AccountStore,
+    private readonly changes: ChangeStore,
+  ) {}
 
   /**
    * Only for the person who runs the server, see `new-organisation.ts`. The
@@ -126,6 +131,8 @@ export class OrganisationsService {
         throw new Refusal("lastAdministrator");
       }
       this.store.removeMembership(accountId, organisationId);
+      // Nobody should ask a person for help who is no member any more.
+      this.changes.remove(organisationId, availabilityOf(accountId));
       this.store.note({
         at: now.getTime(),
         action: "member.removed",

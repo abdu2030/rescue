@@ -1,11 +1,10 @@
-import type { DatabaseSync } from "node:sqlite";
-
 import {
   canonicalizeJson,
   MessageEnvelope,
   signedContentOf,
 } from "../protocol/message-envelope";
 import { GatewayResult } from "../protocol/gateway-batch";
+import { SqliteFile } from "../storage/sqlite-file";
 
 /** A message as it is stored, without what it says. */
 export interface KnownMessage {
@@ -18,19 +17,8 @@ export interface KnownMessage {
  * this server has no key for them.
  */
 export class MessageStore {
-  private readonly database: DatabaseSync;
-
-  /** `:memory:` keeps nothing. It is only for tests. */
-  constructor(path: string) {
-    // Jest 29 does not find this module with an import.
-    const { DatabaseSync } = process.getBuiltinModule("node:sqlite");
-    this.database = new DatabaseSync(path);
-    // A receipt is a promise, so the report must survive a power cut.
-    this.database.exec(`
-      PRAGMA journal_mode = WAL;
-      PRAGMA synchronous = FULL;
-      PRAGMA busy_timeout = 5000;
-
+  constructor(private readonly file: SqliteFile) {
+    file.create(`
       CREATE TABLE IF NOT EXISTS messages (
         key_id TEXT NOT NULL,
         message_id TEXT NOT NULL,
@@ -66,41 +54,30 @@ export class MessageStore {
   }
 
   close(): void {
-    this.database.close();
+    this.file.close();
   }
 
   /** Keeps all of it or nothing. */
   atOnce<T>(work: () => T): T {
-    this.database.exec("BEGIN IMMEDIATE");
-    try {
-      const result = work();
-      this.database.exec("COMMIT");
-      return result;
-    } catch (error) {
-      if (this.database.isTransaction) this.database.exec("ROLLBACK");
-      throw error;
-    }
+    return this.file.atOnce(work);
   }
 
   find(envelope: MessageEnvelope): KnownMessage | undefined {
-    return this.database
-      .prepare(
-        `SELECT signature, receipt FROM messages
-         WHERE key_id = ? AND message_id = ?`,
-      )
-      .get(envelope.signature.keyId, envelope.messageId) as
-      KnownMessage | undefined;
+    return this.file.get<KnownMessage>(
+      `SELECT signature, receipt FROM messages
+       WHERE key_id = ? AND message_id = ?`,
+      [envelope.signature.keyId, envelope.messageId],
+    );
   }
 
   /** Whether another message of this writer began the same incident. */
   hasBegun(envelope: MessageEnvelope): boolean {
     return (
-      this.database
-        .prepare(
-          `SELECT 1 FROM messages
-           WHERE key_id = ? AND incident_id = ? AND begins_incident = 1`,
-        )
-        .get(envelope.signature.keyId, incidentOf(envelope)) !== undefined
+      this.file.get(
+        `SELECT 1 FROM messages
+         WHERE key_id = ? AND incident_id = ? AND begins_incident = 1`,
+        [envelope.signature.keyId, incidentOf(envelope)],
+      ) !== undefined
     );
   }
 
@@ -110,9 +87,9 @@ export class MessageStore {
     receipt: string,
     now: Date,
   ): void {
-    this.database
-      .prepare(`INSERT INTO messages VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-      .run(
+    this.file.run(
+      `INSERT INTO messages VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
         envelope.signature.keyId,
         envelope.messageId,
         envelope.logicalClock.nodeId,
@@ -125,35 +102,37 @@ export class MessageStore {
         payload,
         envelope.signature.value,
         receipt,
-      );
+      ],
+    );
   }
 
   /** How many this writer has sent since then, of an SOS or of all the rest. */
   countOf(writerId: string, since: number, isSos: boolean): number {
-    const row = this.database
-      .prepare(
-        `SELECT count(*) AS count FROM messages
-         WHERE writer_id = ? AND received_at > ?
-           AND (payload_type = 'incident.sos.created.v1') = ?`,
-      )
-      .get(writerId, since, isSos ? 1 : 0) as { count: number };
-    return row.count;
+    const row = this.file.get<{ count: number }>(
+      `SELECT count(*) AS count FROM messages
+       WHERE writer_id = ? AND received_at > ?
+         AND (payload_type = 'incident.sos.created.v1') = ?`,
+      [writerId, since, isSos ? 1 : 0],
+    );
+    return row?.count ?? 0;
   }
 
   /** The numbers of the receipts of this server never repeat. */
   nextCounter(): number {
-    const row = this.database
-      .prepare(`UPDATE receipt_counter SET value = value + 1 RETURNING value`)
-      .get() as { value: number };
+    const row = this.file.get<{ value: number }>(
+      `UPDATE receipt_counter SET value = value + 1 RETURNING value`,
+    );
+    if (!row) throw new Error("There is no counter for receipts.");
     return row.value;
   }
 
   answerTo(
     batchKey: string,
   ): { batchHash: string; results: GatewayResult[] } | undefined {
-    const row = this.database
-      .prepare(`SELECT batch_hash, results FROM answers WHERE batch_key = ?`)
-      .get(batchKey) as { batch_hash: string; results: string } | undefined;
+    const row = this.file.get<{ batch_hash: string; results: string }>(
+      `SELECT batch_hash, results FROM answers WHERE batch_key = ?`,
+      [batchKey],
+    );
     return (
       row && {
         batchHash: row.batch_hash,
@@ -169,12 +148,15 @@ export class MessageStore {
     results: GatewayResult[],
     now: Date,
   ): void {
-    this.database
-      .prepare(`DELETE FROM answers WHERE given_at < ?`)
-      .run(now.getTime() - answerLifetime);
-    this.database
-      .prepare(`INSERT INTO answers VALUES (?, ?, ?, ?)`)
-      .run(batchKey, batchHash, JSON.stringify(results), now.getTime());
+    this.file.run(`DELETE FROM answers WHERE given_at < ?`, [
+      now.getTime() - answerLifetime,
+    ]);
+    this.file.run(`INSERT INTO answers VALUES (?, ?, ?, ?)`, [
+      batchKey,
+      batchHash,
+      JSON.stringify(results),
+      now.getTime(),
+    ]);
   }
 }
 

@@ -2,6 +2,7 @@ import { AccountStore } from "./accounts/account-store";
 import { openAccounts } from "./accounts/accounts.module";
 import { OrganisationsService } from "./accounts/organisations.service";
 import { loadEnvironment } from "./config/app-environment";
+import { ChangeStore } from "./sync/change-store";
 
 /**
  * Makes an organisation and the invitation of its first administrator. Only the
@@ -13,10 +14,11 @@ function main([name, email, id]: string[]): void {
   if (!name || !email) {
     throw new Error("Needs a name and the e-mail address of an administrator.");
   }
-  const store: AccountStore = openAccounts(loadEnvironment());
+  const file = openAccounts(loadEnvironment());
   try {
     const { organisationId, invitation } = new OrganisationsService(
-      store,
+      new AccountStore(file),
+      new ChangeStore(file),
     ).create(name, email, id);
     process.stdout.write(
       [
@@ -27,7 +29,7 @@ function main([name, email, id]: string[]): void {
       ].join("\n"),
     );
   } finally {
-    store.close();
+    file.close();
   }
 }
 

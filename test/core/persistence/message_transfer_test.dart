@@ -518,6 +518,16 @@ void main() {
         ),
         (
           MessageRefusal.notAllowed,
+          'what only the server of an organisation may get',
+          await signed({
+            'payloadType': PayloadType.availabilityChanged,
+            'trustLevel': 2,
+            'audience': {'type': 'organisation', 'organisationId': 'org_1'},
+            'encryption': {'mode': 'unsealed'},
+          }, isReadable: true),
+        ),
+        (
+          MessageRefusal.notAllowed,
           'a rank without a proof',
           await signed({'trustLevel': 3}),
         ),
@@ -567,7 +577,7 @@ void main() {
       ]) {
         expect(await refusalOf(message), reason, reason: what);
       }
-      expect(await carrier.refusals, {'notAllowed': 11, 'tooOld': 1});
+      expect(await carrier.refusals, {'notAllowed': 12, 'tooOld': 1});
       expect(await carrier.store.inboundCount(), 1);
     });
 

@@ -74,7 +74,18 @@ Start the server with the test key, and make an organisation for `admin@example.
 flutter test --dart-define=RESCUEMESH_TEST_SERVER=http://127.0.0.1:3000 --dart-define=RESCUEMESH_TEST_INVITATION=XXXX-XXXX-XXXX test/app/real_server_test.dart
 ```
 
-Without the address this test is skipped, also on GitHub. Without the code only the part with accounts is skipped.
+Without the address this test is skipped, also on GitHub. Without the code only the part with accounts and synchronisation is skipped.
+
+### What the Server Stores
+
+Both files are in `RESCUEMESH_DATA_DIR`, and a copy needs both:
+
+| File | Content |
+| --- | --- |
+| `gateway.sqlite` | Locked reports as they arrived, and answers for phones that ask again |
+| `accounts.sqlite` | Organisations, accounts, phones, the audit list, and what members told their organisations |
+
+After going back to an older copy of `accounts.sqlite`, delete the row in its table `sync_feed`. Then all phones ask for everything again, see `docs/protocol/synchronisation-v1.md`.
 
 Real values belong in a secret manager or CI/CD protected secrets, never in Git.
 

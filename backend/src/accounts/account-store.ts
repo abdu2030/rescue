@@ -1,7 +1,8 @@
-import type { DatabaseSync } from "node:sqlite";
+import { Injectable } from "@nestjs/common";
 
 import { Role } from "../protocol/authorisation-snapshot";
 import { DeviceRegistration } from "../protocol/device-registration";
+import { SqliteFile } from "../storage/sqlite-file";
 
 export interface Account {
   id: string;
@@ -87,21 +88,10 @@ export interface AuditEvent {
  * Who may do what, on the disk of this server. It is another file than the one
  * with the reports, because it holds addresses of people.
  */
+@Injectable()
 export class AccountStore {
-  private readonly database: DatabaseSync;
-
-  /** `:memory:` keeps nothing. It is only for tests. */
-  constructor(path: string) {
-    // Jest 29 does not find this module with an import.
-    const { DatabaseSync } = process.getBuiltinModule("node:sqlite");
-    this.database = new DatabaseSync(path);
-    // A withdrawn phone must stay withdrawn after a power cut.
-    this.database.exec(`
-      PRAGMA journal_mode = WAL;
-      PRAGMA synchronous = FULL;
-      PRAGMA busy_timeout = 5000;
-      PRAGMA foreign_keys = ON;
-
+  constructor(private readonly file: SqliteFile) {
+    file.create(`
       CREATE TABLE IF NOT EXISTS organisations (
         id TEXT PRIMARY KEY,
         name TEXT NOT NULL,
@@ -185,24 +175,16 @@ export class AccountStore {
   }
 
   close(): void {
-    this.database.close();
+    this.file.close();
   }
 
   /** Keeps all of it or nothing. */
   atOnce<T>(work: () => T): T {
-    this.database.exec("BEGIN IMMEDIATE");
-    try {
-      const result = work();
-      this.database.exec("COMMIT");
-      return result;
-    } catch (error) {
-      if (this.database.isTransaction) this.database.exec("ROLLBACK");
-      throw error;
-    }
+    return this.file.atOnce(work);
   }
 
   addOrganisation(id: string, name: string, now: Date): void {
-    this.run(`INSERT INTO organisations VALUES (?, ?, ?)`, [
+    this.file.run(`INSERT INTO organisations VALUES (?, ?, ?)`, [
       id,
       name,
       now.getTime(),
@@ -210,7 +192,7 @@ export class AccountStore {
   }
 
   addAccount({ id, email, password }: Account, now: Date): void {
-    this.run(`INSERT INTO accounts VALUES (?, ?, ?, ?)`, [
+    this.file.run(`INSERT INTO accounts VALUES (?, ?, ?, ?)`, [
       id,
       email,
       password,
@@ -219,14 +201,14 @@ export class AccountStore {
   }
 
   accountWith(email: string): Account | undefined {
-    return this.get<Account>(
+    return this.file.get<Account>(
       `SELECT id, email, password FROM accounts WHERE email = ?`,
       [email],
     );
   }
 
   account(id: string): Account | undefined {
-    return this.get<Account>(
+    return this.file.get<Account>(
       `SELECT id, email, password FROM accounts WHERE id = ?`,
       [id],
     );
@@ -239,7 +221,7 @@ export class AccountStore {
     role: Role,
     now: Date,
   ): void {
-    this.run(
+    this.file.run(
       `INSERT INTO memberships VALUES (?, ?, ?, ?)
        ON CONFLICT DO UPDATE SET role = excluded.role`,
       [accountId, organisationId, role, now.getTime()],
@@ -247,21 +229,21 @@ export class AccountStore {
   }
 
   removeMembership(accountId: string, organisationId: string): void {
-    this.run(
+    this.file.run(
       `DELETE FROM memberships WHERE account_id = ? AND organisation_id = ?`,
       [accountId, organisationId],
     );
   }
 
   membershipsOf(accountId: string): Membership[] {
-    return this.all<Membership>(
+    return this.file.all<Membership>(
       `${selectMemberships} WHERE account_id = ? ORDER BY organisation_id`,
       [accountId],
     );
   }
 
   membersOf(organisationId: string): Membership[] {
-    return this.all<Membership>(
+    return this.file.all<Membership>(
       `${selectMemberships} WHERE organisation_id = ? ORDER BY email`,
       [organisationId],
     );
@@ -278,7 +260,7 @@ export class AccountStore {
     codeHash: string,
     { organisationId, email, role, expiresAt }: Invitation,
   ): void {
-    this.run(`INSERT OR REPLACE INTO invitations VALUES (?, ?, ?, ?, ?)`, [
+    this.file.run(`INSERT OR REPLACE INTO invitations VALUES (?, ?, ?, ?, ?)`, [
       organisationId,
       email,
       role,
@@ -288,7 +270,7 @@ export class AccountStore {
   }
 
   invitation(codeHash: string): Invitation | undefined {
-    return this.get<Invitation>(
+    return this.file.get<Invitation>(
       `SELECT organisation_id AS organisationId, email, role,
          expires_at AS expiresAt
        FROM invitations WHERE code_hash = ?`,
@@ -297,7 +279,7 @@ export class AccountStore {
   }
 
   removeInvitation(codeHash: string): void {
-    this.run(`DELETE FROM invitations WHERE code_hash = ?`, [codeHash]);
+    this.file.run(`DELETE FROM invitations WHERE code_hash = ?`, [codeHash]);
   }
 
   addSession(
@@ -305,17 +287,14 @@ export class AccountStore {
     now: Date,
   ): void {
     const time = now.getTime();
-    this.run(`INSERT INTO sessions VALUES (?, ?, NULL, ?, ?, ?, NULL, NULL)`, [
-      session.tokenHash,
-      session.accountId,
-      time,
-      time,
-      time,
-    ]);
+    this.file.run(
+      `INSERT INTO sessions VALUES (?, ?, NULL, ?, ?, ?, NULL, NULL)`,
+      [session.tokenHash, session.accountId, time, time, time],
+    );
   }
 
   session(tokenHash: string): Session | undefined {
-    return this.get<Session>(
+    return this.file.get<Session>(
       `SELECT token_hash AS tokenHash, account_id AS accountId,
          device_id AS deviceId, created_at AS createdAt, used_at AS usedAt,
          password_at AS passwordAt, challenge_hash AS challengeHash,
@@ -326,19 +305,19 @@ export class AccountStore {
   }
 
   noteUse(session: Session, now: Date): void {
-    this.run(`UPDATE sessions SET used_at = ? WHERE token_hash = ?`, [
+    this.file.run(`UPDATE sessions SET used_at = ? WHERE token_hash = ?`, [
       now.getTime(),
       session.tokenHash,
     ]);
     if (session.deviceId === null) return;
-    this.run(`UPDATE devices SET seen_at = ? WHERE id = ?`, [
+    this.file.run(`UPDATE devices SET seen_at = ? WHERE id = ?`, [
       now.getTime(),
       session.deviceId,
     ]);
   }
 
   notePassword(tokenHash: string, now: Date): void {
-    this.run(`UPDATE sessions SET password_at = ? WHERE token_hash = ?`, [
+    this.file.run(`UPDATE sessions SET password_at = ? WHERE token_hash = ?`, [
       now.getTime(),
       tokenHash,
     ]);
@@ -349,7 +328,7 @@ export class AccountStore {
     tokenHash: string,
     challenge: { hash: string; until: number } | null,
   ): void {
-    this.run(
+    this.file.run(
       `UPDATE sessions SET challenge_hash = ?, challenge_until = ?
        WHERE token_hash = ?`,
       [challenge?.hash ?? null, challenge?.until ?? null, tokenHash],
@@ -357,22 +336,22 @@ export class AccountStore {
   }
 
   removeSession(tokenHash: string): void {
-    this.run(`DELETE FROM sessions WHERE token_hash = ?`, [tokenHash]);
+    this.file.run(`DELETE FROM sessions WHERE token_hash = ?`, [tokenHash]);
   }
 
   removeOldSessions(before: { created: number; used: number }): void {
-    this.run(`DELETE FROM sessions WHERE created_at < ? OR used_at < ?`, [
+    this.file.run(`DELETE FROM sessions WHERE created_at < ? OR used_at < ?`, [
       before.created,
       before.used,
     ]);
   }
 
   device(id: string): Device | undefined {
-    return this.get<Device>(`${selectDevices} WHERE id = ?`, [id]);
+    return this.file.get<Device>(`${selectDevices} WHERE id = ?`, [id]);
   }
 
   devicesOf(accountId: string): Device[] {
-    return this.all<Device>(
+    return this.file.all<Device>(
       `${selectDevices} WHERE account_id = ? ORDER BY registered_at, id`,
       [accountId],
     );
@@ -385,7 +364,7 @@ export class AccountStore {
     tokenHash: string,
     now: Date,
   ): void {
-    this.run(
+    this.file.run(
       `INSERT INTO devices VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?)
        ON CONFLICT DO UPDATE SET
          account_id = excluded.account_id, label = excluded.label,
@@ -404,18 +383,18 @@ export class AccountStore {
         now.getTime(),
       ],
     );
-    this.run(`DELETE FROM sessions WHERE device_id = ? AND token_hash <> ?`, [
-      device.id,
-      tokenHash,
-    ]);
-    this.run(`UPDATE sessions SET device_id = ? WHERE token_hash = ?`, [
+    this.file.run(
+      `DELETE FROM sessions WHERE device_id = ? AND token_hash <> ?`,
+      [device.id, tokenHash],
+    );
+    this.file.run(`UPDATE sessions SET device_id = ? WHERE token_hash = ?`, [
       device.id,
       tokenHash,
     ]);
   }
 
   signOut(deviceId: string): void {
-    this.run(
+    this.file.run(
       `UPDATE devices SET state = 'signedOut'
        WHERE id = ? AND state = 'active'`,
       [deviceId],
@@ -424,8 +403,10 @@ export class AccountStore {
 
   /** Its sessions stay, so that the phone learns why it gets nothing more. */
   revoke(deviceId: string, reason: string, by: string, now: Date): void {
-    this.run(`UPDATE devices SET state = 'revoked' WHERE id = ?`, [deviceId]);
-    this.run(
+    this.file.run(`UPDATE devices SET state = 'revoked' WHERE id = ?`, [
+      deviceId,
+    ]);
+    this.file.run(
       `INSERT INTO revocations (device_id, reason, revoked_by, revoked_at)
        VALUES (?, ?, ?, ?)`,
       [deviceId, reason, by, now.getTime()],
@@ -437,7 +418,7 @@ export class AccountStore {
   }
 
   note(event: AuditEvent): void {
-    this.run(
+    this.file.run(
       `INSERT INTO audit_events
          (at, action, actor_id, organisation_id, target, detail)
        VALUES (?, ?, ?, ?, ?, ?)`,
@@ -453,27 +434,11 @@ export class AccountStore {
   }
 
   auditEvents(): AuditEvent[] {
-    return this.all<AuditEvent>(
+    return this.file.all<AuditEvent>(
       `SELECT at, action, actor_id AS actorId,
          organisation_id AS organisationId, target, detail
        FROM audit_events ORDER BY number`,
-      [],
     );
-  }
-
-  private run(sql: string, values: (string | number | null)[]): void {
-    this.database.prepare(sql).run(...values);
-  }
-
-  private get<T>(
-    sql: string,
-    values: (string | number | null)[],
-  ): T | undefined {
-    return this.database.prepare(sql).get(...values) as T | undefined;
-  }
-
-  private all<T>(sql: string, values: (string | number | null)[]): T[] {
-    return this.database.prepare(sql).all(...values) as T[];
   }
 }
 

@@ -21,6 +21,8 @@ import {
 } from "../src/protocol/device-registration";
 import { signerOf } from "../src/protocol/message-envelope";
 import { ServerIdentity } from "../src/server-identity/server-identity";
+import { SqliteFile } from "../src/storage/sqlite-file";
+import { ChangeStore } from "../src/sync/change-store";
 import { readFixture, testKey, TestPhone } from "./support/test-phone";
 
 const now = new Date("2026-08-05T09:00:00.000Z");
@@ -61,6 +63,7 @@ async function lateReasonOf(
 }
 
 describe("accounts and devices", () => {
+  let file: SqliteFile;
   let store: AccountStore;
   let accounts: AccountsService;
   let organisations: OrganisationsService;
@@ -72,9 +75,10 @@ describe("accounts and devices", () => {
   });
 
   beforeEach(() => {
-    store = new AccountStore(":memory:");
+    file = new SqliteFile(":memory:");
+    store = new AccountStore(file);
     accounts = new AccountsService(store);
-    organisations = new OrganisationsService(store);
+    organisations = new OrganisationsService(store, new ChangeStore(file));
     devices = new DevicesService(store, identity, {
       isExercise: true,
       offlineGrace: 3 * day,
@@ -825,15 +829,12 @@ describe("accounts and devices", () => {
 
   it("never changes or loses what was written down", () => {
     register(person("abeba"));
-    const { database } = store as unknown as {
-      database: { exec(sql: string): void };
-    };
 
     for (const sql of [
       "DELETE FROM audit_events",
       "UPDATE audit_events SET actor_id = 'acc_somebody'",
     ]) {
-      expect(() => database.exec(sql)).toThrow("Audit events never change.");
+      expect(() => file.run(sql)).toThrow("Audit events never change.");
     }
     expect(store.auditEvents()).toHaveLength(1);
   });

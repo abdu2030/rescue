@@ -48,6 +48,7 @@ class ServerConnection {
   Future<ServerAnswer> send(
     String method,
     List<String> path, {
+    Map<String, String>? query,
     Object? body,
     String? session,
   }) async {
@@ -56,6 +57,7 @@ class ServerConnection {
         ..._base.pathSegments.where((segment) => segment.isNotEmpty),
         ...path,
       ],
+      queryParameters: query,
     );
     var hasLeft = false;
     try {

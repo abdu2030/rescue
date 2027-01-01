@@ -1,0 +1,151 @@
+import { Injectable } from "@nestjs/common";
+
+import { newId } from "../accounts/secrets";
+import { MessageEnvelope } from "../protocol/message-envelope";
+import { SqliteFile } from "../storage/sqlite-file";
+
+/** Where things stand with one subject of an organisation. */
+export interface Change {
+  subject: string;
+
+  /** Who wrote it. */
+  accountId: string;
+
+  /** In the compact form, as base64url. Null when there is nothing any more. */
+  message: string | null;
+
+  /** On the clock of this server. */
+  writtenAt: number;
+}
+
+/**
+ * What the members of organisations tell each other. Each change has a higher
+ * number than all before it, and takes the place of the last one about the same
+ * subject. So a phone that was away gets only what is true now.
+ *
+ * It is in the same file as the members, so that both change together.
+ */
+@Injectable()
+export class ChangeStore {
+  /** Another one after the data was lost, so that no old cursor fits. */
+  readonly feedId: string;
+
+  constructor(private readonly file: SqliteFile) {
+    file.create(`
+      CREATE TABLE IF NOT EXISTS sync_feed (
+        only_one INTEGER PRIMARY KEY CHECK (only_one = 1),
+        feed_id TEXT NOT NULL
+      ) STRICT;
+
+      -- Which commands came already. Not what they said.
+      CREATE TABLE IF NOT EXISTS sync_commands (
+        key_id TEXT NOT NULL,
+        message_id TEXT NOT NULL,
+        signature TEXT NOT NULL,
+        accepted_at INTEGER NOT NULL,
+        PRIMARY KEY (key_id, message_id)
+      ) STRICT;
+      CREATE INDEX IF NOT EXISTS sync_commands_by_time
+        ON sync_commands (accepted_at);
+
+      CREATE TABLE IF NOT EXISTS sync_changes (
+        number INTEGER PRIMARY KEY AUTOINCREMENT,
+        organisation_id TEXT NOT NULL,
+        subject TEXT NOT NULL,
+        account_id TEXT NOT NULL,
+        message TEXT,
+        written_at INTEGER NOT NULL,
+        UNIQUE (organisation_id, subject)
+      ) STRICT;
+      CREATE INDEX IF NOT EXISTS sync_changes_in_order
+        ON sync_changes (organisation_id, number);
+    `);
+    file.run(`INSERT OR IGNORE INTO sync_feed VALUES (1, ?)`, [newId("feed")]);
+    this.feedId =
+      file.get<{ feed_id: string }>(`SELECT feed_id FROM sync_feed`)?.feed_id ??
+      "";
+  }
+
+  atOnce<T>(work: () => T): T {
+    return this.file.atOnce(work);
+  }
+
+  accepted({
+    signature,
+    messageId,
+  }: MessageEnvelope): { signature: string; acceptedAt: number } | undefined {
+    return this.file.get(
+      `SELECT signature, accepted_at AS acceptedAt FROM sync_commands
+       WHERE key_id = ? AND message_id = ?`,
+      [signature.keyId, messageId],
+    );
+  }
+
+  noteAccepted({ signature, messageId }: MessageEnvelope, now: Date): void {
+    this.file.run(`INSERT INTO sync_commands VALUES (?, ?, ?, ?)`, [
+      signature.keyId,
+      messageId,
+      signature.value,
+      now.getTime(),
+    ]);
+  }
+
+  forgetAccepted(before: number): void {
+    this.file.run(`DELETE FROM sync_commands WHERE accepted_at < ?`, [before]);
+  }
+
+  latest(organisationId: string, subject: string): Change | undefined {
+    return this.file.get<Change>(
+      `SELECT subject, account_id AS accountId, message,
+         written_at AS writtenAt
+       FROM sync_changes WHERE organisation_id = ? AND subject = ?`,
+      [organisationId, subject],
+    );
+  }
+
+  put(
+    organisationId: string,
+    { subject, accountId, message, writtenAt }: Change,
+  ): void {
+    // Replacing gives a new number, which is higher than all others.
+    this.file.run(
+      `INSERT OR REPLACE INTO sync_changes
+         (organisation_id, subject, account_id, message, written_at)
+       VALUES (?, ?, ?, ?, ?)`,
+      [organisationId, subject, accountId, message, writtenAt],
+    );
+  }
+
+  /** Phones that know it will learn that there is nothing any more. */
+  remove(organisationId: string, subject: string): void {
+    const change = this.latest(organisationId, subject);
+    if (change?.message) this.put(organisationId, { ...change, message: null });
+  }
+
+  /** In their order. With an account, only what this person wrote. */
+  after(
+    number: number,
+    organisationId: string,
+    accountId: string | null,
+    most: number,
+  ): (Change & { number: number })[] {
+    return this.file.all(
+      `SELECT number, subject, account_id AS accountId, message,
+         written_at AS writtenAt
+       FROM sync_changes
+       WHERE organisation_id = ? AND number > ?
+         AND account_id = coalesce(?, account_id)
+       ORDER BY number LIMIT ?`,
+      [organisationId, number, accountId, most],
+    );
+  }
+
+  /** The highest number that was ever given, here and in other organisations. */
+  lastNumber(): number {
+    return (
+      this.file.get<{ seq: number }>(
+        `SELECT seq FROM sqlite_sequence WHERE name = 'sync_changes'`,
+      )?.seq ?? 0
+    );
+  }
+}

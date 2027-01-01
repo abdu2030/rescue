@@ -120,8 +120,9 @@ Each kind of message has one audience. A phone neither stores nor passes on a me
 | `incident.sos.created.v1`, `incident.report.created.v1`, `incident.corrected.v1`, `incident.cancelled.v1`, `incident.attachment.added.v1` | `incident` |
 | `message.receipt.v1` | `device`. It proves nothing when it names another one than the writer of the message. Who may carry it is in [How a Receipt Comes Back](#how-a-receipt-comes-back) |
 | `public.alert.issued.v1` | `public` |
+| `member.availability.changed.v1` | `organisation`, and nothing else in it than the organisation |
 
-- **Organisation and team:** no phone can prove a membership before devices are registered. So phones refuse messages for an organisation, and there is no type for a team yet. Both come with registration, together with the proof.
+- **Organisation and team:** only the server can check who is a member. So a message for an organisation goes straight to the server, see `synchronisation-v1.md`, and phones refuse such messages from each other. There is no type for a team yet.
 - **Place:** only an alert names a region. The place of a phone never decides whether it carries or hands over a message, and no phone tells another one where it is. When a region decides what is shown first, a place that is unknown, old, or not exact enough counts as inside. So a wrong place can show one alert too many, but never hide one. The app does not know its place yet, so nothing uses this rule today.
 
 ## Expiry and Hop Limit
@@ -145,7 +146,7 @@ Each kind of message has one audience. A phone neither stores nor passes on a me
 | 3 | Responder or coordinator | Also task updates, hazards, and assignments | Role and organisation |
 | 4 | Organisation or server key | Also alerts, revocations, drop points, and receipts that say `received` | Official or organisation |
 
-The level is only a claim. A receiver that cannot prove a higher level treats the sender as level 0. The app signs everything with level 0, also when somebody is signed in, because other phones cannot check a registration yet.
+The level is only a claim. A receiver that cannot prove a higher level treats the sender as level 0. The app signs reports and SOS with level 0, also when somebody is signed in, because other phones cannot check a registration yet. A command for an organisation has a higher level, and the server compares it with the role of the person at that moment.
 
 The limits apply where messages are accepted from other phones. They never stop a person from saving a report on their own phone.
 
@@ -178,7 +179,7 @@ A valid signature means that the message is unchanged and comes from that device
 | --- | --- | --- |
 | `none` | Messages for the `public` audience, and only for them | None |
 | `hpke-x25519-sha256-chacha20-poly1305` | SOS, reports, corrections, cancellations, and descriptions of files that travel | `keyId`, `recipients` |
-| `unsealed` | `message.receipt.v1`. Any other message only inside the phone that wrote it | None |
+| `unsealed` | `message.receipt.v1`, and messages from a member for the server of an organisation. Any other message only inside the phone that wrote it | None |
 
 Any other mode or field makes the message invalid. A readable private message is refused by phones and by the backend.
 
@@ -322,6 +323,7 @@ A file does not fit into a message. So `incident.attachment.added.v1` describes 
 | `incident.attachment.added.v1` | 0 | `file` and `sealed`, see [Photos, Videos, and Recordings](#photos-videos-and-recordings) |
 | `message.receipt.v1` | 0, see [Receipts](#receipts) | `messageId`, `state`, and `reason` for a refusal |
 | `public.alert.issued.v1` | 4 | Alert text, category, severity, and region |
+| `member.availability.changed.v1` | 2 | `accountId` and `availableMinutes`, see `synchronisation-v1.md`. It never goes to another phone directly, and gets no `message.receipt.v1`: the signed answer of the server says `accepted` |
 
 `changes` can hold every field of a report, and these two:
 
@@ -364,7 +366,8 @@ Fixtures live in `docs/protocol/fixtures/` and are checked by the backend and th
 - `delivery-receipt-envelope.v1.1.json`: receipt of the coordination centre for that SOS.
 - `public-alert-envelope.v1.1.json`: public alert with `encryption.mode: none`.
 - `gateway-batch.v1.json`: what a phone hands over to the server, and the answer. See `gateway-batch-v1.md`.
+- `synchronisation.v1.json`: what a member tells an organisation, and the answers of the server. See `synchronisation-v1.md`.
 
-Each of the others contains both `payload` and `envelope`. Locked ones also have `sealed`, which travels in place of the payload.
+Each of the envelope files contains both `payload` and `envelope`. Locked ones also have `sealed`, which travels in place of the payload.
 
 The signatures and locks are real. The seed of a signing key is `sha256(testKeyLabel)`, the secret key of the centre is `sha256(centreKeyLabel)`, and the one-time key of each file is `sha256("rescuemesh test ephemeral " + messageId)`. So all these keys are public and must never be trusted outside tests. No build of the app uses them.

@@ -38,7 +38,7 @@ Required wording principles:
 | Class | Examples | Storage rule | Sharing rule |
 | --- | --- | --- | --- |
 | Public | App version, generic safety tips, public alert text | May be cached locally. | May be shared publicly. |
-| Operational | Incident category, approximate location, assignment status, mesh delivery state | Store only as needed for active incident handling and audit. | Share only inside the relevant organisation, role, and incident scope. |
+| Operational | Incident category, approximate location, assignment status, mesh delivery state, when a member can help | Store only as needed for active incident handling and audit. | Share only inside the relevant organisation, role, and incident scope. |
 | Sensitive personal | Name, phone number, exact location, photos, voice notes, device identifiers | Encrypt at rest when persistence is added. Minimise by default. | Share only after consent or legitimate operational authority. |
 | Highly sensitive | Medical notes, victim identity, child information, precise home location, credentials, tokens | Avoid collecting unless explicitly required. Encrypt and tightly audit if added later. | Never expose to guest users, public alerts, logs, issue templates, or diagnostics exports. |
 | Secret | API keys, passwords, session secrets, invitations, signing keys, service-account files | Never commit. Inject through local env files or protected secret stores. | Never display in UI, logs, reports, or support exports. |
@@ -119,6 +119,10 @@ Whoever signs in also sees their organisations, roles, and phones. Everything el
 | Blocking the phone of somebody who needs help | Nobody gets their SOS. | Blocking ends only what a member may do. SOS and reports of a blocked phone are taken as those of a guest. |
 | A false page that answers for the server | People are signed out in the middle of an incident. | The app acts only on refusals in the form of the server, over a checked `https` connection. |
 | Cross-organisation data leak | One group sees another group's incidents. | Include organisation scope in every query, sync topic, cache key, and audit event. |
+| Speaking for another member | Somebody seems ready to help who is not, or nobody asks a person who is. | Every command is signed by the phone that is signed in, names the person who wrote it, and is for one organisation. The server asks for the role at that moment. It does not matter what the phone was allowed without internet. |
+| Repeating or holding back what a member said | An old "I can help" counts again. | Each command counts once. An older one never replaces a newer one, and each one ends by itself. |
+| Watching when members are free | Somebody learns the habits of a person, or when nobody is there. | Only coordinators and administrators see it, and of each person only the latest one. The server keeps no history. |
+| A false server that answers a member | The phone believes that a command arrived, or shows invented data. | The answers are signed for this phone and this question. The app believes only the key that is built into it. |
 | Exercise data mistaken for real incident | Operational confusion. | Keep exercise environment visibly labelled and separated from production backend/data stores. |
 | Misleading delivery state | User assumes help is coming when no acknowledgement exists. | Only display delivery/acknowledgement states backed by durable events. |
 | Sensitive data in GitHub issues | Personal data or secrets become public. | Issue templates require safety confirmation; CI rejects env/key files; diagnostics exports must be redacted. |
@@ -141,6 +145,7 @@ Initial retention policy until jurisdiction-specific rules are defined:
 - Diagnostics exports: generate redacted, user-initiated exports only; do not auto-upload.
 - Map packages: expire by package metadata and remove when revoked or superseded.
 - Accounts: on the phone until signing out or blocking. On the server the e-mail address, roles, phones with their names and the time when they were last online, and the audit list. Nothing deletes them yet. A schedule must be set with the organisation before real use.
+- When a member can help: on the server only the latest one for each person and organisation, until the next one or until the person leaves the organisation. The number, time, and signature of each command stay for 30 days, so that none counts twice.
 - Secrets and tokens: keep only in secure runtime storage; rotate on suspected exposure.
 - Production incident records: final schedule must be set with the deploying organisation before launch.
 
@@ -243,6 +248,7 @@ When a build has the address of a server and the key of a centre, the phone hand
 - A sign-in page of a Wi-Fi network, or a false server with a valid certificate, can hold reports back but not confirm them. The phone then says that it did not reach the coordination centre, and goes on over other phones.
 - Whoever signs in tells the server which device is theirs. The server can then see which reports are from this person, and when the phone was online. "Access for organisations" says so before signing in, and "What this phone keeps" says it too. Of guests the server knows only a device id.
 - Uploading uses mobile data. At most 512 KB go in one request, an SOS needs about 1 KB, and photos are not uploaded yet.
+- What a member tells an organisation is not locked, because the server has to apply it, see `docs/protocol/synchronisation-v1.md`. `https` protects it on the way, and whoever runs the server can read it. So nothing about an incident, a place, or the health of a person may go this way before it is decided who may open it. The app sends nothing of this kind yet.
 
 ## Security Requirements for Future Implementation
 
