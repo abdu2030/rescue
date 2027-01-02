@@ -88,6 +88,42 @@ jobs:
       - name: Test backend
         run: npm test
 
+  # The real app code and the real server, with a bad line between them.
+  together:
+    name: App and server together
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Build the server
+        working-directory: backend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Test
+        run: >-
+          flutter test
+          --dart-define=RESCUEMESH_TEST_BACKEND=backend/dist
+          test/app/real_server_test.dart test/app/bad_line_test.dart
+
   secret-hygiene:
     name: Secret hygiene
     runs-on: ubuntu-latest

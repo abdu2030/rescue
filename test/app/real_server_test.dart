@@ -1,8 +1,11 @@
+@Timeout(Duration(minutes: 3))
+library;
+
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rescue/app/config/app_environment.dart';
 import 'package:rescue/core/network/server_connection.dart';
 import 'package:rescue/core/protocol/compact_form.dart';
 import 'package:rescue/core/protocol/message_envelope.dart';
@@ -18,40 +21,36 @@ import 'package:rescue/features/shared_incidents/shared_incidents.dart';
 import 'package:rescue/features/synchronisation/synchronisation.dart';
 import 'package:rescue_device/device_reading.dart';
 
+import '../support/fake_records.dart';
 import '../support/fake_sync.dart';
+import '../support/member_phone.dart';
 import '../support/memory_secure_store.dart';
+import '../support/real_server.dart';
 import '../support/stored_phone.dart';
 
-/// The app and the server of `backend/` together. The server has to run with the
-/// test key, see `docs/environments.md`:
-///
-/// ```bash
-/// flutter test --dart-define=RESCUEMESH_TEST_SERVER=http://127.0.0.1:3000 \
-///   --dart-define=RESCUEMESH_TEST_INVITATION=XXXX-XXXX-XXXX \
-///   test/app/real_server_test.dart
-/// ```
-///
-/// The invitation is for admin@example.org, and works once. With
-/// `RESCUEMESH_TEST_ALERT=…`, it also looks for an alert with this headline, which
-/// was published before.
+/// The app and the server of `backend/` together. The test starts the server by
+/// itself, see "App and Server Together" in `docs/environments.md`.
 void main() {
-  const address = String.fromEnvironment('RESCUEMESH_TEST_SERVER');
-  const invitation = String.fromEnvironment('RESCUEMESH_TEST_INVITATION');
-  const alert = String.fromEnvironment('RESCUEMESH_TEST_ALERT');
-  final config = AppEnvironmentConfig(
-    environment: AppEnvironment.development,
-    apiBaseUri: Uri.tryParse(address),
-  );
+  group('with the real server,', _tests, skip: RealServer.skip);
+}
 
-  // The server may know the keys of an earlier run. Two phones that read the clock
-  // one after the other can get the same time, and so the same key.
-  var lastPhone = DateTime.now().microsecondsSinceEpoch;
+void _tests() {
+  const config = MemberPhone.config;
+  late RealServer server;
+  setUpAll(() async {
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    server = await RealServer.start();
+  });
+  tearDownAll(() => server.remove());
+
+  // Each phone has a key of its own.
+  var lastPhone = 0;
   StoredPhone phone() {
     final phone = StoredPhone(
       ++lastPhone,
       centreKey: config.centreKey,
       clock: DateTime.now,
-      provenTrustLevel: (deviceId) async => deviceId == config.centreServerId
+      provenTrustLevel: (deviceId) async => deviceId == server.id
           ? SenderTrustLevel.organisation
           : SenderTrustLevel.guest,
     );
@@ -60,7 +59,7 @@ void main() {
   }
 
   AccountKeeper accountOn(StoredPhone phone) => AccountKeeper(
-    server: HttpAccountServer(ServerConnection(config.apiBaseUri!)),
+    server: HttpAccountServer(ServerConnection(server.address)),
     store: SecureAccountStore(MemorySecureStore()),
     identities: phone.identities,
     describe: () async => (
@@ -70,7 +69,7 @@ void main() {
         takes: await phone.inbox.takes(),
       ),
     ),
-    keys: ServerKeys(config.centreServerId!),
+    keys: ServerKeys(server.id),
     isExercise: true,
   );
 
@@ -80,12 +79,12 @@ void main() {
     StoredPhone phone, {
     Duration later = Duration.zero,
   }) async {
-    final keys = ServerKeys(config.centreServerId!);
+    final keys = ServerKeys(server.id);
     final stock = StoredRecords(phone.store, keys: keys);
     final fetch = PublicRecordFetch(
       openStock: () async => stock,
       server: HttpRecordServer(
-        ServerConnection(config.apiBaseUri!),
+        ServerConnection(server.address),
         keys: keys,
         isExercise: true,
       ),
@@ -113,7 +112,7 @@ void main() {
     final uploads = ServerUploads(
       openStock: () async => stock,
       server: HttpCoordinationServer(
-        ServerConnection(config.apiBaseUri!),
+        ServerConnection(server.address),
         signer: phone.signer,
       ),
       readInternet: () async => InternetAccess.working,
@@ -141,13 +140,13 @@ void main() {
       signer: phone.signer,
       isExercise: true,
     );
-    final server = HttpSyncServer(
-      ServerConnection(config.apiBaseUri!),
-      keys: ServerKeys(config.centreServerId!),
+    final exchange = HttpSyncServer(
+      ServerConnection(server.address),
+      keys: ServerKeys(server.id),
     );
     final sync = OrganisationSync(
       openStock: () async => stock,
-      server: losesFirstAnswer ? _LostAnswer(server) : server,
+      server: losesFirstAnswer ? _LostAnswer(exchange) : exchange,
       account: account,
       readDevice: () async =>
           const DeviceReading(internet: InternetAccess.working),
@@ -171,7 +170,7 @@ void main() {
     final organisationId = grants.single.organisationId;
     const regionId = 'region_addis_bole';
 
-    final connection = ServerConnection(config.apiBaseUri!);
+    final connection = ServerConnection(server.address);
     addTearDown(connection.close);
     final limited = await connection.send(
       'PUT',
@@ -248,15 +247,15 @@ void main() {
     final writer = (await by.load())!;
     final reader = (await to.load())!.authorisation.snapshot;
     final grant = writer.authorisation.snapshot.grants.single;
-    final server = HttpSyncServer(
-      ServerConnection(config.apiBaseUri!),
-      keys: ServerKeys(config.centreServerId!),
+    final exchange = HttpSyncServer(
+      ServerConnection(server.address),
+      keys: ServerKeys(server.id),
     );
-    addTearDown(server.close);
+    addTearDown(exchange.close);
     final task = (++lastPhone).toRadixString(16).padLeft(32, '0');
     var counter = 0;
     Future<void> say({required bool isOpen}) async {
-      final results = await server.push(
+      final results = await exchange.push(
         writer,
         SyncPush('push_${(++lastPhone).toRadixString(16).padLeft(32, '0')}', [
           await signedAssignment(
@@ -297,7 +296,7 @@ void main() {
     final admin = (await leader.load())!;
     final grant = admin.authorisation.snapshot.grants.single;
     final organisationId = grant.organisationId;
-    final connection = ServerConnection(config.apiBaseUri!);
+    final connection = ServerConnection(server.address);
     addTearDown(connection.close);
 
     Future<({AccountKeeper keeper, String id, StoredPhone phone})> member(
@@ -341,14 +340,14 @@ void main() {
 
     final incidentId =
         'inc_${(++lastPhone).toRadixString(16).padLeft(32, '0')}';
-    final server = HttpSyncServer(
-      ServerConnection(config.apiBaseUri!),
-      keys: ServerKeys(config.centreServerId!),
+    final exchange = HttpSyncServer(
+      ServerConnection(server.address),
+      keys: ServerKeys(server.id),
     );
-    addTearDown(server.close);
+    addTearDown(exchange.close);
     var counter = 1000;
     Future<void> give(String assigneeId, {bool isOpen = true}) async {
-      final results = await server.push(
+      final results = await exchange.push(
         admin,
         SyncPush('push_${(++lastPhone).toRadixString(16).padLeft(32, '0')}', [
           await signedAssignment(
@@ -508,7 +507,6 @@ void main() {
           (await first.stock.give(item))!.envelope.envelopeId,
       }, reason: 'all phones got the same receipts');
     },
-    skip: address.isEmpty ? 'needs a running server' : false,
   );
 
   test(
@@ -534,7 +532,7 @@ void main() {
       final account = await signIn(
         officeAccount,
         'የቢሮ ስልክ',
-        invitation: invitation,
+        invitation: await server.addOrganisation('admin@example.org'),
       );
       expect(
         account.authorisation.statusAt(DateTime.now()),
@@ -605,31 +603,44 @@ void main() {
       expect(await officeAccount.signOut(), isTrue);
       expect(await officeAccount.load(), isNull);
     },
-    skip: invitation.isEmpty ? 'needs a running server and a code' : false,
   );
 
   test('a guest gets the alert that was published', () async {
     final guest = phone();
+    final example = (recordsFixture['records']! as List)
+        .cast<Map<String, Object?>>()
+        .firstWhere(
+          (record) =>
+              (record['envelope']! as Map)['payloadType'] ==
+              PayloadType.publicAlertIssued,
+        );
+    await server.publish({
+      'payloadType': PayloadType.publicAlertIssued,
+      'payload': {...example['payload']! as Map, 'headline': 'Rain tonight'},
+      'expiresAt': protocolTimestamp(
+        DateTime.now().add(const Duration(hours: 6)),
+      ),
+    });
     final records = await askForRecords(guest);
-    final found = records.alerts.where((it) => it.title == alert);
+    final found = records.alerts.where((it) => it.title == 'Rain tonight');
     expect(found.single.isActiveAt(DateTime.now()), isTrue);
     expect(found.single.isPractice, isTrue);
     expect(records.fetchedAt, isNotNull);
-  }, skip: alert.isEmpty ? 'needs a running server and an alert' : false);
+  });
 
   test('the server says no more than it must', () async {
     final client = HttpClient();
     addTearDown(() => client.close(force: true));
     final request = await client.post(
       '127.0.0.1',
-      config.apiBaseUri!.port,
+      server.address.port,
       '/api/mobile/gateway/batch',
     );
     final response = await request.close();
     await response.drain<void>();
     expect(response.statusCode, HttpStatus.badRequest);
     expect(response.headers.value('x-powered-by'), isNull);
-  }, skip: address.isEmpty ? 'needs a running server' : false);
+  });
 }
 
 /// The connection breaks after the server took the first push.
