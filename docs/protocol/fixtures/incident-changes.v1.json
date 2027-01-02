@@ -42,6 +42,15 @@
         "place": {
           "value": "ቦሌ፣ ከወንዙ አጠገብ",
           "seen": []
+        },
+        "position": {
+          "value": {
+            "latitudeE7": 89950000,
+            "longitudeE7": 387900000,
+            "accuracyMeters": 20,
+            "source": "pin"
+          },
+          "seen": []
         }
       }
     },
@@ -412,6 +421,135 @@
         }
       },
       "isDecision": false
+    },
+    "a place outside of the earth": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {
+        "position": {
+          "value": {
+            "latitudeE7": 900000001,
+            "longitudeE7": 387900000,
+            "accuracyMeters": 20,
+            "source": "pin"
+          },
+          "seen": []
+        }
+      }
+    },
+    "a pin with half a degree": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {
+        "position": {
+          "value": {
+            "latitudeE7": 8.995,
+            "longitudeE7": 387900000,
+            "accuracyMeters": 20,
+            "source": "pin"
+          },
+          "seen": []
+        }
+      }
+    },
+    "a pin without a longitude": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {
+        "position": {
+          "value": {
+            "latitudeE7": 89950000,
+            "accuracyMeters": 20,
+            "source": "pin"
+          },
+          "seen": []
+        }
+      }
+    },
+    "a pin that does not say how exact it is": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {
+        "position": {
+          "value": {
+            "latitudeE7": 89950000,
+            "longitudeE7": 387900000,
+            "source": "pin"
+          },
+          "seen": []
+        }
+      }
+    },
+    "a pin that is more exact than possible": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {
+        "position": {
+          "value": {
+            "latitudeE7": 89950000,
+            "longitudeE7": 387900000,
+            "accuracyMeters": 0,
+            "source": "pin"
+          },
+          "seen": []
+        }
+      }
+    },
+    "a pin that could be everywhere": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {
+        "position": {
+          "value": {
+            "latitudeE7": 89950000,
+            "longitudeE7": 387900000,
+            "accuracyMeters": 100001,
+            "source": "pin"
+          },
+          "seen": []
+        }
+      }
+    },
+    "a pin from an unknown source": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {
+        "position": {
+          "value": {
+            "latitudeE7": 89950000,
+            "longitudeE7": 387900000,
+            "accuracyMeters": 20,
+            "source": "satellite"
+          },
+          "seen": []
+        }
+      }
+    },
+    "a pin with more": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {
+        "position": {
+          "value": {
+            "latitudeE7": 89950000,
+            "longitudeE7": 387900000,
+            "accuracyMeters": 20,
+            "source": "pin",
+            "name": "Bole"
+          },
+          "seen": []
+        }
+      }
+    },
+    "a pin as words": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {
+        "position": {
+          "value": "8.995, 38.79",
+          "seen": []
+        }
+      }
     }
   },
   "cases": [
@@ -1491,6 +1629,304 @@
             "value": false,
             "by": [
               "msg_22222222222222222222222222222222"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "two pins close together mean the same place, and the more exact one is shown",
+      "changes": [
+        {
+          "messageId": "msg_11111111111111111111111111111111",
+          "accountId": "acc_abeba",
+          "changes": {
+            "position": {
+              "value": {
+                "latitudeE7": 89950000,
+                "longitudeE7": 387900000,
+                "accuracyMeters": 20,
+                "source": "pin"
+              },
+              "seen": []
+            }
+          }
+        },
+        {
+          "messageId": "msg_22222222222222222222222222222222",
+          "accountId": "acc_dawit",
+          "changes": {
+            "position": {
+              "value": {
+                "latitudeE7": 89955000,
+                "longitudeE7": 387900000,
+                "accuracyMeters": 10,
+                "source": "pin"
+              },
+              "seen": []
+            }
+          }
+        }
+      ],
+      "counts": {
+        "position": [
+          {
+            "value": {
+              "latitudeE7": 89955000,
+              "longitudeE7": 387900000,
+              "accuracyMeters": 10,
+              "source": "pin"
+            },
+            "by": [
+              "msg_11111111111111111111111111111111",
+              "msg_22222222222222222222222222222222"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "two pins far apart are an open question",
+      "changes": [
+        {
+          "messageId": "msg_11111111111111111111111111111111",
+          "accountId": "acc_abeba",
+          "changes": {
+            "position": {
+              "value": {
+                "latitudeE7": 89950000,
+                "longitudeE7": 387900000,
+                "accuracyMeters": 20,
+                "source": "pin"
+              },
+              "seen": []
+            }
+          }
+        },
+        {
+          "messageId": "msg_22222222222222222222222222222222",
+          "accountId": "acc_dawit",
+          "changes": {
+            "position": {
+              "value": {
+                "latitudeE7": 89990000,
+                "longitudeE7": 387900000,
+                "accuracyMeters": 20,
+                "source": "pin"
+              },
+              "seen": []
+            }
+          }
+        }
+      ],
+      "counts": {
+        "position": [
+          {
+            "value": {
+              "latitudeE7": 89950000,
+              "longitudeE7": 387900000,
+              "accuracyMeters": 20,
+              "source": "pin"
+            },
+            "by": [
+              "msg_11111111111111111111111111111111"
+            ]
+          },
+          {
+            "value": {
+              "latitudeE7": 89990000,
+              "longitudeE7": 387900000,
+              "accuracyMeters": 20,
+              "source": "pin"
+            },
+            "by": [
+              "msg_22222222222222222222222222222222"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "three pins, each one close to the next",
+      "changes": [
+        {
+          "messageId": "msg_11111111111111111111111111111111",
+          "accountId": "acc_abeba",
+          "changes": {
+            "position": {
+              "value": {
+                "latitudeE7": 89950000,
+                "longitudeE7": 387900000,
+                "accuracyMeters": 20,
+                "source": "pin"
+              },
+              "seen": []
+            }
+          }
+        },
+        {
+          "messageId": "msg_22222222222222222222222222222222",
+          "accountId": "acc_dawit",
+          "changes": {
+            "position": {
+              "value": {
+                "latitudeE7": 89964000,
+                "longitudeE7": 387900000,
+                "accuracyMeters": 20,
+                "source": "pin"
+              },
+              "seen": []
+            }
+          }
+        },
+        {
+          "messageId": "msg_33333333333333333333333333333333",
+          "accountId": "acc_hana",
+          "changes": {
+            "position": {
+              "value": {
+                "latitudeE7": 89957000,
+                "longitudeE7": 387900000,
+                "accuracyMeters": 20,
+                "source": "pin"
+              },
+              "seen": []
+            }
+          }
+        }
+      ],
+      "counts": {
+        "position": [
+          {
+            "value": {
+              "latitudeE7": 89950000,
+              "longitudeE7": 387900000,
+              "accuracyMeters": 20,
+              "source": "pin"
+            },
+            "by": [
+              "msg_11111111111111111111111111111111",
+              "msg_22222222222222222222222222222222",
+              "msg_33333333333333333333333333333333"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a pin that is not exact is close to more",
+      "changes": [
+        {
+          "messageId": "msg_11111111111111111111111111111111",
+          "accountId": "acc_abeba",
+          "changes": {
+            "position": {
+              "value": {
+                "latitudeE7": 89950000,
+                "longitudeE7": 387900000,
+                "accuracyMeters": 500,
+                "source": "pin"
+              },
+              "seen": []
+            }
+          }
+        },
+        {
+          "messageId": "msg_22222222222222222222222222222222",
+          "accountId": "acc_dawit",
+          "changes": {
+            "position": {
+              "value": {
+                "latitudeE7": 89990000,
+                "longitudeE7": 387900000,
+                "accuracyMeters": 20,
+                "source": "pin"
+              },
+              "seen": []
+            }
+          }
+        }
+      ],
+      "counts": {
+        "position": [
+          {
+            "value": {
+              "latitudeE7": 89990000,
+              "longitudeE7": 387900000,
+              "accuracyMeters": 20,
+              "source": "pin"
+            },
+            "by": [
+              "msg_11111111111111111111111111111111",
+              "msg_22222222222222222222222222222222"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a better pin after two that mean the same place replaces both",
+      "changes": [
+        {
+          "messageId": "msg_11111111111111111111111111111111",
+          "accountId": "acc_abeba",
+          "changes": {
+            "position": {
+              "value": {
+                "latitudeE7": 89950000,
+                "longitudeE7": 387900000,
+                "accuracyMeters": 20,
+                "source": "pin"
+              },
+              "seen": []
+            }
+          }
+        },
+        {
+          "messageId": "msg_22222222222222222222222222222222",
+          "accountId": "acc_dawit",
+          "changes": {
+            "position": {
+              "value": {
+                "latitudeE7": 89955000,
+                "longitudeE7": 387900000,
+                "accuracyMeters": 10,
+                "source": "pin"
+              },
+              "seen": []
+            }
+          }
+        },
+        {
+          "messageId": "msg_33333333333333333333333333333333",
+          "accountId": "acc_hana",
+          "changes": {
+            "position": {
+              "value": {
+                "latitudeE7": 89990000,
+                "longitudeE7": 387900000,
+                "accuracyMeters": 20,
+                "source": "pin"
+              },
+              "seen": [
+                "msg_11111111111111111111111111111111",
+                "msg_22222222222222222222222222222222"
+              ]
+            }
+          }
+        }
+      ],
+      "counts": {
+        "position": [
+          {
+            "value": {
+              "latitudeE7": 89990000,
+              "longitudeE7": 387900000,
+              "accuracyMeters": 20,
+              "source": "pin"
+            },
+            "by": [
+              "msg_33333333333333333333333333333333"
             ]
           }
         ]

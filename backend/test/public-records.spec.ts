@@ -32,6 +32,9 @@ interface Fixture {
   alertWords: Record<string, string[]>;
   serverKeyLabel: string;
   secondServerKeyLabel: string;
+
+  /** What everybody may see on the map, and what nobody may publish. */
+  places: Record<"good" | "bad", Record<string, unknown>[]>;
   records: {
     subject: string;
     payload: Record<string, unknown>;
@@ -62,6 +65,7 @@ const settings = "service.settings.published.v1";
 const keys = "server.keys.published.v1";
 const download = "download.published.v1";
 const dropPoint = "courier.drop-point.published.v1";
+const place = "place.published.v1";
 
 describe("public records", () => {
   let file: SqliteFile;
@@ -317,7 +321,52 @@ describe("public records", () => {
     expect(subjects(ask())).toEqual([`device/${deviceId}`]);
   });
 
-  it("needs an end for an alert, and for nothing else", () => {
+  it("takes only places that everybody may see on the map", () => {
+    const { good, bad } = fixture.places;
+    const kind = recordKinds.get(place);
+    for (const payload of good) {
+      expect([payload, kind?.isContent(payload)]).toEqual([payload, true]);
+    }
+    for (const payload of [...bad, null, [], "place"]) {
+      expect([payload, kind?.isContent(payload)]).toEqual([payload, false]);
+    }
+  });
+
+  it("gives a hazard and a blocked road an end, and no other place", () => {
+    for (const payload of fixture.places.good) {
+      const publish = (expiresAt?: string): string =>
+        records.publish(
+          { payloadType: place, payload, ...(expiresAt && { expiresAt }) },
+          now,
+        );
+      if (payload.kind === "hazard" || payload.kind === "blockedRoad") {
+        expect(() => publish()).toThrow("needs an end");
+        expect(() => publish(later(30.1).toISOString())).toThrow(
+          "needs an end",
+        );
+        expect(publish(later(1).toISOString())).toContain("place/");
+      } else {
+        expect(() => publish(later(1).toISOString())).toThrow("Only alerts");
+        expect(publish()).toContain("place/");
+      }
+    }
+  });
+
+  it("does not believe that somebody confirmed a place tomorrow", () => {
+    const payload = example(place);
+    const publish = (confirmedAt: Date): string =>
+      records.publish(
+        {
+          payloadType: place,
+          payload: { ...payload, confirmedAt: confirmedAt.toISOString() },
+        },
+        now,
+      );
+    expect(publish(now)).toBe("place/place_meskel_shelter");
+    expect(() => publish(later(0.001))).toThrow("in the future");
+  });
+
+  it("needs an end for an alert, and for no setting", () => {
     const { payloadType, payload } = warning();
     for (const expiresAt of [
       undefined,
@@ -335,7 +384,7 @@ describe("public records", () => {
     const expiresAt = later(1).toISOString();
     expect(() =>
       records.publish({ payloadType: settings, payload: {}, expiresAt }, now),
-    ).toThrow("Only an alert");
+    ).toThrow("Only alerts");
     expect(ask().changes).toEqual([]);
   });
 

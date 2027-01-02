@@ -42,6 +42,7 @@ The rules for the content are implemented twice: in `backend/src/protocol/incide
 | `peopleAffected` | A whole number from 0 to 999 |
 | `hasInjuredOrTrapped`, `hasAccessibilityNeeds`, `hasImmediateHazard` | `true` or `false` |
 | `place` | One line with up to 200 signs, in the words of the person |
+| `position` | A pin on the map, see [Where It Is](#where-it-is) |
 
 Words have no hidden signs, such as those that turn the direction of writing. The app takes them out before it signs.
 
@@ -71,6 +72,25 @@ An answer that names a change that is not here ignores that name.
 **What is merged without a person** is everything that can be true together, and whatever somebody corrected knowingly. **What a coordinator decides** is every question with two different answers. There is no question for which the phone may choose by itself: each of them decides where help goes, how much, or how fast.
 
 While a question is open, the app shows all answers with their writers and times. It never shows only one of them, and never says which one is newer as if that were better.
+
+### Where It Is
+
+```json
+{
+  "latitudeE7": 90105000,
+  "longitudeE7": 387613000,
+  "accuracyMeters": 44,
+  "source": "pin"
+}
+```
+
+- `pin` is the only `source` in this version: somebody chose the point on a map. A phone that measures its position comes later.
+- `accuracyMeters` is a whole number from 1 to 100,000. The app takes what a finger covers on the map at that size, and at least 10. So a pin on a map of the whole town does not look exact.
+- **Two pins say the same when they are not further apart than 100 m,** or than both values of `accuracyMeters` together. Nobody puts a pin on the same metre twice, and that is nothing to decide.
+- This can join more than two: when the first pin fits to the second and the second to the third, all three are together.
+- Of pins that say the same, every phone shows the most exact one. Of equally exact ones it is the most southern, and then the most western.
+- While the question is open, the map shows every pin, each with a hint that members disagree.
+- `place` and `position` are two questions. The words "behind the school" are still right when somebody moves the pin.
 
 ### Decisions
 
@@ -110,6 +130,8 @@ A member who sees two different answers can still give an own one. It stands bes
 - The phone believes the server about who wrote a change. It checks that the message fits to what the server says, and that its content is good. It does not check the signature of each writer again: without the server, a key says nothing about a person. The signed message stays, so that can be done later.
 - A change that the server refused, or that arrived too late, does not count. The app shows it with the reason, so that the person can say it again.
 - Like an assignment, an emergency is shown only while the [authorisation](accounts-and-devices-v1.md) allows it.
+- The map shows an emergency with a `position` to those who may read it, and only while the account is unlocked. It says how many people were sent there, as far as this person may know, and never where they are now.
+- The app does not hand the position of an emergency to other apps.
 - People have no names yet. The app shows "You", or "Member" with three signs that are calculated from the account id like a report code. They are the same on every phone.
 
 ## Fixture
