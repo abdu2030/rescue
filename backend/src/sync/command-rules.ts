@@ -2,6 +2,7 @@ import { Membership } from "../accounts/account-store";
 import { Role } from "../protocol/authorisation-snapshot";
 import { MessageEnvelope, messageLifetime } from "../protocol/message-envelope";
 import { CommandRefusal } from "../protocol/sync-exchange";
+import { Work } from "./change-store";
 import { CommandContent, CommandKind } from "./command-kinds";
 
 /** The phone that is signed in, and whose it is. */
@@ -25,6 +26,7 @@ export const heardAs = {
   notKnown: "notKnown",
   notValid: "notValid",
   numberUsed: "notValid",
+  otherIncident: "notValid",
   otherPhone: "notAllowed",
   otherPerson: "notAllowed",
   otherAudience: "notAllowed",
@@ -36,6 +38,7 @@ export const heardAs = {
   otherArea: "notAllowed",
   readerNotMember: "notAllowed",
   readerOtherArea: "notAllowed",
+  notTheirWork: "notAllowed",
 } as const satisfies Record<string, CommandRefusal>;
 
 export type CommandProblem = keyof typeof heardAs;
@@ -62,7 +65,7 @@ export function problemWithOrigin(
   const { audience, hopLimit, logicalClock } = envelope;
   if (logicalClock.nodeId !== sender.deviceId) return "otherPhone";
   if (payload.accountId !== sender.accountId) return "otherPerson";
-  // An assignment names its incident inside. Nothing else is about one yet.
+  // A command that is about an incident names it inside.
   const isForOrganisation =
     audience.type === "organisation" &&
     Object.keys(audience).every((field) =>
@@ -78,13 +81,13 @@ export function problemWithOrigin(
 
 /** What the person may not do at this moment. */
 export function problemWithMember(
-  { kind, envelope: { audience, trustLevel } }: Command,
+  { kind, envelope: { audience, trustLevel }, payload }: Command,
   member: Membership | undefined,
 ): CommandProblem | null {
   if (!member) return "notMember";
   if (
     trustLevel > provenTrustLevels[member.role] ||
-    (kind.isForLeaders && !isLeader(member))
+    (kind.isForLeaders(payload) && !isLeader(member))
   ) {
     return "roleTooLow";
   }
@@ -108,6 +111,35 @@ export function problemWithReader(
     regionIds.includes(audience.regionId)
     ? null
     : "readerOtherArea";
+}
+
+/**
+ * Whether the person has to do with the emergency. It belongs to [regionId], or
+ * to the whole organisation. What somebody wrote before their [work] on it ended
+ * still counts, however late it arrives.
+ */
+export function problemWithIncident(
+  { audience }: MessageEnvelope,
+  incidentId: string,
+  regionId: string | null,
+  member: Membership,
+  work: Work[],
+  writtenAt: number,
+): CommandProblem | null {
+  if (isLeader(member)) {
+    return regionId === null ||
+      member.regionIds.length === 0 ||
+      audience.regionId === regionId
+      ? null
+      : "otherArea";
+  }
+  return work.some(
+    (it) =>
+      it.incidentId === incidentId &&
+      (it.endedAt === null || writtenAt <= it.endedAt),
+  )
+    ? null
+    : "notTheirWork";
 }
 
 export function lifetimeOf({ createdAt, expiresAt }: MessageEnvelope): number {

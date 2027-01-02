@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rescue/features/account/account.dart';
+import 'package:rescue/features/shared_incidents/shared_incidents.dart';
 import 'package:rescue/features/synchronisation/synchronisation.dart';
 import 'package:rescue/l10n/texts.dart';
 import 'package:rescue_device/device_reading.dart';
@@ -11,6 +12,7 @@ import '../../support/fake_sync.dart';
 import '../../support/updates_page.dart';
 
 void main() {
+  const me = SyncStockOnPhone.accountId;
   late UpdatesOnPhone page;
 
   Future<void> open(
@@ -40,6 +42,73 @@ void main() {
     await tester.tap(button);
     await tester.pumpAndSettle();
   }
+
+  Future<String> sayFivePeople() async {
+    await page.storage.stock.write([
+      NewCommand.incidentChange(
+        IncidentChange(
+          accountId: me,
+          incidentId: testIncident,
+          answers: const {IncidentQuestion.peopleAffected: IncidentAnswer(5)},
+          note: 'The bridge is closed.',
+        ),
+        organisationId: 'org_fire',
+      ),
+    ]);
+    return (await page.storage.stock.waiting(me)).last.id;
+  }
+
+  testWidgets('what the person said about an emergency waits here', (
+    tester,
+  ) async {
+    await open(tester, before: sayFivePeople);
+    expect(find.text('What you said about emergencies'), findsOneWidget);
+    expect(find.text('How many people need help? 5'), findsOneWidget);
+    expect(find.text('The bridge is closed.'), findsOneWidget);
+    expect(find.text('Only on this phone'), findsOneWidget);
+    // It says nothing about when the person can help.
+    expect(find.text('You have not said it yet.'), findsOneWidget);
+
+    await press(tester, 'Do not send it');
+    expect(find.text('What you said about emergencies'), findsNothing);
+
+    await sayFivePeople();
+    await press(tester, 'Update now');
+    expect(page.server.received, hasLength(1));
+    expect(find.text('What you said about emergencies'), findsNothing);
+  });
+
+  testWidgets('what the server did not take stays readable', (tester) async {
+    await open(
+      tester,
+      before: () async => page.server.refuses[await sayFivePeople()] =
+          CommandRefusal.notAllowed,
+    );
+    await press(tester, 'Update now');
+    expect(find.text('The server did not take it'), findsOneWidget);
+    expect(find.text('How many people need help? 5'), findsOneWidget);
+    expect(find.text('Do not send it'), findsNothing);
+  });
+
+  testWidgets('a task opens its emergency', (tester) async {
+    await open(
+      tester,
+      before: () async => page.server.pages['org_fire'] = [
+        syncPage(
+          'one',
+          changes: [
+            await assigned(me, content: {'incidentId': testIncident}),
+            await assigned(me, number: '2', content: {'title': 'Bring water'}),
+          ],
+        ),
+      ],
+    );
+    await press(tester, 'Update now');
+    await press(tester, 'Check the bridge');
+    expect(page.opened, [('org_fire', testIncident)]);
+    await press(tester, 'Bring water');
+    expect(page.opened, hasLength(1));
+  });
 
   Future<void> sayFourHours(WidgetTester tester) async {
     await press(tester, 'Say how long');

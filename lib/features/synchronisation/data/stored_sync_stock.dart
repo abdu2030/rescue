@@ -10,6 +10,7 @@ import '../../../core/protocol/compact_form.dart';
 import '../../../core/protocol/message_envelope.dart';
 import '../../../core/security/envelope_signing.dart';
 import '../../assignments/domain/assignment.dart';
+import '../../shared_incidents/domain/incident_change.dart';
 import '../domain/sync_page.dart';
 import '../domain/sync_push.dart';
 import '../domain/sync_stock.dart';
@@ -74,6 +75,7 @@ class StoredSyncStock implements SyncStock {
     await _database.transaction(() async {
       for (final (i, command) in commands.indexed) {
         final content = signed[i].content;
+        final subject = command.subject ?? signed[i].messageId;
         // Only what nobody has yet is replaced. What the server has still counts
         // when the person takes the new one back.
         await _change(
@@ -82,7 +84,7 @@ class StoredSyncStock implements SyncStock {
             WHERE account_id = ?1 AND subject = ?2
               AND has_left = 0 AND state = 'queued'
           ''',
-          [command.accountId, command.subject],
+          [command.accountId, subject],
         );
         await _database.customInsert(
           '''
@@ -97,7 +99,7 @@ class StoredSyncStock implements SyncStock {
             Variable.withString(command.accountId),
             Variable.withString(command.organisationId),
             Variable<String>(command.regionId),
-            Variable.withString(command.subject),
+            Variable.withString(subject),
             Variable.withString(command.payloadType),
             Variable.withString(canonicalizeJson(signed[i].toJson())),
             Variable.withString(canonicalizeJson(command.payload)),
@@ -244,9 +246,82 @@ class StoredSyncStock implements SyncStock {
           id: id,
           organisationId: organisationId,
           regionId: audience['regionId'] as String?,
+          incidentId: payload['incidentId'] as String?,
           title: title,
           place: place,
           writtenAt: DateTime.parse(row.read('written_at')),
+        );
+      }
+    } on Object {
+      // A later version of the server may say it in another way.
+    }
+    return null;
+  }
+
+  @override
+  Future<List<SaidChange>> incidentChanges(String accountId) async {
+    final own = await _rows(
+      '''
+        SELECT * FROM sync_commands
+        WHERE account_id = ?1 AND payload_type = ?2
+          AND (state = 'received' OR state = 'queued' AND expires_at > ?3)
+      ''',
+      [accountId, PayloadType.incidentChanged, _text(clock())],
+    );
+    final fetched = await _rows('''
+      SELECT organisation_id, subject, account_id, written_at, message
+      FROM sync_subjects WHERE subject LIKE 'incident/%'
+    ''', const []);
+    // What the server passes on says more, such as the area.
+    return {
+      for (final row in own) row.read<String>('message_id'): ?_ownChange(row),
+      for (final said in fetched.map(_changeIn)) ?said?.id: ?said,
+    }.values.toList();
+  }
+
+  static SaidChange? _ownChange(QueryRow row) =>
+      switch (IncidentChange.read(_json(row, 'payload_json'))) {
+        final content? => SaidChange(
+          content,
+          id: row.read('message_id'),
+          organisationId: row.read('organisation_id'),
+          writtenAt: DateTime.parse(row.read('written_at')),
+          isConfirmed: row.read<String>('state') == 'received',
+        ),
+        null => null,
+      };
+
+  static final _incidentSubject = RegExp(
+    r'^incident/(inc_[0-9a-f]{32})/(msg_[0-9a-f]{32})(?:/(.+))?$',
+  );
+
+  /// Null when it is not as it should be. The server says who wrote it. The
+  /// signature stays in the message, but it says nothing more about the person.
+  static SaidChange? _changeIn(QueryRow row) {
+    final organisationId = row.read<String>('organisation_id');
+    final subject = _incidentSubject.firstMatch(row.read('subject'));
+    if (subject == null) return null;
+    try {
+      final (:envelope, :payload) = decodeCompact(
+        base64Url.decode(base64Url.normalize(row.read('message'))),
+      );
+      final audience = envelope.content['audience']! as Map<String, Object?>;
+      final content = IncidentChange.read(payload);
+      if (content != null &&
+          content.accountId == row.read<String>('account_id') &&
+          content.incidentId == subject[1] &&
+          envelope.messageId == subject[2] &&
+          envelope.payloadType == PayloadType.incidentChanged &&
+          envelope.hasRightAudience &&
+          audience['organisationId'] == organisationId &&
+          envelope.matchesPayload(payload)) {
+        return SaidChange(
+          content,
+          id: envelope.messageId,
+          organisationId: organisationId,
+          regionId: subject[3],
+          writtenAt: DateTime.parse(row.read('written_at')),
+          isConfirmed: true,
         );
       }
     } on Object {

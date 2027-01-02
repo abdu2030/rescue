@@ -3454,7 +3454,7 @@ abstract class RescueLocalizations {
   /// Below "Your account".
   ///
   /// In en, this message translates to:
-  /// **'If you sign in, this phone and the server keep your e-mail address, your organisations, and the name of this phone. The server also sees which reports are yours, and when this phone was online. It can read what you tell your organisation, such as how long you can help. Signing out deletes this only from the phone.'**
+  /// **'If you sign in, this phone and the server keep your e-mail address, your organisations, and the name of this phone. The server also sees which reports are yours, and when this phone was online. It can read how long you can help, and what you say about an emergency as a member. Signing out deletes this only from the phone.'**
   String get privacyAccountNote;
 
   /// Title. The app does not know where the phone is.
@@ -4026,6 +4026,252 @@ abstract class RescueLocalizations {
   /// In en, this message translates to:
   /// **'You cannot answer a task in this app yet. Tell your organisation in another way.'**
   String get tasksNoAnswer;
+
+  /// Page for members of an organisation with the emergencies that they work on together. Title of the page
+  ///
+  /// In en, this message translates to:
+  /// **'Emergencies'**
+  String get incidentsTitle;
+
+  /// Below "Emergencies" where the page is opened
+  ///
+  /// In en, this message translates to:
+  /// **'What members know, and where they disagree'**
+  String get incidentsNote;
+
+  /// The page "Emergencies" is empty
+  ///
+  /// In en, this message translates to:
+  /// **'No emergency here'**
+  String get incidentsNone;
+
+  /// Below "No emergency here", for members
+  ///
+  /// In en, this message translates to:
+  /// **'You see one when your organisation gives you a task for it.'**
+  String get incidentsNoneNote;
+
+  /// Below "No emergency here", for coordinators
+  ///
+  /// In en, this message translates to:
+  /// **'You see one when a member says something about it.'**
+  String get incidentsNoneLeads;
+
+  /// An emergency of which nobody said the kind yet. Its code stands next to it
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency'**
+  String get incidentName;
+
+  /// Title of the page of one emergency. The code is like K7M-4QX
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency {code}'**
+  String incidentTitle(String code);
+
+  /// In the list of emergencies: members say different things about so many questions
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 question is open} other{{count} questions are open}}'**
+  String incidentOpenCount(int count);
+
+  /// The page of an emergency, when the task for it ended
+  ///
+  /// In en, this message translates to:
+  /// **'You do not see this emergency any more'**
+  String get incidentGone;
+
+  /// Below "You do not see this emergency any more"
+  ///
+  /// In en, this message translates to:
+  /// **'Your task for it is over, or your area changed.'**
+  String get incidentGoneNote;
+
+  /// Title above what the person was asked to do about this emergency
+  ///
+  /// In en, this message translates to:
+  /// **'Your task'**
+  String get incidentTask;
+
+  /// Below a question with two or more different answers. All of them are shown
+  ///
+  /// In en, this message translates to:
+  /// **'Members say different things'**
+  String get incidentDiffer;
+
+  /// Below the different answers, for members who cannot decide
+  ///
+  /// In en, this message translates to:
+  /// **'A coordinator decides which answer counts.'**
+  String get incidentDifferNote;
+
+  /// Button for a coordinator, below the different answers to one question
+  ///
+  /// In en, this message translates to:
+  /// **'Decide'**
+  String get incidentDecide;
+
+  /// Button for a member, below the different answers to one question
+  ///
+  /// In en, this message translates to:
+  /// **'Say what you know'**
+  String get incidentAnswerToo;
+
+  /// Title above the questions on which all agree
+  ///
+  /// In en, this message translates to:
+  /// **'What is known'**
+  String get incidentKnown;
+
+  /// Below a question without an answer
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody said it yet.'**
+  String get incidentNobody;
+
+  /// Title above the notes of all members
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get incidentNotes;
+
+  /// Below "Notes"
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody wrote a note yet.'**
+  String get incidentNoNotes;
+
+  /// Button, and title of the page that it opens
+  ///
+  /// In en, this message translates to:
+  /// **'Write a note'**
+  String get incidentAddNote;
+
+  /// Page with every change by every member. Title of the page
+  ///
+  /// In en, this message translates to:
+  /// **'Everything that was said'**
+  String get incidentAll;
+
+  /// Below "Everything that was said" where the page is opened
+  ///
+  /// In en, this message translates to:
+  /// **'Also answers that do not count any more'**
+  String get incidentAllNote;
+
+  /// The server did not take a change of this person
+  ///
+  /// In en, this message translates to:
+  /// **'Something you said does not count'**
+  String get incidentRefused;
+
+  /// Below "Something you said does not count"
+  ///
+  /// In en, this message translates to:
+  /// **'See why, and say it again if it is still true.'**
+  String get incidentRefusedNote;
+
+  /// Next to an answer in "Everything that was said"
+  ///
+  /// In en, this message translates to:
+  /// **'Decision of a coordinator'**
+  String get incidentDecision;
+
+  /// One answer in "Everything that was said", such as "How many people need help? 5"
+  ///
+  /// In en, this message translates to:
+  /// **'{question} {answer}'**
+  String incidentSaid(String question, String answer);
+
+  /// The same after words that are no question, such as "Place or landmark: Bole, near the river"
+  ///
+  /// In en, this message translates to:
+  /// **'{label}: {answer}'**
+  String incidentSaidAbout(String label, String answer);
+
+  /// Who said something, and when. The time is like "5 min ago (14:12)"
+  ///
+  /// In en, this message translates to:
+  /// **'{member}, {time}'**
+  String incidentBy(String member, String time);
+
+  /// The person who holds the phone, next to what they said
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get memberYou;
+
+  /// Another member. The code has three letters or digits, because accounts have no names
+  ///
+  /// In en, this message translates to:
+  /// **'Member {code}'**
+  String memberOther(String code);
+
+  /// On the page for answering a question about an emergency
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier answers stay readable.'**
+  String get answerNote;
+
+  /// The same, when members say different things
+  ///
+  /// In en, this message translates to:
+  /// **'Your answer stands next to the others. A coordinator decides.'**
+  String get answerNoteDiffer;
+
+  /// The same, for a coordinator who decides
+  ///
+  /// In en, this message translates to:
+  /// **'Your answer counts for everybody. The others stay readable.'**
+  String get answerNoteDecide;
+
+  /// Field for a number. The question "How many people need help?" stands above it
+  ///
+  /// In en, this message translates to:
+  /// **'Number of people'**
+  String get answerPeople;
+
+  /// Below the field, when it has something else
+  ///
+  /// In en, this message translates to:
+  /// **'Write a number from 0 to {most}.'**
+  String answerPeopleWrong(int most);
+
+  /// Button. The answer is stored on this phone and waits for the server
+  ///
+  /// In en, this message translates to:
+  /// **'Save answer'**
+  String get answerSave;
+
+  /// The same for a coordinator who decides
+  ///
+  /// In en, this message translates to:
+  /// **'Save decision'**
+  String get answerDecide;
+
+  /// Above the field for a note about an emergency
+  ///
+  /// In en, this message translates to:
+  /// **'What should the others know?'**
+  String get noteQuestion;
+
+  /// Above the field for a note
+  ///
+  /// In en, this message translates to:
+  /// **'Members with a task for this emergency can read it, and so can whoever runs the server. Write no names.'**
+  String get noteReaders;
+
+  /// Button. The note is stored on this phone and waits for the server
+  ///
+  /// In en, this message translates to:
+  /// **'Save note'**
+  String get noteSave;
+
+  /// Title above what the server did not confirm yet, or did not take
+  ///
+  /// In en, this message translates to:
+  /// **'What you said about emergencies'**
+  String get changesOpen;
 
   /// Page for somebody who helps an organisation: what waits and what is new. Button. It sends what waits, and fetches what is new.
   ///

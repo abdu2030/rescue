@@ -81,10 +81,11 @@ People who help an organisation sign in, and their phone proves its device key t
 
 ## App Lock
 
-What an organisation shares is shown only after the phone was unlocked in the app, with the fingerprint, face, or screen lock of the phone. Now that is the page "Access for organisations". SOS, reports, and safety texts are never behind this lock.
+What an organisation shares is shown only after the phone was unlocked in the app, with the fingerprint, face, or screen lock of the phone. Now these are the pages "Access for organisations", "Sending and updates", and "Emergencies" with everything behind it. SOS, reports, and safety texts are never behind this lock.
 
 - The app is locked after each start. Signing in with the password unlocks it.
 - It locks again when the app was away for five minutes or longer, and when the clock went back while it was away. While somebody uses it, it stays open.
+- When it locks while somebody writes, the page is covered and the text stays. After signing out it is gone.
 - A phone without a screen lock cannot unlock. The page says how to set one. Everything else goes on working.
 - Signing out is possible while it is locked, because it only takes something away.
 - "My reports" is not behind this lock, see `docs/security/initial-threat-model.md`.

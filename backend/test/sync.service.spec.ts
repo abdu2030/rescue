@@ -1060,6 +1060,8 @@ describe("synchronisation", () => {
           accountId: "acc_abeba",
           readerId: null,
           regionId: null,
+          incidentId: null,
+          endedAt: null,
           message: largest,
           writtenAt: 0,
         });
@@ -1259,7 +1261,10 @@ describe("synchronisation", () => {
 
       it("fit into a storage of the version before them", () => {
         push(abeba, [can(abeba, 60)]);
-        file.run(`ALTER TABLE sync_changes DROP COLUMN reader_id`);
+        file.run(`DROP INDEX sync_changes_by_reader`);
+        for (const column of ["reader_id", "incident_id", "ended_at"]) {
+          file.run(`ALTER TABLE sync_changes DROP COLUMN ${column}`);
+        }
         changes = new ChangeStore(file);
         sync = serviceWith(changes);
 
@@ -1267,6 +1272,309 @@ describe("synchronisation", () => {
 
         expect(subjects(chief)).toEqual(["availability/acc_abeba", subject]);
         expect(() => new ChangeStore(file)).not.toThrow();
+      });
+    });
+
+    describe("changes about an emergency", () => {
+      const incidentId = `inc_${"5".repeat(32)}`;
+      const regionOf = (regionId?: string): Partial<MessageEnvelope> =>
+        regionId === undefined ? {} : inArea(regionId);
+      const say = (
+        by: Member,
+        content: Record<string, unknown> = {},
+        changes: Partial<MessageEnvelope> = {},
+      ): TestMessage =>
+        by.phone.incidentChange(
+          fire,
+          {
+            accountId: by.session.accountId,
+            incidentId,
+            changes: { peopleAffected: { value: 5, seen: [] } },
+            ...content,
+          },
+          changes,
+        );
+      /** An assignment for the emergency. Each person has an own one. */
+      const give = (
+        to: Member,
+        { by = chief, isOpen = true, about = incidentId, regionId = "" } = {},
+      ): TestMessage =>
+        by.phone.assignment(
+          fire,
+          by.session.accountId,
+          to.session.accountId,
+          { isOpen, incidentId: about },
+          regionId ? inArea(regionId) : {},
+        );
+      const subjectOf = (
+        { envelope }: TestMessage,
+        regionId?: string,
+      ): string =>
+        ["incident", incidentId, envelope.messageId, regionId]
+          .filter((part) => part !== undefined)
+          .join("/");
+      const said = (by: Member, after?: string): string[] =>
+        pull(by, after).changes.flatMap(({ subject }) =>
+          subject.startsWith("incident/") ? [subject] : [],
+        );
+      const leader = (name: string, regionIds: string[]): Member => {
+        const it = member(name, { [fire]: "coordinator" });
+        accounts.setRegions(it.session.accountId, fire, regionIds);
+        return it;
+      };
+      const refusals = (): (string | null)[] =>
+        accounts
+          .auditEvents()
+          .flatMap(({ action, detail }) =>
+            action === "command.refused" ? [detail] : [],
+          );
+      const yes = [{ outcome: "accepted" }];
+      const no = [{ reason: "notAllowed" }];
+
+      it("all stay, and take no place of each other", () => {
+        push(chief, [give(abeba)]);
+        const all = [say(abeba), say(chief), say(abeba)];
+        expect(push(abeba, [all[0]!, all[2]!])).toHaveLength(2);
+        expect(push(chief, [all[1]!])).toMatchObject(yes);
+
+        expect(said(chief).sort()).toEqual(
+          all.map((message) => subjectOf(message)).sort(),
+        );
+        // Also when the phone did not hear the answer.
+        expect(push(abeba, [all[0]!])).toMatchObject(yes);
+        expect(said(chief)).toHaveLength(3);
+      });
+
+      it("come from those who lead, and from those who work on it", () => {
+        const sara = member("sara", { [fire]: "responder" });
+        expect(push(abeba, [say(abeba)])).toMatchObject(no);
+        push(chief, [
+          give(abeba),
+          give(sara, { about: `inc_${"6".repeat(32)}` }),
+        ]);
+
+        expect(push(abeba, [say(abeba)])).toMatchObject(yes);
+        expect(push(chief, [say(chief)])).toMatchObject(yes);
+        // Another emergency gives no right about this one.
+        expect(push(sara, [say(sara)])).toMatchObject(no);
+        expect(refusals()).toEqual(["notTheirWork", "notTheirWork"]);
+      });
+
+      it("are for everybody who works on it, and nobody else", () => {
+        const sara = member("sara", { [fire]: "responder" });
+        const dawit = member("dawit", { [fire]: "responder" });
+        push(chief, [give(abeba), give(dawit)]);
+        const messages = [say(abeba), say(dawit)];
+        push(abeba, [messages[0]!]);
+        push(dawit, [messages[1]!]);
+
+        const both = messages.map((message) => subjectOf(message));
+        for (const by of [abeba, dawit, chief]) expect(said(by)).toEqual(both);
+        expect(said(sara)).toEqual([]);
+        // Nobody sees the assignment of somebody else.
+        expect(
+          pull(abeba).changes.filter(({ subject }) =>
+            subject.startsWith("assignment/"),
+          ),
+        ).toHaveLength(1);
+      });
+
+      it("come from the beginning when somebody begins to work on it", () => {
+        const sara = member("sara", { [fire]: "responder" });
+        push(chief, [give(abeba)]);
+        const before = say(abeba);
+        push(abeba, [before]);
+        const { cursor } = pull(sara);
+        expect(pull(sara, cursor).startsAgain).toBe(false);
+
+        push(chief, [give(sara)]);
+
+        const now = pull(sara, cursor);
+        expect(now.startsAgain).toBe(true);
+        expect(said(sara, cursor)).toEqual([subjectOf(before)]);
+        expect(pull(sara, now.cursor)).toMatchObject({
+          startsAgain: false,
+          changes: [],
+        });
+      });
+
+      it("go away with the assignment, except the own ones", () => {
+        const dawit = member("dawit", { [fire]: "responder" });
+        push(chief, [give(abeba), give(dawit)]);
+        const own = say(abeba);
+        push(abeba, [own]);
+        push(dawit, [say(dawit)]);
+        const { cursor } = pull(abeba);
+
+        push(chief, [give(abeba, { isOpen: false })], { sentAt: at(minute) });
+
+        expect(pull(abeba, cursor).startsAgain).toBe(true);
+        expect(said(abeba)).toEqual([subjectOf(own)]);
+        expect(said(dawit)).toHaveLength(2);
+      });
+
+      it("still count when they were written in time", () => {
+        push(chief, [give(abeba)]);
+        // It ends at the minute 10.
+        const end = give(abeba, { isOpen: false });
+        push(chief, [end], { sentAt: at(10 * minute), now: at(20 * minute) });
+
+        // Written 10 minutes before the phone had internet, so before the end.
+        expect(
+          push(abeba, [say(abeba)], {
+            sentAt: at(11 * minute),
+            now: at(20 * minute),
+          }),
+        ).toMatchObject(yes);
+        expect(
+          push(abeba, [say(abeba)], {
+            sentAt: at(9 * minute),
+            now: at(20 * minute),
+          }),
+        ).toMatchObject(no);
+      });
+
+      it("need an assignment that stays with its emergency", () => {
+        const { accountId } = abeba.session;
+        const task = (content: object, id: string): TestMessage =>
+          chief.phone.assignment(fire, chief.session.accountId, accountId, {
+            assignmentId: `task_${id.repeat(32)}`,
+            ...content,
+          });
+        expect(push(chief, [task({ incidentId }, "1")])).toMatchObject(yes);
+
+        for (const content of [
+          { isOpen: false },
+          { incidentId: `inc_${"6".repeat(32)}` },
+        ]) {
+          expect(push(chief, [task(content, "1")])).toMatchObject([
+            { reason: "notValid" },
+          ]);
+        }
+        expect(refusals()).toEqual(["otherIncident", "otherIncident"]);
+        expect(push(abeba, [say(abeba)])).toMatchObject(yes);
+
+        // It can begin without one.
+        expect(push(chief, [task({}, "2")])).toMatchObject(yes);
+        expect(push(chief, [task({ incidentId }, "2")])).toMatchObject(yes);
+      });
+
+      it("decide something only from those who lead", () => {
+        push(chief, [give(abeba)]);
+        const decision = { isDecision: true };
+
+        expect(push(abeba, [say(abeba, decision)])).toMatchObject(no);
+        expect(refusals()).toEqual(["roleTooLow"]);
+        expect(push(chief, [say(chief, decision)])).toMatchObject(yes);
+      });
+
+      it("stay when the person leaves", () => {
+        const organisations = new OrganisationsService(accounts, changes);
+        const boss = member("boss", { [fire]: "administrator" });
+        push(chief, [give(abeba)]);
+        push(abeba, [say(abeba)]);
+
+        organisations.remove(boss.session, fire, "acc_abeba", written);
+
+        expect(said(chief)).toHaveLength(1);
+        expect(push(abeba, [say(abeba)])).toMatchObject(no);
+
+        // Who comes back needs a new assignment.
+        push(chief, [say(chief)]);
+        member("abeba", { [fire]: "responder" });
+        expect(said(abeba)).toHaveLength(1);
+        expect(push(abeba, [say(abeba)])).toMatchObject(no);
+        expect(refusals()).toEqual(["notMember", "notTheirWork"]);
+      });
+
+      it("belong to the area of the emergency, whoever writes them", () => {
+        const [here, there] = [
+          leader("here", [bole]),
+          leader("there", [arada]),
+        ];
+        const sara = member("sara", { [fire]: "responder" });
+        accounts.setRegions("acc_sara", fire, [arada]);
+        // The first one decides the area.
+        const first = say(here, {}, inArea(bole));
+        expect(push(here, [first])).toMatchObject(yes);
+        // Somebody for everywhere can send anybody there.
+        expect(push(chief, [give(sara)])).toMatchObject(yes);
+        const more = [say(chief), say(sara, {}, inArea(arada))];
+        expect(push(chief, [more[0]!])).toMatchObject(yes);
+        expect(push(sara, [more[1]!])).toMatchObject(yes);
+
+        const all = [first, ...more].map((it) => subjectOf(it, bole));
+        for (const by of [here, chief, sara]) expect(said(by)).toEqual(all);
+        expect(said(there)).toEqual([]);
+        // Who leads another area has nothing to do with it.
+        expect(push(there, [say(there, {}, inArea(arada))])).toMatchObject(no);
+        expect(
+          push(there, [give(sara, { by: there, regionId: arada })]),
+        ).toMatchObject(no);
+        expect(refusals()).toEqual(["otherArea", "otherArea"]);
+      });
+
+      it("are for every area when somebody for everywhere began", () => {
+        const here = leader("here", [bole, arada]);
+        push(chief, [give(abeba)]);
+        const messages = [say(chief), say(here, {}, inArea(bole))];
+        expect(push(chief, [messages[0]!])).toMatchObject(yes);
+        expect(push(here, [messages[1]!])).toMatchObject(yes);
+
+        const all = messages.map((message) => subjectOf(message));
+        for (const by of [abeba, here, chief]) expect(said(by)).toEqual(all);
+      });
+
+      it("get their area also from an assignment", () => {
+        const here = leader("here", [bole]);
+        const there = leader("there", [arada]);
+        push(here, [give(abeba, { by: here, regionId: bole })]);
+
+        expect(push(there, [say(there, {}, inArea(arada))])).toMatchObject(no);
+        const message = say(abeba);
+        expect(push(abeba, [message])).toMatchObject(yes);
+        expect(said(here)).toEqual([subjectOf(message, bole)]);
+      });
+
+      it("do not pass from one organisation to another", () => {
+        const other = member("other", { [water]: "coordinator" });
+        push(chief, [say(chief)]);
+
+        const sameIncident = other.phone.incidentChange(water, {
+          accountId: "acc_other",
+          incidentId,
+          changes: {},
+          note: "Ours",
+        });
+        expect(push(other, [sameIncident])).toMatchObject(yes);
+        expect(pull(other, undefined, water).changes).toHaveLength(1);
+        expect(said(chief)).toHaveLength(1);
+      });
+
+      it("never get the number of another one", () => {
+        push(chief, [give(abeba)]);
+        const message = say(abeba);
+        push(abeba, [message]);
+        const { messageId } = message.envelope;
+
+        expect(
+          push(chief, [say(chief, {}, { messageId, ...regionOf() })]),
+        ).toMatchObject([{ reason: "notValid" }]);
+        expect(refusals()).toEqual(["numberUsed"]);
+        expect(pull(chief).changes).toContainEqual(
+          expect.objectContaining({
+            accountId: "acc_abeba",
+            message: compact(message),
+          }),
+        );
+      });
+
+      it("never say in the audit list what they said", () => {
+        push(chief, [say(chief, { note: "Somebody is hurt" })]);
+        const lines = JSON.stringify(accounts.auditEvents());
+        expect(lines).toContain("incident.changed.v1");
+        expect(lines).not.toContain("hurt");
+        expect(lines).not.toContain(incidentId);
       });
     });
 

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/identifiers/short_code.dart';
 import '../../../../core/security/offline_authorisation.dart';
 import '../../../../design_system/components/choice_dialog.dart';
 import '../../../../design_system/components/choices.dart';
@@ -26,11 +27,21 @@ class UpdatesScreen extends StatefulWidget {
     required this.controller,
     required this.usesLittleData,
     required this.onLittleData,
+    required this.onIncident,
+    required this.describeChange,
   });
 
   final UpdatesController controller;
   final bool usesLittleData;
   final ValueChanged<bool> onLittleData;
+
+  /// Opens the emergency of a task, by the ids of the organisation and of the
+  /// emergency.
+  final void Function(String organisationId, String incidentId) onIncident;
+
+  /// What a command about an emergency says, line by line.
+  final List<String> Function(BuildContext context, ToldCommand command)
+  describeChange;
 
   @override
   State<UpdatesScreen> createState() => _UpdatesScreenState();
@@ -94,6 +105,13 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
                   _nameOf(assignment.organisationId),
                   timeText(context, assignment.writtenAt, _controller.now),
                 ),
+                onTap: switch (assignment.incidentId) {
+                  null => null,
+                  final incidentId => () => widget.onIncident(
+                    assignment.organisationId,
+                    incidentId,
+                  ),
+                },
               ),
           ],
         ),
@@ -101,7 +119,6 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
         Text(texts.tasksNoAnswer),
       ],
       const SizedBox(height: RescueSpace.l),
-      SectionTitle(texts.availabilityTitle),
       if (_controller.wasNotKept || _controller.hasLeft) ...[
         InfoBand(
           icon: RescueIcons.problem,
@@ -114,6 +131,15 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
         ),
         const SizedBox(height: RescueSpace.l),
       ],
+      if (_controller.openChanges case final changes
+          when changes.isNotEmpty) ...[
+        SectionTitle(texts.changesOpen),
+        SignRows(
+          children: [for (final change in changes) _change(context, change)],
+        ),
+        const SizedBox(height: RescueSpace.l),
+      ],
+      SectionTitle(texts.availabilityTitle),
       if (_controller.organisations.isNotEmpty && !_controller.mayTell)
         InfoBand(
           icon: RescueIcons.expired,
@@ -156,6 +182,28 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
       .firstWhere((grant) => grant.organisationId == organisationId)
       .organisationName;
 
+  Widget _change(BuildContext context, ToldCommand change) {
+    final texts = context.texts;
+    final words = commandWords(context, change, _controller.now);
+    return SignRow(
+      icon: RescueIcons.emergency,
+      title: texts.incidentName,
+      code: shortCodeFor('${change.payload['incidentId']}'),
+      details: widget.describeChange(context, change),
+      state: words.state,
+      note: words.note,
+      action: _canTakeBack(change) ? _takeBackButton([change]) : null,
+    );
+  }
+
+  static bool _canTakeBack(ToldCommand command) =>
+      command.state == CommandState.queued && !command.hasLeft;
+
+  Widget _takeBackButton(List<ToldCommand> commands) => OutlinedButton(
+    onPressed: () => unawaited(_controller.takeBack(commands)),
+    child: Text(context.texts.commandTakeBack),
+  );
+
   Widget _organisation(
     BuildContext context,
     OrganisationRoleGrant organisation,
@@ -168,10 +216,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
         ? null
         : told.reduce((a, b) => isBehind(a, b, now) ? a : b);
     final words = shown == null ? null : commandWords(context, shown, now);
-    final onlyHere = [
-      for (final command in told)
-        if (command.state == CommandState.queued && !command.hasLeft) command,
-    ];
+    final onlyHere = told.where(_canTakeBack).toList();
     return SignRow(
       icon: RescueIcons.hand,
       title: organisation.organisationName,
@@ -186,11 +231,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
             onPressed: () => _ask(organisation),
             child: Text(texts.availabilityChange),
           ),
-          if (onlyHere.isNotEmpty)
-            OutlinedButton(
-              onPressed: () => unawaited(_controller.takeBack(onlyHere)),
-              child: Text(texts.commandTakeBack),
-            ),
+          if (onlyHere.isNotEmpty) _takeBackButton(onlyHere),
         ],
       ),
     );

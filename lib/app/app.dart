@@ -12,6 +12,7 @@ import '../features/delivery_tracking/delivery_tracking.dart';
 import '../features/diagnostics/diagnostics.dart';
 import '../features/mesh_status/mesh_status.dart';
 import '../features/public_records/public_records.dart';
+import '../features/shared_incidents/shared_incidents.dart';
 import '../features/synchronisation/synchronisation.dart';
 import '../l10n/report_travel.dart';
 import '../l10n/texts.dart';
@@ -92,6 +93,13 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
   late final _updates = switch ((_work.sync, _services.sync, _account)) {
     (final sync?, (server: _, :final openStock), _?) => UpdatesController(
       sync: sync,
+      account: _services.account!.keeper,
+      openStock: openStock,
+    ),
+    _ => null,
+  };
+  late final _incidents = switch ((_updates, _services.sync)) {
+    (_?, (server: _, :final openStock)) => IncidentsController(
       account: _services.account!.keeper,
       openStock: openStock,
     ),
@@ -209,6 +217,7 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
   /// A round ended or began. It may have learned something about the account.
   void _showUpdates() {
     unawaited(_updates?.refresh());
+    unawaited(_incidents?.refresh());
     unawaited(_account?.reread());
     _planWork();
   }
@@ -274,6 +283,7 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
     _work.dispose();
     _records?.dispose();
     _updates?.dispose();
+    _incidents?.dispose();
     _account?.dispose();
     _phoneStatus.dispose();
     _reports.dispose();
@@ -316,6 +326,7 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
         records: _records,
         account: _account,
         updates: _updates,
+        incidents: _incidents,
       ),
     );
   }

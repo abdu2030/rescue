@@ -174,8 +174,8 @@ void main() {
       final writer = field.phones[i % 4];
       final before = field.air.bytes;
       await field.pass(Duration(milliseconds: 20000 + i * 170 % 2500));
-      // The radio has hardly a break. On a slow computer the files are slower.
-      expect(field.air.bytes - before, greaterThan(20 * 1000));
+      // The videos are on their way. On a busy computer the files are slower.
+      await field.until(() async => field.air.bytes - before > 20 * 1000);
 
       final id = await writer.stored.writeSos();
       final sos = await writer.stored.message(id);

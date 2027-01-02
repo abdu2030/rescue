@@ -14,6 +14,7 @@ import 'package:rescue/features/account/account.dart';
 import 'package:rescue/features/mesh_status/mesh_status.dart';
 import 'package:rescue/features/public_records/public_records.dart';
 import 'package:rescue/features/server_upload/server_upload.dart';
+import 'package:rescue/features/shared_incidents/shared_incidents.dart';
 import 'package:rescue/features/synchronisation/synchronisation.dart';
 import 'package:rescue_device/device_reading.dart';
 
@@ -287,6 +288,187 @@ void main() {
     expect(await member.stock.assignments(reader.accountId), isEmpty);
   }
 
+  /// Two members say different things about the same emergency without internet.
+  /// Nothing gets lost, the office decides, and every phone shows the same.
+  Future<void> workTogether({
+    required StoredPhone office,
+    required AccountKeeper leader,
+  }) async {
+    final admin = (await leader.load())!;
+    final grant = admin.authorisation.snapshot.grants.single;
+    final organisationId = grant.organisationId;
+    final connection = ServerConnection(config.apiBaseUri!);
+    addTearDown(connection.close);
+
+    Future<({AccountKeeper keeper, String id, StoredPhone phone})> member(
+      String name,
+    ) async {
+      final email = '$name@example.org';
+      final invited = await connection.send(
+        'POST',
+        ['api', 'organisations', organisationId, 'invitations'],
+        body: {'email': email, 'role': 'responder'},
+        session: admin.session,
+      );
+      expect(invited.status, HttpStatus.created, reason: '${invited.json}');
+      final it = phone();
+      final keeper = accountOn(it);
+      final account = await keeper.signIn(
+        email: email,
+        password: 'seven blue lanterns',
+        label: name,
+        invitation: (invited.json! as Map)['code'] as String,
+      );
+      return (
+        keeper: keeper,
+        id: account.authorisation.snapshot.accountId,
+        phone: it,
+      );
+    }
+
+    ({IncidentsController incidents, OrganisationSync sync}) pagesOn(
+      StoredPhone phone,
+      AccountKeeper keeper,
+    ) {
+      final (:sync, :stock) = syncOn(phone, keeper);
+      final incidents = IncidentsController(
+        account: keeper,
+        openStock: () async => stock,
+      );
+      addTearDown(incidents.dispose);
+      return (incidents: incidents, sync: sync);
+    }
+
+    final incidentId =
+        'inc_${(++lastPhone).toRadixString(16).padLeft(32, '0')}';
+    final server = HttpSyncServer(
+      ServerConnection(config.apiBaseUri!),
+      keys: ServerKeys(config.centreServerId!),
+    );
+    addTearDown(server.close);
+    var counter = 1000;
+    Future<void> give(String assigneeId, {bool isOpen = true}) async {
+      final results = await server.push(
+        admin,
+        SyncPush('push_${(++lastPhone).toRadixString(16).padLeft(32, '0')}', [
+          await signedAssignment(
+            office.signer,
+            id: (++lastPhone).toRadixString(16).padLeft(32, '0'),
+            accountId: admin.authorisation.snapshot.accountId,
+            assigneeId: assigneeId,
+            organisationId: organisationId,
+            regionId: grant.regionIds.single,
+            at: DateTime.now().toUtc(),
+            counter: ++counter,
+            content: {
+              'assignmentId':
+                  'task_${assigneeId.substring(4).padLeft(32, '0')}',
+              'incidentId': incidentId,
+              'isOpen': isOpen,
+            },
+          ),
+        ]),
+      );
+      expect(results.single, isA<CommandAccepted>());
+    }
+
+    final (dawit, sara) = (await member('dawit'), await member('sara'));
+    await give(dawit.id);
+    await give(sara.id);
+    final ofOffice = pagesOn(office, leader);
+    final ofDawit = pagesOn(dawit.phone, dawit.keeper);
+    final ofSara = pagesOn(sara.phone, sara.keeper);
+    final all = [ofOffice, ofDawit, ofSara];
+    Future<void> updateAll() async {
+      for (final it in all) {
+        await it.sync.updateNow();
+        expect(it.sync.problem, isNull);
+        await it.incidents.refresh();
+      }
+    }
+
+    SharedIncident seenBy(IncidentsController incidents) =>
+        incidents.incident(organisationId, incidentId)!;
+
+    /// What counts, with the numbers of the messages behind it.
+    Map<String, Map<Object, Set<String>>> picture(
+      IncidentsController incidents,
+    ) => {
+      for (final question in IncidentQuestion.values)
+        question.name: {
+          for (final answer in seenBy(incidents).picture.answersTo(question))
+            answer.value: {for (final said in answer.by) said.id},
+        },
+    };
+
+    await updateAll();
+    const people = IncidentQuestion.peopleAffected;
+    // Now both are without internet.
+    await ofDawit.incidents.say(
+      seenBy(ofDawit.incidents),
+      answers: {people: 3, IncidentQuestion.incidentType: 'flood'},
+      note: 'The road is under water.',
+    );
+    await ofSara.incidents.say(
+      seenBy(ofSara.incidents),
+      answers: {people: 5, IncidentQuestion.urgency: 'high'},
+      note: 'Two children are on the roof.',
+    );
+    await updateAll();
+    await updateAll();
+
+    for (final it in all) {
+      final incident = seenBy(it.incidents);
+      expect(picture(it.incidents), picture(ofOffice.incidents));
+      expect(incident.picture.openQuestions, [people]);
+      expect([
+        for (final answer in incident.picture.answersTo(people)) answer.value,
+      ], unorderedEquals([3, 5]));
+      expect(incident.picture.known(IncidentQuestion.incidentType), 'flood');
+      expect(incident.picture.known(IncidentQuestion.urgency), 'high');
+      expect(
+        [for (final said in incident.picture.changes) said.content.note],
+        unorderedEquals([
+          'The road is under water.',
+          'Two children are on the roof.',
+        ]),
+      );
+    }
+
+    await ofOffice.incidents.say(
+      seenBy(ofOffice.incidents),
+      answers: {people: 5},
+    );
+    // Nobody waits for a decision. Sara writes before her phone knows it.
+    await ofSara.incidents.say(
+      seenBy(ofSara.incidents),
+      note: 'The water is rising.',
+    );
+    await ofOffice.sync.updateNow();
+    await give(sara.id, isOpen: false);
+    await updateAll();
+    await updateAll();
+
+    for (final it in [ofOffice, ofDawit]) {
+      final incident = seenBy(it.incidents);
+      expect(picture(it.incidents), picture(ofOffice.incidents));
+      expect(incident.picture.known(people), 5);
+      expect(incident.picture.openQuestions, isEmpty);
+      expect(incident.picture.changes, hasLength(4));
+      expect(
+        incident.picture.changes.where((said) => said.content.isDecision),
+        hasLength(1),
+      );
+    }
+    // Her work on it is over. What she wrote before that still counts.
+    expect(ofSara.incidents.incident(organisationId, incidentId), isNull);
+    final left = await syncOn(
+      sara.phone,
+      sara.keeper,
+    ).stock.incidentChanges(sara.id);
+    expect(left.map((said) => said.content.accountId).toSet(), {sara.id});
+  }
+
   test(
     'reports arrive over other phones and directly, and only once',
     () async {
@@ -386,6 +568,8 @@ void main() {
         at: lost,
         to: lostAccount,
       );
+
+      await workTogether(office: office, leader: officeAccount);
 
       // Somebody else meets the phone without internet later.
       final stranger = phone();

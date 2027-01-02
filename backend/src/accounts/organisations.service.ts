@@ -3,7 +3,7 @@ import { Injectable } from "@nestjs/common";
 import { Role, roles } from "../protocol/authorisation-snapshot";
 import { hasOnly } from "../protocol/message-envelope";
 import { ChangeStore } from "../sync/change-store";
-import { availabilityOf } from "../sync/command-kinds";
+import { availabilityOf, inArea } from "../sync/command-kinds";
 import {
   AccountStore,
   isAdministrator,
@@ -240,7 +240,7 @@ function availabilitiesOf({
 }: Pick<Membership, "accountId" | "regionIds">): string[] {
   return regionIds.length === 0
     ? [availabilityOf(accountId)]
-    : regionIds.map((regionId) => availabilityOf(accountId, regionId));
+    : regionIds.map((regionId) => inArea(availabilityOf(accountId), regionId));
 }
 
 /** In one order, so that the same areas are always the same. */

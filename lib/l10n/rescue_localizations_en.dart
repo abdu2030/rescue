@@ -2144,7 +2144,7 @@ class RescueLocalizationsEn extends RescueLocalizations {
 
   @override
   String get privacyAccountNote =>
-      'If you sign in, this phone and the server keep your e-mail address, your organisations, and the name of this phone. The server also sees which reports are yours, and when this phone was online. It can read what you tell your organisation, such as how long you can help. Signing out deletes this only from the phone.';
+      'If you sign in, this phone and the server keep your e-mail address, your organisations, and the name of this phone. The server also sees which reports are yours, and when this phone was online. It can read how long you can help, and what you say about an emergency as a member. Signing out deletes this only from the phone.';
 
   @override
   String get privacyPosition => 'No position';
@@ -2493,6 +2493,156 @@ class RescueLocalizationsEn extends RescueLocalizations {
   @override
   String get tasksNoAnswer =>
       'You cannot answer a task in this app yet. Tell your organisation in another way.';
+
+  @override
+  String get incidentsTitle => 'Emergencies';
+
+  @override
+  String get incidentsNote => 'What members know, and where they disagree';
+
+  @override
+  String get incidentsNone => 'No emergency here';
+
+  @override
+  String get incidentsNoneNote =>
+      'You see one when your organisation gives you a task for it.';
+
+  @override
+  String get incidentsNoneLeads =>
+      'You see one when a member says something about it.';
+
+  @override
+  String get incidentName => 'Emergency';
+
+  @override
+  String incidentTitle(String code) {
+    return 'Emergency $code';
+  }
+
+  @override
+  String incidentOpenCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count questions are open',
+      one: '1 question is open',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get incidentGone => 'You do not see this emergency any more';
+
+  @override
+  String get incidentGoneNote =>
+      'Your task for it is over, or your area changed.';
+
+  @override
+  String get incidentTask => 'Your task';
+
+  @override
+  String get incidentDiffer => 'Members say different things';
+
+  @override
+  String get incidentDifferNote => 'A coordinator decides which answer counts.';
+
+  @override
+  String get incidentDecide => 'Decide';
+
+  @override
+  String get incidentAnswerToo => 'Say what you know';
+
+  @override
+  String get incidentKnown => 'What is known';
+
+  @override
+  String get incidentNobody => 'Nobody said it yet.';
+
+  @override
+  String get incidentNotes => 'Notes';
+
+  @override
+  String get incidentNoNotes => 'Nobody wrote a note yet.';
+
+  @override
+  String get incidentAddNote => 'Write a note';
+
+  @override
+  String get incidentAll => 'Everything that was said';
+
+  @override
+  String get incidentAllNote => 'Also answers that do not count any more';
+
+  @override
+  String get incidentRefused => 'Something you said does not count';
+
+  @override
+  String get incidentRefusedNote =>
+      'See why, and say it again if it is still true.';
+
+  @override
+  String get incidentDecision => 'Decision of a coordinator';
+
+  @override
+  String incidentSaid(String question, String answer) {
+    return '$question $answer';
+  }
+
+  @override
+  String incidentSaidAbout(String label, String answer) {
+    return '$label: $answer';
+  }
+
+  @override
+  String incidentBy(String member, String time) {
+    return '$member, $time';
+  }
+
+  @override
+  String get memberYou => 'You';
+
+  @override
+  String memberOther(String code) {
+    return 'Member $code';
+  }
+
+  @override
+  String get answerNote => 'Earlier answers stay readable.';
+
+  @override
+  String get answerNoteDiffer =>
+      'Your answer stands next to the others. A coordinator decides.';
+
+  @override
+  String get answerNoteDecide =>
+      'Your answer counts for everybody. The others stay readable.';
+
+  @override
+  String get answerPeople => 'Number of people';
+
+  @override
+  String answerPeopleWrong(int most) {
+    return 'Write a number from 0 to $most.';
+  }
+
+  @override
+  String get answerSave => 'Save answer';
+
+  @override
+  String get answerDecide => 'Save decision';
+
+  @override
+  String get noteQuestion => 'What should the others know?';
+
+  @override
+  String get noteReaders =>
+      'Members with a task for this emergency can read it, and so can whoever runs the server. Write no names.';
+
+  @override
+  String get noteSave => 'Save note';
+
+  @override
+  String get changesOpen => 'What you said about emergencies';
 
   @override
   String get syncNow => 'Update now';

@@ -25,6 +25,7 @@ class AccountScreen extends StatefulWidget {
     super.key,
     required this.controller,
     this.onUpdates,
+    this.onIncidents,
     this.hasWaiting = false,
   });
 
@@ -32,6 +33,9 @@ class AccountScreen extends StatefulWidget {
 
   /// Opens what waits for the organisations, and what came from them.
   final VoidCallback? onUpdates;
+
+  /// Opens the emergencies on which members work together.
+  final VoidCallback? onIncidents;
 
   /// Something that the person told an organisation is not confirmed.
   final bool hasWaiting;
@@ -178,6 +182,13 @@ class _AccountScreenState extends State<AccountScreen> {
               icon: RescueIcons.people,
               title: texts.accountNoOrganisation,
               details: [texts.accountNoOrganisationNote],
+            ),
+          if (widget.onIncidents case final onIncidents?)
+            SignRow(
+              icon: RescueIcons.emergency,
+              title: texts.incidentsTitle,
+              details: [texts.incidentsNote],
+              onTap: onIncidents,
             ),
           if (widget.onUpdates case final onUpdates?)
             SignRow(

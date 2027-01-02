@@ -27,6 +27,7 @@ import '../../features/onboarding/onboarding.dart';
 import '../../features/public_records/public_records.dart';
 import '../../features/server_upload/server_upload.dart';
 import '../../features/settings/settings.dart';
+import '../../features/shared_incidents/shared_incidents.dart';
 import '../../features/synchronisation/synchronisation.dart';
 import '../app_services.dart';
 import '../app_settings.dart';
@@ -49,6 +50,7 @@ class RescueShell extends StatefulWidget {
     required this.records,
     required this.account,
     required this.updates,
+    required this.incidents,
   });
 
   final FoundationStatusController foundationStatusController;
@@ -73,6 +75,9 @@ class RescueShell extends StatefulWidget {
 
   /// Null in the same case.
   final UpdatesController? updates;
+
+  /// Null in the same case.
+  final IncidentsController? incidents;
 
   @override
   State<RescueShell> createState() => _RescueShellState();
@@ -347,24 +352,50 @@ class _RescueShellState extends State<RescueShell> {
       builder: (context, _) => AccountScreen(
         controller: account,
         hasWaiting: updates.hasWaiting,
-        onUpdates: () => _open(_updatesPage(account, updates)),
+        onUpdates: _openUpdates,
+        onIncidents: _openIncidents,
       ),
     ),
   };
 
-  /// It shows no more than the page of the account, so it locks with it.
-  Widget _updatesPage(AccountController account, UpdatesController updates) =>
-      ListenableBuilder(
-        listenable: Listenable.merge([account, widget.settings]),
-        builder: (context, _) => account.isLocked || account.account == null
-            ? AccountScreen(controller: account)
-            : UpdatesScreen(
-                controller: updates,
-                usesLittleData: widget.settings.usesLittleData,
-                onLittleData: (isOn) =>
-                    widget.settings.useLittleData(isOn: isOn),
-              ),
-      );
+  /// For what an organisation shares. It locks together with the account.
+  Future<void> _openShared(Widget page) =>
+      _open(LockedPage(account: widget.account!, child: page));
+
+  void _openUpdates() => _openShared(
+    ListenableBuilder(
+      listenable: widget.settings,
+      builder: (context, _) => UpdatesScreen(
+        controller: widget.updates!,
+        usesLittleData: widget.settings.usesLittleData,
+        onLittleData: (isOn) => widget.settings.useLittleData(isOn: isOn),
+        onIncident: _openIncident,
+        describeChange: (context, command) =>
+            switch (IncidentChange.read(command.payload)) {
+              null => const [],
+              final change => changeLines(context.texts, change),
+            },
+      ),
+    ),
+  );
+
+  void _openIncidents() => _openShared(
+    IncidentsScreen(
+      controller: widget.incidents!,
+      onIncident: (incident) =>
+          _openIncident(incident.organisation.organisationId, incident.id),
+    ),
+  );
+
+  void _openIncident(String organisationId, String incidentId) => _openShared(
+    IncidentPage(
+      controller: widget.incidents!,
+      organisationId: organisationId,
+      incidentId: incidentId,
+      onOpen: _openShared,
+      onUpdates: _openUpdates,
+    ),
+  );
 
   void _openPrivacy() {
     const policy = EvidencePolicy();

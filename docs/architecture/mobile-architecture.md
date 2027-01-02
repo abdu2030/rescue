@@ -30,6 +30,7 @@ lib/
     public_records/
     server_upload/
     settings/
+    shared_incidents/
     synchronisation/
 packages/
   rescue_device/
@@ -77,6 +78,7 @@ packages/
 - `ServerConnection` in `lib/core/network` is the only place in the app that opens an internet connection. It uses `HttpClient` of Dart, so no package was added. `HttpCoordinationServer` and `HttpAccountServer` say what goes over it.
 - `account` signs in and registers this phone, see `docs/protocol/accounts-and-devices-v1.md`. `AccountKeeper` has the rules, one step after the other, so that a renewal never brings back an account that was signed out. `AccountController` keeps the page locked with `AppLockController`. Other features get only `OfflineAuthorisation` of `lib/core/security` when they need a role.
 - `synchronisation` holds what a phone and the server of an organisation tell each other, see `docs/protocol/synchronisation-v1.md`. `OrganisationSync` decides when to send and to fetch. It knows the storage only as `SyncStock` and the server only as `SyncServer`. `UpdatesController` and its page show what waits and why.
+- `shared_incidents` puts together what several members say about one emergency, see `docs/protocol/incident-changes-v1.md`. `IncidentPicture` calculates it from all changes each time, and nothing stores the result. The changes come from `SyncStock` and go back there as a `NewCommand`, so this feature has no storage and no server of its own. `LockedPage` of `account` covers its pages while the app is locked.
 - `public_records` fetches what the server tells everybody, see `docs/protocol/public-records-v1.md`. `PublicRecordFetch` decides when to ask, `RecordsPage` checks an answer, and `StoredRecords` stores a page in one transaction. It makes the `PublicAlert`s of `alerts` and the lists of `emergency_numbers`, whose pages know nothing of a server. Blocked phones are read from the same table by `StoredKnownPhones`.
 - `ServerKeys` in `lib/core/security` says which servers the app believes. `AppServices` makes one of them and gives it to everything that reads an answer.
 - `RetryPause` in `lib/core/network` has the pauses after a problem, for all three.

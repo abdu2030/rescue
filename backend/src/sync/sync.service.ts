@@ -27,13 +27,14 @@ import {
 } from "../protocol/sync-exchange";
 import { ServerIdentity } from "../server-identity/server-identity";
 import { Change, ChangeStore, Visible } from "./change-store";
-import { commandKinds } from "./command-kinds";
+import { commandKinds, inArea } from "./command-kinds";
 import {
   Command,
   CommandProblem,
   heardAs,
   isLeader,
   lifetimeOf,
+  problemWithIncident,
   problemWithMember,
   problemWithOrigin,
   problemWithReader,
@@ -112,19 +113,21 @@ export class SyncService {
     const member = this.membershipOf(accountId, organisationId);
     if (!member) throw new Refusal("notAllowed");
 
-    // Another role or other areas may see something else.
+    const visible = this.visibleFor(member);
+    // Another role, other areas, or another emergency may see something else.
     const view = viewOf([
       this.changes.feedId,
       organisationId,
       accountId,
       member.role,
       member.regionIds,
+      ...visible.incidentIds,
     ]);
     const known = positionIn(after, view, this.changes.lastNumber());
     const found = this.changes.after(
       known ?? 0,
       organisationId,
-      visibleFor(member),
+      visible,
       maxPullChanges + 1,
     );
     const page = firstOf(found);
@@ -193,8 +196,19 @@ export class SyncService {
     // Both times are from the clock of the phone, so it may be wrong.
     const age = Math.max(0, sentAt - Date.parse(envelope.createdAt));
     if (age >= lifetimeOf(envelope)) return "tooOld";
+    const writtenAt = now.getTime() - age;
+    const { messageId } = envelope;
     const member = this.membershipOf(accountId, organisationId);
     const readerId = kind.readerOf?.(payload) ?? null;
+    const incidentId = kind.incidentOf?.(payload) ?? null;
+    const incidentArea =
+      incidentId === null
+        ? null
+        : this.changes.areaOfIncident(
+            organisationId,
+            incidentId,
+            regionId ?? null,
+          );
     const notAllowed =
       problemWithMember(command, member) ??
       (readerId === null
@@ -202,22 +216,44 @@ export class SyncService {
         : problemWithReader(
             envelope,
             this.membershipOf(readerId, organisationId),
+          )) ??
+      (incidentId === null || !member
+        ? null
+        : problemWithIncident(
+            envelope,
+            incidentId,
+            incidentArea,
+            member,
+            this.changes.workOf(organisationId, accountId),
+            writtenAt,
           ));
     if (notAllowed) return notAllowed;
 
-    this.changes.noteAccepted(envelope, now);
-    const { messageId } = envelope;
-    this.note("command.accepted", messageId, envelope, null, sender, now);
-    const subject = kind.subjectOf(payload, regionId);
-    const writtenAt = now.getTime() - age;
+    // A change belongs to the area of its emergency, whoever wrote it.
+    const area = kind.isHistory ? incidentArea : (regionId ?? null);
+    const subject = inArea(kind.subjectOf(payload, messageId), area);
     const latest = this.changes.latest(organisationId, subject);
+    // Another phone had this number, and others name it already.
+    if (kind.isHistory && latest) return "numberUsed";
+    // Otherwise nobody knows until when the person worked on the first one.
+    if (latest?.incidentId && latest.incidentId !== incidentId) {
+      return "otherIncident";
+    }
+
+    this.changes.noteAccepted(envelope, now);
+    this.note("command.accepted", messageId, envelope, null, sender, now);
+    if (incidentId !== null) {
+      this.changes.noteIncident(organisationId, incidentId, incidentArea);
+    }
     if (isLater(envelope, writtenAt, latest)) {
       const message = encodeCompact(envelope, payload).toString("base64url");
       this.changes.put(organisationId, {
         subject,
         accountId,
         readerId,
-        regionId: regionId ?? null,
+        regionId: area,
+        incidentId,
+        endedAt: kind.isEnd?.(payload) ? writtenAt : null,
         message,
         writtenAt,
       });
@@ -257,6 +293,20 @@ export class SyncService {
     return this.accounts
       .membershipsOf(accountId)
       .find((membership) => membership.organisationId === organisationId);
+  }
+
+  /**
+   * Who leads sees everybody in their areas. Others see what they wrote, what is
+   * for them, and what was said about the emergencies that they work on.
+   */
+  private visibleFor(member: Membership): Visible {
+    const { organisationId, accountId, regionIds } = member;
+    if (isLeader(member))
+      return { accountId: null, incidentIds: [], regionIds };
+    const incidentIds = this.changes
+      .workOf(organisationId, accountId)
+      .flatMap((it) => (it.endedAt === null ? [it.incidentId] : []));
+    return { accountId, incidentIds: [...new Set(incidentIds)], regionIds };
   }
 
   private signed<T extends object>(answer: T): SignedAnswer<T> {
@@ -309,15 +359,6 @@ function isLater(
   return before.nodeId === logicalClock.nodeId
     ? logicalClock.counter > before.counter
     : writtenAt >= latest.writtenAt;
-}
-
-/**
- * Who leads sees everybody in their areas. Others see what they wrote, and what
- * is for them.
- */
-function visibleFor(member: Membership): Visible {
-  const { accountId, regionIds } = member;
-  return { accountId: isLeader(member) ? null : accountId, regionIds };
 }
 
 function shown({ subject, accountId, message, writtenAt }: Change): SyncChange {

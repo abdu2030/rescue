@@ -1,0 +1,1500 @@
+{
+  "name": "what members say about an emergency",
+  "good": {
+    "the first answer": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {
+        "peopleAffected": {
+          "value": 5,
+          "seen": []
+        }
+      }
+    },
+    "every question": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {
+        "incidentType": {
+          "value": "flood",
+          "seen": []
+        },
+        "urgency": {
+          "value": "lifeThreatening",
+          "seen": []
+        },
+        "peopleAffected": {
+          "value": 0,
+          "seen": []
+        },
+        "hasInjuredOrTrapped": {
+          "value": true,
+          "seen": []
+        },
+        "hasAccessibilityNeeds": {
+          "value": false,
+          "seen": []
+        },
+        "hasImmediateHazard": {
+          "value": true,
+          "seen": []
+        },
+        "place": {
+          "value": "ቦሌ፣ ከወንዙ አጠገብ",
+          "seen": []
+        }
+      }
+    },
+    "only a note": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {},
+      "note": "The bridge is closed.\n\nUse the road in the north."
+    },
+    "a decision": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {
+        "urgency": {
+          "value": "high",
+          "seen": [
+            "msg_11111111111111111111111111111111",
+            "msg_22222222222222222222222222222222"
+          ]
+        }
+      },
+      "isDecision": true
+    },
+    "the longest note": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {},
+      "note": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "twenty seen": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {
+        "peopleAffected": {
+          "value": 999,
+          "seen": [
+            "msg_00000000000000000000000000000000",
+            "msg_00000000000000000000000000000001",
+            "msg_00000000000000000000000000000002",
+            "msg_00000000000000000000000000000003",
+            "msg_00000000000000000000000000000004",
+            "msg_00000000000000000000000000000005",
+            "msg_00000000000000000000000000000006",
+            "msg_00000000000000000000000000000007",
+            "msg_00000000000000000000000000000008",
+            "msg_00000000000000000000000000000009",
+            "msg_0000000000000000000000000000000a",
+            "msg_0000000000000000000000000000000b",
+            "msg_0000000000000000000000000000000c",
+            "msg_0000000000000000000000000000000d",
+            "msg_0000000000000000000000000000000e",
+            "msg_0000000000000000000000000000000f",
+            "msg_00000000000000000000000000000010",
+            "msg_00000000000000000000000000000011",
+            "msg_00000000000000000000000000000012",
+            "msg_00000000000000000000000000000013"
+          ]
+        }
+      }
+    }
+  },
+  "bad": {
+    "says nothing": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {}
+    },
+    "no changes": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "note": "Hello"
+    },
+    "an unknown field": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {
+        "peopleAffected": {
+          "value": 5,
+          "seen": []
+        }
+      },
+      "role": "coordinator"
+    },
+    "an unknown question": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {
+        "description": {
+          "value": "Water",
+          "seen": []
+        }
+      }
+    },
+    "an unknown question next to a good one": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {
+        "peopleAffected": {
+          "value": 5,
+          "seen": []
+        },
+        "description": {
+          "value": "Water",
+          "seen": []
+        }
+      }
+    },
+    "a question that every object has": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {
+        "constructor": {
+          "value": 5,
+          "seen": []
+        }
+      }
+    },
+    "no account": {
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {
+        "peopleAffected": {
+          "value": 5,
+          "seen": []
+        }
+      }
+    },
+    "another kind of id": {
+      "accountId": "acc_abeba",
+      "incidentId": "rep_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {
+        "peopleAffected": {
+          "value": 5,
+          "seen": []
+        }
+      }
+    },
+    "an unknown kind": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {
+        "incidentType": {
+          "value": "storm",
+          "seen": []
+        }
+      }
+    },
+    "an unknown urgency": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {
+        "urgency": {
+          "value": "critical",
+          "seen": []
+        }
+      }
+    },
+    "half a person": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {
+        "peopleAffected": {
+          "value": 2.5,
+          "seen": []
+        }
+      }
+    },
+    "fewer than nobody": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {
+        "peopleAffected": {
+          "value": -1,
+          "seen": []
+        }
+      }
+    },
+    "too many people": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {
+        "peopleAffected": {
+          "value": 1000,
+          "seen": []
+        }
+      }
+    },
+    "a number as words": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {
+        "peopleAffected": {
+          "value": "5",
+          "seen": []
+        }
+      }
+    },
+    "yes as words": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {
+        "hasImmediateHazard": {
+          "value": "yes",
+          "seen": []
+        }
+      }
+    },
+    "a place in two lines": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {
+        "place": {
+          "value": "Bole\nnear the river",
+          "seen": []
+        }
+      }
+    },
+    "a place that turns round": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {
+        "place": {
+          "value": "Bole ‮",
+          "seen": []
+        }
+      }
+    },
+    "an empty place": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {
+        "place": {
+          "value": "",
+          "seen": []
+        }
+      }
+    },
+    "a long place": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {
+        "place": {
+          "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "seen": []
+        }
+      }
+    },
+    "nothing seen is not said": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {
+        "peopleAffected": {
+          "value": 5
+        }
+      }
+    },
+    "more in an answer": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {
+        "peopleAffected": {
+          "value": 5,
+          "seen": [],
+          "sure": true
+        }
+      }
+    },
+    "seen is no number of a message": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {
+        "peopleAffected": {
+          "value": 5,
+          "seen": [
+            "rev_1"
+          ]
+        }
+      }
+    },
+    "the same seen twice": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {
+        "peopleAffected": {
+          "value": 5,
+          "seen": [
+            "msg_11111111111111111111111111111111",
+            "msg_11111111111111111111111111111111"
+          ]
+        }
+      }
+    },
+    "too much seen": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {
+        "peopleAffected": {
+          "value": 5,
+          "seen": [
+            "msg_00000000000000000000000000000000",
+            "msg_00000000000000000000000000000001",
+            "msg_00000000000000000000000000000002",
+            "msg_00000000000000000000000000000003",
+            "msg_00000000000000000000000000000004",
+            "msg_00000000000000000000000000000005",
+            "msg_00000000000000000000000000000006",
+            "msg_00000000000000000000000000000007",
+            "msg_00000000000000000000000000000008",
+            "msg_00000000000000000000000000000009",
+            "msg_0000000000000000000000000000000a",
+            "msg_0000000000000000000000000000000b",
+            "msg_0000000000000000000000000000000c",
+            "msg_0000000000000000000000000000000d",
+            "msg_0000000000000000000000000000000e",
+            "msg_0000000000000000000000000000000f",
+            "msg_00000000000000000000000000000010",
+            "msg_00000000000000000000000000000011",
+            "msg_00000000000000000000000000000012",
+            "msg_00000000000000000000000000000013",
+            "msg_00000000000000000000000000000014"
+          ]
+        }
+      }
+    },
+    "an empty note": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {},
+      "note": ""
+    },
+    "a note with empty ends": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {},
+      "note": " Water "
+    },
+    "a long note": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {},
+      "note": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "a note with hidden signs": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {},
+      "note": "Water​"
+    },
+    "a note with a tab": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {},
+      "note": "Water\there"
+    },
+    "a decision about nothing": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {},
+      "note": "Done",
+      "isDecision": true
+    },
+    "a decision that is none": {
+      "accountId": "acc_abeba",
+      "incidentId": "inc_5d1f0c4be2a94377a1c06e9b8d3f2a10",
+      "changes": {
+        "peopleAffected": {
+          "value": 5,
+          "seen": []
+        }
+      },
+      "isDecision": false
+    }
+  },
+  "cases": [
+    {
+      "name": "nobody said anything",
+      "changes": [],
+      "counts": {}
+    },
+    {
+      "name": "different questions",
+      "changes": [
+        {
+          "messageId": "msg_11111111111111111111111111111111",
+          "accountId": "acc_abeba",
+          "changes": {
+            "peopleAffected": {
+              "value": 3,
+              "seen": []
+            }
+          }
+        },
+        {
+          "messageId": "msg_22222222222222222222222222222222",
+          "accountId": "acc_dawit",
+          "changes": {
+            "urgency": {
+              "value": "high",
+              "seen": []
+            }
+          }
+        }
+      ],
+      "counts": {
+        "peopleAffected": [
+          {
+            "value": 3,
+            "by": [
+              "msg_11111111111111111111111111111111"
+            ]
+          }
+        ],
+        "urgency": [
+          {
+            "value": "high",
+            "by": [
+              "msg_22222222222222222222222222222222"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "several questions at once",
+      "changes": [
+        {
+          "messageId": "msg_11111111111111111111111111111111",
+          "accountId": "acc_abeba",
+          "changes": {
+            "peopleAffected": {
+              "value": 3,
+              "seen": []
+            },
+            "place": {
+              "value": "Bole",
+              "seen": []
+            }
+          }
+        },
+        {
+          "messageId": "msg_22222222222222222222222222222222",
+          "accountId": "acc_dawit",
+          "changes": {
+            "peopleAffected": {
+              "value": 4,
+              "seen": [
+                "msg_11111111111111111111111111111111"
+              ]
+            }
+          }
+        }
+      ],
+      "counts": {
+        "peopleAffected": [
+          {
+            "value": 4,
+            "by": [
+              "msg_22222222222222222222222222222222"
+            ]
+          }
+        ],
+        "place": [
+          {
+            "value": "Bole",
+            "by": [
+              "msg_11111111111111111111111111111111"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "notes",
+      "changes": [
+        {
+          "messageId": "msg_11111111111111111111111111111111",
+          "accountId": "acc_abeba",
+          "changes": {},
+          "note": "Water"
+        },
+        {
+          "messageId": "msg_22222222222222222222222222222222",
+          "accountId": "acc_dawit",
+          "changes": {},
+          "note": "Water"
+        }
+      ],
+      "counts": {}
+    },
+    {
+      "name": "seen and corrected",
+      "changes": [
+        {
+          "messageId": "msg_11111111111111111111111111111111",
+          "accountId": "acc_abeba",
+          "changes": {
+            "peopleAffected": {
+              "value": 3,
+              "seen": []
+            }
+          }
+        },
+        {
+          "messageId": "msg_22222222222222222222222222222222",
+          "accountId": "acc_dawit",
+          "changes": {
+            "peopleAffected": {
+              "value": 5,
+              "seen": [
+                "msg_11111111111111111111111111111111"
+              ]
+            }
+          }
+        }
+      ],
+      "counts": {
+        "peopleAffected": [
+          {
+            "value": 5,
+            "by": [
+              "msg_22222222222222222222222222222222"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "the same without knowing",
+      "changes": [
+        {
+          "messageId": "msg_11111111111111111111111111111111",
+          "accountId": "acc_abeba",
+          "changes": {
+            "peopleAffected": {
+              "value": 5,
+              "seen": []
+            }
+          }
+        },
+        {
+          "messageId": "msg_22222222222222222222222222222222",
+          "accountId": "acc_dawit",
+          "changes": {
+            "peopleAffected": {
+              "value": 5,
+              "seen": []
+            }
+          }
+        }
+      ],
+      "counts": {
+        "peopleAffected": [
+          {
+            "value": 5,
+            "by": [
+              "msg_11111111111111111111111111111111",
+              "msg_22222222222222222222222222222222"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "two that say the same are corrected together",
+      "changes": [
+        {
+          "messageId": "msg_11111111111111111111111111111111",
+          "accountId": "acc_abeba",
+          "changes": {
+            "peopleAffected": {
+              "value": 5,
+              "seen": []
+            }
+          }
+        },
+        {
+          "messageId": "msg_22222222222222222222222222222222",
+          "accountId": "acc_dawit",
+          "changes": {
+            "peopleAffected": {
+              "value": 5,
+              "seen": []
+            }
+          }
+        },
+        {
+          "messageId": "msg_33333333333333333333333333333333",
+          "accountId": "acc_sara",
+          "changes": {
+            "peopleAffected": {
+              "value": 7,
+              "seen": [
+                "msg_11111111111111111111111111111111",
+                "msg_22222222222222222222222222222222"
+              ]
+            }
+          }
+        }
+      ],
+      "counts": {
+        "peopleAffected": [
+          {
+            "value": 7,
+            "by": [
+              "msg_33333333333333333333333333333333"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "different without knowing",
+      "changes": [
+        {
+          "messageId": "msg_11111111111111111111111111111111",
+          "accountId": "acc_abeba",
+          "changes": {
+            "peopleAffected": {
+              "value": 3,
+              "seen": []
+            }
+          }
+        },
+        {
+          "messageId": "msg_22222222222222222222222222222222",
+          "accountId": "acc_dawit",
+          "changes": {
+            "peopleAffected": {
+              "value": 5,
+              "seen": []
+            }
+          }
+        }
+      ],
+      "counts": {
+        "peopleAffected": [
+          {
+            "value": 3,
+            "by": [
+              "msg_11111111111111111111111111111111"
+            ]
+          },
+          {
+            "value": 5,
+            "by": [
+              "msg_22222222222222222222222222222222"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "both corrected the same one",
+      "changes": [
+        {
+          "messageId": "msg_11111111111111111111111111111111",
+          "accountId": "acc_abeba",
+          "changes": {
+            "peopleAffected": {
+              "value": 3,
+              "seen": []
+            }
+          }
+        },
+        {
+          "messageId": "msg_22222222222222222222222222222222",
+          "accountId": "acc_abeba",
+          "changes": {
+            "peopleAffected": {
+              "value": 4,
+              "seen": [
+                "msg_11111111111111111111111111111111"
+              ]
+            }
+          }
+        },
+        {
+          "messageId": "msg_33333333333333333333333333333333",
+          "accountId": "acc_dawit",
+          "changes": {
+            "peopleAffected": {
+              "value": 5,
+              "seen": [
+                "msg_11111111111111111111111111111111"
+              ]
+            }
+          }
+        }
+      ],
+      "counts": {
+        "peopleAffected": [
+          {
+            "value": 4,
+            "by": [
+              "msg_22222222222222222222222222222222"
+            ]
+          },
+          {
+            "value": 5,
+            "by": [
+              "msg_33333333333333333333333333333333"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a third one decides nothing",
+      "changes": [
+        {
+          "messageId": "msg_11111111111111111111111111111111",
+          "accountId": "acc_abeba",
+          "changes": {
+            "peopleAffected": {
+              "value": 3,
+              "seen": []
+            }
+          }
+        },
+        {
+          "messageId": "msg_22222222222222222222222222222222",
+          "accountId": "acc_dawit",
+          "changes": {
+            "peopleAffected": {
+              "value": 5,
+              "seen": []
+            }
+          }
+        },
+        {
+          "messageId": "msg_33333333333333333333333333333333",
+          "accountId": "acc_sara",
+          "changes": {
+            "peopleAffected": {
+              "value": 5,
+              "seen": [
+                "msg_11111111111111111111111111111111",
+                "msg_22222222222222222222222222222222"
+              ]
+            }
+          }
+        }
+      ],
+      "counts": {
+        "peopleAffected": [
+          {
+            "value": 3,
+            "by": [
+              "msg_11111111111111111111111111111111"
+            ]
+          },
+          {
+            "value": 5,
+            "by": [
+              "msg_22222222222222222222222222222222",
+              "msg_33333333333333333333333333333333"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "somebody takes back the own answer",
+      "changes": [
+        {
+          "messageId": "msg_11111111111111111111111111111111",
+          "accountId": "acc_abeba",
+          "changes": {
+            "peopleAffected": {
+              "value": 3,
+              "seen": []
+            }
+          }
+        },
+        {
+          "messageId": "msg_22222222222222222222222222222222",
+          "accountId": "acc_dawit",
+          "changes": {
+            "peopleAffected": {
+              "value": 5,
+              "seen": []
+            }
+          }
+        },
+        {
+          "messageId": "msg_33333333333333333333333333333333",
+          "accountId": "acc_abeba",
+          "changes": {
+            "peopleAffected": {
+              "value": 5,
+              "seen": [
+                "msg_11111111111111111111111111111111",
+                "msg_22222222222222222222222222222222"
+              ]
+            }
+          }
+        }
+      ],
+      "counts": {
+        "peopleAffected": [
+          {
+            "value": 5,
+            "by": [
+              "msg_22222222222222222222222222222222",
+              "msg_33333333333333333333333333333333"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a decision",
+      "changes": [
+        {
+          "messageId": "msg_11111111111111111111111111111111",
+          "accountId": "acc_abeba",
+          "changes": {
+            "peopleAffected": {
+              "value": 3,
+              "seen": []
+            }
+          }
+        },
+        {
+          "messageId": "msg_22222222222222222222222222222222",
+          "accountId": "acc_dawit",
+          "changes": {
+            "peopleAffected": {
+              "value": 5,
+              "seen": []
+            }
+          }
+        },
+        {
+          "messageId": "msg_33333333333333333333333333333333",
+          "accountId": "acc_chief",
+          "changes": {
+            "peopleAffected": {
+              "value": 5,
+              "seen": [
+                "msg_11111111111111111111111111111111",
+                "msg_22222222222222222222222222222222"
+              ]
+            }
+          },
+          "isDecision": true
+        }
+      ],
+      "counts": {
+        "peopleAffected": [
+          {
+            "value": 5,
+            "by": [
+              "msg_33333333333333333333333333333333"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a decision for something else",
+      "changes": [
+        {
+          "messageId": "msg_11111111111111111111111111111111",
+          "accountId": "acc_abeba",
+          "changes": {
+            "peopleAffected": {
+              "value": 3,
+              "seen": []
+            }
+          }
+        },
+        {
+          "messageId": "msg_22222222222222222222222222222222",
+          "accountId": "acc_dawit",
+          "changes": {
+            "peopleAffected": {
+              "value": 5,
+              "seen": []
+            }
+          }
+        },
+        {
+          "messageId": "msg_33333333333333333333333333333333",
+          "accountId": "acc_chief",
+          "changes": {
+            "peopleAffected": {
+              "value": 4,
+              "seen": [
+                "msg_11111111111111111111111111111111",
+                "msg_22222222222222222222222222222222"
+              ]
+            }
+          },
+          "isDecision": true
+        }
+      ],
+      "counts": {
+        "peopleAffected": [
+          {
+            "value": 4,
+            "by": [
+              "msg_33333333333333333333333333333333"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a decision that did not see everything",
+      "changes": [
+        {
+          "messageId": "msg_11111111111111111111111111111111",
+          "accountId": "acc_abeba",
+          "changes": {
+            "peopleAffected": {
+              "value": 3,
+              "seen": []
+            }
+          }
+        },
+        {
+          "messageId": "msg_22222222222222222222222222222222",
+          "accountId": "acc_dawit",
+          "changes": {
+            "peopleAffected": {
+              "value": 5,
+              "seen": []
+            }
+          }
+        },
+        {
+          "messageId": "msg_33333333333333333333333333333333",
+          "accountId": "acc_chief",
+          "changes": {
+            "peopleAffected": {
+              "value": 5,
+              "seen": [
+                "msg_11111111111111111111111111111111",
+                "msg_22222222222222222222222222222222"
+              ]
+            }
+          },
+          "isDecision": true
+        },
+        {
+          "messageId": "msg_44444444444444444444444444444444",
+          "accountId": "acc_sara",
+          "changes": {
+            "peopleAffected": {
+              "value": 7,
+              "seen": [
+                "msg_11111111111111111111111111111111"
+              ]
+            }
+          }
+        }
+      ],
+      "counts": {
+        "peopleAffected": [
+          {
+            "value": 5,
+            "by": [
+              "msg_33333333333333333333333333333333"
+            ]
+          },
+          {
+            "value": 7,
+            "by": [
+              "msg_44444444444444444444444444444444"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "after a decision everything goes on",
+      "changes": [
+        {
+          "messageId": "msg_11111111111111111111111111111111",
+          "accountId": "acc_abeba",
+          "changes": {
+            "peopleAffected": {
+              "value": 3,
+              "seen": []
+            }
+          }
+        },
+        {
+          "messageId": "msg_22222222222222222222222222222222",
+          "accountId": "acc_dawit",
+          "changes": {
+            "peopleAffected": {
+              "value": 5,
+              "seen": []
+            }
+          }
+        },
+        {
+          "messageId": "msg_33333333333333333333333333333333",
+          "accountId": "acc_chief",
+          "changes": {
+            "peopleAffected": {
+              "value": 5,
+              "seen": [
+                "msg_11111111111111111111111111111111",
+                "msg_22222222222222222222222222222222"
+              ]
+            }
+          },
+          "isDecision": true
+        },
+        {
+          "messageId": "msg_44444444444444444444444444444444",
+          "accountId": "acc_sara",
+          "changes": {
+            "peopleAffected": {
+              "value": 6,
+              "seen": [
+                "msg_33333333333333333333333333333333"
+              ]
+            }
+          }
+        }
+      ],
+      "counts": {
+        "peopleAffected": [
+          {
+            "value": 6,
+            "by": [
+              "msg_44444444444444444444444444444444"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "two decisions without knowing",
+      "changes": [
+        {
+          "messageId": "msg_11111111111111111111111111111111",
+          "accountId": "acc_abeba",
+          "changes": {
+            "peopleAffected": {
+              "value": 3,
+              "seen": []
+            }
+          }
+        },
+        {
+          "messageId": "msg_22222222222222222222222222222222",
+          "accountId": "acc_dawit",
+          "changes": {
+            "peopleAffected": {
+              "value": 5,
+              "seen": []
+            }
+          }
+        },
+        {
+          "messageId": "msg_33333333333333333333333333333333",
+          "accountId": "acc_chief",
+          "changes": {
+            "peopleAffected": {
+              "value": 5,
+              "seen": [
+                "msg_11111111111111111111111111111111",
+                "msg_22222222222222222222222222222222"
+              ]
+            }
+          },
+          "isDecision": true
+        },
+        {
+          "messageId": "msg_44444444444444444444444444444444",
+          "accountId": "acc_boss",
+          "changes": {
+            "peopleAffected": {
+              "value": 3,
+              "seen": [
+                "msg_11111111111111111111111111111111",
+                "msg_22222222222222222222222222222222"
+              ]
+            }
+          },
+          "isDecision": true
+        }
+      ],
+      "counts": {
+        "peopleAffected": [
+          {
+            "value": 3,
+            "by": [
+              "msg_44444444444444444444444444444444"
+            ]
+          },
+          {
+            "value": 5,
+            "by": [
+              "msg_33333333333333333333333333333333"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a decision about one question leaves the others",
+      "changes": [
+        {
+          "messageId": "msg_11111111111111111111111111111111",
+          "accountId": "acc_abeba",
+          "changes": {
+            "peopleAffected": {
+              "value": 3,
+              "seen": []
+            }
+          }
+        },
+        {
+          "messageId": "msg_22222222222222222222222222222222",
+          "accountId": "acc_dawit",
+          "changes": {
+            "peopleAffected": {
+              "value": 5,
+              "seen": []
+            }
+          }
+        },
+        {
+          "messageId": "msg_33333333333333333333333333333333",
+          "accountId": "acc_abeba",
+          "changes": {
+            "urgency": {
+              "value": "high",
+              "seen": []
+            }
+          }
+        },
+        {
+          "messageId": "msg_44444444444444444444444444444444",
+          "accountId": "acc_dawit",
+          "changes": {
+            "urgency": {
+              "value": "soon",
+              "seen": []
+            }
+          }
+        },
+        {
+          "messageId": "msg_55555555555555555555555555555555",
+          "accountId": "acc_chief",
+          "changes": {
+            "peopleAffected": {
+              "value": 5,
+              "seen": [
+                "msg_11111111111111111111111111111111",
+                "msg_22222222222222222222222222222222",
+                "msg_33333333333333333333333333333333",
+                "msg_44444444444444444444444444444444"
+              ]
+            }
+          },
+          "isDecision": true
+        }
+      ],
+      "counts": {
+        "peopleAffected": [
+          {
+            "value": 5,
+            "by": [
+              "msg_55555555555555555555555555555555"
+            ]
+          }
+        ],
+        "urgency": [
+          {
+            "value": "high",
+            "by": [
+              "msg_33333333333333333333333333333333"
+            ]
+          },
+          {
+            "value": "soon",
+            "by": [
+              "msg_44444444444444444444444444444444"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "seen but not here",
+      "changes": [
+        {
+          "messageId": "msg_22222222222222222222222222222222",
+          "accountId": "acc_dawit",
+          "changes": {
+            "peopleAffected": {
+              "value": 5,
+              "seen": [
+                "msg_11111111111111111111111111111111"
+              ]
+            }
+          }
+        }
+      ],
+      "counts": {
+        "peopleAffected": [
+          {
+            "value": 5,
+            "by": [
+              "msg_22222222222222222222222222222222"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "in a circle",
+      "changes": [
+        {
+          "messageId": "msg_11111111111111111111111111111111",
+          "accountId": "acc_abeba",
+          "changes": {
+            "peopleAffected": {
+              "value": 3,
+              "seen": [
+                "msg_22222222222222222222222222222222"
+              ]
+            }
+          }
+        },
+        {
+          "messageId": "msg_22222222222222222222222222222222",
+          "accountId": "acc_dawit",
+          "changes": {
+            "peopleAffected": {
+              "value": 5,
+              "seen": [
+                "msg_11111111111111111111111111111111"
+              ]
+            }
+          }
+        }
+      ],
+      "counts": {
+        "peopleAffected": [
+          {
+            "value": 3,
+            "by": [
+              "msg_11111111111111111111111111111111"
+            ]
+          },
+          {
+            "value": 5,
+            "by": [
+              "msg_22222222222222222222222222222222"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a circle hides nobody",
+      "changes": [
+        {
+          "messageId": "msg_11111111111111111111111111111111",
+          "accountId": "acc_abeba",
+          "changes": {
+            "peopleAffected": {
+              "value": 5,
+              "seen": []
+            }
+          }
+        },
+        {
+          "messageId": "msg_22222222222222222222222222222222",
+          "accountId": "acc_dawit",
+          "changes": {
+            "peopleAffected": {
+              "value": 7,
+              "seen": [
+                "msg_11111111111111111111111111111111",
+                "msg_33333333333333333333333333333333"
+              ]
+            }
+          }
+        },
+        {
+          "messageId": "msg_33333333333333333333333333333333",
+          "accountId": "acc_dawit",
+          "changes": {
+            "peopleAffected": {
+              "value": 5,
+              "seen": [
+                "msg_22222222222222222222222222222222"
+              ]
+            }
+          }
+        },
+        {
+          "messageId": "msg_44444444444444444444444444444444",
+          "accountId": "acc_sara",
+          "changes": {
+            "peopleAffected": {
+              "value": 9,
+              "seen": []
+            }
+          }
+        }
+      ],
+      "counts": {
+        "peopleAffected": [
+          {
+            "value": 5,
+            "by": [
+              "msg_33333333333333333333333333333333"
+            ]
+          },
+          {
+            "value": 7,
+            "by": [
+              "msg_22222222222222222222222222222222"
+            ]
+          },
+          {
+            "value": 9,
+            "by": [
+              "msg_44444444444444444444444444444444"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a decision ends a circle",
+      "changes": [
+        {
+          "messageId": "msg_11111111111111111111111111111111",
+          "accountId": "acc_abeba",
+          "changes": {
+            "peopleAffected": {
+              "value": 3,
+              "seen": [
+                "msg_22222222222222222222222222222222"
+              ]
+            }
+          }
+        },
+        {
+          "messageId": "msg_22222222222222222222222222222222",
+          "accountId": "acc_dawit",
+          "changes": {
+            "peopleAffected": {
+              "value": 5,
+              "seen": [
+                "msg_11111111111111111111111111111111"
+              ]
+            }
+          }
+        },
+        {
+          "messageId": "msg_33333333333333333333333333333333",
+          "accountId": "acc_chief",
+          "changes": {
+            "peopleAffected": {
+              "value": 4,
+              "seen": [
+                "msg_11111111111111111111111111111111",
+                "msg_22222222222222222222222222222222"
+              ]
+            }
+          },
+          "isDecision": true
+        }
+      ],
+      "counts": {
+        "peopleAffected": [
+          {
+            "value": 4,
+            "by": [
+              "msg_33333333333333333333333333333333"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "itself",
+      "changes": [
+        {
+          "messageId": "msg_11111111111111111111111111111111",
+          "accountId": "acc_abeba",
+          "changes": {
+            "peopleAffected": {
+              "value": 3,
+              "seen": [
+                "msg_11111111111111111111111111111111"
+              ]
+            }
+          }
+        }
+      ],
+      "counts": {
+        "peopleAffected": [
+          {
+            "value": 3,
+            "by": [
+              "msg_11111111111111111111111111111111"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "yes and no",
+      "changes": [
+        {
+          "messageId": "msg_11111111111111111111111111111111",
+          "accountId": "acc_abeba",
+          "changes": {
+            "hasImmediateHazard": {
+              "value": true,
+              "seen": []
+            }
+          }
+        },
+        {
+          "messageId": "msg_22222222222222222222222222222222",
+          "accountId": "acc_dawit",
+          "changes": {
+            "hasImmediateHazard": {
+              "value": false,
+              "seen": []
+            }
+          }
+        }
+      ],
+      "counts": {
+        "hasImmediateHazard": [
+          {
+            "value": true,
+            "by": [
+              "msg_11111111111111111111111111111111"
+            ]
+          },
+          {
+            "value": false,
+            "by": [
+              "msg_22222222222222222222222222222222"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

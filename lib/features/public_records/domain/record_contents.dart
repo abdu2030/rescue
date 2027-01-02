@@ -1,6 +1,7 @@
 import '../../../core/protocol/compact_form.dart';
 import '../../../core/protocol/incident_payload.dart';
 import '../../../core/protocol/message_envelope.dart';
+import '../../../core/protocol/plain_text.dart';
 import '../../alerts/domain/public_alert.dart';
 import '../../emergency_numbers/domain/entities/emergency_number.dart';
 import 'public_records.dart';
@@ -97,9 +98,6 @@ final _language = <String, _Check>{
 final _day = RegExp(r'^\d{4}-\d{2}-\d{2}$');
 final _path = RegExp(r'^[a-z0-9-]+(/[a-z0-9-]+)*\.[a-z0-9]+$');
 
-/// Signs that nobody sees, such as those that turn the direction of a text.
-final _hidden = RegExp(r'[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]', unicode: true);
-
 /// Exactly these fields, and each one good.
 bool _has(Object? json, Map<String, _Check> fields) =>
     json is Map<String, Object?> &&
@@ -114,12 +112,7 @@ _Check _isLike(String pattern) {
 _Check _isId(String prefix) => _isLike('${prefix}_[a-z0-9_]{1,60}');
 
 _Check _isText(int most) =>
-    (value) =>
-        value is String &&
-        value.isNotEmpty &&
-        value.length <= most &&
-        value.trim() == value &&
-        !_hidden.hasMatch(value);
+    (value) => isPlainLine(value, most: most);
 
 _Check _isIn(int from, int to) =>
     (value) => value is int && value >= from && value <= to;
