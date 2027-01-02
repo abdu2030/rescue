@@ -30,6 +30,7 @@ class DeviceStorage {
     required this.database,
     required this.evidenceDirectory,
     required Directory carriedDirectory,
+    required this.mapsDirectory,
     required this.reserve,
     required this.putAsideAt,
     required DeviceEnvelopeSigner signer,
@@ -102,6 +103,9 @@ class DeviceStorage {
 
   /// Holds the encrypted evidence files. Their keys are in the database.
   final Directory evidenceDirectory;
+
+  /// Holds the files of saved maps, which are public.
+  final Directory mapsDirectory;
   late final IncidentOutbox outbox;
   late final DeliveryReceipts receipts;
   late final MessageInbox inbox;
@@ -201,6 +205,7 @@ Future<DeviceStorage> openDeviceStorage({
     database: database,
     evidenceDirectory: folder.evidenceDirectory,
     carriedDirectory: folder.carriedDirectory,
+    mapsDirectory: folder.mapsDirectory,
     reserve: reserve,
     putAsideAt: await folder.putAsideAt,
     signer: signer,

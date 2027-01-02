@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { AccountStore } from "./accounts/account-store";
 import { openAccounts } from "./accounts/accounts.module";
 import { loadEnvironment } from "./config/app-environment";
+import { DownloadFolder } from "./downloads/download-folder";
 import { hasOnly } from "./protocol/message-envelope";
 import { PublicRecordStore } from "./public-records/public-record-store";
 import {
@@ -18,6 +19,8 @@ import { ChangeStore } from "./sync/change-store";
  *
  *     npm run record -- alert.json
  *     npm run record -- --remove alert/alert_bole_rain
+ *
+ * The file of a map or a language has to be in the folder for downloads before.
  */
 function main([first, subject]: string[]): void {
   if (!first || (first === "--remove" && !subject)) {
@@ -39,7 +42,8 @@ function main([first, subject]: string[]): void {
       { isExercise: environment.name !== "production" },
     );
     if (first !== "--remove") {
-      const said = records.publish(read(first));
+      const folder = new DownloadFolder(environment.downloadsDirectory);
+      const said = records.publish(folder.withFile(read(first)));
       process.stdout.write(`Published: ${said}\n`);
     } else if (subject && records.withdraw(subject)) {
       process.stdout.write(`Removed: ${subject}\n`);

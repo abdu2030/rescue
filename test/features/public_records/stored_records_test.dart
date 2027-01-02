@@ -52,6 +52,13 @@ void main() {
     final records = await stock.load();
     expect(records.alerts.single.title, 'Heavy rain tonight');
     expect(records.numbers.single.region, 'Addis Ababa');
+    final map = records.maps.single;
+    expect((map.areaId, map.version), ('download_map_addis_ababa', 3));
+    expect(
+      (map.madeOn, map.endsOn),
+      (DateTime.utc(2026, 7, 24), DateTime.utc(2027, 1, 24)),
+    );
+    expect(map.toJson(), RecordWriter.exampleOf(PayloadType.download));
     expect(records.fetchedAt, now);
     final settings = await stock.settings();
     expect(settings.recordsEvery, const Duration(minutes: 30));
@@ -130,6 +137,25 @@ void main() {
     expect((await stock.load()).fetchedAt, now);
   });
 
+  test(
+    'what an earlier version took, and this one does not, is left out',
+    () async {
+      final content = RecordWriter.exampleOf(PayloadType.download)
+        ..remove('madeOn');
+      await keep('one', [
+        RecordPublished(
+          'download/download_map_addis_ababa',
+          payloadType: PayloadType.download,
+          message: await RecordWriter.builtIn.record(
+            PayloadType.download,
+            content,
+          ),
+        ),
+      ], startsAgain: true);
+      expect((await stock.load()).maps, isEmpty);
+    },
+  );
+
   test('after an update, the phone asks for everything again', () async {
     await keep('one', [await publishedAlert('alert_a')], startsAgain: true);
     await phone.database.customStatement(
@@ -139,6 +165,8 @@ void main() {
     expect(await stock.bookmark(), isNull);
     // What it knows still counts meanwhile.
     expect(await titles(), ['Heavy rain tonight']);
+    // But it does not know whether the server still says so.
+    expect((await stock.load()).fetchedAt, isNull);
 
     await keep('two', [await publishedAlert('alert_b')], startsAgain: true);
     expect(await phone.subjects(), ['alert/alert_b']);

@@ -41,6 +41,7 @@ RESCUEMESH_ENV=development
 PORT=3000
 CORS_ORIGINS=http://localhost:5173,http://localhost:3000
 RESCUEMESH_DATA_DIR=data
+RESCUEMESH_DOWNLOADS_DIR=data/downloads
 RESCUEMESH_SERVER_KEY_FILE=/a/folder/outside/of/the/repository/server-ed25519.pem
 RESCUEMESH_CENTRE_ID=org_example
 RESCUEMESH_CENTRE_KEY=<public half of the X25519 key, as base64url>
@@ -50,6 +51,7 @@ RESCUEMESH_OFFLINE_GRACE_HOURS=72
 | Variable | In `development` | Everywhere else |
 | --- | --- | --- |
 | `RESCUEMESH_DATA_DIR` | `data`, which Git ignores | Required |
+| `RESCUEMESH_DOWNLOADS_DIR` | `downloads` in the folder above | The same. The files of maps, which everybody may load |
 | `RESCUEMESH_SERVER_KEY_FILE` | Without it, a new key for each run, which no phone believes | Required |
 | `RESCUEMESH_CENTRE_ID`, `RESCUEMESH_CENTRE_KEY` | Without them, the test centre of the app | The same in `staging` and `exercise`. Required in `production` |
 | `RESCUEMESH_OFFLINE_GRACE_HOURS` | 72, from 0 to 720 | The same. How long a phone goes on after its authorisation ended |
@@ -77,6 +79,25 @@ npm run record -- --remove alert/alert_bole_rain
 
 See "Publishing" in `docs/protocol/public-records-v1.md`. Outside of `production` every alert is a practice alert.
 
+For a map, put the file into `RESCUEMESH_DOWNLOADS_DIR` first, and then publish this with the same command:
+
+```json
+{
+  "payloadType": "download.published.v1",
+  "payload": {
+    "downloadId": "download_map_addis_ababa",
+    "kind": "map",
+    "name": "Addis Ababa",
+    "version": 3,
+    "madeOn": "2026-07-24",
+    "endsOn": "2027-01-24",
+    "path": "maps/addis-ababa-3.pmtiles"
+  }
+}
+```
+
+See "Publishing a Map" in `docs/protocol/map-packages-v1.md`. This repository has no real map.
+
 ### App and Server Together
 
 Two tests use the real code of both. They start the built server by themselves, with a key, data, and a port of their own, and delete all of it at the end. Node 22 or later has to be in the `PATH`:
@@ -87,13 +108,13 @@ flutter test --dart-define=RESCUEMESH_TEST_BACKEND=backend/dist test/app/real_se
 ```
 
 - `real_server_test.dart` goes through reports, accounts, synchronisation, and alerts once.
-- `bad_line_test.dart` breaks the line between the two in every way, kills the server in the middle of its work, and sets clocks wrong. Its random days can be continued with `--dart-define=FIRST_DAY=3 --dart-define=DAYS=5`. A day takes about half a minute.
+- `bad_line_test.dart` breaks the line between the two in every way, kills the server in the middle of its work, and sets clocks wrong. It also loads a map over such a line. Its random days can be continued with `--dart-define=FIRST_DAY=3 --dart-define=DAYS=5`. A day takes about half a minute.
 
 Without `RESCUEMESH_TEST_BACKEND` both are skipped. On GitHub they run in a job of their own.
 
 ### What the Server Stores
 
-Both files are in `RESCUEMESH_DATA_DIR`, and a copy needs both:
+Both files are in `RESCUEMESH_DATA_DIR`, and a copy needs both. The folder for downloads has only what somebody put there.
 
 | File | Content |
 | --- | --- |

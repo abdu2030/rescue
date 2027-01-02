@@ -215,3 +215,18 @@ Start the server on a computer with the test key, see `docs/environments.md`. Th
 | 9. Turn the screens off with an open SOS, and repeat steps 1 to 3 | The same, perhaps later. Note how long each step takes |
 
 The tests of the code cover all steps except the last one, see `docs/reviews/week-4-gateway-review.md`.
+
+### Still to Do: Maps
+
+One phone and a computer, as for the upload. Publish a file of at least 50 MB as in "Publishing a Map" of `docs/protocol/map-packages-v1.md`. The app cannot draw it yet, so any PMTiles file that the command takes is good enough.
+
+| Step | What must happen |
+| --- | --- |
+| 1. Save the map over Wi-Fi, and turn Wi-Fi off in the middle | The page waits for internet. What came before stays |
+| 2. Turn on mobile data | Nothing loads. "Use mobile data" asks first, and names only what is missing |
+| 3. Turn on Wi-Fi | It goes on from the same number of MB |
+| 4. Remove the app from the list of open apps in the middle, and open it again | The same, with at most 4 MB more to load |
+| 5. Open another app while it loads | It goes on for some time. Note how long, and after how many minutes Android stops it |
+| 6. Publish a newer version | It comes by itself while the app is open, and the map before stays until the new one is checked |
+
+- Note how long the check of the whole file takes on the slowest phone, and whether the page stays smooth meanwhile.

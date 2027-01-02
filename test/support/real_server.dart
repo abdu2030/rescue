@@ -91,6 +91,16 @@ class RealServer {
     await _command('publish-record.js', [file.path]);
   }
 
+  Future<void> withdraw(String subject) =>
+      _command('publish-record.js', ['--remove', subject]);
+
+  /// Puts a file where the phones can load it, as soon as it is published.
+  Future<void> putDownload(String path, List<int> bytes) async {
+    final file = File(p.join(_folder.path, 'data', 'downloads', path));
+    await file.create(recursive: true);
+    await file.writeAsBytes(bytes);
+  }
+
   /// With the data that it had.
   Future<void> startAgain() async {
     final process = await Process.start('node', [

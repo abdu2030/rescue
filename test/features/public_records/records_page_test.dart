@@ -377,6 +377,9 @@ void main() {
           {'path': '../secret.pem'},
           {'path': '/maps/a.pmtiles'},
           {'approvedBy': 'Somebody'},
+          {'madeOn': null},
+          {'endsOn': '2027-02-30'},
+          {'endsOn': '2026-07-24'},
         ],
       ),
     ]) {

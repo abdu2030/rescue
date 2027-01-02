@@ -50,6 +50,7 @@ Copy `backend/.env.example` to `backend/.env` for local backend development. Nev
 - Initial threat model: `docs/security/initial-threat-model.md`
 - Message envelope protocol: `docs/protocol/message-envelope-v1.md`
 - Handing reports to the server: `docs/protocol/gateway-batch-v1.md`
+- Maps without internet: `docs/protocol/map-packages-v1.md`
 - Local persistence schema: `docs/persistence/local-schema.md`
 - Device security model: `docs/security/device-security.md`
 - Emergency numbers and their sources: `docs/security/emergency-numbers.md`

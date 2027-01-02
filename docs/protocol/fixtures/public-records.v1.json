@@ -290,43 +290,45 @@
         "kind": "map",
         "name": "Addis Ababa",
         "version": 3,
-        "bytes": 48000000,
-        "sha256": "60be9861750facbfad8758254a2f76c0cfe78d54459a3bc187d49b1401fcd8e8",
+        "madeOn": "2026-07-24",
+        "endsOn": "2027-01-24",
+        "bytes": 315,
+        "sha256": "4c9b7d129b578c422979f503745f10bb7f0e56e0bcb2a9e3833af2b39e3de76f",
         "path": "maps/addis-ababa-3.pmtiles"
       },
       "envelope": {
-        "schemaVersion": "rescuemesh.message-envelope.v1.1",
-        "envelopeId": "env_af5f6689a8d80a842bfe4e2df225e8a4",
-        "messageId": "msg_af5f6689a8d80a842bfe4e2df225e8a4",
-        "createdAt": "2026-08-05T08:40:00.000Z",
-        "expiresAt": "2036-08-02T09:00:00.000Z",
-        "logicalClock": {
-          "nodeId": "dev_c968d6f8f18f43664e381976",
-          "counter": 6
-        },
-        "priority": "low",
-        "trustLevel": 4,
-        "exercise": true,
         "audience": {
           "type": "public"
         },
-        "hopLimit": 0,
-        "payloadType": "download.published.v1",
+        "createdAt": "2026-08-05T08:40:00.000Z",
         "encryption": {
           "mode": "none"
         },
+        "envelopeId": "env_8b88b48a0e53c213284b31887422876c",
+        "exercise": true,
+        "expiresAt": "2036-08-02T09:00:00.000Z",
+        "hopLimit": 0,
+        "hopsMade": 0,
+        "logicalClock": {
+          "counter": 6,
+          "nodeId": "dev_c968d6f8f18f43664e381976"
+        },
+        "messageId": "msg_2f9267d15d68d8f8235be3aa8e239d06",
         "payloadHash": {
           "algorithm": "sha-256",
           "canonicalization": "json-c14n-v1",
-          "value": "lJZgq5Vrgnr5p45sOUtNgdcCGfpSz-yA4XkM3Ugb7oM"
+          "value": "WVXMvwcfNAdTb010RRFSJnsJgcsyoYNlVvXhum5F0mM"
         },
+        "payloadType": "download.published.v1",
+        "priority": "low",
+        "schemaVersion": "rescuemesh.message-envelope.v1.1",
         "signature": {
           "algorithm": "ed25519",
           "keyId": "key_dev_c968d6f8f18f43664e381976_ed25519_d51f56896687ed67",
           "publicKey": "uQWMsziGfhrjv_IpotPA2fU8GdLzV5dO_lX5w5hlftM",
-          "value": "ZCQuLAM_4iqub-OdbQUHTUES0dFBcPMszPscUu3fs9wlaOU8UYalT3q0l1pzCkQBC-WwO0jPXjLm-4ZonbSzBQ"
+          "value": "PNN_Fl__UEq2am_K3yqkt1cYKyNeJdPiGSSNEQ4dKBT3aDXfRQ6uAVu7qeaRMNkhme8kzRQEiKxGRcmW__8yAg"
         },
-        "hopsMade": 0
+        "trustLevel": 4
       }
     },
     {
@@ -407,7 +409,7 @@
         },
         {
           "subject": "download/download_map_addis_ababa",
-          "message": "ePkqTjNyvdXRbpswFAbgV5lyPToDtjnkjkRbtiksQQltlmlCNrYDKQESQ1GR9u4TJK3aNJF6MY07S8eS-c_57F-vCZ9UHKO9jBUMRJYIhvg61pPOvMjl4JIopoiiFFwGAhADbHElsbSEsiwigeFX4qpD_QacfTyHtUTuNXDoveDoGbjYpSCoAmWCwjalWNpgug69BPEdP_KPoWbf15s9uT1s8gMpMdGzsPqxEfF4ospFazx6eHXv2-GGO4X_1rQomrxb3vT91ckF0VnR_DfM15J-Ri6IqQgFl1JwpKDOGfo6uPN1m05Uctg-RN_Kopp7lgphIqbtLRGzKFuRhiSZqvwXCa7HQT31_Ain-5obM8GD8Osy_LxA4ssonvu6nes4rG2l3SZjsxDCnyxb2nuUmWU7vg9GY-OumaHtfLWd7gy8LnK-aEfB-a2D-1vnsZJ6MMSA-u_jcwOOw3ZaRDtWRkyIVEeMM866pNK8HzFWdu8Z23Xn9rqKD96pomRVcqzQn_q9Rr_XsG_KXZVmUnctSVg3XsMBRVy6QE2HIMVirpgAh4BFMLOUQ2MUK-mAIBgTl9k8NsER2OUmRqaKBUjo0nuaBfvP778cKlUi"
+          "message": "ePkqTjNyvdVdb9owFAbgvzL1enSOP0-4yzRAg5FCoEA1TZEd201GEqAJUJD236cktFopSLuYdmnJH8nr8xx_f0v4pKKJ9jJWaCE2RdCm17GedOar3NxcEgUKQFGQyDASYYdgoIo4AIJiDIJHb8SVT9t34EjzHXiK3Gvg0N-C42fgIpeD5hasA5YSzqkh4LiCX4KIrYu50A7THDRYwIQpQ6QEg4mrEf_3UOezxXC3j6zv6alCDgqC7qSfF_3HqDisHvx0tlvE24x1UTZ8b1qv9nk1vK3vt4gviE5X-_-G-VrSr8g1cyzj4HIOwmguztBvx_NhcUx6Nn76uQu_rlflyMP2Hnr623HG9F2YLtiexakth38kOPL9sJuG4X1ng2UWDshhsyyd6GFw8E1fj5LeZOJ3xlQPPk-J_LKwwZhvvdlWbIwMhv4yzgwsj8G4kwyee0GUzcMQDt7jedehddc5lKa4aROHfXzNvqmz0yDM5DqUWidFKJVUspaki7u80SaqLoFpFV2S1zUn19XjJ7V5mcJbSDRTcplVv-dVu33wTrutZRk364pP9Tmt-pwWuV1nZZKaorq5WFZV2L6hkauEdrCrmICIYuwK1zJEBGXWQUoJiwzjBqlIYekaAoRIixVxDdFGcFuF_FIy5NeP37DYXRw"
         },
         {
           "subject": "download/download_language_am",
@@ -425,7 +427,7 @@
       "algorithm": "ed25519",
       "keyId": "key_dev_c968d6f8f18f43664e381976_ed25519_d51f56896687ed67",
       "publicKey": "uQWMsziGfhrjv_IpotPA2fU8GdLzV5dO_lX5w5hlftM",
-      "value": "JpOUWq7gP9Ht__MJTfvwVrkbZ0urTnk-rUl_nLA3B6uMFJUVSCDmiS-WmCi3Raaxz0OhaJysMVFouF8FV3EiAg"
+      "value": "cc6U0QqqbsAME_edKYOp9t3Zw1Op_YuGjfCSxONTUI9ninmyqH4k7bblu4XvSzefSFcQzVe02Gz8J3cls8qIDw"
     }
   },
   "serverKeys": {
@@ -498,7 +500,7 @@
         },
         {
           "subject": "download/download_map_addis_ababa",
-          "message": "ePkqTjNyvdXRbpswFAbgV5lyPToDtjnkjkRbtiksQQltlmlCNrYDKQESQ1GR9u4TJK3aNJF6MY07S8eS-c_57F-vCZ9UHKO9jBUMRJYIhvg61pPOvMjl4JIopoiiFFwGAhADbHElsbSEsiwigeFX4qpD_QacfTyHtUTuNXDoveDoGbjYpSCoAmWCwjalWNpgug69BPEdP_KPoWbf15s9uT1s8gMpMdGzsPqxEfF4ospFazx6eHXv2-GGO4X_1rQomrxb3vT91ckF0VnR_DfM15J-Ri6IqQgFl1JwpKDOGfo6uPN1m05Uctg-RN_Kopp7lgphIqbtLRGzKFuRhiSZqvwXCa7HQT31_Ain-5obM8GD8Osy_LxA4ssonvu6nes4rG2l3SZjsxDCnyxb2nuUmWU7vg9GY-OumaHtfLWd7gy8LnK-aEfB-a2D-1vnsZJ6MMSA-u_jcwOOw3ZaRDtWRkyIVEeMM866pNK8HzFWdu8Z23Xn9rqKD96pomRVcqzQn_q9Rr_XsG_KXZVmUnctSVg3XsMBRVy6QE2HIMVirpgAh4BFMLOUQ2MUK-mAIBgTl9k8NsER2OUmRqaKBUjo0nuaBfvP778cKlUi"
+          "message": "ePkqTjNyvdVdb9owFAbgvzL1enSOP0-4yzRAg5FCoEA1TZEd201GEqAJUJD236cktFopSLuYdmnJH8nr8xx_f0v4pKKJ9jJWaCE2RdCm17GedOar3NxcEgUKQFGQyDASYYdgoIo4AIJiDIJHb8SVT9t34EjzHXiK3Gvg0N-C42fgIpeD5hasA5YSzqkh4LiCX4KIrYu50A7THDRYwIQpQ6QEg4mrEf_3UOezxXC3j6zv6alCDgqC7qSfF_3HqDisHvx0tlvE24x1UTZ8b1qv9nk1vK3vt4gviE5X-_-G-VrSr8g1cyzj4HIOwmguztBvx_NhcUx6Nn76uQu_rlflyMP2Hnr623HG9F2YLtiexakth38kOPL9sJuG4X1ng2UWDshhsyyd6GFw8E1fj5LeZOJ3xlQPPk-J_LKwwZhvvdlWbIwMhv4yzgwsj8G4kwyee0GUzcMQDt7jedehddc5lKa4aROHfXzNvqmz0yDM5DqUWidFKJVUspaki7u80SaqLoFpFV2S1zUn19XjJ7V5mcJbSDRTcplVv-dVu33wTrutZRk364pP9Tmt-pwWuV1nZZKaorq5WFZV2L6hkauEdrCrmICIYuwK1zJEBGXWQUoJiwzjBqlIYekaAoRIixVxDdFGcFuF_FIy5NeP37DYXRw"
         },
         {
           "subject": "download/download_language_am",
@@ -516,7 +518,7 @@
       "algorithm": "ed25519",
       "keyId": "key_dev_66f53a3fa8887ede9b4971ec_ed25519_b775142907a728f7",
       "publicKey": "l5dAC_PwMkYLq_t4kAq8hEOum7s8qG0aHagP5z9quFA",
-      "value": "BXol5wwzmgIjnXL8wvLJrapY70nwQkLqr-51v9AnRe_41PfBANoIjqYB23H_q6MQsA7eHOydHIrKFiw1RNsUBw"
+      "value": "gwO-MqDXj-MP0E5RRurDY2rQh5IqmZBSZdBbPaiW9Cj9gJsl4Q0CEO29D8rtAuHvffgVgxzlo7G4mxx2jOM_Dg"
     },
     "serverKeys": "ePkqTjNyvdXbTsJAEAbgd_Fests9eycH2xKhggUBQwh0dymlZUkLrZL47oZDjJwSLoxvMPPPfDPvx4QPKvbRXsbK7wHxAX8g17EedC7MQt1dEgUDiTifBBZSHMCxHmusBaQsUAIoANGRuFW6PgOH9nVYPhDXwIFbwYkTcIGgXFLNNeQaI0qxQhwKRi9BvKGRP4Yat8uVZdQL4WKOy7VuAPu2D8MQJGFh0oGtnXJ_7iwXH3binpvOVJqrtDRXn1lpN-IsvIA6NsW_eb4W9o9zSaAmlAtKOVOSshP369ZbI9vMbB2mUT5yl2b18mjpDrfl86ZLpDeKe6QgYaxXjV8hTv3IxGXGoJz6xqXVKn1idtNtBK1WvfYard2RZxUoHuBNYeN6u5I3Y-7NEneU-1OJnchMksRBeeqtWh3T26zbZhBUi9PDg7eHZx-5K7cPaLdelGqCxkiPOd92pMQECwZVcDf8Gn4DSnIiIA"
   }

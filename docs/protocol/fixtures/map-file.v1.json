@@ -1,0 +1,93 @@
+{
+  "name": "the smallest map that phones take, and what makes it a broken one",
+  "file": "UE1UaWxlcwN_AAAAAAAAABkAAAAAAAAAmAAAAAAAAABpAAAAAAAAAAEBAAAAAAAAAAAAAAAAAAABAQAAAAAAADoAAAAAAAAAAQAAAAAAAAABAAAAAAAAAAEAAAAAAAAAAQICAQAAoIUJFyBnRgVgTDcXwIxsBQAAaSAX8HlZBR-LCAAAAAAAAApjZGC0YgQAdVouqAUAAAAfiwgAAAAAAAAKBcHRCYAwDAXAVcr77gTZQfBfRGIbMaBW0ihI6e7eNVx8CgijcXJNEk6-EcHupuvjWi4QBs4StmLBpXpFxCvJiy0Hf2IVNDVoBkHYfEfEpnLkCmq9z_0H9UnKLWMAAAAfiwgAAAAAAAAKk1KpYOJiTU0sKskQEuNglGBWEuBsYGlgkWqwYGBosPhvzsCv0aAAAIwU5l0mAAAA",
+  "bytes": 315,
+  "sha256": "4c9b7d129b578c422979f503745f10bb7f0e56e0bcb2a9e3833af2b39e3de76f",
+  "broken": [
+    {
+      "what": "is something else",
+      "at": 0,
+      "hex": "53514c69746520"
+    },
+    {
+      "what": "has another version",
+      "at": 7,
+      "hex": "02"
+    },
+    {
+      "what": "has no first list",
+      "at": 16,
+      "hex": "0000000000000000"
+    },
+    {
+      "what": "has its first list too far away",
+      "at": 8,
+      "hex": "0040000000000000"
+    },
+    {
+      "what": "has its first list in the head",
+      "at": 8,
+      "hex": "6400000000000000"
+    },
+    {
+      "what": "has words outside of the file",
+      "at": 32,
+      "hex": "3b01000000000000"
+    },
+    {
+      "what": "has more lists outside of the file",
+      "at": 48,
+      "hex": "3b01000000000000"
+    },
+    {
+      "what": "has no tiles",
+      "at": 64,
+      "hex": "0000000000000000"
+    },
+    {
+      "what": "has tiles outside of the file",
+      "at": 64,
+      "hex": "3b00000000000000"
+    },
+    {
+      "what": "has a length without end",
+      "at": 64,
+      "hex": "ffffffffffffffff"
+    },
+    {
+      "what": "is packed in an unknown way",
+      "at": 97,
+      "hex": "03"
+    },
+    {
+      "what": "has tiles packed in an unknown way",
+      "at": 98,
+      "hex": "00"
+    },
+    {
+      "what": "has pictures",
+      "at": 99,
+      "hex": "02"
+    },
+    {
+      "what": "ends before it begins",
+      "at": 100,
+      "hex": "0504"
+    },
+    {
+      "what": "has too many levels",
+      "at": 101,
+      "hex": "17"
+    },
+    {
+      "what": "has its west in the east",
+      "at": 102,
+      "hex": "80ed3e17"
+    },
+    {
+      "what": "lies outside of the world",
+      "at": 114,
+      "hex": "01e9a435"
+    }
+  ]
+}

@@ -34,6 +34,7 @@ export const recordsAnswerType = "public.records.answer.v1";
 export const alertType = "public.alert.issued.v1";
 export const revokedType = "device.revoked.v1";
 export const serverKeysType = "server.keys.published.v1";
+export const downloadType = "download.published.v1";
 
 /** The last cursor, which is null the first time, or why there is none. */
 export function readRecordsPull(
@@ -173,6 +174,15 @@ const isFile = (payload: Content): boolean =>
   payload.path.length <= 200 &&
   /^[a-z0-9-]+(\/[a-z0-9-]+)*\.[a-z0-9]+$/.test(payload.path);
 
+/** Between the two days, the map shows the area well enough. */
+const isMap = (payload: unknown): payload is Content =>
+  hasOnly(payload, [...downloadFields, "madeOn", "endsOn"]) &&
+  payload.kind === "map" &&
+  isFile(payload) &&
+  isDay(payload.madeOn) &&
+  isDay(payload.endsOn) &&
+  String(payload.madeOn) < String(payload.endsOn);
+
 /** By `payloadType`. See `docs/protocol/public-records-v1.md`. */
 export const recordKinds: ReadonlyMap<string, RecordKind> = new Map([
   [
@@ -267,13 +277,11 @@ export const recordKinds: ReadonlyMap<string, RecordKind> = new Map([
     },
   ],
   [
-    "download.published.v1",
+    downloadType,
     {
       ...fetchedOnly,
       isContent: (payload: unknown): payload is Content =>
-        (hasOnly(payload, downloadFields) &&
-          payload.kind === "map" &&
-          isFile(payload)) ||
+        isMap(payload) ||
         // Nobody may read a safety text that no person approved.
         (hasOnly(payload, [...downloadFields, "language", "approvedBy"]) &&
           payload.kind === "language" &&

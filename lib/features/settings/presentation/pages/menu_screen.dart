@@ -21,6 +21,7 @@ class MenuScreen extends StatelessWidget {
     required this.onLeftHanded,
     required this.isNotKept,
     required this.onAlerts,
+    required this.onMaps,
     required this.onPrivacy,
     required this.onReadiness,
     required this.onAccess,
@@ -36,6 +37,9 @@ class MenuScreen extends StatelessWidget {
 
   /// Null when this version cannot receive alerts.
   final VoidCallback? onAlerts;
+
+  /// Null when this version cannot load maps.
+  final VoidCallback? onMaps;
   final VoidCallback onPrivacy;
   final VoidCallback onReadiness;
 
@@ -62,6 +66,13 @@ class MenuScreen extends StatelessWidget {
                 title: texts.navAlerts,
                 details: [texts.menuAlertsNote],
                 onTap: onAlerts,
+              ),
+            if (onMaps != null)
+              SignRow(
+                icon: RescueIcons.map,
+                title: texts.mapsTitle,
+                details: [texts.mapsSubtitle],
+                onTap: onMaps,
               ),
             SignRow(
               icon: RescueIcons.privacy,

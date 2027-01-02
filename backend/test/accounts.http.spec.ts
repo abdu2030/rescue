@@ -178,6 +178,7 @@ describe("accounts and devices over HTTP", () => {
       "POST /api/mobile/account/sign-in",
       "POST /api/mobile/gateway/batch",
       "GET /api/mobile/reference",
+      "GET /api/mobile/downloads/*path",
     ];
     const all = addresses();
     expect(all.map((address) => address.join(" "))).toEqual(

@@ -23,6 +23,7 @@ final guestPages = {
   'Code ${shortCodeFor('inc_sos')}',
   'Add information',
   'Menu',
+  'Offline maps',
   'What this phone keeps',
   'My reports',
   'Is this phone ready?',

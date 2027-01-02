@@ -14,6 +14,7 @@ import '../features/delivery_tracking/delivery_tracking.dart';
 import '../features/diagnostics/diagnostics.dart';
 import '../features/incident_reporting/incident_reporting.dart';
 import '../features/mesh_status/mesh_status.dart';
+import '../features/offline_maps/offline_maps.dart';
 import '../features/public_records/public_records.dart';
 import '../features/server_upload/server_upload.dart';
 import '../features/synchronisation/synchronisation.dart';
@@ -34,6 +35,9 @@ typedef RecordsWay = ({
 /// The way to the organisations of a member, and what waits for them.
 typedef SyncWay = ({SyncServer server, Future<SyncStock> Function() openStock});
 
+/// The way to the files of the maps, and the maps on this phone.
+typedef MapsWay = ({MapSource source, Future<MapStock> Function() openStock});
+
 /// Who is signed in, and what keeps their organisation's data closed.
 typedef AccountWay = ({AccountKeeper keeper, AppLockController lock});
 
@@ -49,6 +53,7 @@ class AppServices {
     required this.openMessageStock,
     this.upload,
     this.records,
+    this.maps,
     this.sync,
     this.account,
     this.closeStorage = _nothing,
@@ -136,6 +141,17 @@ class AppServices {
         ),
         _ => null,
       },
+      maps: switch ((config.apiBaseUri, serverKeys)) {
+        // Only a server that this app believes can say which map is right.
+        (final address?, _?) => (
+          source: HttpMapSource(ServerConnection(address)),
+          openStock: () async {
+            final opened = await storage.open();
+            return StoredMaps(opened.database, directory: opened.mapsDirectory);
+          },
+        ),
+        _ => null,
+      },
       sync: switch ((config.apiBaseUri, serverKeys)) {
         (final address?, final keys?) => (
           server: HttpSyncServer(ServerConnection(address), keys: keys),
@@ -198,6 +214,9 @@ class AppServices {
 
   /// Null when this version knows no server that it could believe.
   final RecordsWay? records;
+
+  /// Null in the same case.
+  final MapsWay? maps;
 
   /// Null in the same case.
   final SyncWay? sync;

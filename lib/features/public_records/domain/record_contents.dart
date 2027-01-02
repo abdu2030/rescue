@@ -35,7 +35,7 @@ final Map<String, String? Function(_Content)> _kinds = {
   PayloadType.dropPoint: (content) =>
       _has(content, _dropPoint) ? 'dropPoint/${content['dropPointId']}' : null,
   PayloadType.download: (content) =>
-      _has(content, _map) || _has(content, _language)
+      isMapOffer(content) || _has(content, _language)
       ? 'download/${content['downloadId']}'
       : null,
 };
@@ -60,11 +60,7 @@ final _number = <String, _Check>{
   'number': _isLike(r'\+?[0-9]{2,15}'),
   'source': _isText(120),
   'isConfirmedByService': (value) => value is bool,
-  'checkedOn': (value) =>
-      value is String &&
-      _day.hasMatch(value) &&
-      // A day that does not exist becomes another one.
-      DateTime.parse('${value}T00:00:00Z').toIso8601String().startsWith(value),
+  'checkedOn': _isDay,
 };
 
 final _dropPoint = <String, _Check>{
@@ -76,9 +72,8 @@ final _dropPoint = <String, _Check>{
   'longitudeE7': _isIn(-1800000000, 1800000000),
 };
 
-final _map = <String, _Check>{
+final _file = <String, _Check>{
   'downloadId': _isId('download'),
-  'kind': (value) => value == 'map',
   'name': _isText(80),
   'version': _isIn(1, 1000000),
   'bytes': _isIn(1, 1099511627776),
@@ -87,8 +82,15 @@ final _map = <String, _Check>{
   'path': (value) => _isText(200)(value) && _path.hasMatch(value! as String),
 };
 
+final _map = <String, _Check>{
+  ..._file,
+  'kind': (value) => value == 'map',
+  'madeOn': _isDay,
+  'endsOn': _isDay,
+};
+
 final _language = <String, _Check>{
-  ..._map,
+  ..._file,
   'kind': (value) => value == 'language',
   'language': _isLike('[a-z]{2,3}'),
   // Nobody may read a safety text that no person approved.
@@ -103,6 +105,17 @@ bool _has(Object? json, Map<String, _Check> fields) =>
     json is Map<String, Object?> &&
     json.length == fields.length &&
     fields.entries.every((field) => field.value(json[field.key]));
+
+bool _isDay(Object? value) =>
+    value is String &&
+    _day.hasMatch(value) &&
+    // A day that does not exist becomes another one.
+    DateTime.parse('${value}T00:00:00Z').toIso8601String().startsWith(value);
+
+/// Whether the content of a download is a map, and not a language.
+bool isMapOffer(Map<String, Object?> content) =>
+    _has(content, _map) &&
+    (content['madeOn']! as String).compareTo(content['endsOn']! as String) < 0;
 
 _Check _isLike(String pattern) {
   final whole = RegExp('^(?:$pattern)\$');

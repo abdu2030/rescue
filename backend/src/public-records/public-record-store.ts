@@ -67,6 +67,17 @@ export class PublicRecordStore {
     );
   }
 
+  /** The messages about all subjects of one kind. */
+  startingWith(start: string): string[] {
+    return this.file
+      .all<{ message: string }>(
+        `SELECT message FROM public_records
+         WHERE message IS NOT NULL AND substr(subject, 1, ?) = ?`,
+        [start.length, start],
+      )
+      .map(({ message }) => message);
+  }
+
   /** Returns false when there is nothing about it. */
   remove(subject: string): boolean {
     const record = this.latest(subject);

@@ -1,1 +1,10 @@
+export 'data/http_map_source.dart' show HttpMapSource;
+export 'data/stored_maps.dart' show StoredMaps;
+export 'domain/map_area.dart';
+export 'domain/map_downloads.dart';
+export 'domain/map_edition.dart';
+export 'domain/map_source.dart';
+export 'domain/map_stock.dart';
+export 'presentation/controllers/maps_controller.dart' show MapsController;
 export 'presentation/pages/map_screen.dart';
+export 'presentation/pages/saved_maps_screen.dart' show SavedMapsScreen;

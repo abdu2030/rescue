@@ -37,6 +37,10 @@ class StorageFolder {
   /// Files of other people. They are not taken over from damaged storage, because
   /// other phones have them too.
   Directory get carriedDirectory => Directory(p.join(root.path, 'carried'));
+
+  /// Maps that somebody saved for the time without internet. Everybody may know
+  /// them, so they are not encrypted.
+  Directory get mapsDirectory => _mapsIn(root);
   File get reserveFile => File(p.join(root.path, 'reserve.bin'));
 
   /// When storage was put aside most recently, or null if there is none.
@@ -89,13 +93,19 @@ class StorageFolder {
     );
 
     // Files first. Without an entry a file does no harm, but not the reverse.
-    for (final row in rows['evidence_variants']!) {
-      final name = p.basename('${row['file_name']}');
-      final file = File(p.join(_evidenceIn(aside).path, name));
-      if (!await file.exists()) continue;
-      await evidenceDirectory.create();
-      await file.rename(p.join(evidenceDirectory.path, name));
+    Future<void> takeOver(String table, Directory from, Directory to) async {
+      for (final row in rows[table]!) {
+        if (row['file_name'] == null) continue;
+        final name = p.basename('${row['file_name']}');
+        final file = File(p.join(from.path, name));
+        if (!await file.exists()) continue;
+        await to.create();
+        await file.rename(p.join(to.path, name));
+      }
     }
+
+    await takeOver('evidence_variants', _evidenceIn(aside), evidenceDirectory);
+    await takeOver('saved_maps', _mapsIn(aside), mapsDirectory);
     final thisNode = await nodeId();
     await database.transaction(() async {
       await _store(database, rows);
@@ -131,6 +141,9 @@ class StorageFolder {
 
   static Directory _evidenceIn(Directory directory) =>
       Directory(p.join(directory.path, 'evidence'));
+
+  static Directory _mapsIn(Directory directory) =>
+      Directory(p.join(directory.path, 'maps'));
 }
 
 /// Whether the file itself is damaged. A full phone, for example, is not that.
@@ -177,6 +190,8 @@ const _tables = [
   // knows it. The server sends that again. With only one of the two, something
   // would be missing for ever.
   'sync_commands',
+  // Without internet nobody could load them again.
+  'saved_maps',
 ];
 
 typedef _Row = Map<String, Object?>;
