@@ -59,6 +59,9 @@ What happened and how far a report came are two things, so they have two signs. 
 | Several places | A round sign with a number. Everything else is square |
 | Your own position | A blue point with a white ring, as on other maps |
 
+- A place is never shown without its accuracy and age: "Within about 18 m. 4 min ago (14:14)".
+- A green sign next to a position means that it is there, not that it is right. A position that is missing has a yellow sign and one button that helps.
+- On the page of an SOS, the position stands below the answers. It is above them only when the person has to do something, so that nothing pushes the questions away.
 - Under 30 days the age of the map is a quiet line. After that it is a warning.
 - `map_style_test.dart` calculates the contrast of names on every ground, at least 4.5:1. They also have an edge.
 

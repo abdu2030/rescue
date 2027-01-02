@@ -289,6 +289,7 @@ class _RescueShellState extends State<RescueShell> {
     activeSos: ActiveSosBand(
       openTracking: widget.services.openTracking,
       phone: widget.phoneStatus,
+      position: _positionTools,
     ),
     callRow: _callRow(_open),
     alerts: _withRecords(
@@ -389,6 +390,7 @@ class _RescueShellState extends State<RescueShell> {
   Widget _reports() => ReportsScreen(
     openTracking: widget.services.openTracking,
     onContinueReport: (draftId) => _openReportFlow(draftId: draftId),
+    position: _positionTools,
   );
 
   Future<void> _open(Widget screen) async {
@@ -519,15 +521,30 @@ class _RescueShellState extends State<RescueShell> {
   void _openPrivacy() {
     const policy = EvidencePolicy();
     _open(
-      PrivacyPage(
-        keepsDraftsFor: policy.unfinishedDraftLifetime,
-        keepsFilesFor: policy.closedReportEvidenceLifetime,
-        hasAlerts: widget.records != null,
-        hasAccounts: widget.account != null,
-        onMyReports: _openMyReports,
+      ListenableBuilder(
+        listenable: widget.settings,
+        builder: (context, _) => PrivacyPage(
+          keepsDraftsFor: policy.unfinishedDraftLifetime,
+          keepsFilesFor: policy.closedReportEvidenceLifetime,
+          hasAlerts: widget.records != null,
+          hasAccounts: widget.account != null,
+          sosPosition: widget.settings.sosPosition,
+          onSosPosition: _openSosPosition,
+          onMyReports: _openMyReports,
+        ),
       ),
     );
   }
+
+  void _openSosPosition() => _open(
+    ListenableBuilder(
+      listenable: widget.settings,
+      builder: (context, _) => SosPositionPage(
+        choice: widget.settings.sosPosition,
+        onChoice: widget.settings.giveInSos,
+      ),
+    ),
+  );
 
   void _openReadiness() => _open(
     ReadinessScreen(
@@ -547,6 +564,8 @@ class _RescueShellState extends State<RescueShell> {
         ),
       },
       onMyReports: _openMyReports,
+      givesPosition: widget.settings.sosPosition != PositionChoice.none,
+      askForPosition: widget.services.device.askForPosition,
       onNearbyPhones: _openNearbyPhones,
     ),
   );
@@ -572,6 +591,8 @@ class _RescueShellState extends State<RescueShell> {
         builder: (context, isSilent, _) => SosScreen(
           openServices: widget.services.reportingStorage.open,
           follow: _follow,
+          position: _positionTools,
+          readPositionChoice: widget.settings.readSosPosition,
           callRow: _callRow(_openTask),
           isSilent: isSilent,
           onSilent: (on) => widget.silentMode.turn(on: on),
@@ -664,6 +685,7 @@ class _RescueShellState extends State<RescueShell> {
     ReportFlowScreen(
       openServices: widget.services.reportingStorage.open,
       follow: _follow,
+      position: _positionTools,
       sosKey: _sosKey(),
       draftId: draftId,
       type: type,

@@ -6,10 +6,13 @@ import '../../../../design_system/components/section_title.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../l10n/texts.dart';
+import '../../../position/position.dart';
 import '../../domain/entities/saved_incident.dart';
 import '../../domain/entities/sos_answer.dart';
+import '../controllers/sos_controller.dart';
 import '../report_texts.dart';
 import 'saved_incident_summary.dart';
+import 'sos_position.dart';
 
 /// What the person can still do after the questions.
 class SosLiveView extends StatefulWidget {
@@ -17,20 +20,18 @@ class SosLiveView extends StatefulWidget {
     super.key,
     required this.incident,
     required this.way,
-    required this.answers,
+    required this.controller,
+    required this.position,
     required this.callRow,
-    required this.onPlace,
-    required this.onAskAgain,
   });
 
   final SavedIncident incident;
 
   /// What is proven about it. Null until that is read.
   final Widget? way;
-  final Iterable<SosAnswer> answers;
+  final SosController controller;
+  final PositionTools position;
   final Widget callRow;
-  final ValueChanged<String> onPlace;
-  final VoidCallback onAskAgain;
 
   @override
   State<SosLiveView> createState() => _SosLiveViewState();
@@ -39,8 +40,7 @@ class SosLiveView extends StatefulWidget {
 class _SosLiveViewState extends State<SosLiveView> {
   late final _place = TextEditingController(text: _savedPlace);
 
-  String get _savedPlace =>
-      widget.answers.whereType<WhereYouAre>().firstOrNull?.place ?? '';
+  String get _savedPlace => widget.controller.place.words.trim();
 
   @override
   void initState() {
@@ -63,6 +63,16 @@ class _SosLiveViewState extends State<SosLiveView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionTitle(texts.sosWhere),
+        if (widget.controller.search case final search?) ...[
+          PositionPart(
+            search: search,
+            tools: widget.position,
+            canWithhold: false,
+            told: widget.controller.place.position,
+            title: sosPositionTitle(texts, widget.controller),
+          ),
+          const SizedBox(height: RescueSpace.edge),
+        ],
         LabelledField(
           label: texts.placeLabel,
           field: TextField(
@@ -100,7 +110,7 @@ class _SosLiveViewState extends State<SosLiveView> {
           }, questionIcon(question)),
         const SizedBox(height: RescueSpace.m),
         OutlinedButton.icon(
-          onPressed: widget.onAskAgain,
+          onPressed: widget.controller.askAgain,
           icon: const Icon(RescueIcons.edit),
           label: Text(texts.questionsAgain),
         ),
@@ -117,10 +127,10 @@ class _SosLiveViewState extends State<SosLiveView> {
 
   void _savePlace() {
     FocusScope.of(context).unfocus();
-    widget.onPlace(_place.text.trim());
+    widget.controller.describePlace(_place.text.trim());
   }
 
-  SosAnswer? _answerTo(SosQuestion question) => widget.answers
+  SosAnswer? _answerTo(SosQuestion question) => widget.controller.answers
       .where(
         (answer) => switch (question) {
           SosQuestion.whatHappened => answer is WhatHappened,

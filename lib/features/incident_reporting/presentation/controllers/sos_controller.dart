@@ -2,6 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../../core/position/position.dart';
+import '../../../../core/protocol/incident_payload.dart';
+import '../../../position/domain/position_choice.dart';
+import '../../../position/domain/position_finder.dart';
 import '../../domain/entities/saved_incident.dart';
 import '../../domain/entities/sos_answer.dart';
 import '../../domain/incident_reporting_services.dart';
@@ -25,11 +29,20 @@ class SosController extends ChangeNotifier {
   SosController({
     required Future<IncidentReportingServices> Function() openServices,
     required String languageCode,
+    required PositionFinder positions,
+    required Future<PositionChoice> Function() readPositionChoice,
   }) : _openServices = openServices,
-       _languageCode = languageCode;
+       _languageCode = languageCode,
+       _positions = positions,
+       _readPositionChoice = readPositionChoice;
+
+  /// Longer than for a report. Nobody may find the person without it.
+  static const _patience = Duration(minutes: 2);
 
   final Future<IncidentReportingServices> Function() _openServices;
   final String _languageCode;
+  final PositionFinder _positions;
+  final Future<PositionChoice> Function() _readPositionChoice;
 
   SosOutbox? _outbox;
   SavedIncident? _incident;
@@ -43,6 +56,7 @@ class SosController extends ChangeNotifier {
   final _answers = <Type, SosAnswer>{};
   final _notStored = <SosAnswer>[];
   Future<void>? _storing;
+  PositionSearch? _search;
   bool _answerFailed = false;
   bool _isDisposed = false;
 
@@ -70,6 +84,17 @@ class SosController extends ChangeNotifier {
   /// True while an answer is not stored on this phone.
   bool get answerFailed => _answerFailed;
 
+  /// What the SOS says about the place, once [isPlaceStored].
+  ReportedPlace get place => switch (_answers[WhereYouAre]) {
+    WhereYouAre(:final place) => place,
+    _ => _incident?.place ?? const ReportedPlace(),
+  };
+
+  bool get isPlaceStored => !_notStored.any((it) => it is WhereYouAre);
+
+  /// Null until the SOS is saved.
+  PositionSearch? get search => _search;
+
   /// Stores a new SOS. Called at once, and again when the person retries.
   Future<void> save() async {
     _changeFailed = false;
@@ -78,17 +103,75 @@ class SosController extends ChangeNotifier {
     _answers.clear();
     _notStored.clear();
     _answerFailed = false;
+    _search?.dispose();
+    _search = null;
     _set(SosStage.saving);
     try {
       final outbox = (await _openServices()).sos;
       if (outbox == null) throw StateError('Encrypted storage is unavailable.');
-      final incident = await outbox.save(languageCode: _languageCode);
+      final incident = await outbox.save(
+        languageCode: _languageCode,
+        findPlace: _knownPlace,
+      );
       _outbox = outbox;
       _incident = incident;
       _startCountdown(incident.waitsFor);
     } on Object {
-      _set(SosStage.notSaved);
+      return _set(SosStage.notSaved);
     }
+    await _findPosition();
+  }
+
+  Future<ReportedPlace> _knownPlace() async =>
+      switch (await _readPositionChoice()) {
+        PositionChoice.none => const ReportedPlace(isWithheld: true),
+        final choice => ReportedPlace(
+          position: await _positions.lastKnown(
+            isRough: choice == PositionChoice.roughly,
+          ),
+        ),
+      };
+
+  /// Android's own question would cover the SOS. So it waits for a button.
+  Future<void> _findPosition() async {
+    final choice = await _readPositionChoice();
+    if (_isDisposed || !_isOpen || _search != null) return;
+    final search = _search = _positions.search(
+      start: place,
+      patience: _patience,
+      onChanged: () {
+        _tellPosition();
+        _set(_stage);
+      },
+    );
+    choice == PositionChoice.none
+        ? search.withhold()
+        : await search.measure(choice, asks: false);
+  }
+
+  bool get _isOpen => _stage == SosStage.waiting || _stage == SosStage.ready;
+
+  void _tellPosition({bool isLast = false}) {
+    final found = _search?.position;
+    if (found == null || _isChanging || !_isOpen) return;
+    if (_isNews(found, isLast: isLast || !_search!.isRunning)) {
+      _keep(WhereYouAre(place.withPosition(found)));
+    }
+  }
+
+  /// Each one is a signed message of its own. So small steps do not count.
+  bool _isNews(Position found, {required bool isLast}) {
+    final told = place.position;
+    if (told == null ||
+        !told.isMeasured ||
+        !found.isMeasured ||
+        told.isRounded != found.isRounded) {
+      return found != told;
+    }
+    return found.capturedAt.difference(told.capturedAt) >
+            PositionFinder.recent ||
+        found.accuracyMeters * (isLast ? 2 : 4) <= told.accuracyMeters ||
+        isLast && !found.meansSameAs(told);
   }
 
   /// Shows the next question at once. The answer is stored meanwhile.
@@ -108,7 +191,8 @@ class SosController extends ChangeNotifier {
     _set(_stage);
   }
 
-  void tellPlace(String place) => _keep(WhereYouAre(place));
+  void describePlace(String words) =>
+      _keep(WhereYouAre(place.withWords(words)));
 
   Future<void> storeAgain() => _store();
 
@@ -128,6 +212,9 @@ class SosController extends ChangeNotifier {
 
   @override
   void dispose() {
+    // The best until now. Nothing measures for an SOS without its page.
+    _tellPosition(isLast: true);
+    _search?.dispose();
     _isDisposed = true;
     _countdown?.cancel();
     super.dispose();
@@ -180,6 +267,7 @@ class SosController extends ChangeNotifier {
       _changeFailed = !mayFail;
     }
     _isChanging = false;
+    _tellPosition();
     _set(_stage);
   }
 
@@ -197,6 +285,7 @@ class SosController extends ChangeNotifier {
   void _finish(SosStage stage) {
     _countdown?.cancel();
     _stage = stage;
+    if (!_isOpen) _search?.dispose();
   }
 
   void _set(SosStage stage) {

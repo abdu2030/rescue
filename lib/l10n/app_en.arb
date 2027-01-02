@@ -806,11 +806,6 @@
     "description": "Steps of a new report",
     "x-safety": true
   },
-  "placeNoPositionNote": "This version cannot read the position of your phone. Describe the place so that people can find it.",
-  "@placeNoPositionNote": {
-    "description": "Steps of a new report",
-    "x-safety": true
-  },
   "placeLabel": "Place or landmark",
   "@placeLabel": {
     "description": "Steps of a new report",

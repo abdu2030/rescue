@@ -32,6 +32,8 @@ String diagnosticReport(
     'Charging': _yesNo(device.isCharging),
     'Internet': device.internet?.name,
     'Microphone allowed': _yesNo(device.canRecordSound),
+    // Never a position, only whether the app could find one.
+    'Finding the position': device.position?.name,
     'Nearby phones': _nearby(nearby),
     'Server': _server(server),
     'Can save reports': _yesNo(status.canSave),

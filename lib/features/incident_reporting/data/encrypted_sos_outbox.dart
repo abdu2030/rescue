@@ -22,7 +22,10 @@ class EncryptedSosOutbox implements SosOutbox {
   final DateTime Function() _clock;
 
   @override
-  Future<SavedIncident> save({required String languageCode}) async {
+  Future<SavedIncident> save({
+    required String languageCode,
+    required Future<ReportedPlace> Function() findPlace,
+  }) async {
     // First of all, so that closing the app from here on cannot lose it.
     final stored = await _outbox.storeUnsigned(
       payloadType: PayloadType.sosCreated,
@@ -30,20 +33,35 @@ class EncryptedSosOutbox implements SosOutbox {
       details: sosDetails(capturedAt: _clock(), languageCode: languageCode),
       holdFor: sosCancelWindow,
     );
-    // An SOS never waits long for the battery level. It is saved without it.
-    final device = await _readDevice().timeout(
-      const Duration(milliseconds: 300),
-      onTimeout: () => const DeviceReading(),
-    );
+    final (device, place) = await (
+      _soon(_readDevice, orElse: const DeviceReading()),
+      _soon(findPlace, orElse: const ReportedPlace()),
+    ).wait;
     final queued = await _outbox.queueStored(
       stored,
-      moreDetails: {'batteryPercent': ?device.batteryPercent},
+      moreDetails: {
+        'batteryPercent': ?device.batteryPercent,
+        'location': place.toJson(),
+      },
     );
     return savedIncident(
       queued,
       isExercise: _outbox.isExercise,
       batteryPercent: device.batteryPercent,
+      place: place,
     );
+  }
+
+  /// An SOS never waits long for something that is good to know.
+  static Future<T> _soon<T>(
+    Future<T> Function() read, {
+    required T orElse,
+  }) async {
+    try {
+      return await read().timeout(const Duration(milliseconds: 300));
+    } on Object {
+      return orElse;
+    }
   }
 
   @override
@@ -69,9 +87,11 @@ SavedIncident savedIncident(
   QueuedIncident queued, {
   required bool isExercise,
   int? batteryPercent,
+  ReportedPlace place = const ReportedPlace(),
 }) => SavedIncident(
   incidentId: queued.incidentId,
   waitsFor: queued.waitsFor,
   isExercise: isExercise,
   batteryPercent: batteryPercent,
+  place: place,
 );

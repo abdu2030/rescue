@@ -1,10 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:rescue/l10n/report_travel.dart';
-import 'package:rescue/l10n/texts.dart';
 import 'package:rescue/design_system/components/sign_row.dart';
 import 'package:rescue/features/diagnostics/diagnostics.dart';
 import 'package:rescue/features/server_upload/server_upload.dart';
+import 'package:rescue/l10n/report_travel.dart';
+import 'package:rescue/l10n/texts.dart';
 import 'package:rescue_device/device_reading.dart';
 
 import '../../../support/fake_phone_diagnostics.dart';
@@ -14,6 +14,8 @@ void main() {
   late PhoneStatusController controller;
   var openedReports = 0;
   var openedNearby = 0;
+  var givesPosition = true;
+  var answer = PositionAccess.ready;
 
   Future<void> open(
     WidgetTester tester, [
@@ -37,6 +39,8 @@ void main() {
         home: ReportTravelScope(
           travel: travel,
           child: ReadinessScreen(
+            givesPosition: givesPosition,
+            askForPosition: () async => answer,
             controller: controller,
             readNearby: nearbyStatus,
             readServer: () => server,
@@ -111,6 +115,77 @@ void main() {
     ]);
     await tester.tap(find.text('Open my reports'));
     expect(openedReports, 1);
+  });
+
+  group('the position', () {
+    Future<void> openWith(WidgetTester tester, PositionAccess access) =>
+        open(tester, phoneStatus(device: DeviceReading(position: access)));
+
+    for (final (access, text, label, page) in [
+      (
+        PositionAccess.onlyRoughly,
+        'Android gives this app only a rough position',
+        'Open app permissions',
+        SettingsPage.app,
+      ),
+      (
+        PositionAccess.off,
+        'Location is off on this phone',
+        'Open location settings',
+        SettingsPage.position,
+      ),
+    ]) {
+      testWidgets('leads to the right settings: ${access.name}', (
+        tester,
+      ) async {
+        await openWith(tester, access);
+        expect(find.textContaining(text), findsOneWidget);
+        await tester.ensureVisible(find.text(label));
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+        expect(diagnostics.opened, [page]);
+      });
+    }
+
+    testWidgets('can be allowed here, before any emergency', (tester) async {
+      answer = PositionAccess.ready;
+      await openWith(tester, PositionAccess.needsPermission);
+      diagnostics.status = phoneStatus();
+      await tester.tap(find.text('Allow it'));
+      await tester.pumpAndSettle();
+      expect(diagnostics.opened, isEmpty);
+      expect(
+        find.text('The app may find your position for it.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('leads to the settings when Android does not ask any more', (
+      tester,
+    ) async {
+      answer = PositionAccess.blocked;
+      await openWith(tester, PositionAccess.needsPermission);
+      await tester.tap(find.text('Allow it'));
+      await tester.pumpAndSettle();
+      expect(diagnostics.opened, [SettingsPage.app]);
+    });
+
+    testWidgets('is no question for somebody who gives none', (tester) async {
+      givesPosition = false;
+      addTearDown(() => givesPosition = true);
+      await openWith(tester, PositionAccess.off);
+      expect(find.text('Can an SOS say where you are?'), findsNothing);
+    });
+
+    testWidgets('of a phone without one cannot be repaired', (tester) async {
+      await openWith(tester, PositionAccess.missing);
+      expect(
+        find.textContaining('This phone cannot measure its position'),
+        findsOneWidget,
+      );
+      expect(find.text('Allow it'), findsNothing);
+      expect(find.text('Open location settings'), findsNothing);
+    });
   });
 
   testWidgets('says what phones nearby can do in this version', (tester) async {
@@ -222,7 +297,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('Not known'), findsNWidgets(4));
+    expect(find.text('Not known'), findsNWidgets(5));
     expect(find.text('Not everything could be checked'), findsOneWidget);
     expect(find.text('This phone is ready'), findsNothing);
   });

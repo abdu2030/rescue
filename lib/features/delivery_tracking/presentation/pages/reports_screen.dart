@@ -13,6 +13,7 @@ import '../../../../design_system/tokens/rescue_tone.dart';
 import '../../../../l10n/report_travel.dart';
 import '../../../../l10n/texts.dart';
 import '../../../../l10n/time_text.dart';
+import '../../../position/position.dart';
 import '../../domain/entities/tracked_incident.dart';
 import '../../domain/incident_tracking.dart';
 import '../controllers/reports_controller.dart';
@@ -25,6 +26,7 @@ class ReportsScreen extends StatefulWidget {
     super.key,
     required this.openTracking,
     required this.onContinueReport,
+    required this.position,
     this.clock = DateTime.now,
   });
 
@@ -32,6 +34,7 @@ class ReportsScreen extends StatefulWidget {
 
   /// Gets the id of the unfinished report.
   final ValueChanged<String> onContinueReport;
+  final PositionTools position;
   final DateTime Function() clock;
 
   @override
@@ -175,6 +178,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
         builder: (_) => ReportPage(
           controller: _controller,
           incidentId: incident.incidentId,
+          position: widget.position,
           clock: widget.clock,
         ),
       ),

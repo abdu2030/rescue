@@ -23,19 +23,29 @@ String readinessQuestion(RescueLocalizations texts, ReadinessTopic topic) =>
       ReadinessTopic.battery => texts.readinessBattery,
       ReadinessTopic.waiting => texts.readinessWaiting,
       ReadinessTopic.internet => texts.readinessInternet,
+      ReadinessTopic.position => texts.readinessPosition,
       ReadinessTopic.microphone => texts.readinessMicrophone,
     };
 
-/// The button that leads to the solution of a "no".
-String readinessFix(RescueLocalizations texts, ReadinessTopic topic) =>
-    switch (topic) {
-      ReadinessTopic.saving => texts.tryAgain,
-      ReadinessTopic.space => texts.fixSpace,
-      ReadinessTopic.battery => texts.fixBattery,
-      ReadinessTopic.waiting => texts.fixWaiting,
-      ReadinessTopic.internet => texts.fixInternet,
-      ReadinessTopic.microphone => texts.openPermissions,
-    };
+/// The button that leads to the solution of a "no". Null when there is none.
+String? readinessFix(
+  RescueLocalizations texts,
+  ReadinessTopic topic,
+  DeviceReading device,
+) => switch (topic) {
+  ReadinessTopic.saving => texts.tryAgain,
+  ReadinessTopic.space => texts.fixSpace,
+  ReadinessTopic.battery => texts.fixBattery,
+  ReadinessTopic.waiting => texts.fixWaiting,
+  ReadinessTopic.internet => texts.fixInternet,
+  ReadinessTopic.position => switch (device.position) {
+    PositionAccess.missing => null,
+    PositionAccess.off => texts.positionOpenSettings,
+    PositionAccess.needsPermission => texts.positionAllow,
+    _ => texts.openPermissions,
+  },
+  ReadinessTopic.microphone => texts.openPermissions,
+};
 
 String readinessExplanation(
   RescueLocalizations texts,
@@ -63,6 +73,14 @@ String readinessExplanation(
       InternetAccess.working => texts.internetYes,
       InternetAccess.unconfirmed => texts.internetNoAccess,
       _ => texts.internetNo,
+    },
+    ReadinessTopic.position => switch (device.position!) {
+      PositionAccess.ready => texts.positionYes,
+      PositionAccess.onlyRoughly => texts.positionOnlyRough,
+      PositionAccess.needsPermission => texts.positionNotAllowed,
+      PositionAccess.blocked => texts.positionBlocked,
+      PositionAccess.off => texts.positionOff,
+      PositionAccess.missing => texts.positionMissing,
     },
     ReadinessTopic.microphone =>
       isReady ? texts.microphoneYes : texts.microphoneNo,

@@ -1,14 +1,16 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:rescue/l10n/report_travel.dart';
+import 'package:rescue/core/position/map_point.dart';
 import 'package:rescue/core/protocol/incident_payload.dart';
 import 'package:rescue/core/protocol/receipt_state.dart';
 import 'package:rescue/features/delivery_tracking/delivery_tracking.dart';
 import 'package:rescue/features/diagnostics/diagnostics.dart';
 import 'package:rescue/features/server_upload/server_upload.dart';
+import 'package:rescue/l10n/report_travel.dart';
 import 'package:rescue_device/device_reading.dart';
 
 import '../support/fake_phone_diagnostics.dart';
+import '../support/fake_positions.dart';
 import '../support/screen_picture.dart';
 import '../support/tracking_fakes.dart';
 
@@ -43,7 +45,14 @@ void main() {
       details: IncidentDetails(
         typeCode: type,
         urgency: type == null ? null : IncidentUrgency.high,
-        place: 'Low crossing behind the school',
+        place: ReportedPlace(
+          words: 'Low crossing behind the school',
+          position: pinAt(
+            MapPoint(9.0123, 38.7612),
+            accuracyMeters: 44,
+            at: ago(13),
+          ),
+        ),
         description: 'The water rises fast.',
         peopleAffected: 3,
         hasInjuredOrTrapped: true,
@@ -59,6 +68,7 @@ void main() {
       body: ReportsScreen(
         openTracking: () async => tracking,
         onContinueReport: (_) {},
+        position: positionTools(FakePositionReader(), clock: () => now),
         clock: () => now,
       ),
     );
@@ -304,6 +314,7 @@ void main() {
         batteryPercent: 9,
         isCharging: false,
         internet: InternetAccess.none,
+        position: PositionAccess.needsPermission,
         canRecordSound: false,
       ),
       stored: const StoredStatus(
@@ -322,6 +333,8 @@ void main() {
         ReportTravelScope(
           travel: ReportTravel.inPractice,
           child: ReadinessScreen(
+            givesPosition: true,
+            askForPosition: () async => PositionAccess.ready,
             controller: PhoneStatusController(FakePhoneDiagnostics(status)),
             readNearby: nearbyStatus,
             readServer: () => serverStatus(

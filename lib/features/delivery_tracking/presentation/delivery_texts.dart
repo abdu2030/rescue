@@ -6,6 +6,7 @@ import '../../../core/protocol/receipt_state.dart';
 import '../../../design_system/components/sign_row.dart';
 import '../../../design_system/tokens/rescue_icons.dart';
 import '../../../design_system/tokens/rescue_tone.dart';
+import '../../../l10n/position_text.dart';
 import '../../../l10n/report_travel.dart';
 import '../../../l10n/texts.dart';
 import '../domain/entities/tracked_incident.dart';
@@ -176,16 +177,18 @@ String fieldQuestion(RescueLocalizations texts, IncidentField field) =>
 
 /// What the person said. Only for a field that is not unsaid.
 String fieldAnswer(
-  RescueLocalizations texts,
+  BuildContext context,
   IncidentDetails details,
   IncidentField field,
+  DateTime now,
 ) {
+  final texts = context.texts;
   String yesOrNo(bool value) => value ? texts.yes : texts.no;
   return switch (field) {
     IncidentField.type => texts.incidentType(details.typeCode!),
     IncidentField.urgency => texts.urgency(details.urgency!.name),
     IncidentField.mobility => texts.mobility(details.mobility!.name),
-    IncidentField.place => details.place,
+    IncidentField.place => placeLines(context, details.place, now).join('\n'),
     IncidentField.description => details.description,
     IncidentField.peopleAffected =>
       details.isPeopleMinimum

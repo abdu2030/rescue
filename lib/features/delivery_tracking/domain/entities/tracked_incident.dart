@@ -10,7 +10,7 @@ class IncidentDetails {
     this.typeCode,
     this.urgency,
     this.mobility,
-    this.place = '',
+    this.place = const ReportedPlace(),
     this.description = '',
     this.peopleAffected,
     this.isPeopleMinimum = false,
@@ -27,7 +27,7 @@ class IncidentDetails {
 
   /// Only an SOS asks for it.
   final PersonMobility? mobility;
-  final String place;
+  final ReportedPlace place;
   final String description;
   final int? peopleAffected;
 
@@ -41,7 +41,7 @@ class IncidentDetails {
     String? typeCode,
     IncidentUrgency? urgency,
     PersonMobility? mobility,
-    String? place,
+    ReportedPlace? place,
     String? description,
     int? peopleAffected,
     bool? isPeopleMinimum,
@@ -66,7 +66,7 @@ class IncidentDetails {
     IncidentField.type => typeCode == null,
     IncidentField.urgency => urgency == null,
     IncidentField.mobility => mobility == null,
-    IncidentField.place => place.isEmpty,
+    IncidentField.place => place.isUnsaid,
     IncidentField.description => description.isEmpty,
     IncidentField.peopleAffected => peopleAffected == null,
     IncidentField.injuredOrTrapped => hasInjuredOrTrapped == null,
@@ -79,7 +79,7 @@ class IncidentDetails {
     if (typeCode != other.typeCode) IncidentField.type,
     if (urgency != other.urgency) IncidentField.urgency,
     if (mobility != other.mobility) IncidentField.mobility,
-    if (place.trim() != other.place.trim()) IncidentField.place,
+    if (place != other.place) IncidentField.place,
     if (description.trim() != other.description.trim())
       IncidentField.description,
     if (peopleAffected != other.peopleAffected) IncidentField.peopleAffected,

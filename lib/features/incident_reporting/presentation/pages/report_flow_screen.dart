@@ -5,6 +5,7 @@ import '../../../../design_system/components/age_builder.dart';
 import '../../../../design_system/components/rescue_app_bar.dart';
 import '../../../../design_system/components/touch_pause.dart';
 import '../../../../l10n/texts.dart';
+import '../../../position/position.dart';
 import '../../domain/incident_reporting_services.dart';
 import '../controllers/evidence_controller.dart';
 import '../controllers/incident_report_controller.dart';
@@ -24,6 +25,7 @@ class ReportFlowScreen extends StatefulWidget {
     super.key,
     required this.openServices,
     required this.follow,
+    required this.position,
     required this.sosKey,
     this.draftId,
     this.type,
@@ -35,6 +37,7 @@ class ReportFlowScreen extends StatefulWidget {
 
   /// Tells what is proven about the report once it is saved.
   final FollowIncident follow;
+  final PositionTools position;
 
   /// An SOS is possible at every step. The report stays as it is.
   final Widget sosKey;
@@ -110,14 +113,15 @@ class _ReportFlowScreenState extends State<ReportFlowScreen> {
             onSelected: controller.selectType,
           ),
           ReportStep.place => PlaceStep(
-            place: draft.placeDescription,
-            onPlace: controller.updatePlaceDescription,
+            controller: controller,
+            tools: widget.position,
           ),
           ReportStep.review => AgeBuilder(
             builder: (_) => ReviewStep(
               draft: draft,
               attachments: _evidence?.attachments ?? const [],
               isUnfinished: controller.isRestored,
+              isFindingPosition: controller.search.isRunning,
               now: widget.clock(),
               onQuestion: _ask,
               onVisibility: _askWhoMayRead,
@@ -128,7 +132,7 @@ class _ReportFlowScreenState extends State<ReportFlowScreen> {
         bottom: switch (controller.step) {
           ReportStep.kind => Text(texts.typeNext),
           ReportStep.place => _button(
-            draft.placeDescription.trim().isEmpty
+            draft.place.isUnsaid && !controller.search.isRunning
                 ? texts.placeDoNotKnow
                 : texts.reportNext,
             controller.finishPlace,
@@ -160,6 +164,7 @@ class _ReportFlowScreenState extends State<ReportFlowScreen> {
 
     final controller = IncidentReportController(
       autosaveStore: services.drafts,
+      positions: widget.position.finder,
       draftId: widget.draftId,
       type: widget.type,
       clock: widget.clock,
@@ -189,6 +194,7 @@ class _ReportFlowScreenState extends State<ReportFlowScreen> {
         question: question,
         controller: _controller!,
         evidence: _evidence,
+        position: widget.position,
         sosKey: widget.sosKey,
       ),
     );

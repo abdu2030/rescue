@@ -93,7 +93,7 @@ class StoredIncidentTracking implements IncidentTracking {
           'peopleAffectedIsMinimum': false,
         for (final field in fields)
           _fieldNames[field]!: switch (field) {
-            IncidentField.place => describedLocation(corrected.place),
+            IncidentField.place => corrected.place.toJson(),
             IncidentField.description => corrected.description.trim(),
             IncidentField.type => corrected.typeCode,
             IncidentField.urgency => corrected.urgency?.name,
@@ -254,12 +254,7 @@ IncidentDetails _apply(IncidentDetails details, Map<String, Object?> changes) =>
       typeCode: changes['incidentType'] as String?,
       urgency: IncidentUrgency.values.asNameMap()[changes['urgency']],
       mobility: PersonMobility.values.asNameMap()[changes['mobility']],
-      place: switch (changes['location']) {
-        {'source': 'reporterDescription', 'description': final String place} =>
-          place,
-        {'source': 'unknown'} => '',
-        _ => null,
-      },
+      place: ReportedPlace.read(changes['location']),
       description: changes['description'] as String?,
       peopleAffected: changes['peopleAffected'] as int?,
       isPeopleMinimum: changes['peopleAffectedIsMinimum'] as bool?,

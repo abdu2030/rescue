@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/security/device_identity.dart';
+import '../features/position/position.dart';
 
 /// How the person wants to use the app on this phone.
 ///
@@ -13,6 +14,7 @@ class AppSettings extends ChangeNotifier {
   static const _handKey = 'rescuemesh.settings.hand';
   static const _searchKey = 'rescuemesh.settings.search';
   static const _dataKey = 'rescuemesh.settings.data';
+  static const _sosPositionKey = 'rescuemesh.settings.sosPosition';
   static const _left = 'left';
   static const _right = 'right';
   static const _on = 'on';
@@ -23,6 +25,8 @@ class AppSettings extends ChangeNotifier {
   bool _isLeftHanded = false;
   bool? _searchesForPhones;
   bool _usesLittleData = false;
+  PositionChoice _sosPosition = PositionChoice.exact;
+  Future<void>? _loading;
   bool _isNotKept = false;
 
   /// The keys of what the person chose before [load] was complete.
@@ -42,20 +46,37 @@ class AppSettings extends ChangeNotifier {
   /// sent.
   bool get usesLittleData => _usesLittleData;
 
+  /// How exactly an SOS says where the person is.
+  PositionChoice get sosPosition => _sosPosition;
+
+  /// As [sosPosition], for an SOS in the first moment of the app. Nobody who chose
+  /// to give no position may give one because the phone was slow.
+  Future<PositionChoice> readSosPosition() async {
+    await _loading;
+    return _sosPosition;
+  }
+
   /// True when the last choice is lost as soon as the app closes.
   bool get isNotKept => _isNotKept;
 
-  Future<void> load() async {
+  Future<void> load() => _loading ??= _load();
+
+  Future<void> _load() async {
     try {
       final display = await _store.read(_displayKey);
       final hand = await _store.read(_handKey);
       final search = await _store.read(_searchKey);
       final data = await _store.read(_dataKey);
+      final position = await _store.read(_sosPositionKey);
       if (!_changed.contains(_displayKey)) {
         _display = ThemeMode.values.asNameMap()[display] ?? _display;
       }
       if (!_changed.contains(_handKey)) _isLeftHanded = hand == _left;
       if (!_changed.contains(_dataKey)) _usesLittleData = data == _on;
+      if (!_changed.contains(_sosPositionKey)) {
+        _sosPosition =
+            PositionChoice.values.asNameMap()[position] ?? _sosPosition;
+      }
       _searchesForPhones ??= search != _off;
     } on Object {
       _searchesForPhones ??= true;
@@ -81,6 +102,11 @@ class AppSettings extends ChangeNotifier {
   Future<void> useLittleData({required bool isOn}) {
     _usesLittleData = isOn;
     return _keep(_dataKey, isOn ? _on : _off);
+  }
+
+  Future<void> giveInSos(PositionChoice position) {
+    _sosPosition = position;
+    return _keep(_sosPositionKey, position.name);
   }
 
   Future<void> _keep(String key, String value) async {

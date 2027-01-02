@@ -12,6 +12,7 @@ const readyDevice = DeviceReading(
   isCharging: false,
   internet: InternetAccess.working,
   canRecordSound: true,
+  position: PositionAccess.ready,
   appVersion: '1.0.0',
   systemVersion: 'Android 14',
   model: 'SM-E135F',

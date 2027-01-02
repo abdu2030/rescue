@@ -542,10 +542,6 @@ class RescueLocalizationsEn extends RescueLocalizations {
   String get placeHeading => 'Where is it?';
 
   @override
-  String get placeNoPositionNote =>
-      'This version cannot read the position of your phone. Describe the place so that people can find it.';
-
-  @override
   String get placeLabel => 'Place or landmark';
 
   @override

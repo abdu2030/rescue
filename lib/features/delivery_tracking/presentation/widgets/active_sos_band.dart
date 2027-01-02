@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../design_system/components/sos_band.dart';
 import '../../../../l10n/texts.dart';
+import '../../../position/position.dart';
 import '../../domain/entities/tracked_incident.dart';
 import '../../domain/incident_tracking.dart';
 import '../controllers/reports_controller.dart';
@@ -16,6 +17,7 @@ class ActiveSosBand extends StatefulWidget {
     super.key,
     required this.openTracking,
     required this.phone,
+    required this.position,
     this.clock = DateTime.now,
   });
 
@@ -23,6 +25,7 @@ class ActiveSosBand extends StatefulWidget {
 
   /// Announces from time to time that the phone was checked.
   final Listenable phone;
+  final PositionTools position;
   final DateTime Function() clock;
 
   @override
@@ -74,6 +77,7 @@ class _ActiveSosBandState extends State<ActiveSosBand> {
         builder: (_) => ReportPage(
           controller: _reports,
           incidentId: sos.incidentId,
+          position: widget.position,
           clock: widget.clock,
         ),
       ),

@@ -99,6 +99,7 @@ RecordsWay recordsOf(PublicRecords records) {
 
 AppServices guestServices({
   bool hasSos = true,
+  FakeSosOutbox? sos,
   FakeIncidentTracking? tracking,
   FakeMeshTransport? transport,
   MemorySecureStore? settingsStore,
@@ -113,7 +114,7 @@ AppServices guestServices({
   reportingStorage: IncidentReportingStorage(
     openEncrypted: () async => IncidentReportingServices(
       drafts: FakeDraftStore(),
-      sos: FakeSosOutbox(),
+      sos: sos ?? FakeSosOutbox(),
       evidence: EvidenceServices(
         repository: FakeEvidenceRepository(),
         capture: FakeCaptureSource()..photo = null,

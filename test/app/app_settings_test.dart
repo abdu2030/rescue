@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rescue/app/app_settings.dart';
 import 'package:rescue/core/security/device_identity.dart';
+import 'package:rescue/features/position/position.dart';
 
 import '../support/memory_secure_store.dart';
 
@@ -13,6 +16,7 @@ void main() {
     await first.useHand(isLeft: true);
     await first.searchForPhones(isOn: false);
     await first.useLittleData(isOn: true);
+    await first.giveInSos(PositionChoice.roughly);
     expect(first.isNotKept, isFalse);
 
     final second = AppSettings(store);
@@ -21,6 +25,7 @@ void main() {
     expect(second.isLeftHanded, isTrue);
     expect(second.searchesForPhones, isFalse);
     expect(second.usesLittleData, isTrue);
+    expect(second.sosPosition, PositionChoice.roughly);
   });
 
   test('says nothing about the search before it knows the choice', () async {
@@ -40,6 +45,7 @@ void main() {
         {
           'rescuemesh.settings.display': 'purple',
           'rescuemesh.settings.hand': 'both',
+          'rescuemesh.settings.sosPosition': 'everywhere',
         },
       ]) {
         final settings = AppSettings(
@@ -49,6 +55,7 @@ void main() {
         expect(settings.display, ThemeMode.light);
         expect(settings.isLeftHanded, isFalse);
         expect(settings.usesLittleData, isFalse);
+        expect(settings.sosPosition, PositionChoice.exact);
       }
     },
   );
@@ -61,6 +68,15 @@ void main() {
     await settings.showAs(ThemeMode.dark);
     expect(settings.display, ThemeMode.dark);
     expect(settings.isNotKept, isTrue);
+  });
+
+  test('an SOS waits for the choice about its position', () async {
+    final settings = AppSettings(
+      MemorySecureStore()..values['rescuemesh.settings.sosPosition'] = 'none',
+    );
+    unawaited(settings.load());
+    expect(settings.sosPosition, PositionChoice.exact);
+    expect(await settings.readSosPosition(), PositionChoice.none);
   });
 
   test('a choice is not undone by a slow start', () async {

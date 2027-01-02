@@ -1,13 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/protocol/incident_payload.dart';
-import '../../../../design_system/components/rescue_app_bar.dart';
 import '../../../../design_system/components/labelled_field.dart';
 import '../../../../design_system/components/page_scaffold.dart';
+import '../../../../design_system/components/rescue_app_bar.dart';
 import '../../../../design_system/components/section_title.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../l10n/texts.dart';
+import '../../../position/position.dart';
 import '../../domain/entities/tracked_incident.dart';
 import '../delivery_texts.dart';
 import '../widgets/failure_dialog.dart';
@@ -18,6 +19,7 @@ class CorrectionPage extends StatefulWidget {
     super.key,
     required this.incident,
     required this.isAddition,
+    required this.position,
     required this.onSave,
   });
 
@@ -25,6 +27,7 @@ class CorrectionPage extends StatefulWidget {
 
   /// True to say something new, false to change what was said.
   final bool isAddition;
+  final PositionTools position;
 
   /// Throws if the correction could not be stored.
   final Future<void> Function(IncidentDetails corrected) onSave;
@@ -37,7 +40,32 @@ class _CorrectionPageState extends State<CorrectionPage> {
   static const _maxPeople = 999;
 
   late IncidentDetails _details = widget.incident.details;
+  late final PositionSearch _search = widget.position.finder.search(
+    start: _details.place,
+    onChanged: _takePosition,
+  );
   bool _isSaving = false;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  /// What the report says already stays until there is another position.
+  void _takePosition() {
+    final found = _search.position;
+    _set(
+      _details.copyWith(
+        place: _details.place.withPosition(
+          found ?? _before.position,
+          isWithheld: found == null && _before.isWithheld,
+        ),
+      ),
+    );
+  }
+
+  ReportedPlace get _before => widget.incident.details.place;
 
   bool get _hasChanges =>
       widget.incident.details.differences(_details).isNotEmpty;
@@ -75,14 +103,17 @@ class _CorrectionPageState extends State<CorrectionPage> {
     );
   }
 
-  /// The description can always grow.
-  List<IncidentField> get _fields => widget.isAddition
-      ? [
-          ...widget.incident.unsaidFields,
-          if (widget.incident.details.description.isNotEmpty)
-            IncidentField.description,
-        ]
-      : widget.incident.saidFields;
+  /// The description can always grow, and a place has two parts.
+  List<IncidentField> get _fields {
+    if (!widget.isAddition) return widget.incident.saidFields;
+    return [
+      ...widget.incident.unsaidFields,
+      if (!_before.isUnsaid && (!_before.hasWords || _before.position == null))
+        IncidentField.place,
+      if (widget.incident.details.description.isNotEmpty)
+        IncidentField.description,
+    ];
+  }
 
   String _saveText(RescueLocalizations texts) => !widget.isAddition
       ? texts.correctionSave
@@ -133,15 +164,32 @@ class _CorrectionPageState extends State<CorrectionPage> {
           },
           onChanged: (mobility) => _set(_details.copyWith(mobility: mobility)),
         ),
-        IncidentField.place => LabelledField(
-          label: fieldQuestion(texts, field),
-          field: TextFormField(
-            initialValue: _details.place,
-            minLines: 2,
-            maxLines: 4,
-            maxLength: 300,
-            onChanged: (value) => _set(_details.copyWith(place: value)),
-          ),
+        IncidentField.place => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SectionTitle(texts.placeHeading),
+            if (!widget.isAddition || _before.position == null)
+              PositionPart(
+                search: _search,
+                tools: widget.position,
+                canWithhold: false,
+              ),
+            if (!widget.isAddition || !_before.hasWords) ...[
+              const SizedBox(height: RescueSpace.edge),
+              LabelledField(
+                label: fieldQuestion(texts, field),
+                field: TextFormField(
+                  initialValue: _details.place.words,
+                  minLines: 2,
+                  maxLines: 4,
+                  maxLength: 300,
+                  onChanged: (value) => _set(
+                    _details.copyWith(place: _details.place.withWords(value)),
+                  ),
+                ),
+              ),
+            ],
+          ],
         ),
         IncidentField.description => LabelledField(
           label: fieldQuestion(texts, field),

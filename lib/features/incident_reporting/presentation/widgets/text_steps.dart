@@ -5,13 +5,15 @@ import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/components/screen_heading.dart';
 import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../l10n/texts.dart';
+import '../../../position/position.dart';
+import '../controllers/incident_report_controller.dart';
 
-/// Where it is, in the person's own words.
+/// Where it is: a position, the person's own words, or both.
 class PlaceStep extends StatelessWidget {
-  const PlaceStep({super.key, required this.place, required this.onPlace});
+  const PlaceStep({super.key, required this.controller, required this.tools});
 
-  final String place;
-  final ValueChanged<String> onPlace;
+  final IncidentReportController controller;
+  final PositionTools tools;
 
   @override
   Widget build(BuildContext context) {
@@ -19,21 +21,23 @@ class PlaceStep extends StatelessWidget {
     return RescuePageScaffold(
       children: [
         ScreenHeading(texts.placeHeading),
+        const SizedBox(height: RescueSpace.m),
+        PositionPart(search: controller.search, tools: tools),
         const SizedBox(height: RescueSpace.edge),
         LabelledField(
           label: texts.placeLabel,
           field: TextFormField(
-            initialValue: place,
+            initialValue: controller.draft.place.words,
             minLines: 2,
             maxLines: 4,
             maxLength: 300,
             decoration: InputDecoration(hintText: texts.placeExample),
             textInputAction: TextInputAction.newline,
-            onChanged: onPlace,
+            onChanged: controller.describePlace,
           ),
         ),
         const SizedBox(height: RescueSpace.s),
-        Text(texts.placeNoPositionNote),
+        Text(texts.placeWordsNote),
       ],
     );
   }

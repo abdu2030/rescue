@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import '../../../core/protocol/incident_payload.dart';
 import 'entities/evidence_attachment.dart';
 import 'entities/evidence_policy.dart';
 import 'entities/incident_report_draft.dart';
@@ -41,8 +42,12 @@ enum SosCancellation {
 }
 
 abstract interface class SosOutbox {
-  /// Completes when the SOS is stored on this phone. Throws if it is not.
-  Future<SavedIncident> save({required String languageCode});
+  /// Completes when the SOS is stored on this phone. Throws if it is not. It
+  /// waits only a moment for [findPlace].
+  Future<SavedIncident> save({
+    required String languageCode,
+    required Future<ReportedPlace> Function() findPlace,
+  });
 
   /// Adds a signed update with [answer]. Throws if it was not stored.
   Future<void> add(String incidentId, SosAnswer answer);

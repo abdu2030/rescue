@@ -1,5 +1,5 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:rescue/app/app.dart';
 import 'package:rescue/app/app_services.dart';
 import 'package:rescue/core/protocol/incident_payload.dart';
@@ -378,10 +378,7 @@ void main() {
     await tester.tap(find.text('Finish later'));
     await tester.pumpAndSettle();
     expect(
-      [
-        for (final draft in drafts.unfinished)
-          (draft.type, draft.placeDescription),
-      ],
+      [for (final draft in drafts.unfinished) (draft.type, draft.place.words)],
       [(IncidentType.medical, 'At the bus stop'), (IncidentType.fire, '')],
     );
   });

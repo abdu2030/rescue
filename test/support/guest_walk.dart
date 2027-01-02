@@ -25,6 +25,7 @@ final guestPages = {
   'Menu',
   'Offline maps',
   'What this phone keeps',
+  'Position in an SOS',
   'My reports',
   'Is this phone ready?',
   'Nearby phones',
@@ -37,6 +38,7 @@ final guestPages = {
   'Shelter',
   'Danger area',
   'Where are you?',
+  'Chosen point',
   'Find a position',
 };
 

@@ -21,7 +21,9 @@ class ReadinessTile extends StatelessWidget {
 
   /// Null when the answer is not known.
   final bool? isReady;
-  final String fixLabel;
+
+  /// Null when nothing can change it.
+  final String? fixLabel;
   final VoidCallback onFix;
 
   @override
@@ -37,9 +39,13 @@ class ReadinessTile extends StatelessWidget {
       tone: tone,
       title: question,
       details: [answer, explanation],
-      action: isReady == false
-          ? OutlinedButton(onPressed: onFix, child: Text(fixLabel))
-          : null,
+      action: switch (fixLabel) {
+        final label? when isReady == false => OutlinedButton(
+          onPressed: onFix,
+          child: Text(label),
+        ),
+        _ => null,
+      },
     );
   }
 }

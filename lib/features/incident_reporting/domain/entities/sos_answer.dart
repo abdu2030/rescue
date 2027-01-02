@@ -33,9 +33,9 @@ class IsDangerNear extends SosAnswer {
   final bool isNear;
 }
 
-/// In the person's own words, because the app cannot read the position yet.
+/// Replaces what the SOS said about the place before.
 class WhereYouAre extends SosAnswer {
   const WhereYouAre(this.place);
 
-  final String place;
+  final ReportedPlace place;
 }

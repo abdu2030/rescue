@@ -958,12 +958,6 @@ abstract class RescueLocalizations {
   /// Steps of a new report
   ///
   /// In en, this message translates to:
-  /// **'This version cannot read the position of your phone. Describe the place so that people can find it.'**
-  String get placeNoPositionNote;
-
-  /// Steps of a new report
-  ///
-  /// In en, this message translates to:
   /// **'Place or landmark'**
   String get placeLabel;
 
