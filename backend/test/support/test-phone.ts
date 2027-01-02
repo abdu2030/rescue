@@ -186,6 +186,26 @@ export class TestPhone {
     );
   }
 
+  /** What a member says about an emergency. */
+  incidentChange(
+    organisationId: string,
+    content: Record<string, unknown>,
+    changes: Partial<MessageEnvelope> = {},
+  ): TestMessage {
+    return this.message(
+      {
+        priority: "normal",
+        trustLevel: 2,
+        audience: { type: "organisation", organisationId },
+        hopLimit: 0,
+        payloadType: "incident.changed.v1",
+        encryption: { mode: "unsealed" },
+        ...changes,
+      },
+      content,
+    );
+  }
+
   batch(
     messages: (TestMessage | string)[],
     batchId = `bat_${randomBytes(16).toString("hex")}`,

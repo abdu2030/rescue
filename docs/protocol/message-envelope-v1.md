@@ -120,7 +120,7 @@ Each kind of message has one audience. A phone neither stores nor passes on a me
 | `incident.sos.created.v1`, `incident.report.created.v1`, `incident.corrected.v1`, `incident.cancelled.v1`, `incident.attachment.added.v1` | `incident` |
 | `message.receipt.v1` | `device`. It proves nothing when it names another one than the writer of the message. Who may carry it is in [How a Receipt Comes Back](#how-a-receipt-comes-back) |
 | The seven types of `public-records-v1.md`, such as `public.alert.issued.v1` | `public` |
-| `member.availability.changed.v1`, `assignment.changed.v1` | `organisation`, and nothing else in it than the organisation and `regionId` for a member with areas |
+| `member.availability.changed.v1`, `assignment.changed.v1`, `incident.changed.v1` | `organisation`, and nothing else in it than the organisation and `regionId` for a member with areas |
 
 - **Organisation and team:** only the server can check who is a member. So a message for an organisation goes straight to the server, see `synchronisation-v1.md`, and phones refuse such messages from each other. There is no type for a team yet.
 - **Place:** only what the server tells everybody names a region, and a command of a member with areas, see `public-records-v1.md` and `synchronisation-v1.md`. The place of a phone never decides whether it carries or hands over a message, and no phone tells another one where it is. When a region decides what is shown first, a place that is unknown, old, or not exact enough counts as inside. So a wrong place can show one alert too many, but never hide one. The app does not know its place yet, so it shows the alerts of all regions.
@@ -324,6 +324,7 @@ A file does not fit into a message. So `incident.attachment.added.v1` describes 
 | `message.receipt.v1` | 0, see [Receipts](#receipts) | `messageId`, `state`, and `reason` for a refusal |
 | `public.alert.issued.v1`, `device.revoked.v1`, `emergency.numbers.published.v1`, `service.settings.published.v1`, `courier.drop-point.published.v1`, `download.published.v1`, `server.keys.published.v1` | 4 | What the server tells everybody, see `public-records-v1.md`. They get no `message.receipt.v1` |
 | `assignment.changed.v1` | 3 | What a coordinator asks a member to do, see `synchronisation-v1.md`. As for `member.availability.changed.v1`, only the signed answer of the server says `accepted` |
+| `incident.changed.v1` | 2 | What a member says about an emergency that several people work on, see `incident-changes-v1.md`. It is readable for the server, and gets no `message.receipt.v1`. It is not `incident.corrected.v1`, which only the writer of a report can send |
 | `member.availability.changed.v1` | 2 | `accountId` and `availableMinutes`, see `synchronisation-v1.md`. It never goes to another phone directly, and gets no `message.receipt.v1`: the signed answer of the server says `accepted` |
 
 `changes` can hold every field of a report, and these two:

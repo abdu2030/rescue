@@ -38,7 +38,7 @@ Required wording principles:
 | Class | Examples | Storage rule | Sharing rule |
 | --- | --- | --- | --- |
 | Public | App version, generic safety tips, public alert text | May be cached locally. | May be shared publicly. |
-| Operational | Incident category, approximate location, assignment status, mesh delivery state, when a member can help | Store only as needed for active incident handling and audit. | Share only inside the relevant organisation, role, and incident scope. |
+| Operational | Incident category, approximate location, assignment status, mesh delivery state, when a member can help, what members say about an emergency | Store only as needed for active incident handling and audit. | Share only inside the relevant organisation, role, and incident scope. |
 | Sensitive personal | Name, phone number, exact location, photos, voice notes, device identifiers | Encrypt at rest when persistence is added. Minimise by default. | Share only after consent or legitimate operational authority. |
 | Highly sensitive | Medical notes, victim identity, child information, precise home location, credentials, tokens | Avoid collecting unless explicitly required. Encrypt and tightly audit if added later. | Never expose to guest users, public alerts, logs, issue templates, or diagnostics exports. |
 | Secret | API keys, passwords, session secrets, invitations, signing keys, service-account files | Never commit. Inject through local env files or protected secret stores. | Never display in UI, logs, reports, or support exports. |
@@ -62,7 +62,7 @@ Required wording principles:
 - A user may have different roles in different organisations; role checks must include organisation id, not only user id.
 - Cross-organisation incident visibility is denied by default.
 - An administrator can limit a member to areas of the organisation. The server then refuses what this person says for another area, and does not show it to them either. It never asks where a phone is.
-- The server does not know yet who works on which incident. Until it does, it refuses every command of a member about a single incident.
+- The server knows from the assignments who works on which emergency. A member says and reads something about it only for as long, and coordinators only in their areas, see `docs/protocol/incident-changes-v1.md`.
 - Exercise organisations must not write into production incident stores.
 - Blocking a device stops everything that the server gives to it. Without internet, what it has ends after four days at most.
 - Admin operations require audit events and should not be available in guest or citizen UI.
@@ -125,6 +125,9 @@ Whoever signs in also sees their organisations, roles, and phones. Everything el
 | A setting that silences phones | Phones ask too rarely, or until the battery is empty. | The app has the limits built in, and no setting can change anything about an SOS. |
 | Cross-organisation data leak | One group sees another group's incidents. | Include organisation scope in every query, sync topic, cache key, and audit event. |
 | Reading the task of somebody else | Strangers learn where somebody will be. | Only the person it is for, coordinators, and administrators get an assignment, and each one belongs to one reader for ever. The phone checks the person, the organisation, the area, and the time without internet again before it shows one. |
+| Changing what somebody else said about an emergency | Help goes to the wrong place, or too few people come. | Nobody can change or delete a change, also not its writer. A new one names what its writer had seen. Two different answers stay side by side with their writers. Each writer can take back only the own one. Only a coordinator can decide, with a signed change too. Everything stays readable under "Everything that was said". |
+| Hiding an answer with a changed app | The others see only one of two answers. | Only the answer of a coordinator can replace several different ones. Whoever claims to have seen less replaces one answer after the other, and each one stays readable with its writer. Answers that replace each other in a circle hide nothing. |
+| Reading about emergencies out of curiosity | Strangers learn who is hurt, and where. | Members get what others said only while they have an open assignment for this emergency. When it ends, the phone deletes it. An assignment can never move to another emergency or another person. |
 | Speaking for another member | Somebody seems ready to help who is not, or nobody asks a person who is. | Every command is signed by the phone that is signed in, names the person who wrote it, and is for one organisation, or for one of the areas of this person. The server asks for the role and the areas at that moment. It does not matter what the phone was allowed without internet. |
 | Repeating or holding back what a member said | An old "I can help" counts again. | Each command counts once. An older one never replaces a newer one, and each one ends by itself. |
 | Watching when members are free | Somebody learns the habits of a person, or when nobody is there. | Only coordinators and administrators see it, those with areas only for these, and of each person only the latest one. The audit list shows that somebody wrote about it and when, never what. Nobody can read that list over the internet. |
@@ -153,6 +156,7 @@ Initial retention policy until jurisdiction-specific rules are defined:
 - Map packages: expire by package metadata and remove when revoked or superseded.
 - What an organisation shares: on the phone until signing out or blocking, or until the organisation does not want this phone any more. What the person told it: 7 days after it expired.
 - Accounts: on the phone until signing out or blocking. On the server the e-mail address, roles, phones with their names and the time when they were last online, and the audit list. Nothing deletes them yet. A schedule must be set with the organisation before real use.
+- What members say about an emergency: on the server and on the phones of coordinators for good, because nothing ends an emergency yet. On the phone of a member until the assignment ends, and what they wrote themself until they sign out. A schedule must be set with the organisation before real use.
 - When a member can help: on the server only the latest one for each person, organisation, and area, until the next one, or until the person loses the area or leaves the organisation. The number, time, and signature of each command stay for 30 days, so that none counts twice. The audit list keeps for good who wrote a command, from which phone, for which organisation, and when, but not what it said.
 - Secrets and tokens: keep only in secure runtime storage; rotate on suspected exposure.
 - Production incident records: final schedule must be set with the deploying organisation before launch.
@@ -259,7 +263,8 @@ When a build has the address of a server and the key of a centre, the phone hand
 - The list of blocked phones is public. It has only ids, which say nothing about the owner. Whoever met a phone before and kept its id can see that it was blocked.
 - Uploading uses mobile data. At most 512 KB go in one request, an SOS needs about 1 KB, and photos are not uploaded yet. With "Use little mobile data" a phone of a member fetches nothing by itself over a connection that costs money.
 - With the app closed, Android starts it without a screen when something waits, and once an hour for somebody who is signed in. It shows nothing and asks for nothing. The server can see from that when this phone is online. A guest from whom nothing waits has no such job.
-- What a member tells an organisation is not locked, because the server has to apply it, see `docs/protocol/synchronisation-v1.md`. `https` protects it on the way, and whoever runs the server can read it. So nothing about an incident, a place, or the health of a person may go this way before it is decided who may open it. The app sends only how long somebody can help, and "What this phone keeps" says who can read it.
+- What a member tells an organisation is not locked, because the server has to apply it, see `docs/protocol/synchronisation-v1.md`. `https` protects it on the way, and whoever runs the server can read it. "What this phone keeps" says so.
+- **What members say about an emergency goes this way too** (decided on 2027-01-02). It can hold a place and how many people are hurt. So whoever runs the server can read more than from the reports of guests, which stay locked. This counts only for practice: only practice servers have accounts. Before real use it must be decided again, for example whether these changes are locked for the members who work on the emergency.
 
 ## Security Requirements for Future Implementation
 
@@ -270,6 +275,7 @@ Before adding persistence, sync, or mesh transport, implement or decide:
 - Audit events for delivery acknowledgement and export. Those for accounts, devices, and commands of members exist.
 - The real key of the coordination centre, and who holds it. Reports are locked since Week 3, but only with a test key, see `docs/security/device-security.md`.
 - Replay protection and idempotency keys for delivery events of coordinators. Those for reports exist, see `docs/protocol/gateway-batch-v1.md`.
+- Who may read what members say about an emergency. The server can read it now, and that is meant only for practice.
 - Limits for each internet address, a decision about logs in front of the server, and a retention schedule, before the server can be reached from the internet.
 - Data migration plan for retention and deletion rules.
 

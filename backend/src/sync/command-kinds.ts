@@ -1,3 +1,8 @@
+import {
+  IncidentChange,
+  isIncidentChange,
+  isIncidentId,
+} from "../protocol/incident-change";
 import { hasOnly } from "../protocol/message-envelope";
 import { isText } from "../protocol/public-records";
 
@@ -17,19 +22,33 @@ export interface CommandKind {
    * What it is about. The latest command about it counts. A subject belongs to
    * one area and one reader for ever, so who may read it never changes.
    */
-  subjectOf(payload: CommandContent, regionId?: string): string;
+  subjectOf(payload: CommandContent, messageId: string): string;
 
   /** The member that it is for, when it is for one. */
   readerOf?(payload: CommandContent): string;
 
+  /** The emergency that it is about, when it is about one. */
+  incidentOf?(payload: CommandContent): string | undefined;
+
+  /** Whether it ends what was there about its subject. */
+  isEnd?(payload: CommandContent): boolean;
+
   /** Only coordinators and administrators may say it. */
-  isForLeaders?: boolean;
+  isForLeaders(payload: CommandContent): boolean;
+
+  /**
+   * Each one stays for ever. Who works on the emergency may write and read it,
+   * and nobody else who does not lead.
+   */
+  isHistory?: boolean;
 }
 
 /** What somebody is asked to do. */
 interface AssignmentContent extends CommandContent {
   assignmentId: string;
   assigneeId: string;
+  isOpen: boolean;
+  incidentId?: string;
 }
 
 const mostAvailableMinutes = 7 * 24 * 60;
@@ -46,8 +65,7 @@ const assignmentFields = [
 const isAssignment = (payload: unknown): payload is AssignmentContent =>
   (hasOnly(payload, assignmentFields) ||
     (hasOnly(payload, [...assignmentFields, "incidentId"]) &&
-      typeof payload.incidentId === "string" &&
-      /^inc_[0-9a-f]{32}$/.test(payload.incidentId))) &&
+      isIncidentId(payload.incidentId))) &&
   typeof payload.accountId === "string" &&
   typeof payload.assignmentId === "string" &&
   /^task_[0-9a-f]{32}$/.test(payload.assignmentId) &&
@@ -56,10 +74,13 @@ const isAssignment = (payload: unknown): payload is AssignmentContent =>
   isText(payload.title, 120) &&
   isText(payload.place, 200);
 
-export function availabilityOf(accountId: string, regionId?: string): string {
-  const subject = `availability/${accountId}`;
-  return regionId === undefined ? subject : `${subject}/${regionId}`;
+/** What is about an area has its id at the end. */
+export function inArea(subject: string, regionId?: string | null): string {
+  return regionId ? `${subject}/${regionId}` : subject;
 }
+
+export const availabilityOf = (accountId: string): string =>
+  `availability/${accountId}`;
 
 /** By `payloadType`. The lowest level of each is in `minimumTrustLevels`. */
 export const commandKinds: ReadonlyMap<string, CommandKind> = new Map<
@@ -75,21 +96,35 @@ export const commandKinds: ReadonlyMap<string, CommandKind> = new Map<
         Number.isInteger(payload.availableMinutes) &&
         Number(payload.availableMinutes) >= 0 &&
         Number(payload.availableMinutes) <= mostAvailableMinutes,
-      subjectOf: ({ accountId }, regionId): string =>
-        availabilityOf(accountId, regionId),
+      subjectOf: ({ accountId }): string => availabilityOf(accountId),
+      isForLeaders: (): boolean => false,
     },
   ],
   [
     "assignment.changed.v1",
     {
       isContent: isAssignment,
-      subjectOf: (payload, regionId): string => {
+      subjectOf: (payload): string => {
         const { assignmentId, assigneeId } = payload as AssignmentContent;
-        const subject = `assignment/${assignmentId}/${assigneeId}`;
-        return regionId === undefined ? subject : `${subject}/${regionId}`;
+        return `assignment/${assignmentId}/${assigneeId}`;
       },
       readerOf: (payload): string => (payload as AssignmentContent).assigneeId,
-      isForLeaders: true,
+      incidentOf: (payload): string | undefined =>
+        (payload as AssignmentContent).incidentId,
+      isEnd: (payload): boolean => !(payload as AssignmentContent).isOpen,
+      isForLeaders: (): boolean => true,
+    },
+  ],
+  [
+    "incident.changed.v1",
+    {
+      isContent: isIncidentChange,
+      subjectOf: (payload, messageId): string =>
+        `incident/${(payload as IncidentChange).incidentId}/${messageId}`,
+      incidentOf: (payload): string => (payload as IncidentChange).incidentId,
+      isForLeaders: (payload): boolean =>
+        (payload as IncidentChange).isDecision === true,
+      isHistory: true,
     },
   ],
 ]);

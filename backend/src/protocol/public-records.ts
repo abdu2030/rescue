@@ -68,13 +68,17 @@ const fetchedOnly = {
   priorityOf: (): MessagePriority => "low",
 };
 
+/** Such as those that turn the direction of a text. */
+export const hasHiddenSigns = (text: string): boolean =>
+  /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(text);
+
 /** One line without hidden signs, so that a text shows what it is. */
 export const isText = (value: unknown, most: number): value is string =>
   typeof value === "string" &&
   value.length <= most &&
   value.trim() === value &&
   value !== "" &&
-  !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(value);
+  !hasHiddenSigns(value);
 
 const isId = (value: unknown, prefix: string): value is string =>
   typeof value === "string" &&

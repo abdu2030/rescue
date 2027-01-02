@@ -43,6 +43,7 @@ export const minimumTrustLevels: Readonly<Record<string, number>> = {
   "server.keys.published.v1": 4,
   "member.availability.changed.v1": 2,
   "assignment.changed.v1": 3,
+  "incident.changed.v1": 2,
 };
 
 /**
@@ -53,6 +54,7 @@ const readableTypes = [
   "message.receipt.v1",
   "member.availability.changed.v1",
   "assignment.changed.v1",
+  "incident.changed.v1",
 ];
 
 /** Shared with the phones. Changing one character needs a new schema version. */

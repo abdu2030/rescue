@@ -100,7 +100,7 @@ An administrator can limit a member to areas of the organisation, 20 at most. An
 
 ### Single Incidents
 
-No command may name an incident in its audience, and the server refuses each one that does. An assignment can say inside which incident it is about. The rule "only who works on it may change it" comes together with the first command that changes an incident.
+No command may name an incident in its audience, and the server refuses each one that does. The content says which one it is about. Only who works on an emergency, or leads in its area, may say something about it and read what others said. See `incident-changes-v1.md`.
 
 ## What the Server Writes Down
 
@@ -175,6 +175,7 @@ The cursor is a text without meaning for the phone. When it does not fit any mor
 
 - the first time,
 - when the role or the areas changed, because somebody else may be visible now,
+- when somebody began or stopped to work on an emergency, because the same is true for what others said about it,
 - when another person signed in on the phone,
 - when the server lost its data, or had to go back to an older copy.
 
@@ -182,7 +183,7 @@ It is no error, so a phone can never get stuck with a broken cursor. What the ph
 
 ### Who Gets What
 
-Coordinators and administrators get the changes of everybody in the organisation, or in their [areas](#areas) when they have some. Everybody else gets only what they wrote themself, also on their other phones, and what is for them, such as their assignments. What somebody wrote, they get for every area. The server decides that for every answer anew.
+Coordinators and administrators get the changes of everybody in the organisation, or in their [areas](#areas) when they have some. Everybody else gets what they wrote themself, also on their other phones, what is for them, such as their assignments, and what others said about an emergency while they work on it. What somebody wrote, they get for every area. The server decides that for every answer anew.
 
 When the server says `notAllowed` for an organisation, the phone asks for a new authorisation. It deletes what it has from there only when the signed authorisation does not name the organisation any more.
 
@@ -204,6 +205,7 @@ When something has no right form at all, there are no results, but a refusal as 
 | --- | --- | --- | --- |
 | `member.availability.changed.v1` | 2 | `availability/<account id>`, or `availability/<account id>/<region id>` for an area | Coordinators and administrators, and the person |
 | `assignment.changed.v1` | 3, and only from a coordinator or an administrator | `assignment/<assignment id>/<account id of the reader>`, and `/<region id>` for an area | Coordinators and administrators, and the one person that it is for |
+| `incident.changed.v1` | 2. A decision only from a coordinator or an administrator | `incident/<incident id>/<message id>`, and `/<region id>` for an area | Coordinators and administrators, whoever works on this emergency, and the writer. See `incident-changes-v1.md` |
 
 ### Availability
 
@@ -237,7 +239,7 @@ Skills and distance come with the page for it.
 }
 ```
 
-- `title` has up to 120 signs and `place` up to 200, as one line in the words of the coordinator. `incidentId` can be left out.
+- `title` has up to 120 signs and `place` up to 200, as one line in the words of the coordinator. `incidentId` can be left out. Once it is there, it stays the same.
 - `isOpen: false` ends it. Then the phone does not show it any more.
 - **Its subject belongs to one reader and one area for ever.** So nobody else can get it by a later change. For two people there are two assignments.
 - Which one counts is as for availability. Another coordinator can change it too.
@@ -327,9 +329,8 @@ SRS 2.0 names WorkManager. The app uses `JobScheduler` instead, which is a part 
 
 - The app shows only the assignments of this person. What coordinators get about others has no page yet.
 - Nobody can write, accept, or decline an assignment in the app yet. An open one stays until somebody ends it.
-- There is no command about an incident yet, and so no rule for single incidents.
 - An area is only an id. It has no name and no border on a map yet, and there is no list of the areas of an organisation. An administrator who mistypes one makes a new area that nobody else has.
 - Nobody can read the audit list over the internet yet, and nothing deletes its lines.
-- Two people who change the same thing need more than "the latest one counts". Availability has only one author.
+- "The latest one counts" fits only where one person decides. What several people say about one emergency has rules of its own, see `incident-changes-v1.md`. Two coordinators who change the same assignment without knowing of each other do not see that yet.
 - Cursors count in the storage of one server. After going back to an older copy of the storage, numbers that were given before are given again. The server notices that only while the cursor is ahead of it. So whoever restores a copy must also delete the row in `sync_feed`, and then all phones start again.
 - The server can read these messages, and so can whoever runs it.
