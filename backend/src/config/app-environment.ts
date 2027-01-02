@@ -1,3 +1,5 @@
+import { join } from "node:path";
+
 export type RescueEnvironment =
   "development" | "staging" | "exercise" | "production";
 
@@ -8,6 +10,9 @@ export interface BackendEnvironment {
 
   /** Where the reports are stored. */
   dataDirectory: string;
+
+  /** The maps and languages that phones can load. */
+  downloadsDirectory: string;
 
   /** Holds the secret key that signs the answers. */
   serverKeyFile?: string;
@@ -48,13 +53,16 @@ export function loadEnvironment(
   const name = parseEnvironment(source.RESCUEMESH_ENV ?? "development");
   const port = parsePort(source.PORT ?? "3000");
   const corsOrigins = parseCsv(source.CORS_ORIGINS);
+  // Only a developer may lose reports, or answer with a key for one day.
+  const dataDirectory = read(source, "RESCUEMESH_DATA_DIR", name, "data");
 
   return {
     name,
     port,
     corsOrigins,
-    // Only a developer may lose reports, or answer with a key for one day.
-    dataDirectory: read(source, "RESCUEMESH_DATA_DIR", name, "data"),
+    dataDirectory,
+    downloadsDirectory:
+      source.RESCUEMESH_DOWNLOADS_DIR || join(dataDirectory, "downloads"),
     serverKeyFile:
       name === "development"
         ? source.RESCUEMESH_SERVER_KEY_FILE

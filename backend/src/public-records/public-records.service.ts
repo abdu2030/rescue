@@ -2,8 +2,10 @@ import { Injectable } from "@nestjs/common";
 
 import { AccountStore } from "../accounts/account-store";
 import { Refusal } from "../accounts/refusal";
+import { decodeCompact } from "../protocol/message-envelope";
 import {
   alertType,
+  downloadType,
   PublicRecordsAnswer,
   readRecordsPull,
   RecordKind,
@@ -97,10 +99,18 @@ export class PublicRecords {
     }
     const endsAt = endOf(payloadType, expiresAt, now);
     return this.store.atOnce(() => {
+      if (payloadType === downloadType) this.checkVersion(kind, payload);
       const subject = this.write(payloadType, kind, payload, endsAt, now);
       this.note("record.published", subject, now);
       return subject;
     });
+  }
+
+  /** Whether everybody may load this file now. */
+  offers(path: string): boolean {
+    return this.store
+      .startingWith("download/")
+      .some((message) => contentOf(message).path === path);
   }
 
   /** Returns false when there is no such record. */
@@ -119,6 +129,24 @@ export class PublicRecords {
   tellRevoked(deviceId: string, now: Date): void {
     const kind = recordKinds.get(revokedType) as RecordKind;
     this.write(revokedType, kind, { deviceId }, now.getTime() + lasting, now);
+  }
+
+  /** A phone looks only at the number to know which of two files is newer. */
+  private checkVersion(
+    kind: RecordKind,
+    payload: Record<string, unknown>,
+  ): void {
+    const message = this.store.latest(kind.subjectOf(payload))?.message;
+    if (!message) return;
+    const before = contentOf(message);
+    if (
+      Number(payload.version) <= Number(before.version) &&
+      payload.sha256 !== before.sha256
+    ) {
+      throw new Error(
+        `Another file needs a version after ${String(before.version)}.`,
+      );
+    }
   }
 
   private write(
@@ -162,6 +190,11 @@ export class PublicRecords {
       detail: null,
     });
   }
+}
+
+function contentOf(message: string): Record<string, unknown> {
+  const { payload } = decodeCompact(Buffer.from(message, "base64url"));
+  return payload as Record<string, unknown>;
 }
 
 function endOf(

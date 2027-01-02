@@ -175,15 +175,20 @@ What can be downloaded, and how to check it. The file itself does not come this 
   "kind": "map",
   "name": "Addis Ababa",
   "version": 3,
+  "madeOn": "2026-07-24",
+  "endsOn": "2027-01-24",
   "bytes": 48000000,
   "sha256": "<64 hexadecimal digits>",
   "path": "maps/addis-ababa-3.pmtiles"
 }
 ```
 
-- `kind` is `map` or `language`. A language also has `language`, such as `am`, and `approvedBy`: who approved the safety texts. There is none without that name (see "Safety texts" in `docs/design/design-system.md`).
-- `path` is on the same server. It never leads to another one.
-- Downloading and using them comes later.
+- `kind` is `map` or `language`.
+- A map also has `madeOn`, the day of the data in it, and `endsOn`, the last day on which phones still load it. `endsOn` is later than `madeOn`.
+- A language also has `language`, such as `am`, and `approvedBy`: who approved the safety texts. There is none without that name (see "Safety texts" in `docs/design/design-system.md`).
+- `path` is below `/api/mobile/downloads/` on the same server. It never leads to another one.
+- How a phone loads, checks, and replaces maps is in `map-packages-v1.md`. Languages are not used yet.
+- `madeOn` and `endsOn` were added to this version, and no new one was made, because no released app or server had used it for a map.
 
 ## What a Phone Checks
 
@@ -246,6 +251,7 @@ npm run record -- --remove alert/alert_bole_rain
 
 - `expiresAt` is needed for an alert and not allowed for anything else.
 - The command refuses what the phones would not take. It writes a line with the subject into the audit list.
+- For a map or a language, the file has to be in the folder for downloads before. The command adds its size and its hash, see "Publishing a Map" in `map-packages-v1.md`.
 - There is no address for publishing. Nobody can do it over the internet.
 - `device.revoked.v1` cannot be published or removed in this way. It follows from blocking a phone, which is for good.
 - Seven days after the end of an alert the server removes it from all phones.
@@ -272,7 +278,8 @@ What the app does with it:
 | Blocked phone | "An organisation blocked this phone" in the list of phones nearby. It cannot be compared |
 | Emergency numbers | On the first page, in an SOS, and on the page about the numbers |
 | Settings | They count from the next question on |
-| Drop point, map, language | Stored, and not shown yet |
+| Map | Under "Offline maps" in the menu. A person can save it, see `map-packages-v1.md` |
+| Drop point, language | Stored, and not shown yet |
 
 ## Fixture
 

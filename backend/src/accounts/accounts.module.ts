@@ -3,6 +3,8 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 
 import { BackendEnvironment } from "../config/app-environment";
+import { DownloadFolder } from "../downloads/download-folder";
+import { DownloadsController } from "../downloads/downloads.controller";
 import { PublicRecordStore } from "../public-records/public-record-store";
 import { PublicRecordsController } from "../public-records/public-records.controller";
 import { PublicRecords } from "../public-records/public-records.service";
@@ -31,6 +33,7 @@ export class AccountsModule {
         DevicesController,
         OrganisationsController,
         PublicRecordsController,
+        DownloadsController,
       ],
       providers: [
         {
@@ -40,6 +43,11 @@ export class AccountsModule {
         AccountStore,
         ChangeStore,
         PublicRecordStore,
+        {
+          provide: DownloadFolder,
+          useFactory: (): DownloadFolder =>
+            new DownloadFolder(environment.downloadsDirectory),
+        },
         AccountsService,
         OrganisationsService,
         {

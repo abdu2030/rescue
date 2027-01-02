@@ -1,5 +1,5 @@
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -11,6 +11,9 @@ import { testCentre, testKey } from "./test-phone";
 export interface RunningServer {
   app: NestExpressApplication;
   address: string;
+
+  /** For the files that phones can load. */
+  downloads: string;
   stop(): Promise<void>;
 }
 
@@ -24,11 +27,14 @@ export async function startServer(): Promise<RunningServer> {
       format: "pem",
     }),
   );
+  const downloads = join(folder, "downloads");
+  mkdirSync(downloads);
   const app = await createApp({
     name: "exercise",
     port: 0,
     corsOrigins: [],
     dataDirectory: join(folder, "data"),
+    downloadsDirectory: downloads,
     serverKeyFile,
     centre: testCentre,
     offlineGrace: 72 * 60 * 60 * 1000,
@@ -38,6 +44,7 @@ export async function startServer(): Promise<RunningServer> {
   return {
     app,
     address: `http://127.0.0.1:${port}`,
+    downloads,
     stop: async (): Promise<void> => {
       await app.close();
       rmSync(folder, { recursive: true });

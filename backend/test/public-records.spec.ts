@@ -437,6 +437,9 @@ describe("public records", () => {
         { path: "../secret.pem" },
         { path: "/maps/a.pmtiles" },
         { approvedBy: "Somebody" },
+        { madeOn: undefined },
+        { endsOn: "2027-02-30" },
+        { endsOn: "2026-07-24" },
       ],
     ],
   ])("refuses a wrong %s before phones do", (payloadType, wrongs) => {
@@ -461,6 +464,31 @@ describe("public records", () => {
     }
   });
 
+  it("needs a higher version for another file", () => {
+    const publish = (changes: Record<string, unknown>): string =>
+      records.publish(
+        {
+          payloadType: download,
+          payload: { ...example(download), ...changes },
+        },
+        now,
+      );
+    const other = "0".repeat(64);
+    publish({});
+    // The same file may get a better name.
+    publish({ name: "Addis Ababa and around" });
+
+    for (const version of [2, 3]) {
+      expect(() => publish({ version, sha256: other })).toThrow(
+        "needs a version after 3",
+      );
+    }
+    expect(ask().changes).toHaveLength(1);
+    publish({ version: 4, sha256: other });
+    publish({ downloadId: "download_map_other", version: 1, sha256: other });
+    expect(ask().changes).toHaveLength(2);
+  });
+
   it("has no language without the name of who approved it", () => {
     const language = fixture.records
       .map(({ payload }) => payload)
@@ -471,6 +499,7 @@ describe("public records", () => {
       { approvedBy: "" },
       { language: "Amharic" },
       { kind: "map" },
+      { madeOn: "2026-07-24", endsOn: "2027-01-24" },
     ]) {
       expect(kind?.isContent({ ...language, ...wrong })).toBe(false);
     }

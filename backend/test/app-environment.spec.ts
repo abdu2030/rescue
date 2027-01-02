@@ -1,3 +1,5 @@
+import { join } from "node:path";
+
 import { loadEnvironment } from "../src/config/app-environment";
 
 const storage = {
@@ -38,6 +40,15 @@ describe("loadEnvironment", () => {
         }),
       ).toThrow(`${variable} is required in exercise.`);
     }
+  });
+
+  it("keeps the files for downloads beside the reports, or elsewhere", () => {
+    const folderWith = (more: Record<string, string>): string =>
+      loadEnvironment({ ...storage, ...more }).downloadsDirectory;
+    expect(folderWith({})).toBe(join("/srv/rescuemesh", "downloads"));
+    expect(folderWith({ RESCUEMESH_DOWNLOADS_DIR: "/srv/maps" })).toBe(
+      "/srv/maps",
+    );
   });
 
   it("never uses the test centre for real reports", () => {
