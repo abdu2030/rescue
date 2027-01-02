@@ -40,6 +40,17 @@ void main() {
     );
   });
 
+  testWidgets('a clock that was wrong by years gives no time', (tester) async {
+    final context = await phoneWith(tester, uses24Hours: true);
+    final wrong = DateTime(1970, 1, 1, 0, 12);
+    expect(timeText(context, wrong, now), 'Time not known');
+    // As long as it is wrong, it still tells how long ago.
+    expect(
+      timeText(context, wrong, DateTime(1970, 1, 1, 0, 24)),
+      '12 min ago (00:12)',
+    );
+  });
+
   testWidgets('says how long ago first, and never invents an age', (
     tester,
   ) async {

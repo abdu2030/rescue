@@ -1331,6 +1331,44 @@ describe("synchronisation", () => {
       const yes = [{ outcome: "accepted" }];
       const no = [{ reason: "notAllowed" }];
 
+      it("count from now when the clock was wrong by years", () => {
+        const time = (
+          at: string,
+          lasts = 72 * hour,
+        ): Partial<MessageEnvelope> => ({
+          createdAt: at,
+          expiresAt: new Date(Date.parse(at) + lasts).toISOString(),
+        });
+        const wrong = "1970-01-01T00:12:00.000Z";
+        const now = at(5 * hour);
+        const send = (by: Member, message: TestMessage): CommandResult[] =>
+          push(by, [message], { sentAt: now, now });
+        push(chief, [give(abeba)]);
+        const note = say(abeba, {}, time(wrong));
+        expect(send(abeba, note)).toMatchObject(yes);
+        expect(pull(chief).changes.at(-1)).toMatchObject({
+          subject: subjectOf(note),
+          writtenAt: now.toISOString(),
+        });
+        // Nobody knows whether it was written before.
+        push(chief, [give(abeba, { isOpen: false })], { now: at(hour) });
+        expect(send(abeba, say(abeba, {}, time(wrong)))).toMatchObject(no);
+
+        // While the clock is still wrong, it counts the hours as always.
+        const later = new Date("1970-01-01T03:12:00.000Z");
+        const early = can(abeba, 60, time(wrong));
+        expect(push(abeba, [early], { sentAt: later, now })).toMatchObject(yes);
+        expect(pull(chief).changes.at(-1)).toMatchObject({
+          writtenAt: new Date(now.getTime() - 3 * hour).toISOString(),
+        });
+
+        // How long somebody can help depends on when they said it.
+        const old = [{ reason: "tooOld" }];
+        expect(send(abeba, can(abeba, 60, time(wrong)))).toMatchObject(old);
+        const first = time("2026-01-01T00:00:00.000Z");
+        expect(send(chief, say(chief, {}, first))).toMatchObject(old);
+      });
+
       it("all stay, and take no place of each other", () => {
         push(chief, [give(abeba)]);
         const all = [say(abeba), say(chief), say(abeba)];

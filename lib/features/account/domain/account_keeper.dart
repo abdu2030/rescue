@@ -219,8 +219,13 @@ class AccountKeeper {
   Future<PhoneAccount?> renew({Duration? olderThan}) => _oneAtATime(
     () => _asSignedIn((account) async {
       if (olderThan != null) {
-        final age = _clock().difference(account.authorisation.receivedAt);
-        if (!age.isNegative && age < olderThan) return account;
+        final now = _clock();
+        final known = account.authorisation;
+        final age = now.difference(known.receivedAt);
+        // It also ends when the clock was ahead and is right again.
+        final isOver =
+            known.statusAt(now) == OfflineAuthorisationStatus.expired;
+        if (!isOver && !age.isNegative && age < olderThan) return account;
       }
       final renewed = account.copyWith(
         authorisation: await _check(

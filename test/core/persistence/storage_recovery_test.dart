@@ -137,6 +137,22 @@ void main() {
     expect(unreadable.length, lessThanOrEqualTo(contents));
   }, timeout: const Timeout(Duration(minutes: 5)));
 
+  test('an SOS from a clock that was wrong by years is kept too', () async {
+    final right = now;
+    now = DateTime.utc(1970);
+    final storage = await open();
+    final sos = await saveSos(storage);
+    final page = await pageOf(storage, 'outbound_messages');
+    now = right;
+    await close(storage);
+    // Its message is made from its history then.
+    damagePage(databaseFile(), page);
+
+    final recovered = await open();
+    expect(await incidents(recovered), {sos});
+    expect(await recovered.messages.dueOutbound(now), hasLength(1));
+  });
+
   test('storage that is cut short does not stop an SOS', () async {
     final storage = await open();
     final saved = await saveSos(storage);

@@ -328,7 +328,11 @@ class OrganisationSync {
   /// Learns what this phone may do, and deletes what it may not have any more.
   Future<PhoneAccount> _renew(SyncStock stock, {Duration? olderThan}) async {
     final account = await _ask(() => _account.renew(olderThan: olderThan));
-    await stock.keepOnly(_idOf(account), _organisationsOf(account));
+    await stock.keepOnly(
+      _idOf(account),
+      _organisationsOf(account),
+      serverTime: account.authorisation.snapshot.issuedAt,
+    );
     return account;
   }
 

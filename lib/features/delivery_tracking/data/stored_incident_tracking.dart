@@ -10,6 +10,7 @@ import '../../../core/protocol/delivery_receipt.dart';
 import '../../../core/protocol/incident_payload.dart';
 import '../../../core/protocol/message_envelope.dart';
 import '../../../core/protocol/receipt_state.dart';
+import '../../../core/protocol/unknown_time.dart';
 import '../domain/entities/tracked_incident.dart';
 import '../domain/incident_tracking.dart';
 
@@ -60,7 +61,7 @@ class StoredIncidentTracking implements IncidentTracking {
                 },
               ),
           ]),
-      ]..sort((a, b) => b.savedAt.compareTo(a.savedAt));
+      ]..sort((a, b) => _place(b).compareTo(_place(a)));
       return (
         unfinished: [
           for (final draft in drafts)
@@ -75,6 +76,10 @@ class StoredIncidentTracking implements IncidentTracking {
       );
     });
   }
+
+  /// The newest is on top. One whose time nobody knows may be the newest.
+  static DateTime _place(TrackedIncident incident) =>
+      isUnknownTime(incident.savedAt) ? noEnd : incident.savedAt;
 
   @override
   Future<void> correct(TrackedIncident incident, IncidentDetails corrected) {

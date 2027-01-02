@@ -22,6 +22,7 @@ import {
   assertPayloadMatchesHash,
   decodeCompact,
   hasValidSignature,
+  isUnknownTime,
   MessageEnvelope,
   messageLifetime,
   payloadHashFor,
@@ -170,6 +171,7 @@ export class GatewayService implements OnApplicationShutdown {
     payload: string,
     now: Date,
   ): GatewayRefusal | null {
+    const createdAt = Date.parse(envelope.createdAt);
     const expiresAt = Date.parse(envelope.expiresAt);
     const mayComeHere =
       takenTypes.includes(envelope.payloadType) &&
@@ -178,9 +180,12 @@ export class GatewayService implements OnApplicationShutdown {
       envelope.exercise === this.rules.isExercise &&
       // Reports are signed as a guest, also by registered phones.
       envelope.trustLevel === 0 &&
-      expiresAt - Date.parse(envelope.createdAt) <= messageLifetime;
+      expiresAt - createdAt <= messageLifetime;
     if (!mayComeHere) return "notAllowed";
-    if (now.getTime() >= expiresAt) return "tooOld";
+    // It may be a real SOS from a phone whose clock was wrong by years.
+    if (now.getTime() >= expiresAt && !isUnknownTime(createdAt)) {
+      return "tooOld";
+    }
     try {
       assertPayloadMatchesHash(payload, envelope);
     } catch {

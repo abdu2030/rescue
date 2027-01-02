@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import '../identifiers/opaque_id.dart';
 import '../protocol/attached_file.dart';
 import '../protocol/canonical_json.dart';
+import '../protocol/incident_payload.dart';
 import '../protocol/message_envelope.dart';
 import '../protocol/receipt_state.dart';
 import '../protocol/sender_quota.dart';
@@ -83,8 +84,9 @@ class OutgoingFiles {
     final counter = await _store.nextLogicalCounter(nodeId);
     final now = _clock().toUtc();
     final report = MessagePriority.values.byName(row.read('priority'));
-    final expiresAt = DateTime.parse(row.read('expires_at'));
-    if (!expiresAt.isAfter(now)) return;
+    final reportEnds = DateTime.parse(row.read('expires_at'));
+    if (!reportEnds.isAfter(now)) return;
+    final longest = now.add(incidentLifetime);
 
     final (:envelope, :payload) = await sealFor(
       key,
@@ -94,7 +96,7 @@ class OutgoingFiles {
         messageId: newOpaqueId('msg'),
         createdAt: now,
         // Nobody needs the file for longer than its report.
-        expiresAt: expiresAt,
+        expiresAt: reportEnds.isBefore(longest) ? reportEnds : longest,
         nodeId: nodeId,
         logicalCounter: counter,
         // A file never counts as much as the report itself.

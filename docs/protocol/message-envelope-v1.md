@@ -134,7 +134,19 @@ Each kind of message has one audience. A phone neither stores nor passes on a me
 - `hopsMade` can be lowered by a dishonest relay, because it is not signed. Expiry, the rules for [duplicates](#duplicates), and quotas per phone limit what that achieves. It can never raise the limit.
 - Reports and SOS expire after 72 hours.
 - Expiry does not delete audit history. It only stops new relay attempts.
-- A message from the future, written by a phone with a wrong clock, does not expire in time. The limit of 7 phones ends its way. It is not refused, because it can be a real SOS.
+
+### Wrong Clocks
+
+A phone whose battery was empty can start with a date that lies years back. Somebody can also set the year of another calendar: in the Ethiopian one it is seven or eight years less. Without a network nobody corrects that, and an SOS written then is a real one.
+
+- **No message is older than the app.** So a `createdAt` before `2026-01-01T00:00:00Z` says only that nobody knows the time (`earliestTime` in app and server). No date ends such a message. It is never `tooOld`.
+- Every phone that carries it deletes it three days after it came, as every other message. It travels over 7 phones at most. So it is gone 21 days after its writer handed it over for the last time, at the latest.
+- The phone that wrote it passes it on for three days from the moment when its clock is right again. Until then it does not end.
+- `expiresAt` is still at most 72 hours after `createdAt`. Otherwise it is refused.
+- The app says "Time not known" instead of a date, and puts such a report on top of the list.
+- The same is true for a message from the future: no date ends it in time, and the same two limits do.
+- A clock that is wrong by less is not noticed. When it is more than 72 hours behind and after the beginning of 2026, others refuse the message as `tooOld`. A phone whose clock is more than 72 hours ahead refuses what others write, and deletes what it carries for them.
+- Nobody gains anything with a date before 2026 that they could not have with one in the future.
 
 ## Trust Levels
 

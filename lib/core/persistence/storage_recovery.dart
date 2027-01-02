@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
 
 import '../protocol/canonical_json.dart';
+import '../protocol/unknown_time.dart';
 import '../security/database_key.dart';
 import 'local_database.dart';
 import 'sqlite_errors.dart';
@@ -273,6 +274,7 @@ _Row _messageOf(_Row revision) {
   final json = jsonDecode('${revision['revision_json']}') as _Row;
   final envelope = json['envelope']! as _Row;
   final audience = envelope['audience']! as _Row;
+  final isUnknown = isUnknownTime(DateTime.parse('${envelope['createdAt']}'));
   return {
     'envelope_id': envelope['envelopeId'],
     'message_id': envelope['messageId'],
@@ -287,7 +289,7 @@ _Row _messageOf(_Row revision) {
     'encryption_mode': (envelope['encryption']! as _Row)['mode'],
     'receipt_state': 'queued',
     'queued_at': revision['created_at'],
-    'expires_at': envelope['expiresAt'],
+    'expires_at': isUnknown ? noEnd.toIso8601String() : envelope['expiresAt'],
     // Nobody knows any more whether another phone has it, so it can only be
     // cancelled and not removed without a trace.
     'attempt_count': 1,

@@ -60,6 +60,9 @@ class RescueLocalizationsEn extends RescueLocalizations {
   }
 
   @override
+  String get timeNotKnown => 'Time not known';
+
+  @override
   String get practiceTitle => 'Practice version';
 
   @override

@@ -20,6 +20,9 @@ void main() {
   late bool usesLittleData;
   late OrganisationSync sync;
 
+  /// Of the phone. The server has the right time.
+  late Duration wrongBy;
+
   /// A phone on which somebody is signed in, with an organisation.
   Future<void> open(
     WidgetTester tester, {
@@ -28,8 +31,10 @@ void main() {
     bool ticks = false,
   }) async {
     final now = tester.binding.clock.now;
-    final clock = ticks ? tickingClock(now) : now;
-    phone = AccountOnPhone(clock: clock);
+    final right = ticks ? tickingClock(now) : now;
+    wrongBy = Duration.zero;
+    DateTime clock() => right().add(wrongBy);
+    phone = AccountOnPhone(clock: right, phoneClock: clock);
     storage = SyncStockOnPhone(clock, identities: phone.identities);
     addTearDown(storage.database.close);
     server = FakeSyncServer();
@@ -113,6 +118,21 @@ void main() {
 
     expect(server.pushes.map((push) => push.length), [20, 20, 5]);
     expect(server.received, ids);
+  });
+
+  testWidgets('a wrong year for a moment loses nothing that waits', (
+    tester,
+  ) async {
+    await open(tester, isOn: false);
+    await sync.workOnce();
+    final id = await storage.say();
+    wrongBy = const Duration(days: 400);
+    await sync.updateNow();
+    expect(server.received, isEmpty);
+    expect(phone.server.calls, contains('authorisation'));
+    wrongBy = Duration.zero;
+    await sync.updateNow();
+    expect(server.received, [id]);
   });
 
   testWidgets('works by itself only while it is turned on', (tester) async {

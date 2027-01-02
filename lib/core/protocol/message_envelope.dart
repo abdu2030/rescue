@@ -1,3 +1,4 @@
+import 'unknown_time.dart';
 import 'dart:convert';
 import 'dart:math';
 
@@ -343,7 +344,14 @@ class MessageEnvelope {
 
   DateTime get createdAt => DateTime.parse(content['createdAt']! as String);
 
-  DateTime get expiresAt => DateTime.parse(content['expiresAt']! as String);
+  /// No date ends a message from a clock that was wrong by years. The limit of
+  /// phones and the time that each one keeps it do.
+  DateTime get expiresAt =>
+      isUnknownTime(createdAt) ? noEnd : createdAt.add(lifetime);
+
+  /// How long it counts, as its writer signed it.
+  Duration get lifetime =>
+      DateTime.parse(content['expiresAt']! as String).difference(createdAt);
 
   List<int> get signingInput => signingInputFor(content);
 

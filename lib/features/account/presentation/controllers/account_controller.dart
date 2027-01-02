@@ -100,7 +100,9 @@ class AccountController extends ChangeNotifier {
     if (account == null || account.hasEnded) return;
     final last = _askedAt ?? account.authorisation.receivedAt;
     final age = now.difference(last);
-    if (!age.isNegative && age < _renewEvery) return;
+    // It also ends when the clock was ahead and is right again.
+    final isOver = status == OfflineAuthorisationStatus.expired;
+    if (!isOver && !age.isNegative && age < _renewEvery) return;
     _askedAt = now;
     try {
       this.account = await _keeper.renew(olderThan: _renewEvery);

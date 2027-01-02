@@ -117,6 +117,18 @@ void main() {
     expect(report.canBeRemoved, isTrue);
   });
 
+  test('a report whose time nobody knows is on top', () async {
+    final first = await saveReport();
+    final right = now;
+    now = DateTime.utc(1970);
+    final unknown = await saveReport(draftId: 'drf_2');
+    now = right.add(const Duration(hours: 1));
+    final last = await saveReport(draftId: 'drf_3');
+    final shown = (await tracking.load()).incidents;
+    expect([for (final it in shown) it.incidentId], [unknown, last, first]);
+    expect(shown.first.stateAt(now), ReceiptState.queued);
+  });
+
   test('the sixth report in a day waits for its turn', () async {
     final start = now;
     for (var i = 0; i < 6; i++) {

@@ -130,6 +130,9 @@ Clocks of phones are often wrong, and without internet nobody corrects them. So 
 - The age of a command is `sentAt` minus `createdAt`, and never negative. Both are from the same clock.
 - It expired when its age has reached the time from `createdAt` to `expiresAt`.
 - It was written at the time of the server minus its age. That is `writtenAt` in a change.
+- **When `createdAt` is before 2026 and `sentAt` is not**, the clock was [wrong by years](message-envelope-v1.md#wrong-clocks) and is right now. Then nobody knows the age. What somebody said about an emergency stays true, so it counts as written now. Everything else is `tooOld`: nobody knows since when somebody can help, or whether a task is still needed.
+
+The phone deletes old commands by the time of the server, which it knows from its authorisation. By its own clock, what still waits could look old because somebody set a wrong year for a moment.
 
 A phone never sets its clock by `serverTime`. It may tell the person that the clock is wrong.
 
