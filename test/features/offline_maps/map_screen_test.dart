@@ -3,6 +3,8 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rescue/core/position/map_point.dart';
+import 'package:rescue/core/position/position.dart';
 import 'package:rescue/design_system/components/sign_row.dart';
 import 'package:rescue/design_system/components/tone_sign.dart';
 import 'package:rescue/design_system/tokens/rescue_icons.dart';
@@ -12,7 +14,9 @@ import 'package:rescue_device/device_reading.dart';
 import 'package:rescue_map/map_look.dart';
 
 import '../../support/drawn_map.dart';
+import '../../support/fake_positions.dart';
 import '../../support/map_on_screen.dart';
+import '../../support/moving_ink.dart';
 import '../../support/page_in_app.dart';
 
 void main() {
@@ -188,16 +192,19 @@ void main() {
     await markMiddle(tester);
     final here = app.controller.here!.point;
     await tap(tester, 'Share where I am');
-    expect(app.shared.single, pointText(here, name: 'I am here'));
+    expect(
+      app.shared.single,
+      pointText(here, name: 'I was here at 12:00\u00a0PM'),
+    );
     expect(pointIn(app.shared.single)!.distanceTo(here), lessThan(2));
 
-    app.controller.mark(PinnedPoint(here, accuracyMeters: 831));
+    app.controller.mark(pinAt(here, accuracyMeters: 831));
     await tester.pumpAndSettle();
     await tap(tester, 'All places');
     await tap(tester, 'Share where I am');
     expect(
       app.shared.last,
-      pointText(here, name: 'I am here, within about 840 m'),
+      pointText(here, name: 'I was here at 12:00\u00a0PM, within about 840 m'),
     );
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -206,6 +213,125 @@ void main() {
     app.controller.choose(app.controller.places.single);
     await tester.pumpAndSettle();
     expect(find.text('Share where I am'), findsNothing);
+  });
+
+  group('the phone finds its position', () {
+    late MapOnScreen app;
+    Position? chosen;
+
+    /// The page on which somebody chooses a point.
+    Future<void> openPin(WidgetTester tester, {bool hasMap = true}) async {
+      chosen = null;
+      app = MapOnScreen(maps: hasMap ? null : []);
+      await show(
+        tester,
+        app,
+        (tools) => Scaffold(
+          body: TextButton(
+            onPressed: () async =>
+                chosen = await tools.open<Position>(PinPage(tools: tools)),
+            child: const Text('Open'),
+          ),
+        ),
+      );
+      await tap(tester, 'Open');
+    }
+
+    Future<void> find200mAway(WidgetTester tester) async {
+      await tester.tap(find.text('Find my position'));
+      await tester.pump();
+      await tester.pump();
+      final at = middle.moved(200, 90);
+      app.reader.find(measured(latitude: at.latitude, longitude: at.longitude));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('only after somebody asked for it', (tester) async {
+      await openPin(tester);
+      await tester.pump(const Duration(minutes: 2));
+      expect((app.reader.listeners, app.reader.questions), (0, 0));
+    });
+
+    testWidgets('and the map goes there', (tester) async {
+      await openPin(tester);
+      await find200mAway(tester);
+      expect(inkLeftBehind(), isEmpty);
+      final map = tester.state<DrawnMapState>(find.byType(DrawnMap).last);
+      expect(
+        MapPoint(
+          map.camera.latitude,
+          map.camera.longitude,
+        ).distanceTo(middle.moved(200, 90)),
+        lessThan(1),
+      );
+      expect(
+        find.text('Within about 18 m. Just now (12:00\u00a0PM)'),
+        findsOneWidget,
+      );
+      await tap(tester, 'Use this point');
+      expect(chosen!.source, PositionSource.gps);
+      expect(chosen!.accuracyMeters, 18);
+      expect(chosen!.capturedAt, noon);
+      expect(app.reader.listeners, 0);
+    });
+
+    testWidgets('and a better point of the person is a pin', (tester) async {
+      await openPin(tester);
+      await find200mAway(tester);
+      final to = middle.moved(260, 90);
+      await tester
+          .state<DrawnMapState>(find.byType(DrawnMap).last)
+          .moveTo(
+            MapCamera(latitude: to.latitude, longitude: to.longitude, zoom: 17),
+          );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Within about'), findsNothing);
+      await tap(tester, 'Use this point');
+      expect(chosen!.source, PositionSource.pin);
+      expect(chosen!.point.distanceTo(to), lessThan(1));
+    });
+
+    testWidgets('and somebody can stop the map on its way', (tester) async {
+      await openPin(tester);
+      final map = tester.state<DrawnMapState>(find.byType(DrawnMap).last)
+        ..isSlow = true;
+      await find200mAway(tester);
+      final before = map.camera;
+      // A finger holds the map. It stands still, but not where it should.
+      map.widget.follower.onMoved(before);
+      await tester.pumpAndSettle();
+      await tap(tester, 'Use this point');
+      expect(chosen!.source, PositionSource.pin);
+      expect(
+        chosen!.point.distanceTo(MapPoint(before.latitude, before.longitude)),
+        lessThan(1),
+      );
+    });
+
+    testWidgets('and counts before the map is there', (tester) async {
+      await openPin(tester);
+      tester.state<DrawnMapState>(find.byType(DrawnMap).last).isSlow = true;
+      await find200mAway(tester);
+      await tap(tester, 'Use this point');
+      expect(chosen!.source, PositionSource.gps);
+    });
+
+    testWidgets('also without a map', (tester) async {
+      await openPin(tester, hasMap: false);
+      expect(find.text('Use this point'), findsNothing);
+      await find200mAway(tester);
+      await tap(tester, 'Use this point');
+      expect(chosen!.point.distanceTo(middle.moved(200, 90)), lessThan(1));
+    });
+
+    testWidgets('or says why not', (tester) async {
+      await openPin(tester);
+      app.reader.access = PositionAccess.off;
+      await tap(tester, 'Find my position');
+      expect(find.text('Location is off on this phone'), findsOneWidget);
+      await tap(tester, 'Open location settings');
+      expect(app.opened, [SettingsPage.position]);
+    });
   });
 
   testWidgets('a mark can be taken away again', (tester) async {
@@ -487,7 +613,7 @@ void main() {
       Stream<Heading> headings,
     ) async {
       final app = MapOnScreen(places: [shelter()])..headings = headings;
-      app.controller.mark(PinnedPoint(middle, accuracyMeters: 10));
+      app.controller.mark(pinAt(middle, accuracyMeters: 10));
       await show(
         tester,
         app,

@@ -1,11 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:rescue_map/map_look.dart';
 
+import '../../../../core/position/map_point.dart';
+import '../../../../core/position/position.dart';
 import '../../domain/known_places.dart';
 import '../../domain/map_area.dart';
 import '../../domain/map_place.dart';
-import '../../domain/map_point.dart';
-import '../../domain/pinned_point.dart';
 import '../../domain/shown_map.dart';
 
 /// A point that the map goes to. Each one counts once.
@@ -72,8 +72,8 @@ class MapController extends ChangeNotifier {
   MapPlace? place(String id) => places.where((it) => it.id == id).firstOrNull;
 
   /// Where the person said that they are. It never leaves the phone by itself.
-  PinnedPoint? get here => _here;
-  PinnedPoint? _here;
+  Position? get here => _here;
+  Position? _here;
 
   /// What somebody pressed: a place, or any other point.
   MapPlace? get chosenPlace => switch (_chosenId) {
@@ -147,7 +147,7 @@ class MapController extends ChangeNotifier {
   }
 
   /// [here] is null when the person takes the mark away.
-  void mark(PinnedPoint? here) {
+  void mark(Position? here) {
     _here = here;
     if (here != null) _goTo(here.point);
     _changed();

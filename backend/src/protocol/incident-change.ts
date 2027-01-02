@@ -1,5 +1,6 @@
 import { hasOnly, isRecord } from "./message-envelope";
-import { alertWords, hasHiddenSigns, isPoint, isText } from "./public-records";
+import { isPosition } from "./position";
+import { alertWords, hasHiddenSigns, isText } from "./public-records";
 
 /** What a member says about an emergency. See `incident-changes-v1.md`. */
 export interface IncidentChange {
@@ -14,15 +15,6 @@ const mostSeen = 20;
 const longestNote = 1000;
 
 const isYesOrNo = (value: unknown): boolean => typeof value === "boolean";
-
-/** Somebody put a pin on a map. How exactly depends on how near they looked. */
-const isPosition = (value: unknown): boolean =>
-  hasOnly(value, ["latitudeE7", "longitudeE7", "accuracyMeters", "source"]) &&
-  isPoint(value) &&
-  Number.isInteger(value.accuracyMeters) &&
-  Number(value.accuracyMeters) >= 1 &&
-  Number(value.accuracyMeters) <= 100_000 &&
-  value.source === "pin";
 
 /** What an answer to each question can be. */
 const questions: ReadonlyMap<string, (value: unknown) => boolean> = new Map<

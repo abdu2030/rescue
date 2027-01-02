@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/position/map_point.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../l10n/texts.dart';
-import '../../domain/map_point.dart';
 import '../map_tools.dart';
 
 /// Goes to the map, or says that it does not reach so far.

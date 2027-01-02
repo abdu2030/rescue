@@ -1,0 +1,312 @@
+{
+  "name": "where something is",
+  "good": {
+    "measured with satellites": {
+      "latitudeE7": 90123456,
+      "longitudeE7": 387612345,
+      "accuracyMeters": 18,
+      "capturedAt": "2026-08-07T10:00:00.000Z",
+      "source": "gps"
+    },
+    "estimated from networks": {
+      "latitudeE7": 90123456,
+      "longitudeE7": 387612345,
+      "accuracyMeters": 1450,
+      "capturedAt": "2026-08-07T10:00:00.000Z",
+      "source": "network"
+    },
+    "chosen on a map": {
+      "latitudeE7": 90123456,
+      "longitudeE7": 387612345,
+      "accuracyMeters": 44,
+      "capturedAt": "2026-08-07T10:00:00.000Z",
+      "source": "pin"
+    },
+    "only the area": {
+      "latitudeE7": 90103918,
+      "longitudeE7": 387616162,
+      "accuracyMeters": 500,
+      "capturedAt": "2026-08-07T10:00:00.000Z",
+      "source": "gps",
+      "isRounded": true
+    },
+    "the area from networks": {
+      "latitudeE7": 90123456,
+      "longitudeE7": 387612345,
+      "accuracyMeters": 1903,
+      "capturedAt": "2026-08-07T10:00:00.000Z",
+      "source": "network",
+      "isRounded": true
+    },
+    "at the south pole": {
+      "latitudeE7": -900000000,
+      "longitudeE7": 1800000000,
+      "accuracyMeters": 18,
+      "capturedAt": "2026-08-07T10:00:00.000Z",
+      "source": "gps"
+    },
+    "the most and the least exact": {
+      "latitudeE7": 90123456,
+      "longitudeE7": 387612345,
+      "accuracyMeters": 1,
+      "capturedAt": "2026-08-07T10:00:00.000Z",
+      "source": "gps"
+    },
+    "could be everywhere near": {
+      "latitudeE7": 90123456,
+      "longitudeE7": 387612345,
+      "accuracyMeters": 100000,
+      "capturedAt": "2026-08-07T10:00:00.000Z",
+      "source": "gps"
+    }
+  },
+  "bad": {
+    "no object": "here",
+    "a list": [
+      90123456,
+      387612345
+    ],
+    "further north than the pole": {
+      "latitudeE7": 900000001,
+      "longitudeE7": 387612345,
+      "accuracyMeters": 18,
+      "capturedAt": "2026-08-07T10:00:00.000Z",
+      "source": "gps"
+    },
+    "further west than the earth goes": {
+      "latitudeE7": 90123456,
+      "longitudeE7": -1800000001,
+      "accuracyMeters": 18,
+      "capturedAt": "2026-08-07T10:00:00.000Z",
+      "source": "gps"
+    },
+    "degrees with a point": {
+      "latitudeE7": 9.0123456,
+      "longitudeE7": 387612345,
+      "accuracyMeters": 18,
+      "capturedAt": "2026-08-07T10:00:00.000Z",
+      "source": "gps"
+    },
+    "a number as words": {
+      "latitudeE7": "90123456",
+      "longitudeE7": 387612345,
+      "accuracyMeters": 18,
+      "capturedAt": "2026-08-07T10:00:00.000Z",
+      "source": "gps"
+    },
+    "without a latitude": {
+      "longitudeE7": 387612345,
+      "accuracyMeters": 18,
+      "capturedAt": "2026-08-07T10:00:00.000Z",
+      "source": "gps"
+    },
+    "without a longitude": {
+      "latitudeE7": 90123456,
+      "accuracyMeters": 18,
+      "capturedAt": "2026-08-07T10:00:00.000Z",
+      "source": "gps"
+    },
+    "does not say how exact it is": {
+      "latitudeE7": 90123456,
+      "longitudeE7": 387612345,
+      "capturedAt": "2026-08-07T10:00:00.000Z",
+      "source": "gps"
+    },
+    "more exact than possible": {
+      "latitudeE7": 90123456,
+      "longitudeE7": 387612345,
+      "accuracyMeters": 0,
+      "capturedAt": "2026-08-07T10:00:00.000Z",
+      "source": "gps"
+    },
+    "could be everywhere": {
+      "latitudeE7": 90123456,
+      "longitudeE7": 387612345,
+      "accuracyMeters": 100001,
+      "capturedAt": "2026-08-07T10:00:00.000Z",
+      "source": "gps"
+    },
+    "half a metre": {
+      "latitudeE7": 90123456,
+      "longitudeE7": 387612345,
+      "accuracyMeters": 18.5,
+      "capturedAt": "2026-08-07T10:00:00.000Z",
+      "source": "gps"
+    },
+    "does not say since when": {
+      "latitudeE7": 90123456,
+      "longitudeE7": 387612345,
+      "accuracyMeters": 18,
+      "source": "gps"
+    },
+    "a time without its zone": {
+      "latitudeE7": 90123456,
+      "longitudeE7": 387612345,
+      "accuracyMeters": 18,
+      "capturedAt": "2026-08-07T10:00:00.000",
+      "source": "gps"
+    },
+    "a day that does not exist": {
+      "latitudeE7": 90123456,
+      "longitudeE7": 387612345,
+      "accuracyMeters": 18,
+      "capturedAt": "2026-02-30T10:00:00.000Z",
+      "source": "gps"
+    },
+    "a time as a number": {
+      "latitudeE7": 90123456,
+      "longitudeE7": 387612345,
+      "accuracyMeters": 18,
+      "capturedAt": 1786096800000,
+      "source": "gps"
+    },
+    "does not say where it comes from": {
+      "latitudeE7": 90123456,
+      "longitudeE7": 387612345,
+      "accuracyMeters": 18,
+      "capturedAt": "2026-08-07T10:00:00.000Z"
+    },
+    "from an unknown source": {
+      "latitudeE7": 90123456,
+      "longitudeE7": 387612345,
+      "accuracyMeters": 18,
+      "capturedAt": "2026-08-07T10:00:00.000Z",
+      "source": "satellite"
+    },
+    "in the words of a person": {
+      "latitudeE7": 90123456,
+      "longitudeE7": 387612345,
+      "accuracyMeters": 18,
+      "capturedAt": "2026-08-07T10:00:00.000Z",
+      "source": "reporterDescription"
+    },
+    "rounded, which is not so": {
+      "latitudeE7": 90123456,
+      "longitudeE7": 387612345,
+      "accuracyMeters": 18,
+      "capturedAt": "2026-08-07T10:00:00.000Z",
+      "source": "gps",
+      "isRounded": false
+    },
+    "a pin that was rounded": {
+      "latitudeE7": 90123456,
+      "longitudeE7": 387612345,
+      "accuracyMeters": 18,
+      "capturedAt": "2026-08-07T10:00:00.000Z",
+      "source": "pin",
+      "isRounded": true
+    },
+    "more than a position": {
+      "latitudeE7": 90123456,
+      "longitudeE7": 387612345,
+      "accuracyMeters": 18,
+      "capturedAt": "2026-08-07T10:00:00.000Z",
+      "source": "gps",
+      "speed": 3
+    }
+  },
+  "rounded": [
+    {
+      "exact": {
+        "latitudeE7": 90123456,
+        "longitudeE7": 387612345,
+        "accuracyMeters": 18,
+        "capturedAt": "2026-08-07T10:00:00.000Z",
+        "source": "gps"
+      },
+      "rounded": {
+        "latitudeE7": 90103918,
+        "longitudeE7": 387616162,
+        "accuracyMeters": 500,
+        "capturedAt": "2026-08-07T10:00:00.000Z",
+        "source": "gps",
+        "isRounded": true
+      }
+    },
+    {
+      "exact": {
+        "latitudeE7": 90123000,
+        "longitudeE7": 387613000,
+        "accuracyMeters": 47,
+        "capturedAt": "2026-08-07T10:00:00.000Z",
+        "source": "gps"
+      },
+      "rounded": {
+        "latitudeE7": 90103918,
+        "longitudeE7": 387616162,
+        "accuracyMeters": 500,
+        "capturedAt": "2026-08-07T10:00:00.000Z",
+        "source": "gps",
+        "isRounded": true
+      }
+    },
+    {
+      "exact": {
+        "latitudeE7": 90123456,
+        "longitudeE7": 387612345,
+        "accuracyMeters": 1450,
+        "capturedAt": "2026-08-07T10:00:00.000Z",
+        "source": "network"
+      },
+      "rounded": {
+        "latitudeE7": 90103918,
+        "longitudeE7": 387616162,
+        "accuracyMeters": 1903,
+        "capturedAt": "2026-08-07T10:00:00.000Z",
+        "source": "network",
+        "isRounded": true
+      }
+    },
+    {
+      "exact": {
+        "latitudeE7": -338688000,
+        "longitudeE7": -707483000,
+        "accuracyMeters": 18,
+        "capturedAt": "2026-08-07T10:00:00.000Z",
+        "source": "gps"
+      },
+      "rounded": {
+        "latitudeE7": -338688282,
+        "longitudeE7": -707494167,
+        "accuracyMeters": 500,
+        "capturedAt": "2026-08-07T10:00:00.000Z",
+        "source": "gps",
+        "isRounded": true
+      }
+    },
+    {
+      "exact": {
+        "latitudeE7": 695000000,
+        "longitudeE7": 889000000,
+        "accuracyMeters": 99999,
+        "capturedAt": "2026-08-07T10:00:00.000Z",
+        "source": "gps"
+      },
+      "rounded": {
+        "latitudeE7": 695017478,
+        "longitudeE7": 888951877,
+        "accuracyMeters": 100000,
+        "capturedAt": "2026-08-07T10:00:00.000Z",
+        "source": "gps",
+        "isRounded": true
+      }
+    },
+    {
+      "exact": {
+        "latitudeE7": 900000000,
+        "longitudeE7": 1800000000,
+        "accuracyMeters": 18,
+        "capturedAt": "2026-08-07T10:00:00.000Z",
+        "source": "gps"
+      },
+      "rounded": {
+        "latitudeE7": 899974394,
+        "longitudeE7": 1798625000,
+        "accuracyMeters": 500,
+        "capturedAt": "2026-08-07T10:00:00.000Z",
+        "source": "gps",
+        "isRounded": true
+      }
+    }
+  ]
+}

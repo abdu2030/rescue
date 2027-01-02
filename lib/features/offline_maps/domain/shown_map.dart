@@ -1,5 +1,5 @@
+import '../../../core/position/map_point.dart';
 import 'map_edition.dart';
-import 'map_point.dart';
 
 /// What a map file covers.
 class MapFrame {

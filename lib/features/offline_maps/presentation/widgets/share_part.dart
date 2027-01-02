@@ -2,12 +2,13 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/position/map_point.dart';
+import '../../../../core/position/position.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../l10n/distance_text.dart';
 import '../../../../l10n/texts.dart';
-import '../../domain/map_point.dart';
-import '../../domain/pinned_point.dart';
+import '../../../../l10n/time_text.dart';
 import '../../domain/point_text.dart';
 import '../map_tools.dart';
 
@@ -16,17 +17,20 @@ import '../map_tools.dart';
 class ShareHereButton extends StatelessWidget {
   const ShareHereButton(this.here, {super.key, required this.tools});
 
-  final PinnedPoint here;
+  final Position here;
   final MapTools tools;
 
   @override
   Widget build(BuildContext context) {
     final texts = context.texts;
+    // They may have gone on since then, and the text may arrive later.
+    final time = clockText(context, here.capturedAt, tools.controller.now);
     final name = here.isRough
         ? texts.mapSharedHereRoughly(
+            time,
             distanceText(texts, here.accuracyMeters.toDouble(), roundsUp: true),
           )
-        : texts.mapSharedHere;
+        : texts.mapSharedHere(time);
     return OutlinedButton.icon(
       onPressed: () =>
           unawaited(tools.share(pointText(here.point, name: name))),

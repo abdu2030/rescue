@@ -1,3 +1,4 @@
+import '../../../core/position/map_point.dart';
 import '../../../core/protocol/compact_form.dart';
 import '../../../core/protocol/incident_payload.dart';
 import '../../../core/protocol/message_envelope.dart';
@@ -5,7 +6,6 @@ import '../../../core/protocol/plain_text.dart';
 import '../../alerts/domain/public_alert.dart';
 import '../../emergency_numbers/domain/entities/emergency_number.dart';
 import '../../offline_maps/domain/map_place.dart';
-import '../../offline_maps/domain/map_point.dart';
 import 'public_records.dart';
 
 /// What a record is about, or null when this version does not know its kind, or

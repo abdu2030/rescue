@@ -1,3 +1,4 @@
+import 'package:rescue/core/position/map_point.dart';
 import 'package:rescue/features/offline_maps/offline_maps.dart';
 
 final addisFrame = MapFrame(

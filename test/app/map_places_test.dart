@@ -2,11 +2,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rescue/app/app.dart';
 import 'package:rescue/app/map_places.dart';
+import 'package:rescue/core/position/map_point.dart';
 import 'package:rescue/features/offline_maps/offline_maps.dart';
 import 'package:rescue/features/public_records/public_records.dart';
 import 'package:rescue/features/shared_incidents/shared_incidents.dart';
 import 'package:rescue/features/synchronisation/synchronisation.dart';
 
+import '../support/fake_positions.dart';
 import '../support/fake_sync.dart';
 import '../support/guest_app.dart';
 import '../support/guest_walk.dart';
@@ -16,8 +18,8 @@ import '../support/map_on_screen.dart';
 /// Who may see what on the map.
 void main() {
   const position = IncidentQuestion.position;
-  final gate = PinnedPoint(MapPoint(8.995, 38.79), accuracyMeters: 20);
-  final bridge = PinnedPoint(gate.point.moved(900, 0), accuracyMeters: 50);
+  final gate = pinAt(MapPoint(8.995, 38.79), accuracyMeters: 20);
+  final bridge = pinAt(gate.point.moved(900, 0), accuracyMeters: 50);
   late IncidentsOnPhone member;
 
   Future<void> open(List<SyncChange> changes) async {

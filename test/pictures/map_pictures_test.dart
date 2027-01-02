@@ -1,9 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rescue/design_system/tokens/rescue_icons.dart';
 import 'package:rescue/features/offline_maps/offline_maps.dart';
 import 'package:rescue_device/device_reading.dart';
 import 'package:rescue_map/map_look.dart';
 
+import '../support/fake_positions.dart';
 import '../support/map_on_screen.dart';
 import '../support/screen_picture.dart';
 import '../support/shown_maps.dart';
@@ -192,10 +194,9 @@ void _mapPictures() {
     (tester) => takePictures(tester, 'map_$name', () => app.screen(page)),
   );
 
-  void mark(MapOnScreen app, {double away = 0, int accuracyMeters = 20}) =>
-      app.controller.mark(
-        PinnedPoint(middle.moved(away, 120), accuracyMeters: accuracyMeters),
-      );
+  void mark(MapOnScreen app, {double away = 0, int accuracyMeters = 20}) => app
+      .controller
+      .mark(pinAt(middle.moved(away, 120), accuracyMeters: accuracyMeters));
 
   /// So near that all places are on the screen.
   MapOnScreen near(MapOnScreen app) => app
@@ -261,6 +262,26 @@ void _mapPictures() {
     near(MapOnScreen(places: all)),
     (tools) => PinPage(tools: tools, isHere: true),
   );
+  testWidgets('pin_found', (tester) async {
+    final app = near(MapOnScreen(places: all));
+    final at = middle.moved(700, 300);
+    await takePictures(
+      tester,
+      'map_pin_found',
+      () => app.screen((tools) => PinPage(tools: tools)),
+      act: () async {
+        final button = find.byIcon(RescueIcons.here);
+        await tester.ensureVisible(button);
+        await tester.pump();
+        await tester.tap(button);
+        await tester.pump();
+        await tester.pump();
+        app.reader.find(
+          measured(latitude: at.latitude, longitude: at.longitude),
+        );
+      },
+    );
+  });
   {
     final app = MapOnScreen(places: all);
     mark(app, accuracyMeters: 900);

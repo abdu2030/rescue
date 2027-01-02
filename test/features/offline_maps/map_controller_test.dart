@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rescue/core/position/map_point.dart';
 import 'package:rescue/features/offline_maps/offline_maps.dart';
 import 'package:rescue_map/map_look.dart';
 
+import '../../support/fake_positions.dart';
 import '../../support/map_on_screen.dart';
 
 void main() {
@@ -150,7 +152,7 @@ void main() {
     ];
     expect(names(), ['A', 'B', 'C']);
     expect(controller.nearest, isNull);
-    controller.mark(PinnedPoint(here, accuracyMeters: 10));
+    controller.mark(pinAt(here, accuracyMeters: 10));
     expect(names(), ['C', 'B', 'A']);
     expect(controller.nearest!.name, 'C');
     controller.mark(null);

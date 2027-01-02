@@ -4,12 +4,12 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 import 'package:rescue_map/map_look.dart';
 
+import '../../../../core/position/map_point.dart';
 import '../../../../design_system/tokens/map_colors.dart';
 import '../../../../design_system/tokens/rescue_colors.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../l10n/texts.dart';
-import '../../domain/map_point.dart';
 import '../../domain/shown_map.dart';
 import '../controllers/map_controller.dart';
 import '../drawing/map_signs.dart';

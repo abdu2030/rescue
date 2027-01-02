@@ -38,7 +38,7 @@ class IncidentHistoryPage extends StatelessWidget {
                 SaidRow(
                   said,
                   controller: controller,
-                  lines: changeLines(context.texts, said.content),
+                  lines: changeLines(context, said.content, controller.now),
                 ),
               if (changes.isEmpty)
                 SignRow(

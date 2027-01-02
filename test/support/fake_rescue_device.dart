@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:rescue_device/rescue_device.dart';
 
 import 'fake_phone_diagnostics.dart';
+import 'fake_positions.dart';
 
 /// Android, as the test wants it.
 class FakeRescueDevice extends RescueDevice {
@@ -24,6 +25,21 @@ class FakeRescueDevice extends RescueDevice {
 
   @override
   Future<DeviceReading> read() async => reading;
+
+  /// Where the phone is.
+  final position = FakePositionReader(access: PositionAccess.missing);
+
+  @override
+  Future<PositionAccess> positionAccess() => position.positionAccess();
+
+  @override
+  Future<PositionAccess> askForPosition() => position.askForPosition();
+
+  @override
+  Future<List<MeasuredPosition>> lastPositions() => position.lastPositions();
+
+  @override
+  Stream<MeasuredPosition> get positions => position.positions;
 
   @override
   Stream<void> get internetChanges => _internet.stream;

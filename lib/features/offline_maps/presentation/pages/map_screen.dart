@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/position/map_point.dart';
+import '../../../../core/position/position.dart';
 import '../../../../core/protocol/unknown_time.dart';
 import '../../../../design_system/components/age_builder.dart';
 import '../../../../design_system/components/choice_dialog.dart';
@@ -14,8 +16,6 @@ import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
 import '../../../../l10n/texts.dart';
-import '../../domain/map_point.dart';
-import '../../domain/pinned_point.dart';
 import '../../domain/map_place.dart';
 import '../../domain/shown_map.dart';
 import '../controllers/map_controller.dart';
@@ -287,6 +287,11 @@ class _MapScreenState extends State<MapScreen> {
           )
         else
           _nearest(context),
+        if (here != null && !hasChoice)
+          Padding(
+            padding: const EdgeInsets.only(top: RescueSpace.s),
+            child: HereLine(here, now: _controller.now),
+          ),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: RescueSpace.m),
           child: SideBySide(
@@ -318,7 +323,7 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   /// At the chosen point, or at [here].
-  (MapPlace?, String) _dangerAt(RescueLocalizations texts, PinnedPoint? here) {
+  (MapPlace?, String) _dangerAt(RescueLocalizations texts, Position? here) {
     if (_controller.chosenPoint case final point?) {
       return (_controller.dangerAt(point), texts.mapPointInDanger);
     }

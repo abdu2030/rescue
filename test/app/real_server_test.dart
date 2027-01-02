@@ -7,6 +7,8 @@ import 'dart:io';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rescue/core/network/server_connection.dart';
+import 'package:rescue/core/position/map_point.dart';
+import 'package:rescue/core/position/position.dart';
 import 'package:rescue/core/protocol/compact_form.dart';
 import 'package:rescue/core/protocol/message_envelope.dart';
 import 'package:rescue/core/protocol/phone_capabilities.dart';
@@ -22,6 +24,7 @@ import 'package:rescue/features/shared_incidents/shared_incidents.dart';
 import 'package:rescue/features/synchronisation/synchronisation.dart';
 import 'package:rescue_device/device_reading.dart';
 
+import '../support/fake_positions.dart';
 import '../support/fake_records.dart';
 import '../support/fake_sync.dart';
 import '../support/member_phone.dart';
@@ -405,7 +408,7 @@ void _tests() {
     const people = IncidentQuestion.peopleAffected;
     // Two fingers on two maps never meet the same dot.
     Map<String, Object> pin(double latitude) =>
-        PinnedPoint(MapPoint(latitude, 38.7612), accuracyMeters: 20).toJson();
+        pinAt(MapPoint(latitude, 38.7612), accuracyMeters: 20).toJson();
     // Now both are without internet.
     await ofDawit.incidents.say(
       seenBy(ofDawit.incidents),
@@ -439,7 +442,7 @@ void _tests() {
       expect(incident.picture.known(IncidentQuestion.urgency), 'high');
       final place = incident.picture.answersTo(IncidentQuestion.position);
       expect(place.single.by, hasLength(2));
-      expect(PinnedPoint.read(place.single.value)!.accuracyMeters, 20);
+      expect(Position.read(place.single.value)!.accuracyMeters, 20);
       expect(
         [for (final said in incident.picture.changes) said.content.note],
         unorderedEquals([

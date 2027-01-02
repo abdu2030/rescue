@@ -42,7 +42,7 @@ The rules for the content are implemented twice: in `backend/src/protocol/incide
 | `peopleAffected` | A whole number from 0 to 999 |
 | `hasInjuredOrTrapped`, `hasAccessibilityNeeds`, `hasImmediateHazard` | `true` or `false` |
 | `place` | One line with up to 200 signs, in the words of the person |
-| `position` | A pin on the map, see [Where It Is](#where-it-is) |
+| `position` | As in `positions-v1.md`, see [Where It Is](#where-it-is) |
 
 Words have no hidden signs, such as those that turn the direction of writing. The app takes them out before it signs.
 
@@ -75,22 +75,11 @@ While a question is open, the app shows all answers with their writers and times
 
 ### Where It Is
 
-```json
-{
-  "latitudeE7": 90105000,
-  "longitudeE7": 387613000,
-  "accuracyMeters": 44,
-  "source": "pin"
-}
-```
+`positions-v1.md` says what a position has, and when two of them say the same. Here a phone can measure it, or somebody chooses a point on a map.
 
-- `pin` is the only `source` in this version: somebody chose the point on a map. A phone that measures its position comes later.
-- `accuracyMeters` is a whole number from 1 to 100,000. The app takes what a finger covers on the map at that size, and at least 10. So a pin on a map of the whole town does not look exact.
-- **Two pins say the same when they are not further apart than 100 m,** or than both values of `accuracyMeters` together. Nobody puts a pin on the same metre twice, and that is nothing to decide.
-- This can join more than two: when the first pin fits to the second and the second to the third, all three are together.
-- Of pins that say the same, every phone shows the most exact one. Of equally exact ones it is the most southern, and then the most western.
-- While the question is open, the map shows every pin, each with a hint that members disagree.
-- `place` and `position` are two questions. The words "behind the school" are still right when somebody moves the pin.
+- While the question is open, the map shows every point, each with a hint that members disagree.
+- `place` and `position` are two questions. The words "behind the school" are still right when somebody gives another position.
+- A later position does not replace an earlier one by itself. Each one shows its own time.
 
 ### Decisions
 

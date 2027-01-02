@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rescue/features/offline_maps/offline_maps.dart';
+import 'package:rescue/core/position/map_point.dart';
 
 void main() {
   final square = MapPoint(9.0105, 38.7613);
@@ -63,75 +63,5 @@ void main() {
       expect(square.directionTo(there), closeTo(degrees, .1));
     }
     expect(MapPoint(0, 179.999).moved(1000, 90).longitude, lessThan(-179.9));
-  });
-
-  group('a pin', () {
-    test('reads only what the protocol allows', () {
-      const good = {
-        'latitudeE7': 90105000,
-        'longitudeE7': 387613000,
-        'accuracyMeters': 20,
-        'source': 'pin',
-      };
-      expect(PinnedPoint.read(good)!.toJson(), good);
-      for (final bad in [
-        null,
-        'here',
-        {...good, 'source': 'gps'},
-        {...good, 'latitudeE7': 900000001},
-        {...good, 'longitudeE7': -1800000001},
-        {...good, 'accuracyMeters': 0},
-        {...good, 'accuracyMeters': 100001},
-        {...good, 'accuracyMeters': 20.5},
-        {...good, 'note': 'more'},
-        {...good}..remove('source'),
-      ]) {
-        expect(PinnedPoint.read(bad), isNull, reason: '$bad');
-      }
-    });
-
-    test('is as exact as the map is large', () {
-      for (final (metersPerDot, accuracy) in [
-        (.3, 10),
-        (2.0, 44),
-        (20.01, 441),
-        (1000000.0, 100000),
-      ]) {
-        expect(
-          PinnedPoint.chosen(square, metersPerDot: metersPerDot).accuracyMeters,
-          accuracy,
-        );
-      }
-    });
-
-    test('that is rough gives no direction to what is near', () {
-      PinnedPoint pin(int accuracy) =>
-          PinnedPoint(square, accuracyMeters: accuracy);
-      for (final (accuracy, away, isThere, isRough) in [
-        (10, 9.0, true, false),
-        (10, 11.0, false, false),
-        (50, 49.0, true, false),
-        (51, 20.0, false, true),
-        (1500, 1240.0, false, true),
-        (1500, 2990.0, false, true),
-        (1500, 3010.0, false, false),
-      ]) {
-        final other = square.moved(away, 200);
-        expect(
-          (pin(accuracy).isAt(other), pin(accuracy).isTooRoughFor(other)),
-          (isThere, isRough),
-          reason: '$accuracy $away',
-        );
-      }
-    });
-
-    test('means the same place as one nearby', () {
-      PinnedPoint pin(double away, int accuracy) =>
-          PinnedPoint(square.moved(away, 90), accuracyMeters: accuracy);
-      expect(pin(0, 10).meansSameAs(pin(99, 10)), isTrue);
-      expect(pin(0, 10).meansSameAs(pin(101, 10)), isFalse);
-      expect(pin(0, 400).meansSameAs(pin(409, 10)), isTrue);
-      expect(pin(0, 400).meansSameAs(pin(411, 10)), isFalse);
-    });
   });
 }

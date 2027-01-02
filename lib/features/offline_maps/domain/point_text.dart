@@ -1,4 +1,4 @@
-import 'map_point.dart';
+import '../../../core/position/map_point.dart';
 
 /// A place as a text that goes to another phone with any other app, also as an
 /// SMS. It needs no internet on either side (MAP-008).

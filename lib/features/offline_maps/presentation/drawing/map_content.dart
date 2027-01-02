@@ -1,7 +1,7 @@
 import 'dart:convert';
 
+import '../../../../core/position/map_point.dart';
 import '../../domain/map_place.dart';
-import '../../domain/map_point.dart';
 import '../place_texts.dart';
 import 'map_style.dart';
 

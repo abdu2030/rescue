@@ -4,6 +4,7 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rescue/app/theme/rescue_theme.dart';
+import 'package:rescue/core/position/map_point.dart';
 import 'package:rescue/core/protocol/incident_payload.dart';
 import 'package:rescue/design_system/tokens/map_colors.dart';
 import 'package:rescue/features/offline_maps/offline_maps.dart';

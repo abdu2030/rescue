@@ -25,6 +25,7 @@ import '../support/account_page.dart';
 import '../support/evidence_fakes.dart';
 import '../support/fake_mesh_transport.dart';
 import '../support/fake_phone_diagnostics.dart';
+import '../support/fake_positions.dart';
 import '../support/fake_records.dart';
 import '../support/guest_app.dart';
 import '../support/memory_secure_store.dart';
@@ -62,6 +63,7 @@ void main() {
       records: records,
       maps: null,
       map: MapController(readMaps: () async => const []),
+      positions: noPosition.finder,
       account: null,
       updates: null,
       incidents: null,

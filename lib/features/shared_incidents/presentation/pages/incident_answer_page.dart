@@ -1,22 +1,22 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/position/map_point.dart';
+import '../../../../core/position/position.dart';
 import '../../../../core/protocol/incident_payload.dart';
 import '../../../../core/protocol/plain_text.dart';
 import '../../../../design_system/components/choices.dart';
 import '../../../../design_system/components/labelled_field.dart';
 import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/components/screen_heading.dart';
-import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
+import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../l10n/texts.dart';
-import '../../../offline_maps/domain/map_point.dart';
-import '../../../offline_maps/domain/pinned_point.dart';
 import '../../domain/incident_change.dart';
 import '../controllers/incidents_controller.dart';
 import '../incident_texts.dart';
 import '../widgets/save_part.dart';
 
-typedef ChoosePoint = Future<PinnedPoint?> Function(MapPoint? start);
+typedef ChoosePoint = Future<Position?> Function(MapPoint? start);
 
 /// One question about an emergency. The answer is a change of its own, and what
 /// was said before stays.
@@ -90,9 +90,9 @@ class _IncidentAnswerPageState extends State<IncidentAnswerPage> {
             _given(context),
             const SizedBox(height: RescueSpace.l),
           ],
-          if (_isPoint) _point(texts) else _field(texts),
+          if (_isPoint) _point(context) else _field(texts),
         ] else
-          _choices(texts),
+          _choices(context),
         const SizedBox(height: RescueSpace.l),
         SavePart(
           label: _decides ? texts.answerDecide : texts.answerSave,
@@ -107,7 +107,9 @@ class _IncidentAnswerPageState extends State<IncidentAnswerPage> {
     );
   }
 
-  Widget _choices(RescueLocalizations texts) => Choices([
+  DateTime get _now => widget.controller.now;
+
+  Widget _choices(BuildContext context) => Choices([
     for (final value in switch (_question) {
       IncidentQuestion.incidentType => [
         for (final type in IncidentType.values) type.name,
@@ -118,7 +120,7 @@ class _IncidentAnswerPageState extends State<IncidentAnswerPage> {
       _ => const <Object>[true, false],
     })
       Choice(
-        answerText(texts, _question, value),
+        answerText(context, _question, value, _now),
         icon: _question == IncidentQuestion.incidentType
             ? questionIcon(_question, value)
             : null,
@@ -132,8 +134,8 @@ class _IncidentAnswerPageState extends State<IncidentAnswerPage> {
   Widget _given(BuildContext context) => Choices([
     for (final answer in widget.incident.picture.answersTo(_question))
       Choice(
-        '${answerText(context.texts, _question, answer.value)}\n'
-        '${writersText(context, answer, me: widget.controller.accountId, now: widget.controller.now)}',
+        '${answerText(context, _question, answer.value, _now)}\n'
+        '${writersText(context, answer, me: widget.controller.accountId, now: _now)}',
         isSelected: answer.value == _answer,
         onTap: () => setState(() {
           _answer = answer.value;
@@ -142,25 +144,25 @@ class _IncidentAnswerPageState extends State<IncidentAnswerPage> {
       ),
   ]);
 
-  Widget _point(RescueLocalizations texts) => Column(
+  Widget _point(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     spacing: RescueSpace.m,
     children: [
       if (_answer case final answer?)
         Text(
-          answerText(texts, _question, answer),
+          answerText(context, _question, answer, _now),
           style: Theme.of(context).textTheme.titleMedium,
         ),
       OutlinedButton.icon(
         onPressed: _choosePoint,
         icon: const Icon(RescueIcons.map),
-        label: Text(texts.answerChoosePoint),
+        label: Text(context.texts.answerChoosePoint),
       ),
     ],
   );
 
   Future<void> _choosePoint() async {
-    final before = PinnedPoint.read(_answer);
+    final before = Position.read(_answer);
     final pin = await widget.choosePoint(before?.point);
     if (pin != null && mounted) setState(() => _answer = pin.toJson());
   }

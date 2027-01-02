@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rescue/core/persistence/stored_server_keys.dart';
+import 'package:rescue/core/position/map_point.dart';
 import 'package:rescue/core/protocol/message_envelope.dart';
 import 'package:rescue/core/security/server_keys.dart';
 import 'package:rescue/features/mesh_status/mesh_status.dart';

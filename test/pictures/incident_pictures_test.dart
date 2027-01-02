@@ -1,8 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:rescue/features/offline_maps/offline_maps.dart';
+import 'package:rescue/core/position/map_point.dart';
 import 'package:rescue/features/shared_incidents/shared_incidents.dart';
 
+import '../support/fake_positions.dart';
 import '../support/fake_sync.dart';
 import '../support/incidents_page.dart';
 import '../support/screen_picture.dart';
@@ -141,7 +142,7 @@ void main() {
 
   testWidgets('a pin', (tester) async {
     final page = await open();
-    page.chosenPoint = PinnedPoint(MapPoint(8.995, 38.79), accuracyMeters: 44);
+    page.chosenPoint = pinAt(MapPoint(8.995, 38.79), accuracyMeters: 44);
     await page.controller.say(
       page.incident!,
       answers: {

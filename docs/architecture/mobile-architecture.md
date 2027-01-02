@@ -27,6 +27,7 @@ lib/
     mesh_status/
     offline_maps/
     onboarding/
+    position/
     public_records/
     server_upload/
     settings/
@@ -38,7 +39,9 @@ packages/
   rescue_mesh_transport/
 ```
 
-`packages/rescue_device` is a Flutter plugin of this project. It is the only place that talks to Android about free space, battery, network, and permissions, that opens settings pages, the dialler, and the share sheet, that turns silent mode on and off, that reads the compass, and that gets `geo:` links from other apps. `device_reading.dart` is pure Dart, so `domain` code may use it.
+`packages/rescue_device` is a Flutter plugin of this project. It is the only place that talks to Android about free space, battery, network, and permissions, that opens settings pages, the dialler, and the share sheet, that turns silent mode on and off, that reads the compass and measures the position, and that gets `geo:` links from other apps. `device_reading.dart` is pure Dart, so `domain` code may use it.
+
+`features/position` decides when the phone measures where it is, see `docs/protocol/positions-v1.md`. `PositionFinder` is the only class that asks `PositionReader` of `rescue_device`. Each page that needs a position has its own `PositionSearch`, which ends with the page. The app tells the finder when it is on the screen. Other features show `PositionPart` and `PositionState` from its barrel export, and `core/position` has the values that go into messages.
 
 `packages/rescue_map` draws a map that is saved on the phone. `map_look.dart` says what a map shows: a style, signs, places, and a camera. `RescueMapView` is the implementation with MapLibre Native for Android. No package of pub.dev was added for it, because those bring more than is needed, such as the location service of Google. Tests draw the same `MapLook` with `DrawnMap` in `test/support`.
 
