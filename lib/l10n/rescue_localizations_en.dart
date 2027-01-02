@@ -2129,6 +2129,13 @@ class RescueLocalizationsEn extends RescueLocalizations {
       'While this app is open, the phone asks for alerts and numbers. The server sees its internet address, but not who you are.';
 
   @override
+  String get privacyMaps => 'Loading maps';
+
+  @override
+  String get privacyMapsNote =>
+      'The server sees the internet address of this phone and which map it loads, but not who you are.';
+
+  @override
   String get privacyLock => 'Use a screen lock';
 
   @override
@@ -2860,4 +2867,227 @@ class RescueLocalizationsEn extends RescueLocalizations {
   @override
   String get syncDataNote =>
       'With “Use little”, this phone fetches news by itself only on Wi-Fi. “Update now” then fetches a small part. What you say is always sent.';
+
+  @override
+  String get mapsTitle => 'Offline maps';
+
+  @override
+  String get mapsSubtitle => 'Save the map of your area on this phone';
+
+  @override
+  String get mapsNotShown => 'This version cannot show the maps yet';
+
+  @override
+  String get mapsNotShownNote =>
+      'You can save them now. A later version of the app shows them.';
+
+  @override
+  String get mapsOnPhone => 'On this phone';
+
+  @override
+  String get mapsNone => 'No map is saved';
+
+  @override
+  String get mapsNoneNote =>
+      'Save the map of your area while you have internet.';
+
+  @override
+  String get mapsMore => 'More areas';
+
+  @override
+  String get mapsUnknown => 'This phone does not know the maps yet';
+
+  @override
+  String get mapsUnknownNote =>
+      'It asks the server as soon as there is internet.';
+
+  @override
+  String get mapsNoMore => 'No other map is there at the moment';
+
+  @override
+  String get mapsStorage => 'This phone could not open or save a map';
+
+  @override
+  String get mapsStorageNote =>
+      'It may be full. Delete something that you do not need, then try again.';
+
+  @override
+  String mapsSize(String size, int version) {
+    return '$size, version $version';
+  }
+
+  @override
+  String mapsAge(int count, String day) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Made $count days ago ($day)',
+      one: 'Made 1 day ago ($day)',
+      zero: 'Made today ($day)',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String mapsMadeOn(String day) {
+    return 'Made on $day';
+  }
+
+  @override
+  String mapsGoodUntil(String day) {
+    return 'Good until $day';
+  }
+
+  @override
+  String get mapsSaved => 'Saved on this phone';
+
+  @override
+  String get mapsOld => 'Older than 30 days. It still works, but update it.';
+
+  @override
+  String get mapsEnded => 'Too old. Roads and places may have changed.';
+
+  @override
+  String get mapsWithdrawn => 'The server took this map back. It may be wrong.';
+
+  @override
+  String mapsWithdrawnNote(String day) {
+    return 'This phone deletes it on $day.';
+  }
+
+  @override
+  String mapsNewer(String size, String day) {
+    return 'A newer map is there: $size. Made on $day.';
+  }
+
+  @override
+  String mapsLoading(String loaded, String size) {
+    return 'Loading: $loaded of $size';
+  }
+
+  @override
+  String get mapsChecking => 'Checking the whole file';
+
+  @override
+  String mapsPaused(String loaded, String size) {
+    return 'Paused: $loaded of $size are here';
+  }
+
+  @override
+  String get mapsWaitsInternet => 'Waits for internet';
+
+  @override
+  String get mapsWaitsWifi => 'Waits for Wi-Fi';
+
+  @override
+  String get mapsWaitsBattery => 'Waits until the phone is charged';
+
+  @override
+  String get mapsWaitsRoom => 'Waits for free space on this phone';
+
+  @override
+  String mapsWaitsServer(String time) {
+    return 'The server did not answer. Next try: $time';
+  }
+
+  @override
+  String get mapsWaitsTurn => 'Waits for the other map';
+
+  @override
+  String mapsPart(String loaded, String size) {
+    return '$loaded of $size are here. They stay.';
+  }
+
+  @override
+  String get mapsRetry =>
+      'The last file was damaged. This phone loads it again.';
+
+  @override
+  String get mapsKeepsOld =>
+      'You keep the saved map until the new one is checked.';
+
+  @override
+  String get mapsDamaged =>
+      'The file was damaged twice, so this phone deleted it.';
+
+  @override
+  String get mapsReturned => 'You went back from the newer map.';
+
+  @override
+  String get mapsSave => 'Save this map';
+
+  @override
+  String get mapsUpdate => 'Update this map';
+
+  @override
+  String get mapsAgain => 'Load it again';
+
+  @override
+  String get mapsPause => 'Pause';
+
+  @override
+  String get mapsGoOn => 'Go on';
+
+  @override
+  String get mapsStop => 'Stop and delete this part';
+
+  @override
+  String get mapsUseMobile => 'Use mobile data';
+
+  @override
+  String get mapsGoBack => 'Use the earlier map';
+
+  @override
+  String get mapsDelete => 'Delete this map';
+
+  @override
+  String mapsAskMobile(String name) {
+    return 'Load $name over mobile data?';
+  }
+
+  @override
+  String mapsAskMobileNote(String size) {
+    return 'It has $size. That may cost money.';
+  }
+
+  @override
+  String get mapsAskMobileNow => 'Use mobile data now';
+
+  @override
+  String get mapsAskMobileWait => 'Wait for Wi-Fi';
+
+  @override
+  String get mapsAskMobileNo => 'Do nothing';
+
+  @override
+  String mapsAskDelete(String name) {
+    return 'Delete the map of $name?';
+  }
+
+  @override
+  String get mapsAskDeleteNote => 'Without internet you cannot get it back.';
+
+  @override
+  String get mapsAskDeleteYes => 'Delete it';
+
+  @override
+  String get mapsAskDeleteNo => 'Keep it';
+
+  @override
+  String mapsAskBack(String day) {
+    return 'Go back to the map from $day?';
+  }
+
+  @override
+  String get mapsAskBackNote => 'This phone then deletes the newer map.';
+
+  @override
+  String get mapsAskBackYes => 'Go back';
+
+  @override
+  String get mapsAskBackNo => 'Keep the newer map';
+
+  @override
+  String get mapsHow =>
+      'Maps load on Wi-Fi. Mobile data is used only if you allow it. Saved maps update by themselves while the app is open. If loading stops, it goes on later from the same place.';
 }

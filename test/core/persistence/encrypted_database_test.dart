@@ -270,7 +270,7 @@ void main() {
 
     final upgraded = open();
     final counts = await readStorageCounts(upgraded, now);
-    expect((counts.schemaVersion, counts.carriedFiles), (13, 0));
+    expect((counts.schemaVersion, counts.carriedFiles), (14, 0));
     expect(await DriftRescueMeshLocalStore(upgraded).inboundCount(), 1);
     await upgraded.customStatement(
       'INSERT INTO carried_files (signature_key_id, message_id, file_name) '

@@ -7,11 +7,15 @@ import '../../../../design_system/components/section_title.dart';
 import '../../../../design_system/components/sign_row.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
+import '../../../../l10n/texts.dart';
 
 class MapScreen extends StatelessWidget {
-  const MapScreen({super.key, required this.showTeams});
+  const MapScreen({super.key, required this.showTeams, required this.onMaps});
 
   final bool showTeams;
+
+  /// Opens the page with the saved maps. Null when this version has none.
+  final VoidCallback? onMaps;
 
   @override
   Widget build(BuildContext context) {
@@ -19,10 +23,17 @@ class MapScreen extends StatelessWidget {
       children: [
         const InfoBand(
           icon: RescueIcons.map,
-          title: 'Offline map ready',
-          body: 'Addis Ababa v2026.08 loaded. Updated today at 09:40.',
-          tone: RescueTone.safe,
+          title: 'This map is an example',
+          body: 'A later version shows the saved map here.',
+          tone: RescueTone.info,
         ),
+        if (onMaps != null)
+          SignRow(
+            icon: RescueIcons.download,
+            title: context.texts.mapsTitle,
+            details: [context.texts.mapsSubtitle],
+            onTap: onMaps,
+          ),
         const SizedBox(height: 16),
         const MapPreview(height: 260),
         const SizedBox(height: 16),

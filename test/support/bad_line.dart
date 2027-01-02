@@ -95,6 +95,10 @@ class BadLine {
         socket
           ..write('HTTP/1.1 ${said.status} OK\r\n')
           ..write('Content-Type: application/json\r\n')
+          ..write(switch (said.range) {
+            null => '',
+            final range => 'Content-Range: $range\r\n',
+          })
           ..write('Content-Length: ${said.body.length}\r\n\r\n')
           ..add(said.body.sublist(0, said.body.length ~/ 2));
         await socket.flush();
@@ -129,6 +133,7 @@ class BadLine {
       return (
         status: response.statusCode,
         retryAfter: response.headers.value(HttpHeaders.retryAfterHeader),
+        range: response.headers.value(HttpHeaders.contentRangeHeader),
         body: await response.expand((part) => part).toList(),
       );
     } on IOException {
@@ -139,6 +144,7 @@ class BadLine {
   static const _passedOn = [
     HttpHeaders.authorizationHeader,
     HttpHeaders.contentTypeHeader,
+    HttpHeaders.rangeHeader,
   ];
 
   static Future<void> _handOn(HttpResponse answer, _Said? said) async {
@@ -150,9 +156,17 @@ class BadLine {
     if (said.retryAfter case final after?) {
       answer.headers.set(HttpHeaders.retryAfterHeader, after);
     }
+    if (said.range case final range?) {
+      answer.headers.set(HttpHeaders.contentRangeHeader, range);
+    }
     answer.add(said.body);
     await answer.close();
   }
 }
 
-typedef _Said = ({int status, String? retryAfter, List<int> body});
+typedef _Said = ({
+  int status,
+  String? retryAfter,
+  String? range,
+  List<int> body,
+});

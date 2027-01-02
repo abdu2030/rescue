@@ -9,11 +9,13 @@ import 'package:rescue/core/protocol/message_envelope.dart';
 import 'package:rescue/core/protocol/receipt_state.dart';
 import 'package:rescue/core/security/envelope_signing.dart';
 import 'package:rescue/features/mesh_status/mesh_status.dart';
+import 'package:rescue/features/offline_maps/offline_maps.dart';
 import 'package:rescue/features/synchronisation/synchronisation.dart';
 
 import '../../support/damaged_database.dart';
 import '../../support/fake_sync.dart';
 import '../../support/in_groups.dart';
+import '../../support/maps_on_phone.dart';
 import '../../support/memory_device_identities.dart';
 import '../../support/memory_secure_store.dart';
 import '../../support/signed_receipts.dart';
@@ -272,6 +274,38 @@ void main() {
     expect(await stock.bookmark('acc_1', 'org_1'), isNull);
     expect(await number(reopened, 'SELECT count(*) FROM sync_subjects'), 0);
   });
+
+  test(
+    'saved maps are there again, because nobody may have internet',
+    () async {
+      final storage = await open();
+      StoredMaps mapsOf(DeviceStorage storage) => StoredMaps(
+        storage.database,
+        directory: storage.mapsDirectory,
+        clock: () => now,
+      );
+      final file = mapWith(5000);
+      final maps = mapsOf(storage);
+      await maps.begin(editionOf(file), wish: MapWish.wanted);
+      await maps.append(
+        editionOf(file).areaId,
+        Stream.value(file),
+        onLoaded: (_) {},
+      );
+      expect(await maps.activate(editionOf(file).areaId), isTrue);
+      final page = await pageOf(storage, 'incident_drafts');
+      await close(storage);
+      damagePage(databaseFile(), page);
+
+      final reopened = await open();
+
+      expect(reopened.putAsideAt, isNotNull);
+      final found = (await mapsOf(reopened).load()).single;
+      expect(found.state, MapState.active);
+      final files = reopened.mapsDirectory.listSync().whereType<File>();
+      expect(files.single.readAsBytesSync(), file);
+    },
+  );
 
   test('the work without a screen leaves a repair to the app', () async {
     final storage = await open();

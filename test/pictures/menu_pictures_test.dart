@@ -30,6 +30,7 @@ void main() {
     onLeftHanded: (_) {},
     isNotKept: isNotKept,
     onAlerts: () {},
+    onMaps: () {},
     onPrivacy: () {},
     onReadiness: () {},
     onAccess: () {},

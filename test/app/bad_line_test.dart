@@ -1,7 +1,9 @@
 @Timeout(Duration(minutes: 3))
 library;
 
+import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
@@ -11,10 +13,13 @@ import 'package:rescue/core/protocol/receipt_state.dart';
 import 'package:rescue/core/protocol/unknown_time.dart';
 import 'package:rescue/core/security/server_keys.dart';
 import 'package:rescue/features/account/account.dart';
+import 'package:rescue/features/offline_maps/offline_maps.dart';
+import 'package:rescue/features/public_records/public_records.dart';
 import 'package:rescue/features/shared_incidents/shared_incidents.dart';
 import 'package:rescue/features/synchronisation/synchronisation.dart';
 
 import '../support/bad_line.dart';
+import '../support/maps_on_phone.dart';
 import '../support/member_phone.dart';
 import '../support/real_server.dart';
 
@@ -208,6 +213,97 @@ void _tests() {
     for (final subject in (await it.phone.news()).keys)
       if (subject.startsWith('incident/')) subject.split('/')[2],
   };
+
+  test('a map comes over a line that breaks again and again', () async {
+    // Nobody has to sign in for it.
+    final guest = newPhone('guest').phone;
+    final keys = ServerKeys(server.id);
+    final records = StoredRecords(guest.phone.store, keys: keys);
+    final maps = MapsOnPhone(
+      start: DateTime.now(),
+      from: HttpMapSource(ServerConnection(line.address)),
+      readOffers: () async {
+        final known = await records.load();
+        return (editions: known.maps, isComplete: known.fetchedAt != null);
+      },
+    );
+    addTearDown(maps.close);
+    Future<void> askServer() async {
+      final page = HttpRecordServer(
+        ServerConnection(server.address),
+        keys: keys,
+        isExercise: true,
+      );
+      final after = (await records.bookmark())?.cursor;
+      await records.keepPage(await page.pull(after: after), after: after);
+      page.close();
+      maps.downloads.offersChanged();
+      await maps.settle();
+    }
+
+    Future<void> publish(int version, Uint8List file) async {
+      final path = 'maps/practice-$version.pmtiles';
+      await server.putDownload(path, file);
+      await server.publish({
+        'payloadType': PayloadType.download,
+        // The server adds the size and the hash.
+        'payload': {
+          ...editionOf(
+            file,
+            areaId: 'download_map_practice',
+            version: version,
+            madeOn: DateTime.utc(2026, 7, 24),
+            endsOn: DateTime.utc(2099),
+          ).toJson(),
+          'path': path,
+        }..removeWhere((name, _) => name == 'bytes' || name == 'sha256'),
+      });
+    }
+
+    final file = mapWith(3000000);
+    await publish(1, file);
+    maps.downloads.turn(isOn: true);
+    await askServer();
+
+    final faults = [
+      LineFault.cutInside,
+      LineFault.cutBefore,
+      LineFault.signInPage,
+      LineFault.noServer,
+      LineFault.cutInside,
+      LineFault.cutAfter,
+      LineFault.serverDies,
+      LineFault.twice,
+    ];
+    line.faultOf = (path) => path.contains('/downloads/') && faults.isNotEmpty
+        ? faults.removeAt(0)
+        : LineFault.none;
+    final parts = <int>[];
+    for (var i = 0; i < 12; i++) {
+      if (!server.isRunning) await server.startAgain();
+      await maps.downloads.load('download_map_practice', alsoMobile: false);
+      await maps.settle();
+      if (maps.area.loading case final it?) parts.add(it.loadedBytes);
+      if (maps.area.active != null) break;
+    }
+
+    expect(faults, isEmpty);
+    // A half of what was missing came each time, and nothing came twice.
+    expect(parts.toSet(), containsAll([1500000, 2250000]));
+    expect([...parts]..sort(), parts);
+    final name = await maps.fileOf(MapState.active);
+    expect(File(name!).readAsBytesSync(), file);
+
+    // The next version replaces it, and then the server takes it back.
+    final next = mapWith(200000, seed: 2);
+    await publish(2, next);
+    await askServer();
+    expect(await maps.versions(), {MapState.active: 2, MapState.earlier: 1});
+    await server.withdraw('download/download_map_practice');
+    await askServer();
+    expect(maps.area.withdrawnAt, isNotNull);
+    expect(maps.area.active!.version, 2);
+  });
 
   test(
     'an SOS comes back confirmed over two phones, whatever breaks',

@@ -48,6 +48,7 @@ class RescueShell extends StatefulWidget {
     required this.nearby,
     required this.uploads,
     required this.records,
+    required this.maps,
     required this.account,
     required this.updates,
     required this.incidents,
@@ -69,6 +70,9 @@ class RescueShell extends StatefulWidget {
 
   /// Null when this version knows no server that it could believe.
   final PublicRecordsController? records;
+
+  /// Null in the same case.
+  final MapsController? maps;
 
   /// Null in the same case.
   final AccountController? account;
@@ -235,7 +239,7 @@ class _RescueShellState extends State<RescueShell> {
     UserRole.guest => [_home(), _reports(), const SafetyScreen()],
     UserRole.responder => [
       const AssignmentInboxScreen(),
-      const MapScreen(showTeams: true),
+      MapScreen(showTeams: true, onMaps: _openMaps),
       _alerts(),
       MeshScreen(
         nearby: widget.nearby,
@@ -250,7 +254,12 @@ class _RescueShellState extends State<RescueShell> {
       const TeamsScreen(),
       _alerts(),
     ],
-    _ => [_home(), const MapScreen(showTeams: false), _reports(), _alerts()],
+    _ => [
+      _home(),
+      MapScreen(showTeams: false, onMaps: _openMaps),
+      _reports(),
+      _alerts(),
+    ],
   };
 
   Widget _home() => EmergencyHomeScreen(
@@ -308,6 +317,11 @@ class _RescueShellState extends State<RescueShell> {
     Scaffold(appBar: RescueAppBar(context.texts.navAlerts), body: _alerts()),
   );
 
+  VoidCallback? get _openMaps => switch (widget.maps) {
+    null => null,
+    final controller => () => _open(SavedMapsScreen(controller: controller)),
+  };
+
   Widget _reports() => ReportsScreen(
     openTracking: widget.services.openTracking,
     onContinueReport: (draftId) => _openReportFlow(draftId: draftId),
@@ -335,6 +349,7 @@ class _RescueShellState extends State<RescueShell> {
         onLeftHanded: (isLeft) => widget.settings.useHand(isLeft: isLeft),
         isNotKept: widget.settings.isNotKept,
         onAlerts: widget.records == null ? null : _openAlerts,
+        onMaps: _openMaps,
         onPrivacy: _openPrivacy,
         onReadiness: _openReadiness,
         onAccess: switch (widget.account) {

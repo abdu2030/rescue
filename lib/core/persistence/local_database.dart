@@ -43,7 +43,7 @@ class RescueMeshDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => const [];
 
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 14;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -85,6 +85,9 @@ class RescueMeshDatabase extends GeneratedDatabase {
       if (from < 13) {
         await _createRecordsSchema();
       }
+      if (from < 14) {
+        await _createMapsSchema();
+      }
     },
     beforeOpen: (_) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -108,7 +111,32 @@ class RescueMeshDatabase extends GeneratedDatabase {
     await _createFilesSchema();
     await _createSyncSchema();
     await _createRecordsSchema();
+    await _createMapsSchema();
   }
+
+  /// Added in schema version 14. What each file in the folder for maps is for, see
+  /// `docs/protocol/map-packages-v1.md`.
+  Future<void> _createMapsSchema() => customStatement('''
+    CREATE TABLE IF NOT EXISTS saved_maps (
+      area_id TEXT NOT NULL,
+      state TEXT NOT NULL
+        CHECK (
+          state IN
+            ('loading', 'active', 'earlier', 'damaged', 'returned', 'withdrawn')
+        ),
+      edition_json TEXT NOT NULL,
+      file_name TEXT UNIQUE,
+      bytes INTEGER NOT NULL CHECK (bytes > 0),
+      loaded_bytes INTEGER NOT NULL DEFAULT 0
+        CHECK (loaded_bytes BETWEEN 0 AND bytes),
+      wish TEXT NOT NULL,
+      is_retry INTEGER NOT NULL CHECK (is_retry IN (0, 1)),
+      since TEXT NOT NULL,
+      PRIMARY KEY (area_id, state),
+      CHECK ((file_name IS NULL) = (state IN ('damaged', 'returned', 'withdrawn'))),
+      CHECK (state NOT IN ('active', 'earlier') OR loaded_bytes = bytes)
+    );
+  ''');
 
   /// Added in schema version 13. What the server tells everybody, see
   /// `docs/protocol/public-records-v1.md`.

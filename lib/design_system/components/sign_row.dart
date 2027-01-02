@@ -34,6 +34,23 @@ class SignState {
   final RescueTone tone;
 }
 
+/// [state] on a line of its own.
+class SignStateLine extends StatelessWidget {
+  const SignStateLine(this.state, {super.key});
+
+  final SignState state;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    spacing: RescueSpace.xs + 2,
+    children: [
+      ToneSign.mark(icon: state.icon, tone: state.tone),
+      Expanded(child: Text(state.text)),
+    ],
+  );
+}
+
 /// A clear sign with its word. An arrow shows that the row can be pressed.
 class SignRow extends StatelessWidget {
   const SignRow({
@@ -79,15 +96,7 @@ class SignRow extends StatelessWidget {
           ],
         ),
         for (final detail in details) Text(detail),
-        if (state case final state?)
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: RescueSpace.xs + 2,
-            children: [
-              ToneSign.mark(icon: state.icon, tone: state.tone),
-              Expanded(child: Text(state.text)),
-            ],
-          ),
+        if (state case final state?) SignStateLine(state),
         if (note case final note?) Text(note, style: theme.textTheme.bodySmall),
       ],
     );

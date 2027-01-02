@@ -22,7 +22,7 @@ class PrivacyPage extends StatelessWidget {
   final Duration keepsDraftsFor;
   final Duration keepsFilesFor;
 
-  /// Whether this version asks a server for alerts.
+  /// Whether this version asks a server for alerts and maps.
   final bool hasAlerts;
 
   /// Whether somebody can sign in with this version.
@@ -66,12 +66,14 @@ class PrivacyPage extends StatelessWidget {
                   texts.privacyOnlyHere,
                   [texts.privacyOnlyHereNote],
                 ),
-              if (hasAlerts)
+              if (hasAlerts) ...[
                 (
                   RescueIcons.warning,
                   texts.privacyAlerts,
                   [texts.privacyAlertsNote],
                 ),
+                (RescueIcons.map, texts.privacyMaps, [texts.privacyMapsNote]),
+              ],
               (RescueIcons.lock, texts.privacyLock, [texts.privacyLockNote]),
               (
                 RescueIcons.identity,

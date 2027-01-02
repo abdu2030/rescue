@@ -24,6 +24,7 @@ Day 5 introduces the local-first persistence foundation for RescueMesh.
 | `audit_events` | Local audit chain for sensitive operations and delivery evidence. |
 | `peer_checkpoints` | Per-peer relay checkpoint and trust window. Not used by phones nearby: they compare their messages without remembering whom they met. |
 | `public_records` | What the server tells everybody, one row for each subject, as the server signed it: alerts, blocked phones, emergency numbers, settings, drop points, downloads, and other server keys. Checked before it is stored. See `docs/protocol/public-records-v1.md`. |
+| `saved_maps` | The maps of areas on this phone: one row for each area and state, with the record that the server signed, the name of its file, and how much of it is safe on the disk. `loading`, `active`, and `earlier` have a file, and `damaged`, `returned`, and `withdrawn` are only notes. The table itself refuses an active or earlier map that is not complete. See `docs/protocol/map-packages-v1.md`. |
 | `sync_cursors` | Up to where this phone knows what is new, one row for each organisation and one for `public_records`. The server makes the text, and the phone only sends it back, see `docs/protocol/synchronisation-v1.md`. It is written in the same transaction as the changes that came with it, and the one of an organisation belongs to the person who fetched them. |
 | `sync_subjects` | What is new in an organisation, one row for each subject, as the server sent it. Each change about an emergency has a subject of its own, so none replaces another one. What is known about the emergency is calculated from them and stored nowhere. Deleted when the person signs out, when somebody else signs in, and when the organisation does not want this phone any more. |
 | `sync_commands` | What a member told an organisation, with its signed message and what became of it. For a change about an emergency, `subject` is the number of its message. `received` needs the time that the server signed. Deleted 7 days after it expired on the clock of the server, and when the phone was blocked. |
@@ -100,6 +101,15 @@ An SOS is safe before that. Signing takes up to seconds on a slow phone, so `sto
 - Cancelled and expired: the file is deleted the next time the phone looks at its files. That is at every start, and while another phone is connected with every change of the messages. Files without a row are deleted then too.
 - They are not taken over from damaged storage, because other phones have them.
 
+## Files of Maps
+
+`StoredMaps` keeps them in `<application support>/rescuemesh/maps`, one file for each map, with a random name that never changes. They are not encrypted, because everybody can load them from the server.
+
+- `append` writes what arrives, flushes it to the disk, and only then counts it in `loaded_bytes`. What was written and not counted is cut off before the next part.
+- `activate` is the only way to the state `active`. It compares the whole file with the record first, and then changes all rows of the area in one transaction.
+- At the first use after a start, the phone compares the length of each file with its row, and looks at the first bytes of the maps that are complete. A broken one is replaced by the earlier map, or loaded again.
+- Files without a row are deleted then, and after every change.
+
 ## Files of This Phone
 
 `OutgoingFiles` writes the description of a file once another phone has signed for its report. It reads the encrypted file once, for the hashes. The stored file itself travels, so nothing is copied.
@@ -164,6 +174,8 @@ At every start the app reads the whole database once (`PRAGMA quick_check`). Whe
 4. A delivery state whose receipt is lost goes back to `queued`. Claiming less is safe, because phones recognise a message that they already have.
 5. Message numbers continue from the number of seconds since 1970, because the last used number may be lost. So numbers may skip, but are never used twice.
 
+Saved maps and their files are taken over too, because the phone may have no internet to load them again.
+
 What an organisation shared is not copied, and neither is the cursor: the server sends it again. With only a part of it, something could be missing without anybody noticing. What the person told the organisation is copied.
 
 Steps 2 to 5 are one transaction. If the app is closed before it ends, the next start does it again, and reports that were removed later do not come back.
@@ -216,7 +228,7 @@ The app without a screen, which Android starts to send what waits, uses the same
 
 ## Migration Notes
 
-Schema version is currently `13`.
+Schema version is currently `14`.
 
 - Version 2 added the draft and evidence tables and left the version 1 tables unchanged.
 - Version 3 added `logical_clocks`, the incident links, and `outbound_messages.logical_counter`, and allowed deleting a cancelled report. Existing rows are kept. Every step can be repeated, because the app may be closed during an upgrade.
@@ -230,6 +242,7 @@ Schema version is currently `13`.
 - Version 11 added `described_files` and `carried_files`, and an index for descriptions of files. Photos of reports that another phone has already are described at the next connection.
 - Version 12 added `sync_commands` and `sync_subjects`. Existing tables are unchanged.
 - Version 13 added `public_records`. Existing tables are unchanged. `trusted_devices` and `refused_messages` still allow the word `revoked`, which no version ever wrote and nothing reads any more.
+- Version 14 added `saved_maps`. Existing tables are unchanged.
 - Reports that version 2 only marked as saved are signed and queued at the next start, with their original time.
 
  Future migrations must preserve queued inbox/outbox state, immutable revisions, audit events, peer checkpoints, and sync cursors unless an explicit data migration and retention rule says otherwise.

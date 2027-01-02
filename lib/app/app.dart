@@ -11,6 +11,7 @@ import '../features/account/account.dart';
 import '../features/delivery_tracking/delivery_tracking.dart';
 import '../features/diagnostics/diagnostics.dart';
 import '../features/mesh_status/mesh_status.dart';
+import '../features/offline_maps/offline_maps.dart';
 import '../features/public_records/public_records.dart';
 import '../features/shared_incidents/shared_incidents.dart';
 import '../features/synchronisation/synchronisation.dart';
@@ -78,10 +79,15 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
     },
     onSynchronised: _showUpdates,
     onRecords: _showRecords,
+    onMaps: () => _maps?.show(),
   );
   late final _records = switch (_services.records) {
     null => null,
     (server: _, :final openStock) => PublicRecordsController(openStock),
+  };
+  late final MapsController? _maps = switch (_work.maps) {
+    null => null,
+    final downloads => MapsController(downloads),
   };
   late final _account = switch (_services.account) {
     null => null,
@@ -282,6 +288,7 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
     unawaited(_internetChanges?.cancel());
     _work.dispose();
     _records?.dispose();
+    _maps?.dispose();
     _updates?.dispose();
     _incidents?.dispose();
     _account?.dispose();
@@ -324,6 +331,7 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
         nearby: _nearby,
         uploads: _work.uploads,
         records: _records,
+        maps: _maps,
         account: _account,
         updates: _updates,
         incidents: _incidents,

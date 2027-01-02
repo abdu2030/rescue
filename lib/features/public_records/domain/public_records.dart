@@ -1,5 +1,6 @@
 import '../../alerts/domain/public_alert.dart';
 import '../../emergency_numbers/domain/entities/emergency_number.dart';
+import '../../offline_maps/domain/map_edition.dart';
 
 /// What the server may change about the app. Nothing of it is about an SOS.
 class ServiceSettings {
@@ -24,12 +25,16 @@ class PublicRecords {
   const PublicRecords({
     this.alerts = const [],
     this.numbers = const [],
+    this.maps = const [],
     this.fetchedAt,
   });
 
   /// Also those that ended a short time ago.
   final List<PublicAlert> alerts;
   final List<EmergencyNumberList> numbers;
+
+  /// The newest map of each area that the server has.
+  final List<MapEdition> maps;
 
   /// When the phone knew everything that the server had. Null when that was not
   /// so the last time.

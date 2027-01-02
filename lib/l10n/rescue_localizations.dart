@@ -3427,6 +3427,18 @@ abstract class RescueLocalizations {
   /// **'While this app is open, the phone asks for alerts and numbers. The server sees its internet address, but not who you are.'**
   String get privacyAlertsNote;
 
+  /// Page about what the phone keeps. Title of a row.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading maps'**
+  String get privacyMaps;
+
+  /// Page about what the phone keeps. Below "Loading maps".
+  ///
+  /// In en, this message translates to:
+  /// **'The server sees the internet address of this phone and which map it loads, but not who you are.'**
+  String get privacyMapsNote;
+
   /// Advice to lock the phone.
   ///
   /// In en, this message translates to:
@@ -4626,6 +4638,366 @@ abstract class RescueLocalizations {
   /// In en, this message translates to:
   /// **'With “Use little”, this phone fetches news by itself only on Wi-Fi. “Update now” then fetches a small part. What you say is always sent.'**
   String get syncDataNote;
+
+  /// Page with the maps that are saved for the time without internet. Its name, also in the menu and on the map.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline maps'**
+  String get mapsTitle;
+
+  /// Below "Offline maps" in the menu and on the map.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the map of your area on this phone'**
+  String get mapsSubtitle;
+
+  /// Page with the maps that are saved for the time without internet. Title of a note at the top.
+  ///
+  /// In en, this message translates to:
+  /// **'This version cannot show the maps yet'**
+  String get mapsNotShown;
+
+  /// Page with the maps that are saved for the time without internet. Below "This version cannot show the maps yet".
+  ///
+  /// In en, this message translates to:
+  /// **'You can save them now. A later version of the app shows them.'**
+  String get mapsNotShownNote;
+
+  /// Page with the maps that are saved for the time without internet. Above the maps that are saved or loading.
+  ///
+  /// In en, this message translates to:
+  /// **'On this phone'**
+  String get mapsOnPhone;
+
+  /// Page with the maps that are saved for the time without internet. Title, when there is none on this phone.
+  ///
+  /// In en, this message translates to:
+  /// **'No map is saved'**
+  String get mapsNone;
+
+  /// Page with the maps that are saved for the time without internet. Below "No map is saved".
+  ///
+  /// In en, this message translates to:
+  /// **'Save the map of your area while you have internet.'**
+  String get mapsNoneNote;
+
+  /// Page with the maps that are saved for the time without internet. Above the maps that can be saved.
+  ///
+  /// In en, this message translates to:
+  /// **'More areas'**
+  String get mapsMore;
+
+  /// Page with the maps that are saved for the time without internet. Title, when it never got the list from the server.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone does not know the maps yet'**
+  String get mapsUnknown;
+
+  /// Page with the maps that are saved for the time without internet. Below "This phone does not know the maps yet".
+  ///
+  /// In en, this message translates to:
+  /// **'It asks the server as soon as there is internet.'**
+  String get mapsUnknownNote;
+
+  /// Page with the maps that are saved for the time without internet. Instead of more areas, when the server has none.
+  ///
+  /// In en, this message translates to:
+  /// **'No other map is there at the moment'**
+  String get mapsNoMore;
+
+  /// Page with the maps that are saved for the time without internet. Title of a problem.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone could not open or save a map'**
+  String get mapsStorage;
+
+  /// Page with the maps that are saved for the time without internet. Below "This phone could not open or save a map".
+  ///
+  /// In en, this message translates to:
+  /// **'It may be full. Delete something that you do not need, then try again.'**
+  String get mapsStorageNote;
+
+  /// Page with the maps that are saved for the time without internet. About one map.
+  ///
+  /// In en, this message translates to:
+  /// **'{size}, version {version}'**
+  String mapsSize(String size, int version);
+
+  /// Page with the maps that are saved for the time without internet. How old the content of a map is.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Made today ({day})} =1{Made 1 day ago ({day})} other{Made {count} days ago ({day})}}'**
+  String mapsAge(int count, String day);
+
+  /// Page with the maps that are saved for the time without internet. How old the content of a map is, when the phone does not know which day it is.
+  ///
+  /// In en, this message translates to:
+  /// **'Made on {day}'**
+  String mapsMadeOn(String day);
+
+  /// Page with the maps that are saved for the time without internet. The last day on which a map should be used without care.
+  ///
+  /// In en, this message translates to:
+  /// **'Good until {day}'**
+  String mapsGoodUntil(String day);
+
+  /// Page with the maps that are saved for the time without internet. State of a map that is complete and checked.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this phone'**
+  String get mapsSaved;
+
+  /// Page with the maps that are saved for the time without internet. State of a saved map. A newer one may be there.
+  ///
+  /// In en, this message translates to:
+  /// **'Older than 30 days. It still works, but update it.'**
+  String get mapsOld;
+
+  /// Page with the maps that are saved for the time without internet. State of a saved map after its last day.
+  ///
+  /// In en, this message translates to:
+  /// **'Too old. Roads and places may have changed.'**
+  String get mapsEnded;
+
+  /// Page with the maps that are saved for the time without internet. State of a saved map.
+  ///
+  /// In en, this message translates to:
+  /// **'The server took this map back. It may be wrong.'**
+  String get mapsWithdrawn;
+
+  /// Page with the maps that are saved for the time without internet. Below "The server took this map back".
+  ///
+  /// In en, this message translates to:
+  /// **'This phone deletes it on {day}.'**
+  String mapsWithdrawnNote(String day);
+
+  /// Page with the maps that are saved for the time without internet. Below a saved map.
+  ///
+  /// In en, this message translates to:
+  /// **'A newer map is there: {size}. Made on {day}.'**
+  String mapsNewer(String size, String day);
+
+  /// Page with the maps that are saved for the time without internet. How far a map came.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading: {loaded} of {size}'**
+  String mapsLoading(String loaded, String size);
+
+  /// Page with the maps that are saved for the time without internet. State of a map after loading. It takes some seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the whole file'**
+  String get mapsChecking;
+
+  /// Page with the maps that are saved for the time without internet. State of a map that somebody paused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused: {loaded} of {size} are here'**
+  String mapsPaused(String loaded, String size);
+
+  /// Page with the maps that are saved for the time without internet. State of a map that should load.
+  ///
+  /// In en, this message translates to:
+  /// **'Waits for internet'**
+  String get mapsWaitsInternet;
+
+  /// Page with the maps that are saved for the time without internet. State of a map that should load.
+  ///
+  /// In en, this message translates to:
+  /// **'Waits for Wi-Fi'**
+  String get mapsWaitsWifi;
+
+  /// Page with the maps that are saved for the time without internet. State of a map that should load. The battery is low.
+  ///
+  /// In en, this message translates to:
+  /// **'Waits until the phone is charged'**
+  String get mapsWaitsBattery;
+
+  /// Page with the maps that are saved for the time without internet. State of a map that should load. The phone is nearly full.
+  ///
+  /// In en, this message translates to:
+  /// **'Waits for free space on this phone'**
+  String get mapsWaitsRoom;
+
+  /// Page with the maps that are saved for the time without internet. State of a map that should load.
+  ///
+  /// In en, this message translates to:
+  /// **'The server did not answer. Next try: {time}'**
+  String mapsWaitsServer(String time);
+
+  /// Page with the maps that are saved for the time without internet. State of a map that should load. Only one loads at a time.
+  ///
+  /// In en, this message translates to:
+  /// **'Waits for the other map'**
+  String get mapsWaitsTurn;
+
+  /// Page with the maps that are saved for the time without internet. Below the reason why a map waits.
+  ///
+  /// In en, this message translates to:
+  /// **'{loaded} of {size} are here. They stay.'**
+  String mapsPart(String loaded, String size);
+
+  /// Page with the maps that are saved for the time without internet. Below the state of a map that is loading.
+  ///
+  /// In en, this message translates to:
+  /// **'The last file was damaged. This phone loads it again.'**
+  String get mapsRetry;
+
+  /// Page with the maps that are saved for the time without internet. Below the state of a newer map that is loading.
+  ///
+  /// In en, this message translates to:
+  /// **'You keep the saved map until the new one is checked.'**
+  String get mapsKeepsOld;
+
+  /// Page with the maps that are saved for the time without internet. About a map that could not be saved.
+  ///
+  /// In en, this message translates to:
+  /// **'The file was damaged twice, so this phone deleted it.'**
+  String get mapsDamaged;
+
+  /// Page with the maps that are saved for the time without internet. About a newer map that the person did not want.
+  ///
+  /// In en, this message translates to:
+  /// **'You went back from the newer map.'**
+  String get mapsReturned;
+
+  /// Page with the maps that are saved for the time without internet. Button. Begins to load a map.
+  ///
+  /// In en, this message translates to:
+  /// **'Save this map'**
+  String get mapsSave;
+
+  /// Page with the maps that are saved for the time without internet. Button. Loads the newer map.
+  ///
+  /// In en, this message translates to:
+  /// **'Update this map'**
+  String get mapsUpdate;
+
+  /// Page with the maps that are saved for the time without internet. Button. After a damaged map, or after going back.
+  ///
+  /// In en, this message translates to:
+  /// **'Load it again'**
+  String get mapsAgain;
+
+  /// Page with the maps that are saved for the time without internet. Button for a map that is loading.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get mapsPause;
+
+  /// Page with the maps that are saved for the time without internet. Button for a map that is paused.
+  ///
+  /// In en, this message translates to:
+  /// **'Go on'**
+  String get mapsGoOn;
+
+  /// Page with the maps that are saved for the time without internet. Button for a map that is not complete.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop and delete this part'**
+  String get mapsStop;
+
+  /// Page with the maps that are saved for the time without internet. Button for a map that waits for Wi-Fi.
+  ///
+  /// In en, this message translates to:
+  /// **'Use mobile data'**
+  String get mapsUseMobile;
+
+  /// Page with the maps that are saved for the time without internet. Button. Shows the map before the last update again.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the earlier map'**
+  String get mapsGoBack;
+
+  /// Page with the maps that are saved for the time without internet. Button for a saved map.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this map'**
+  String get mapsDelete;
+
+  /// Page with the maps that are saved for the time without internet. Question, when there is no Wi-Fi.
+  ///
+  /// In en, this message translates to:
+  /// **'Load {name} over mobile data?'**
+  String mapsAskMobile(String name);
+
+  /// Page with the maps that are saved for the time without internet. Below the question about mobile data.
+  ///
+  /// In en, this message translates to:
+  /// **'It has {size}. That may cost money.'**
+  String mapsAskMobileNote(String size);
+
+  /// Page with the maps that are saved for the time without internet. Answer to the question about mobile data.
+  ///
+  /// In en, this message translates to:
+  /// **'Use mobile data now'**
+  String get mapsAskMobileNow;
+
+  /// Page with the maps that are saved for the time without internet. Answer to the question about mobile data.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait for Wi-Fi'**
+  String get mapsAskMobileWait;
+
+  /// Page with the maps that are saved for the time without internet. Answer to the question about mobile data.
+  ///
+  /// In en, this message translates to:
+  /// **'Do nothing'**
+  String get mapsAskMobileNo;
+
+  /// Page with the maps that are saved for the time without internet. Question before deleting a saved map.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the map of {name}?'**
+  String mapsAskDelete(String name);
+
+  /// Page with the maps that are saved for the time without internet. Below the question about deleting.
+  ///
+  /// In en, this message translates to:
+  /// **'Without internet you cannot get it back.'**
+  String get mapsAskDeleteNote;
+
+  /// Page with the maps that are saved for the time without internet. Answer to the question about deleting.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete it'**
+  String get mapsAskDeleteYes;
+
+  /// Page with the maps that are saved for the time without internet. Answer to the question about deleting.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it'**
+  String get mapsAskDeleteNo;
+
+  /// Page with the maps that are saved for the time without internet. Question before showing the earlier map again.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back to the map from {day}?'**
+  String mapsAskBack(String day);
+
+  /// Page with the maps that are saved for the time without internet. Below the question about going back.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone then deletes the newer map.'**
+  String get mapsAskBackNote;
+
+  /// Page with the maps that are saved for the time without internet. Answer to the question about going back.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back'**
+  String get mapsAskBackYes;
+
+  /// Page with the maps that are saved for the time without internet. Answer to the question about going back.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the newer map'**
+  String get mapsAskBackNo;
+
+  /// Page with the maps that are saved for the time without internet. At the end.
+  ///
+  /// In en, this message translates to:
+  /// **'Maps load on Wi-Fi. Mobile data is used only if you allow it. Saved maps update by themselves while the app is open. If loading stops, it goes on later from the same place.'**
+  String get mapsHow;
 }
 
 class _RescueLocalizationsDelegate

@@ -3095,6 +3095,14 @@
     "description": "Explains \"Asking for alerts\"",
     "x-safety": true
   },
+  "privacyMaps": "Loading maps",
+  "@privacyMaps": {
+    "description": "Page about what the phone keeps. Title of a row."
+  },
+  "privacyMapsNote": "The server sees the internet address of this phone and which map it loads, but not who you are.",
+  "@privacyMapsNote": {
+    "description": "Page about what the phone keeps. Below \"Loading maps\"."
+  },
   "privacyLock": "Use a screen lock",
   "@privacyLock": {
     "description": "Advice to lock the phone."
@@ -4090,5 +4098,363 @@
   "syncDataNote": "With “Use little”, this phone fetches news by itself only on Wi-Fi. “Update now” then fetches a small part. What you say is always sent.",
   "@syncDataNote": {
     "description": "Page for somebody who helps an organisation: what waits and what is new. Below the choice how much is fetched."
+  },
+  "mapsTitle": "Offline maps",
+  "@mapsTitle": {
+    "description": "Page with the maps that are saved for the time without internet. Its name, also in the menu and on the map."
+  },
+  "mapsSubtitle": "Save the map of your area on this phone",
+  "@mapsSubtitle": {
+    "description": "Below \"Offline maps\" in the menu and on the map."
+  },
+  "mapsNotShown": "This version cannot show the maps yet",
+  "@mapsNotShown": {
+    "description": "Page with the maps that are saved for the time without internet. Title of a note at the top."
+  },
+  "mapsNotShownNote": "You can save them now. A later version of the app shows them.",
+  "@mapsNotShownNote": {
+    "description": "Page with the maps that are saved for the time without internet. Below \"This version cannot show the maps yet\"."
+  },
+  "mapsOnPhone": "On this phone",
+  "@mapsOnPhone": {
+    "description": "Page with the maps that are saved for the time without internet. Above the maps that are saved or loading."
+  },
+  "mapsNone": "No map is saved",
+  "@mapsNone": {
+    "description": "Page with the maps that are saved for the time without internet. Title, when there is none on this phone."
+  },
+  "mapsNoneNote": "Save the map of your area while you have internet.",
+  "@mapsNoneNote": {
+    "description": "Page with the maps that are saved for the time without internet. Below \"No map is saved\".",
+    "x-safety": true
+  },
+  "mapsMore": "More areas",
+  "@mapsMore": {
+    "description": "Page with the maps that are saved for the time without internet. Above the maps that can be saved."
+  },
+  "mapsUnknown": "This phone does not know the maps yet",
+  "@mapsUnknown": {
+    "description": "Page with the maps that are saved for the time without internet. Title, when it never got the list from the server."
+  },
+  "mapsUnknownNote": "It asks the server as soon as there is internet.",
+  "@mapsUnknownNote": {
+    "description": "Page with the maps that are saved for the time without internet. Below \"This phone does not know the maps yet\"."
+  },
+  "mapsNoMore": "No other map is there at the moment",
+  "@mapsNoMore": {
+    "description": "Page with the maps that are saved for the time without internet. Instead of more areas, when the server has none."
+  },
+  "mapsStorage": "This phone could not open or save a map",
+  "@mapsStorage": {
+    "description": "Page with the maps that are saved for the time without internet. Title of a problem."
+  },
+  "mapsStorageNote": "It may be full. Delete something that you do not need, then try again.",
+  "@mapsStorageNote": {
+    "description": "Page with the maps that are saved for the time without internet. Below \"This phone could not open or save a map\"."
+  },
+  "mapsSize": "{size}, version {version}",
+  "@mapsSize": {
+    "description": "Page with the maps that are saved for the time without internet. About one map.",
+    "placeholders": {
+      "size": {
+        "type": "String",
+        "example": "48.0 MB"
+      },
+      "version": {
+        "type": "int"
+      }
+    }
+  },
+  "mapsAge": "{count, plural, =0{Made today ({day})} =1{Made 1 day ago ({day})} other{Made {count} days ago ({day})}}",
+  "@mapsAge": {
+    "description": "Page with the maps that are saved for the time without internet. How old the content of a map is.",
+    "x-safety": true,
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "day": {
+        "type": "String",
+        "example": "24 Jul 2026"
+      }
+    }
+  },
+  "mapsMadeOn": "Made on {day}",
+  "@mapsMadeOn": {
+    "description": "Page with the maps that are saved for the time without internet. How old the content of a map is, when the phone does not know which day it is.",
+    "x-safety": true,
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "24 Jul 2026"
+      }
+    }
+  },
+  "mapsGoodUntil": "Good until {day}",
+  "@mapsGoodUntil": {
+    "description": "Page with the maps that are saved for the time without internet. The last day on which a map should be used without care.",
+    "x-safety": true,
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "24 Jul 2026"
+      }
+    }
+  },
+  "mapsSaved": "Saved on this phone",
+  "@mapsSaved": {
+    "description": "Page with the maps that are saved for the time without internet. State of a map that is complete and checked."
+  },
+  "mapsOld": "Older than 30 days. It still works, but update it.",
+  "@mapsOld": {
+    "description": "Page with the maps that are saved for the time without internet. State of a saved map. A newer one may be there.",
+    "x-safety": true
+  },
+  "mapsEnded": "Too old. Roads and places may have changed.",
+  "@mapsEnded": {
+    "description": "Page with the maps that are saved for the time without internet. State of a saved map after its last day.",
+    "x-safety": true
+  },
+  "mapsWithdrawn": "The server took this map back. It may be wrong.",
+  "@mapsWithdrawn": {
+    "description": "Page with the maps that are saved for the time without internet. State of a saved map.",
+    "x-safety": true
+  },
+  "mapsWithdrawnNote": "This phone deletes it on {day}.",
+  "@mapsWithdrawnNote": {
+    "description": "Page with the maps that are saved for the time without internet. Below \"The server took this map back\".",
+    "x-safety": true,
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "24 Jul 2026"
+      }
+    }
+  },
+  "mapsNewer": "A newer map is there: {size}. Made on {day}.",
+  "@mapsNewer": {
+    "description": "Page with the maps that are saved for the time without internet. Below a saved map.",
+    "placeholders": {
+      "size": {
+        "type": "String",
+        "example": "48.0 MB"
+      },
+      "day": {
+        "type": "String",
+        "example": "24 Jul 2026"
+      }
+    }
+  },
+  "mapsLoading": "Loading: {loaded} of {size}",
+  "@mapsLoading": {
+    "description": "Page with the maps that are saved for the time without internet. How far a map came.",
+    "placeholders": {
+      "loaded": {
+        "type": "String",
+        "example": "12.5 MB"
+      },
+      "size": {
+        "type": "String",
+        "example": "48.0 MB"
+      }
+    }
+  },
+  "mapsChecking": "Checking the whole file",
+  "@mapsChecking": {
+    "description": "Page with the maps that are saved for the time without internet. State of a map after loading. It takes some seconds."
+  },
+  "mapsPaused": "Paused: {loaded} of {size} are here",
+  "@mapsPaused": {
+    "description": "Page with the maps that are saved for the time without internet. State of a map that somebody paused.",
+    "placeholders": {
+      "loaded": {
+        "type": "String",
+        "example": "12.5 MB"
+      },
+      "size": {
+        "type": "String",
+        "example": "48.0 MB"
+      }
+    }
+  },
+  "mapsWaitsInternet": "Waits for internet",
+  "@mapsWaitsInternet": {
+    "description": "Page with the maps that are saved for the time without internet. State of a map that should load."
+  },
+  "mapsWaitsWifi": "Waits for Wi-Fi",
+  "@mapsWaitsWifi": {
+    "description": "Page with the maps that are saved for the time without internet. State of a map that should load."
+  },
+  "mapsWaitsBattery": "Waits until the phone is charged",
+  "@mapsWaitsBattery": {
+    "description": "Page with the maps that are saved for the time without internet. State of a map that should load. The battery is low."
+  },
+  "mapsWaitsRoom": "Waits for free space on this phone",
+  "@mapsWaitsRoom": {
+    "description": "Page with the maps that are saved for the time without internet. State of a map that should load. The phone is nearly full."
+  },
+  "mapsWaitsServer": "The server did not answer. Next try: {time}",
+  "@mapsWaitsServer": {
+    "description": "Page with the maps that are saved for the time without internet. State of a map that should load.",
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "14:18"
+      }
+    }
+  },
+  "mapsWaitsTurn": "Waits for the other map",
+  "@mapsWaitsTurn": {
+    "description": "Page with the maps that are saved for the time without internet. State of a map that should load. Only one loads at a time."
+  },
+  "mapsPart": "{loaded} of {size} are here. They stay.",
+  "@mapsPart": {
+    "description": "Page with the maps that are saved for the time without internet. Below the reason why a map waits.",
+    "placeholders": {
+      "loaded": {
+        "type": "String",
+        "example": "12.5 MB"
+      },
+      "size": {
+        "type": "String",
+        "example": "48.0 MB"
+      }
+    }
+  },
+  "mapsRetry": "The last file was damaged. This phone loads it again.",
+  "@mapsRetry": {
+    "description": "Page with the maps that are saved for the time without internet. Below the state of a map that is loading."
+  },
+  "mapsKeepsOld": "You keep the saved map until the new one is checked.",
+  "@mapsKeepsOld": {
+    "description": "Page with the maps that are saved for the time without internet. Below the state of a newer map that is loading."
+  },
+  "mapsDamaged": "The file was damaged twice, so this phone deleted it.",
+  "@mapsDamaged": {
+    "description": "Page with the maps that are saved for the time without internet. About a map that could not be saved."
+  },
+  "mapsReturned": "You went back from the newer map.",
+  "@mapsReturned": {
+    "description": "Page with the maps that are saved for the time without internet. About a newer map that the person did not want."
+  },
+  "mapsSave": "Save this map",
+  "@mapsSave": {
+    "description": "Page with the maps that are saved for the time without internet. Button. Begins to load a map."
+  },
+  "mapsUpdate": "Update this map",
+  "@mapsUpdate": {
+    "description": "Page with the maps that are saved for the time without internet. Button. Loads the newer map."
+  },
+  "mapsAgain": "Load it again",
+  "@mapsAgain": {
+    "description": "Page with the maps that are saved for the time without internet. Button. After a damaged map, or after going back."
+  },
+  "mapsPause": "Pause",
+  "@mapsPause": {
+    "description": "Page with the maps that are saved for the time without internet. Button for a map that is loading."
+  },
+  "mapsGoOn": "Go on",
+  "@mapsGoOn": {
+    "description": "Page with the maps that are saved for the time without internet. Button for a map that is paused."
+  },
+  "mapsStop": "Stop and delete this part",
+  "@mapsStop": {
+    "description": "Page with the maps that are saved for the time without internet. Button for a map that is not complete."
+  },
+  "mapsUseMobile": "Use mobile data",
+  "@mapsUseMobile": {
+    "description": "Page with the maps that are saved for the time without internet. Button for a map that waits for Wi-Fi."
+  },
+  "mapsGoBack": "Use the earlier map",
+  "@mapsGoBack": {
+    "description": "Page with the maps that are saved for the time without internet. Button. Shows the map before the last update again."
+  },
+  "mapsDelete": "Delete this map",
+  "@mapsDelete": {
+    "description": "Page with the maps that are saved for the time without internet. Button for a saved map."
+  },
+  "mapsAskMobile": "Load {name} over mobile data?",
+  "@mapsAskMobile": {
+    "description": "Page with the maps that are saved for the time without internet. Question, when there is no Wi-Fi.",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Addis Ababa"
+      }
+    }
+  },
+  "mapsAskMobileNote": "It has {size}. That may cost money.",
+  "@mapsAskMobileNote": {
+    "description": "Page with the maps that are saved for the time without internet. Below the question about mobile data.",
+    "placeholders": {
+      "size": {
+        "type": "String",
+        "example": "48.0 MB"
+      }
+    }
+  },
+  "mapsAskMobileNow": "Use mobile data now",
+  "@mapsAskMobileNow": {
+    "description": "Page with the maps that are saved for the time without internet. Answer to the question about mobile data."
+  },
+  "mapsAskMobileWait": "Wait for Wi-Fi",
+  "@mapsAskMobileWait": {
+    "description": "Page with the maps that are saved for the time without internet. Answer to the question about mobile data."
+  },
+  "mapsAskMobileNo": "Do nothing",
+  "@mapsAskMobileNo": {
+    "description": "Page with the maps that are saved for the time without internet. Answer to the question about mobile data."
+  },
+  "mapsAskDelete": "Delete the map of {name}?",
+  "@mapsAskDelete": {
+    "description": "Page with the maps that are saved for the time without internet. Question before deleting a saved map.",
+    "x-safety": true,
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Addis Ababa"
+      }
+    }
+  },
+  "mapsAskDeleteNote": "Without internet you cannot get it back.",
+  "@mapsAskDeleteNote": {
+    "description": "Page with the maps that are saved for the time without internet. Below the question about deleting.",
+    "x-safety": true
+  },
+  "mapsAskDeleteYes": "Delete it",
+  "@mapsAskDeleteYes": {
+    "description": "Page with the maps that are saved for the time without internet. Answer to the question about deleting."
+  },
+  "mapsAskDeleteNo": "Keep it",
+  "@mapsAskDeleteNo": {
+    "description": "Page with the maps that are saved for the time without internet. Answer to the question about deleting."
+  },
+  "mapsAskBack": "Go back to the map from {day}?",
+  "@mapsAskBack": {
+    "description": "Page with the maps that are saved for the time without internet. Question before showing the earlier map again.",
+    "x-safety": true,
+    "placeholders": {
+      "day": {
+        "type": "String",
+        "example": "24 Jul 2026"
+      }
+    }
+  },
+  "mapsAskBackNote": "This phone then deletes the newer map.",
+  "@mapsAskBackNote": {
+    "description": "Page with the maps that are saved for the time without internet. Below the question about going back.",
+    "x-safety": true
+  },
+  "mapsAskBackYes": "Go back",
+  "@mapsAskBackYes": {
+    "description": "Page with the maps that are saved for the time without internet. Answer to the question about going back."
+  },
+  "mapsAskBackNo": "Keep the newer map",
+  "@mapsAskBackNo": {
+    "description": "Page with the maps that are saved for the time without internet. Answer to the question about going back."
+  },
+  "mapsHow": "Maps load on Wi-Fi. Mobile data is used only if you allow it. Saved maps update by themselves while the app is open. If loading stops, it goes on later from the same place.",
+  "@mapsHow": {
+    "description": "Page with the maps that are saved for the time without internet. At the end."
   }
 }

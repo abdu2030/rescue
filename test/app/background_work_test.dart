@@ -166,6 +166,7 @@ void main() {
         settings: settings,
         onUploaded: () {},
         onSynchronised: () {},
+        onMaps: () {},
         onRecords: () {},
       );
       addTearDown(work.dispose);

@@ -9,6 +9,7 @@ import '../../../core/protocol/canonical_json.dart';
 import '../../../core/protocol/compact_form.dart';
 import '../../../core/protocol/message_envelope.dart';
 import '../../../core/security/server_keys.dart';
+import '../../offline_maps/domain/map_edition.dart';
 import '../domain/public_records.dart';
 import '../domain/record_contents.dart';
 import '../domain/records_page.dart';
@@ -27,7 +28,7 @@ class StoredRecords implements RecordsStock {
 
   /// Raise it when this version reads a kind of record, or a field, that the last
   /// one did not. Then the phone asks for everything again.
-  static const readerVersion = 1;
+  static const readerVersion = 2;
 
   /// How long a phone without internet shows an alert that ended.
   static const _shownAfterEnd = Duration(days: 7);
@@ -149,11 +150,20 @@ class StoredRecords implements RecordsStock {
           if (alert.endsAt.isAfter(shownAfter)) alert,
       ],
       numbers: await _read(PayloadType.emergencyNumbers, numbersIn),
+      maps: (await _read(
+        PayloadType.download,
+        (message) => switch (message.payload) {
+          final Map<String, Object?> content when isMapOffer(content) =>
+            MapEdition.fromJson(content),
+          _ => null,
+        },
+      )).nonNulls.toList(),
       fetchedAt: mark != null && mark.isComplete ? mark.fetchedAt : null,
     );
   }
 
-  /// Everything was checked before it was stored.
+  /// Everything was checked before it was stored. An earlier version of the app may
+  /// have known other rules, so what does not fit any more is left out.
   Future<List<T>> _read<T>(
     String payloadType,
     T Function(SignedMessage message) read,
@@ -167,11 +177,12 @@ class StoredRecords implements RecordsStock {
         .get();
     return [
       for (final row in rows)
-        read(
-          decodeCompact(
-            base64Url.decode(base64Url.normalize(row.read('message'))),
-          ),
-        ),
+        if (decodeCompact(
+              base64Url.decode(base64Url.normalize(row.read('message'))),
+            )
+            case final message
+            when recordSubject(payloadType, message.payload) != null)
+          read(message),
     ];
   }
 }
