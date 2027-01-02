@@ -7,11 +7,16 @@ import '../../../../design_system/components/labelled_field.dart';
 import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/components/screen_heading.dart';
 import '../../../../design_system/tokens/rescue_space.dart';
+import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../l10n/texts.dart';
+import '../../../offline_maps/domain/map_point.dart';
+import '../../../offline_maps/domain/pinned_point.dart';
 import '../../domain/incident_change.dart';
 import '../controllers/incidents_controller.dart';
 import '../incident_texts.dart';
 import '../widgets/save_part.dart';
+
+typedef ChoosePoint = Future<PinnedPoint?> Function(MapPoint? start);
 
 /// One question about an emergency. The answer is a change of its own, and what
 /// was said before stays.
@@ -21,6 +26,7 @@ class IncidentAnswerPage extends StatefulWidget {
     required this.controller,
     required this.incident,
     required this.question,
+    required this.choosePoint,
   });
 
   final IncidentsController controller;
@@ -28,6 +34,7 @@ class IncidentAnswerPage extends StatefulWidget {
   /// As it was when the page opened.
   final SharedIncident incident;
   final IncidentQuestion question;
+  final ChoosePoint choosePoint;
 
   @override
   State<IncidentAnswerPage> createState() => _IncidentAnswerPageState();
@@ -53,6 +60,8 @@ class _IncidentAnswerPageState extends State<IncidentAnswerPage> {
     _ => false,
   };
 
+  bool get _isPoint => _question == IncidentQuestion.position;
+
   @override
   void dispose() {
     _typed.dispose();
@@ -76,12 +85,12 @@ class _IncidentAnswerPageState extends State<IncidentAnswerPage> {
               : texts.answerNote,
         ),
         const SizedBox(height: RescueSpace.l),
-        if (_isTyped) ...[
+        if (_isTyped || _isPoint) ...[
           if (_isOpen) ...[
             _given(context),
             const SizedBox(height: RescueSpace.l),
           ],
-          _field(texts),
+          if (_isPoint) _point(texts) else _field(texts),
         ] else
           _choices(texts),
         const SizedBox(height: RescueSpace.l),
@@ -128,10 +137,33 @@ class _IncidentAnswerPageState extends State<IncidentAnswerPage> {
         isSelected: answer.value == _answer,
         onTap: () => setState(() {
           _answer = answer.value;
-          _typed.text = '${answer.value}';
+          if (_isTyped) _typed.text = '${answer.value}';
         }),
       ),
   ]);
+
+  Widget _point(RescueLocalizations texts) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: RescueSpace.m,
+    children: [
+      if (_answer case final answer?)
+        Text(
+          answerText(texts, _question, answer),
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+      OutlinedButton.icon(
+        onPressed: _choosePoint,
+        icon: const Icon(RescueIcons.map),
+        label: Text(texts.answerChoosePoint),
+      ),
+    ],
+  );
+
+  Future<void> _choosePoint() async {
+    final before = PinnedPoint.read(_answer);
+    final pin = await widget.choosePoint(before?.point);
+    if (pin != null && mounted) setState(() => _answer = pin.toJson());
+  }
 
   Widget _field(RescueLocalizations texts) {
     final isNumber = _question == IncidentQuestion.peopleAffected;

@@ -1,5 +1,6 @@
 import '../../../core/protocol/incident_payload.dart';
 import '../../../core/protocol/plain_text.dart';
+import '../../offline_maps/domain/pinned_point.dart';
 
 /// What members can answer about an emergency. The names are those of
 /// `docs/protocol/incident-changes-v1.md`.
@@ -10,13 +11,16 @@ enum IncidentQuestion {
   hasInjuredOrTrapped,
   hasAccessibilityNeeds,
   hasImmediateHazard,
-  place;
+  place,
+
+  /// A pin on a map.
+  position;
 
   static const mostPeople = 999;
   static const longestPlace = 200;
 
   /// Whether [value] can be an answer. It is what the message holds: the name of
-  /// a kind, a number, yes or no, or words.
+  /// a kind, a number, yes or no, words, or a [PinnedPoint] as JSON.
   bool accepts(Object? value) => switch (this) {
     incidentType => IncidentType.values.any((type) => type.name == value),
     urgency => IncidentUrgency.values.any((urgency) => urgency.name == value),
@@ -25,6 +29,13 @@ enum IncidentQuestion {
     hasAccessibilityNeeds ||
     hasImmediateHazard => value is bool,
     place => isPlainLine(value, most: longestPlace),
+    position => PinnedPoint.read(value) != null,
+  };
+
+  /// Whether two people who answer [a] and [b] agree.
+  bool isSame(Object a, Object b) => switch (this) {
+    position => PinnedPoint.read(a)!.meansSameAs(PinnedPoint.read(b)!),
+    _ => a == b,
   };
 }
 

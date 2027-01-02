@@ -3,6 +3,8 @@ import 'package:rescue/core/persistence/stored_server_keys.dart';
 import 'package:rescue/core/protocol/message_envelope.dart';
 import 'package:rescue/core/security/server_keys.dart';
 import 'package:rescue/features/mesh_status/mesh_status.dart';
+import 'package:rescue/features/offline_maps/offline_maps.dart';
+import 'package:rescue/features/public_records/domain/record_contents.dart';
 import 'package:rescue/features/public_records/public_records.dart';
 
 import '../../support/fake_records.dart';
@@ -59,6 +61,19 @@ void main() {
       (DateTime.utc(2026, 7, 24), DateTime.utc(2027, 1, 24)),
     );
     expect(map.toJson(), RecordWriter.exampleOf(PayloadType.download));
+    final [flood, shelter] = records.places
+      ..sort((a, b) => a.id.compareTo(b.id));
+    expect(
+      (shelter.kind, shelter.name, shelter.shelter, shelter.freePlaces),
+      (PlaceKind.shelter, 'Meskel Square shelter', ShelterState.open, 60),
+    );
+    expect(shelter.point, MapPoint(9.0105, 38.7613));
+    expect(shelter.confirmedAt, DateTime.utc(2026, 8, 5, 8, 20));
+    expect((shelter.endsAt, shelter.radiusMeters), (null, null));
+    expect((flood.kind, flood.radiusMeters), (PlaceKind.hazard, 300));
+    expect(flood.endsAt, DateTime.utc(2026, 8, 6, 8, 55));
+    // Everything that this server says is for an exercise.
+    expect(shelter.isPractice, isTrue);
     expect(records.fetchedAt, now);
     final settings = await stock.settings();
     expect(settings.recordsEvery, const Duration(minutes: 30));
@@ -67,7 +82,7 @@ void main() {
       await StoredKnownPhones(phone.database).loadWithdrawn(),
       hasLength(1),
     );
-    expect(await phone.subjects(), hasLength(7));
+    expect(await phone.subjects(), hasLength(9));
   });
 
   test('a newer record takes the place of the older one', () async {
@@ -156,11 +171,53 @@ void main() {
     },
   );
 
+  group('a place', () {
+    final rules = (recordsFixture['places']! as Map).cast<String, Object?>();
+
+    test('counts exactly when the server would take it', () async {
+      for (final good
+          in (rules['good']! as List).cast<Map<String, Object?>>()) {
+        expect(
+          recordSubject(PayloadType.place, good),
+          'place/${good['placeId']}',
+          reason: '$good',
+        );
+      }
+      for (final bad in rules['bad']! as List) {
+        expect(recordSubject(PayloadType.place, bad), isNull, reason: '$bad');
+      }
+    });
+
+    test('was not confirmed after it was published', () async {
+      await keep('one', [
+        await publishedPlace({'confirmedAt': '2026-08-05T23:00:00.000Z'}),
+      ], startsAgain: true);
+      expect(
+        (await stock.load()).places.single.confirmedAt,
+        DateTime.utc(2026, 8, 5, 8),
+      );
+    });
+
+    test('with an end is not on the map after it', () async {
+      await keep('one', [
+        await publishedPlace({
+          'kind': 'blockedRoad',
+          'state': null,
+          'freePlaces': null,
+        }, expiresAt: DateTime.utc(2026, 8, 5, 20)),
+      ], startsAgain: true);
+      now = DateTime.utc(2026, 8, 5, 19, 59);
+      expect((await stock.load()).places, hasLength(1));
+      now = DateTime.utc(2026, 8, 5, 20);
+      expect((await stock.load()).places, isEmpty);
+    });
+  });
+
   test('after an update, the phone asks for everything again', () async {
     await keep('one', [await publishedAlert('alert_a')], startsAgain: true);
     await phone.database.customStatement(
       "UPDATE sync_cursors SET cursor_json = replace(cursor_json, "
-      "'\"reader\":${StoredRecords.readerVersion}', '\"reader\":0')",
+      "'\"reader\":${StoredRecords.readerVersion}', '\"reader\":2')",
     );
     expect(await stock.bookmark(), isNull);
     // What it knows still counts meanwhile.

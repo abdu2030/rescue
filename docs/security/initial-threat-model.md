@@ -77,6 +77,7 @@ Guest users may:
 - See, correct, and cancel the SOS and reports that were written on this phone.
 - Add incident type, approximate location, description, and optional evidence.
 - View basic safety instructions and public alert information already bundled or public.
+- Save the public map of an area, see public places on it, mark where they are, and share a place as a text.
 - Choose how the app looks, the side of the SOS key, and read what this phone keeps about them.
 - Continue later by signing in or joining an organisation when connectivity and identity are available.
 
@@ -124,6 +125,10 @@ Whoever signs in also sees their organisations, roles, and phones. Everything el
 | Inventing an alert, or an emergency number | People run into danger, or call somebody who wants money. | An alert, a number, and a setting count only with the signature of a server that the app knows. Alerts of a practice server say so everywhere. A number may only have digits, so no number can change the settings of a phone, and the app never calls by itself. |
 | A false or damaged map | People go a wrong way, or the app stops. | The signed record has the size and the hash, and the phone compares every byte before it shows a map. The earlier map stays until then. It never follows to another server, and never stores more than was announced. See `docs/protocol/map-packages-v1.md`. |
 | An old or wrong map | Somebody goes to a shelter or over a bridge that is not there any more. | The age is always visible, and after 30 days the app asks for an update. The server can take a map back: phones then show a warning at once, and delete the map after seven days. |
+| A shelter that is full, closed, or gone | People walk to a closed door, with children and in danger. | A shelter always says who confirmed it and when. After 6 hours it has a mark and the words "Not confirmed lately". The app names as the nearest one only a place that takes people, never one in a danger area, and prefers one that was confirmed lately. |
+| An invented place, or a danger that never ends | People go where somebody waits for them, or stay away from a road for ever. | Places count only with the signature of a server that the app knows. Danger areas and blocked roads end after 30 days at the latest. |
+| A link with a position from a stranger | Somebody is led to a place that is a trap. | A `geo:` link only opens a page with the numbers and the distance. It is not marked as a safe place, saved, or passed on. Whoever opens it still sees the danger areas that the phone knows. |
+| A direction that is wrong | Somebody walks into the danger. | Direction and distance are a straight line, and the page says that roads may be blocked. When the compass is not exact, the page says so. Without one the arrow is as on a map, and the words name the direction. A mark that was set on a small map is rough: then there is no arrow, the distance says "less than", and a danger area counts also when it only may reach the person. |
 | Taking all maps away, by mistake or with access to the server | Nobody finds the way, and there is no internet to load a map again. | Saved maps stay for seven days after the server took them back. A newer one never replaces a map before it was checked, and the person can go back for seven days. |
 | Using up the mobile data, the battery, or the room | Money is lost, or an SOS cannot be sent. | Maps load over Wi-Fi unless the person allows one file after reading its size. They stop under 10 % battery, and when less than 200 MB would stay free. |
 | Holding back an alert | Somebody does not learn of a danger. | The app says when it asked the last time, and that alerts come only while it is open. It never says that there is no danger. |
@@ -151,6 +156,7 @@ Initial retention policy until jurisdiction-specific rules are defined:
 - Guest report drafts: keep locally only until submitted, manually deleted, or expired by the app. Default target expiry: 72 hours after last edit if not submitted.
 - Queued incident reports: keep until durable delivery outcome, user deletion where allowed, or operational retention handoff.
 - Evidence of a cancelled or refused report: delete 30 days later. Evidence of a report that waits or expired is never deleted automatically. The rules are described in `docs/persistence/local-schema.md`.
+- Where somebody marked that they are: only in memory, until they remove it or the app closes. It is never stored, sent, or written to a log.
 - Saved maps: until the person deletes them. An earlier one goes after seven days, and so does one that the server took back.
 - Storage that could not be read: keep for 30 days, encrypted as before, then delete.
 - Battery levels: keep for seven days on this phone, to measure how much the app uses.
@@ -267,6 +273,9 @@ When a build has the address of a server and the key of a centre, the phone hand
 - Whoever signs in tells the server which device is theirs. The server can then see which reports are from this person, and when the phone was online. "Access for organisations" says so before signing in, and "What this phone keeps" says it too. Of guests the server knows only a device id.
 - **Every phone asks the server for public records while the app is open**, also that of a guest who never wrote anything: when it is opened, and every 15 minutes. The request names no phone and no person, and the server writes nothing down about it. But the internet address shows that somebody there has the app open. "What this phone keeps" says so.
 - **Who loads a map tells the server its internet address and the area.** That can be where the person is, or where they want to go. The request names no phone and no person, and the server writes nothing down about it. "What this phone keeps" says so.
+- **The phone never tells anybody where its owner is.** The app does not measure a position in this version. The library that draws the map would like to, so the app takes the permission away from it on every version of Android that matters.
+- A place leaves the app only as a text that the person shares with an app of their choice. "Share where I am" is there only after they marked it, and the text says how rough the mark is. The app does not offer sharing for emergencies, because such a text has no lock.
+- Emergencies are on the map only for members who may read them, and only while the account is unlocked. The map says how many people were sent there, and never where somebody is.
 - The list of blocked phones is public. It has only ids, which say nothing about the owner. Whoever met a phone before and kept its id can see that it was blocked.
 - Uploading uses mobile data. At most 512 KB go in one request, an SOS needs about 1 KB, and photos are not uploaded yet. With "Use little mobile data" a phone of a member fetches nothing by itself over a connection that costs money.
 - With the app closed, Android starts it without a screen when something waits, and once an hour for somebody who is signed in. It shows nothing and asks for nothing. The server can see from that when this phone is online. A guest from whom nothing waits has no such job.

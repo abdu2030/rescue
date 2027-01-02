@@ -114,6 +114,33 @@ void main() {
       expect(page.controller.incidents, isEmpty);
     });
 
+    test('and how many were sent there, as far as they may know', () async {
+      for (final (role, sent) in [('coordinator', 2), ('responder', 1)]) {
+        await open(role: role);
+        Future<SubjectChanged> send(
+          String assigneeId,
+          String number, {
+          bool isOpen = true,
+        }) => assigned(
+          assigneeId,
+          number: number,
+          content: {'incidentId': testIncident, 'isOpen': isOpen},
+        );
+        await page.fetch([
+          if (role == 'responder') await send(me, '1'),
+          await send('acc_dawit', '2'),
+          // Two tasks for one person.
+          await send('acc_dawit', '3'),
+          await send('acc_sara', '4'),
+          await send('acc_gone', '6', isOpen: false),
+          await said('acc_dawit', '5', answers: count(5)),
+        ]);
+        expect(page.incident!.sentPeople, sent, reason: role);
+        // The task of somebody else is not their own.
+        expect(page.incident!.task != null, role == 'responder');
+      }
+    });
+
     test('nobody of another organisation', () async {
       await open();
       await page.fetch([await task()]);

@@ -12,7 +12,7 @@ Deep blue is the colour of the app: the bar at the top, buttons, and what is cho
 | Tint | `#E1EAF1` | The ground of a sign without a meaning of its own, and of the keys to call |
 | Ink | `#14181B` | Text |
 | Paper | `#FFFFFF` | Background by day |
-| Field | `#E9ECE8` | Maps and notes |
+| Field | `#E9ECE8` | Notes |
 | Line | `#6F7C84` | Between two parts, and the frame of what can be pressed |
 | Quiet | `#4C555B` | Second line of text, "not yet" |
 | Red | `#AC0F18` | SOS and danger to life. Nothing else |
@@ -43,6 +43,24 @@ What happened and how far a report came are two things, so they have two signs. 
 - Quiet text stands only on Paper or Night. On Field it reaches only 6.4:1, so use Ink there.
 - A picture on the colour of what happened has at least 4.5:1. The same test checks it, and that no two kinds share a colour.
 - `RescueTone` gives a ground and the colour that is readable on it. A tone never colours text.
+
+### On the Map
+
+- The ground of the map is pale (`MapColors`), in colours that people know from other maps: green parks, blue water, yellow main roads. So the signs stand out.
+- A sign on the map is the one of the list (`PlaceSign` and `ToneSign`), so people find a row of the list again.
+
+| Sign | Look |
+| --- | --- |
+| Shelter, hospital, safe point | Green. A shelter that is full or closed has the tint without a meaning |
+| Not confirmed lately | A small yellow question mark at the corner |
+| Danger area | Yellow, with yellow stripes as far as it reaches |
+| Blocked road | Yellow |
+| Emergency | The colour and icon of what happened |
+| Several places | A round sign with a number. Everything else is square |
+| Your own position | A blue point with a white ring, as on other maps |
+
+- Under 30 days the age of the map is a quiet line. After that it is a warning.
+- `map_style_test.dart` calculates the contrast of names on every ground, at least 4.5:1. They also have an edge.
 
 ## Type
 

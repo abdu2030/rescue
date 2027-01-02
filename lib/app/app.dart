@@ -21,6 +21,7 @@ import 'app_services.dart';
 import 'app_settings.dart';
 import 'config/app_environment.dart';
 import 'foundation/foundation_status.dart';
+import 'map_places.dart';
 import 'router/rescue_shell.dart';
 import 'server_work.dart';
 import 'silent_mode.dart';
@@ -79,7 +80,7 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
     },
     onSynchronised: _showUpdates,
     onRecords: _showRecords,
-    onMaps: () => _maps?.show(),
+    onMaps: _showMaps,
   );
   late final _records = switch (_services.records) {
     null => null,
@@ -111,6 +112,12 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
     ),
     _ => null,
   };
+  late final _map = MapController(
+    readMaps: () async => await _work.maps?.shown() ?? [],
+  );
+  late final List<MapPlace> _examplePlaces = _config.showsExamples
+      ? examplePlaces(DateTime.now())
+      : const [];
   StreamSubscription<void>? _internetChanges;
 
   /// Who was signed in when the work with the servers looked last.
@@ -138,6 +145,11 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
     // Alerts and numbers of the last time, also without internet.
     unawaited(_records?.refresh());
     _account?.addListener(_showAccount);
+    for (final source in [_records, _incidents, _account]) {
+      source?.addListener(_showPlaces);
+    }
+    _showPlaces();
+    if (_work.maps == null) unawaited(_map.refresh());
     unawaited(_account?.load());
     _internetChanges = _services.device.internetChanges.listen((_) {
       _work.internetChanged();
@@ -168,7 +180,10 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
     const files = {
       'Barlow': 'assets/fonts/Barlow-OFL.txt',
       'Noto Sans Ethiopic': 'assets/fonts/NotoSansEthiopic-OFL.txt',
+      'MapLibre': 'assets/licences/maplibre-BSD.txt',
       'noise-java': 'assets/licences/noise-java-MIT.txt',
+      'Noto Sans': 'assets/licences/NotoSans-OFL.txt',
+      'OpenStreetMap': 'assets/licences/openstreetmap-ODbL.txt',
     };
     final assets = DefaultAssetBundle.of(context);
     for (final MapEntry(key: name, value: file) in files.entries) {
@@ -235,6 +250,20 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
     unawaited(_nearby.reloadKnown());
   }
 
+  void _showMaps() {
+    _maps?.show();
+    unawaited(_map.mapsChanged(_work.maps!.areas));
+  }
+
+  void _showPlaces() => _map.showPlaces(
+    placesToShow(
+      records: _records,
+      incidents: _incidents,
+      account: _account,
+      examples: _examplePlaces,
+    ),
+  );
+
   void _showAccount() {
     final account = _account!;
     if (account.isLoading || account.account?.session == _session) return;
@@ -289,6 +318,7 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
     _work.dispose();
     _records?.dispose();
     _maps?.dispose();
+    _map.dispose();
     _updates?.dispose();
     _incidents?.dispose();
     _account?.dispose();
@@ -332,6 +362,7 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
         uploads: _work.uploads,
         records: _records,
         maps: _maps,
+        map: _map,
         account: _account,
         updates: _updates,
         incidents: _incidents,

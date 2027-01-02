@@ -85,7 +85,9 @@ void main() {
     expect(find.text('Help'), findsWidgets);
     expect(find.text('Reports'), findsWidgets);
     expect(find.text('Safety'), findsWidgets);
-    for (final protected in ['Tasks', 'Map', 'Teams', 'Alerts', 'Network']) {
+    // Its public places are for everybody.
+    expect(find.text('Map'), findsOneWidget);
+    for (final protected in ['Tasks', 'Teams', 'Alerts', 'Network']) {
       expect(find.text(protected), findsNothing);
     }
   });

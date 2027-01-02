@@ -7,7 +7,9 @@ abstract final class RescueIcons {
   static const acceptTask = Icons.assignment_turned_in;
   static const accessibility = Icons.accessible;
   static const attachment = Icons.attach_file;
+  static const arrow = Icons.navigation;
   static const audio = Icons.audio_file;
+  static const blockedRoad = Icons.remove_road;
   static const bluetoothOff = Icons.bluetooth_disabled;
   static const call = Icons.call;
   static const camera = Icons.photo_camera;
@@ -24,6 +26,7 @@ abstract final class RescueIcons {
   static const distance = Icons.near_me;
   static const document = Icons.description;
   static const done = Icons.check_circle;
+  static const doubt = Icons.question_mark;
   static const download = Icons.download_for_offline;
   static const downloaded = Icons.download_done;
   static const edit = Icons.edit;
@@ -37,6 +40,7 @@ abstract final class RescueIcons {
   static const hand = Icons.back_hand;
   static const handOver = Icons.swap_horiz;
   static const hazard = Icons.dangerous;
+  static const here = Icons.my_location;
   static const hidden = Icons.visibility_off;
   static const home = Icons.home;
   static const hospital = Icons.local_hospital;
@@ -62,10 +66,13 @@ abstract final class RescueIcons {
   static const pause = Icons.pause;
   static const people = Icons.groups;
   static const person = Icons.person;
+  static const pharmacy = Icons.local_pharmacy;
   static const phone = Icons.phone_android;
   static const photo = Icons.photo;
   static const photoLibrary = Icons.photo_library;
+  static const pin = Icons.pin_drop;
   static const place = Icons.place;
+  static const police = Icons.local_police;
   static const powerOrGas = Icons.bolt;
   static const practice = Icons.school;
   static const privacy = Icons.privacy_tip;
@@ -84,6 +91,7 @@ abstract final class RescueIcons {
   static const savedHere = Icons.phonelink_lock;
   static const seen = Icons.visibility;
   static const share = Icons.share;
+  static const shelter = Icons.night_shelter;
   static const signIn = Icons.login;
   static const silent = Icons.volume_off;
   static const sos = Icons.sos;

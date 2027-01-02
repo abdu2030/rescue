@@ -15,6 +15,7 @@ import 'package:rescue/core/security/offline_authorisation.dart';
 import 'package:rescue/core/security/server_keys.dart';
 import 'package:rescue/features/account/account.dart';
 import 'package:rescue/features/mesh_status/mesh_status.dart';
+import 'package:rescue/features/offline_maps/offline_maps.dart';
 import 'package:rescue/features/public_records/public_records.dart';
 import 'package:rescue/features/server_upload/server_upload.dart';
 import 'package:rescue/features/shared_incidents/shared_incidents.dart';
@@ -396,21 +397,32 @@ void _tests() {
       for (final question in IncidentQuestion.values)
         question.name: {
           for (final answer in seenBy(incidents).picture.answersTo(question))
-            answer.value: {for (final said in answer.by) said.id},
+            '${answer.value}': {for (final said in answer.by) said.id},
         },
     };
 
     await updateAll();
     const people = IncidentQuestion.peopleAffected;
+    // Two fingers on two maps never meet the same dot.
+    Map<String, Object> pin(double latitude) =>
+        PinnedPoint(MapPoint(latitude, 38.7612), accuracyMeters: 20).toJson();
     // Now both are without internet.
     await ofDawit.incidents.say(
       seenBy(ofDawit.incidents),
-      answers: {people: 3, IncidentQuestion.incidentType: 'flood'},
+      answers: {
+        people: 3,
+        IncidentQuestion.incidentType: 'flood',
+        IncidentQuestion.position: pin(9.0105),
+      },
       note: 'The road is under water.',
     );
     await ofSara.incidents.say(
       seenBy(ofSara.incidents),
-      answers: {people: 5, IncidentQuestion.urgency: 'high'},
+      answers: {
+        people: 5,
+        IncidentQuestion.urgency: 'high',
+        IncidentQuestion.position: pin(9.0107),
+      },
       note: 'Two children are on the roof.',
     );
     await updateAll();
@@ -425,6 +437,9 @@ void _tests() {
       ], unorderedEquals([3, 5]));
       expect(incident.picture.known(IncidentQuestion.incidentType), 'flood');
       expect(incident.picture.known(IncidentQuestion.urgency), 'high');
+      final place = incident.picture.answersTo(IncidentQuestion.position);
+      expect(place.single.by, hasLength(2));
+      expect(PinnedPoint.read(place.single.value)!.accuracyMeters, 20);
       expect(
         [for (final said in incident.picture.changes) said.content.note],
         unorderedEquals([
@@ -626,6 +641,49 @@ void _tests() {
     expect(found.single.isActiveAt(DateTime.now()), isTrue);
     expect(found.single.isPractice, isTrue);
     expect(records.fetchedAt, isNotNull);
+  });
+
+  test('a guest sees what became of a shelter', () async {
+    final guest = phone();
+    final example = (recordsFixture['records']! as List)
+        .cast<Map<String, Object?>>()
+        .firstWhere(
+          (record) =>
+              (record['payload']! as Map)['kind'] == PlaceKind.shelter.name,
+        );
+    final content = (example['payload']! as Map).cast<String, Object?>();
+    // The phone asks every 15 minutes.
+    var later = Duration.zero;
+    Future<Iterable<MapPlace>> ask() async {
+      final records = await askForRecords(guest, later: later);
+      later += const Duration(minutes: 15);
+      return records.places.where((it) => it.id == content['placeId']);
+    }
+
+    Future<MapPlace?> tell(Map<String, Object?> news) async {
+      await server.publish({
+        'payloadType': PayloadType.place,
+        'payload': {
+          ...content,
+          'confirmedAt': protocolTimestamp(DateTime.now()),
+          ...news,
+        }..removeWhere((_, value) => value == null),
+      });
+      return (await ask()).firstOrNull;
+    }
+
+    final open = (await tell({'state': 'open', 'freePlaces': 12}))!;
+    expect((open.shelter, open.freePlaces), (ShelterState.open, 12));
+    expect(open.isConfirmedLately(DateTime.now()), isTrue);
+    expect(open.takesPeople, isTrue);
+    expect(open.isPractice, isTrue);
+
+    final full = (await tell({'state': 'full', 'freePlaces': null}))!;
+    expect((full.shelter, full.freePlaces), (ShelterState.full, null));
+    expect(full.takesPeople, isFalse);
+
+    await server.withdraw('place/${content['placeId']}');
+    expect(await ask(), isEmpty);
   });
 
   test('the server says no more than it must', () async {

@@ -1,5 +1,12 @@
 import 'package:rescue/features/offline_maps/offline_maps.dart';
 
+final addisFrame = MapFrame(
+  southWest: MapPoint(8.82, 38.62),
+  northEast: MapPoint(9.12, 38.98),
+  minZoom: 0,
+  maxZoom: 15,
+);
+
 /// Maps without files, for tests that walk through the app.
 class FakeMapStock implements MapStock {
   FakeMapStock([List<StoredMap> maps = const []]) : _maps = [...maps];
@@ -8,6 +15,20 @@ class FakeMapStock implements MapStock {
 
   @override
   Future<List<StoredMap>> load() async => [..._maps];
+
+  /// The smallest map has the frame of a part of Addis Ababa. Its file is not on
+  /// this computer.
+  @override
+  Future<List<ShownMap>> shown() async => [
+    for (final map in _maps)
+      if (map.state == MapState.active)
+        ShownMap(
+          edition: map.edition,
+          path: '/maps/${map.areaId}-${map.edition.version}.pmtiles',
+          frame: addisFrame,
+          isWithdrawn: _find(map.areaId, MapState.withdrawn) != null,
+        ),
+  ];
 
   StoredMap? _find(String areaId, MapState state) =>
       _maps.where((it) => it.areaId == areaId && it.state == state).firstOrNull;

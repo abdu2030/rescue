@@ -232,9 +232,29 @@ Future<RecordPublished> publishedAlert(
 Future<RecordPublished> published(
   String subject,
   String payloadType,
-  Map<String, Object?> payload,
-) async => RecordPublished(
+  Map<String, Object?> payload, {
+  DateTime? expiresAt,
+}) async => RecordPublished(
   subject,
   payloadType: payloadType,
-  message: await RecordWriter.builtIn.record(payloadType, payload),
+  message: await RecordWriter.builtIn.record(
+    payloadType,
+    payload,
+    expiresAt: expiresAt,
+  ),
 );
+
+/// The shelter of the fixture, with [changes].
+Future<RecordPublished> publishedPlace(
+  Map<String, Object?> changes, {
+  DateTime? expiresAt,
+}) {
+  final content = {...RecordWriter.exampleOf(PayloadType.place), ...changes}
+    ..removeWhere((_, value) => value == null);
+  return published(
+    'place/${content['placeId']}',
+    PayloadType.place,
+    content,
+    expiresAt: expiresAt,
+  );
+}

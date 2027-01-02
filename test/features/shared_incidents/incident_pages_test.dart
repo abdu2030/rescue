@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rescue/features/account/account.dart';
+import 'package:rescue/features/offline_maps/offline_maps.dart';
 import 'package:rescue/features/shared_incidents/shared_incidents.dart';
 import 'package:rescue/features/synchronisation/synchronisation.dart';
 import 'package:rescue/l10n/texts.dart';
@@ -11,6 +12,7 @@ import '../../support/incidents_page.dart';
 void main() {
   const me = IncidentsOnPhone.me;
   const people = IncidentQuestion.peopleAffected;
+  final gate = PinnedPoint(MapPoint(8.995, 38.79), accuracyMeters: 20);
   late IncidentsOnPhone page;
 
   Future<void> open(
@@ -69,7 +71,7 @@ void main() {
     await open(tester);
     await tap(tester, 'Emergency');
     expect(find.text('Check the bridge'), findsOneWidget);
-    expect(find.text('Nobody said it yet.'), findsNWidgets(7));
+    expect(find.text('Nobody said it yet.'), findsNWidgets(8));
 
     await tap(tester, 'How many people need help?');
     final save = find.widgetWithText(FilledButton, 'Save answer');
@@ -162,6 +164,10 @@ void main() {
     await tester.enterText(find.byType(TextField), ' Bole,\u200b at the gate ');
     await tester.pump();
     await tap(tester, 'Save answer');
+    page.chosenPoint = gate;
+    await tap(tester, 'Point on the map');
+    await tap(tester, 'Choose on the map');
+    await tap(tester, 'Save answer');
 
     final picture = page.incident!.picture;
     expect(
@@ -177,8 +183,60 @@ void main() {
         'hasAccessibilityNeeds': false,
         'hasImmediateHazard': true,
         'place': 'Bole, at the gate',
+        'position': gate.toJson(),
       },
     );
+  });
+
+  testWidgets('a pin is on the map only after the person saved it', (
+    tester,
+  ) async {
+    await open(tester);
+    await tap(tester, 'Emergency');
+    expect(find.text('Show on the map'), findsNothing);
+    await tap(tester, 'Point on the map');
+    final save = find.widgetWithText(FilledButton, 'Save answer');
+    // The person goes back from the map without a point.
+    await tap(tester, 'Choose on the map');
+    expect(tester.widget<FilledButton>(save).onPressed, isNull);
+
+    page.chosenPoint = gate;
+    await tap(tester, 'Choose on the map');
+    const words = '8.99500, 38.79000, exact to about 20 m';
+    expect(find.text(words), findsOneWidget);
+    // The next time the map begins at this point.
+    await tap(tester, 'Choose on the map');
+    expect(page.askedFrom, [null, null, gate.point]);
+    expect(await page.storage.stock.waiting(me), isEmpty);
+
+    await tap(tester, 'Save answer');
+    expect(find.text(words), findsOneWidget);
+    await tap(tester, 'Show on the map');
+    expect(page.shownOnMap, 1);
+  });
+
+  testWidgets('members can put it at different places', (tester) async {
+    const pin = IncidentQuestion.position;
+    final far = PinnedPoint(gate.point.moved(400, 0), accuracyMeters: 20);
+    await open(
+      tester,
+      changes: [
+        await said(
+          'acc_dawit',
+          '1',
+          answers: {pin: IncidentAnswer(gate.toJson())},
+        ),
+        await said(
+          'acc_sara',
+          '2',
+          answers: {pin: IncidentAnswer(far.toJson())},
+        ),
+      ],
+    );
+    await tap(tester, 'Emergency');
+    expect(find.text('Members say different things'), findsOneWidget);
+    expect(find.text('8.99500, 38.79000, exact to about 20 m'), findsOneWidget);
+    expect(find.text('8.99860, 38.79000, exact to about 20 m'), findsOneWidget);
   });
 
   testWidgets('a note is there for all, with a word about who reads it', (

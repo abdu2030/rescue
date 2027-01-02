@@ -3,6 +3,7 @@ class Assignment {
   const Assignment({
     required this.id,
     required this.organisationId,
+    required this.assigneeId,
     this.regionId,
     this.incidentId,
     required this.title,
@@ -12,6 +13,9 @@ class Assignment {
 
   final String id;
   final String organisationId;
+
+  /// The account of the person who was asked.
+  final String assigneeId;
 
   /// Null when it is for the whole organisation.
   final String? regionId;

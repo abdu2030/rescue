@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:rescue_device/device_reading.dart';
 
@@ -49,6 +51,7 @@ class RescueShell extends StatefulWidget {
     required this.uploads,
     required this.records,
     required this.maps,
+    required this.map,
     required this.account,
     required this.updates,
     required this.incidents,
@@ -74,6 +77,9 @@ class RescueShell extends StatefulWidget {
   /// Null in the same case.
   final MapsController? maps;
 
+  /// The map also works for somebody who saved none, as a list.
+  final MapController map;
+
   /// Null in the same case.
   final AccountController? account;
 
@@ -90,14 +96,31 @@ class RescueShell extends StatefulWidget {
 class _RescueShellState extends State<RescueShell> {
   /// Pages open above the bar at the bottom, so that the SOS key stays.
   final _pages = GlobalKey<NavigatorState>();
+
+  /// Its page needs no key for another one.
+  bool _isSosOpen = false;
   bool _hasOpenPage = false;
   UserRole _role = UserRole.guest;
   int _index = 0;
   late final _examples = exampleAlerts(DateTime.now());
+  late final StreamSubscription<String> _placeLinks;
+
+  @override
+  void initState() {
+    super.initState();
+    _placeLinks = widget.services.device.placeLinks.listen(_openPlaceLink);
+  }
+
+  @override
+  void dispose() {
+    unawaited(_placeLinks.cancel());
+    super.dispose();
+  }
 
   List<_NavItem> _items(RescueLocalizations texts) => switch (_role) {
     UserRole.guest => [
       _NavItem(texts.navHome, RescueIcons.home),
+      _NavItem(texts.navMap, RescueIcons.map),
       _NavItem(texts.navReports, RescueIcons.reports),
       _NavItem(texts.navSafety, RescueIcons.safety),
     ],
@@ -236,10 +259,10 @@ class _RescueShellState extends State<RescueShell> {
   }
 
   List<Widget> _screens() => switch (_role) {
-    UserRole.guest => [_home(), _reports(), const SafetyScreen()],
+    UserRole.guest => [_home(), _mapPage(), _reports(), const SafetyScreen()],
     UserRole.responder => [
       const AssignmentInboxScreen(),
-      MapScreen(showTeams: true, onMaps: _openMaps),
+      _mapPage(),
       _alerts(),
       MeshScreen(
         nearby: widget.nearby,
@@ -250,16 +273,11 @@ class _RescueShellState extends State<RescueShell> {
     ],
     UserRole.coordinator => [
       const CoordinatorIncidentsScreen(),
-      const CoordinatorMapScreen(),
+      _mapPage(),
       const TeamsScreen(),
       _alerts(),
     ],
-    _ => [
-      _home(),
-      MapScreen(showTeams: false, onMaps: _openMaps),
-      _reports(),
-      _alerts(),
-    ],
+    _ => [_home(), _mapPage(), _reports(), _alerts()],
   };
 
   Widget _home() => EmergencyHomeScreen(
@@ -300,9 +318,42 @@ class _RescueShellState extends State<RescueShell> {
         );
       });
 
-  /// Guests have no map yet. All others have it second.
-  VoidCallback? get _showMap =>
-      _role == UserRole.guest ? null : () => _select(1);
+  Widget _mapPage() => MapScreen(tools: _mapTools);
+
+  MapTools get _mapTools => MapTools(
+    controller: widget.map,
+    draw: widget.services.drawMap,
+    headingAt: (at) => widget.services.device.headingAt(
+      latitude: at.latitude,
+      longitude: at.longitude,
+    ),
+    share: widget.services.device.shareText,
+    open: _openFor,
+    onMap: _showMap,
+    onSavedMaps: _openMaps,
+    onEmergency: (place) {
+      final (:organisationId, :incidentId) = place.emergency!;
+      _openIncident(organisationId, incidentId);
+    },
+    onUnlock: () => _open(_accountPage(widget.account!)),
+  );
+
+  /// Everybody has the map second. A task below it stays open.
+  void _showMap() => _isTaskOpen
+      ? _open(
+          Scaffold(
+            appBar: RescueAppBar(context.texts.navMap),
+            body: _mapPage(),
+          ),
+        )
+      : _select(1);
+
+  /// A link in another app. It only shows a point, whoever sent it. What somebody
+  /// was doing stays below it.
+  void _openPlaceLink(String link) => unawaited(switch (pointIn(link)) {
+    null => findPoint(_mapTools, text: link),
+    final point => _open(PointPage(point, tools: _mapTools, isShared: true)),
+  });
 
   Widget _alerts() => _withRecords(
     (records) => AlertsScreen(
@@ -327,15 +378,42 @@ class _RescueShellState extends State<RescueShell> {
     onContinueReport: (draftId) => _openReportFlow(draftId: draftId),
   );
 
-  Future<void> _open(Widget screen) => _push(_pages.currentState!, screen);
+  Future<void> _open(Widget screen) async {
+    await _openFor<void>(screen);
+    await _checkPhone();
+  }
+
+  /// For a page that returns something. A link from another app can come during a
+  /// task. Then its page lies above the task, and the SOS key stays in reach.
+  Future<T?> _openFor<T>(Widget screen) => _isTaskOpen
+      ? Navigator.of(context).push(
+          MaterialPageRoute<T>(
+            builder: (_) => _isSosOpen
+                ? screen
+                : Scaffold(
+                    body: screen,
+                    bottomNavigationBar: CornerKeyBar(
+                      sosKey: _sosKey(),
+                      child: const SizedBox.shrink(),
+                    ),
+                  ),
+          ),
+        )
+      : _pages.currentState!.push(MaterialPageRoute<T>(builder: (_) => screen));
+
+  bool get _isTaskOpen => Navigator.of(context).canPop();
 
   /// Covers the bar at the bottom. Only for a task that must not be left by
   /// accident.
-  Future<void> _openTask(Widget screen) => _push(Navigator.of(context), screen);
+  Future<void> _openTask(Widget screen) async {
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => screen));
+    await _checkPhone();
+  }
 
-  Future<void> _push(NavigatorState navigator, Widget screen) async {
-    await navigator.push(MaterialPageRoute<void>(builder: (_) => screen));
-    // The number of waiting reports may have changed.
+  /// The number of waiting reports may have changed.
+  Future<void> _checkPhone() async {
     if (mounted) await widget.phoneStatus.refresh();
   }
 
@@ -409,6 +487,19 @@ class _RescueShellState extends State<RescueShell> {
       incidentId: incidentId,
       onOpen: _openShared,
       onUpdates: _openUpdates,
+      choosePoint: (start) => _openFor<PinnedPoint>(
+        LockedPage(
+          account: widget.account!,
+          child: PinPage(tools: _mapTools, start: start),
+        ),
+      ),
+      onMap: () {
+        final pin = widget.map.places
+            .where((it) => it.emergency?.incidentId == incidentId)
+            .firstOrNull;
+        if (pin != null) widget.map.choose(pin);
+        _showMap();
+      },
     ),
   );
 
@@ -460,18 +551,22 @@ class _RescueShellState extends State<RescueShell> {
   Future<bool> _openPermissions() =>
       widget.services.device.openSettings(SettingsPage.app);
 
-  void _openSos() => _openTask(
-    ValueListenableBuilder(
-      valueListenable: widget.silentMode,
-      builder: (context, isSilent, _) => SosScreen(
-        openServices: widget.services.reportingStorage.open,
-        follow: _follow,
-        callRow: _callRow(_openTask),
-        isSilent: isSilent,
-        onSilent: (on) => widget.silentMode.turn(on: on),
+  Future<void> _openSos() async {
+    _isSosOpen = true;
+    await _openTask(
+      ValueListenableBuilder(
+        valueListenable: widget.silentMode,
+        builder: (context, isSilent, _) => SosScreen(
+          openServices: widget.services.reportingStorage.open,
+          follow: _follow,
+          callRow: _callRow(_openTask),
+          isSilent: isSilent,
+          onSilent: (on) => widget.silentMode.turn(on: on),
+        ),
       ),
-    ),
-  );
+    );
+    _isSosOpen = false;
+  }
 
   /// The pages that save something do not know how it travels.
   Widget _follow(
@@ -549,7 +644,7 @@ class _RescueShellState extends State<RescueShell> {
         ],
       ),
     );
-    if (mounted && (isWanted ?? false)) _openSos();
+    if (mounted && (isWanted ?? false)) unawaited(_openSos());
   }
 
   void _openReportFlow({String? draftId, IncidentType? type}) => _openTask(

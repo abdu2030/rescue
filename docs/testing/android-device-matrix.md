@@ -218,7 +218,7 @@ The tests of the code cover all steps except the last one, see `docs/reviews/wee
 
 ### Still to Do: Maps
 
-One phone and a computer, as for the upload. Publish a file of at least 50 MB as in "Publishing a Map" of `docs/protocol/map-packages-v1.md`. The app cannot draw it yet, so any PMTiles file that the command takes is good enough.
+One phone and a computer, as for the upload. Publish a file of at least 50 MB as in "Publishing a Map" of `docs/protocol/map-packages-v1.md`. For the second table it has to be a real map, see `docs/environments.md`.
 
 | Step | What must happen |
 | --- | --- |
@@ -230,3 +230,19 @@ One phone and a computer, as for the upload. Publish a file of at least 50 MB as
 | 6. Publish a newer version | It comes by itself while the app is open, and the map before stays until the new one is checked |
 
 - Note how long the check of the whole file takes on the slowest phone, and whether the page stays smooth meanwhile.
+
+Then the map itself, in airplane mode:
+
+| Step | What must happen |
+| --- | --- |
+| 1. Open "Map" | Roads, water, and names in Latin and Amharic letters are there within 2 seconds |
+| 2. Move, turn, and make it larger and smaller with two fingers | It follows the fingers. Names and signs do not jump |
+| 3. Press a shelter, a group of signs, and an empty place | The shelter, a closer look, and the distance to the place |
+| 4. Mark where you are, and open the nearest safe place | The arrow points there. Turn around with the phone: it still points there |
+| 5. Hold the phone next to something of iron | The page says that the compass is not exact |
+| 6. Share a place as an SMS, and press the link on the other phone | This app is in the list of map apps, and shows the same place. Do it also while a report is open there: the place is above it, and going back leads to the report |
+| 7. Change to another page and back 20 times | The map is where it was, and the memory of the app does not grow |
+| 8. Turn on TalkBack | Everything on the map can also be reached in the list of all places |
+| 9. Look at it at night, and with the largest letters | Names can be read |
+| 10. The same on a 32-bit phone with 3 GB memory | The same. Note the time of step 1 |
+| 11. Look at the permissions of the app in the settings of Android | It does not ask for the position |

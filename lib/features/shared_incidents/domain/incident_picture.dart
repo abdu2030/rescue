@@ -1,3 +1,4 @@
+import '../../offline_maps/domain/pinned_point.dart';
 import 'incident_change.dart';
 
 /// An answer that counts, with everybody who gives it.
@@ -74,8 +75,7 @@ class IncidentPicture {
     final replaces = {for (final id in there.keys) id: <String>[]};
     for (final said in there.values) {
       final seen = [for (final id in answerOf(said).seen) ?there[id]];
-      final sayTheSame =
-          seen.map((other) => answerOf(other).value).toSet().length == 1;
+      final sayTheSame = _groups(question, seen, answerOf).length == 1;
       for (final other in seen) {
         if (sayTheSame ||
             said.content.isDecision ||
@@ -94,16 +94,66 @@ class IncidentPicture {
         if (later.any((next) => circle[next] != circle[id])) circle[id],
     };
 
-    final byValue = <Object, List<SaidChange>>{};
-    for (final said in there.values) {
-      if (!gone.contains(circle[said.id])) {
-        byValue.putIfAbsent(answerOf(said).value, () => []).add(said);
-      }
-    }
+    final counting = there.values.where(
+      (said) => !gone.contains(circle[said.id]),
+    );
     return [
-      for (final MapEntry(key: value, value: by) in byValue.entries)
-        CountingAnswer(value, List.unmodifiable(by)),
+      for (final by in _groups(question, counting, answerOf))
+        CountingAnswer(
+          _valueOf(question, by.map((said) => answerOf(said).value)),
+          List.unmodifiable(by),
+        ),
     ];
+  }
+
+  /// Those who agree with each other, or with somebody who agrees with the next
+  /// one. So it does not matter who is looked at first.
+  static List<List<SaidChange>> _groups(
+    IncidentQuestion question,
+    Iterable<SaidChange> said,
+    IncidentAnswer Function(SaidChange said) answerOf,
+  ) {
+    var groups = <List<SaidChange>>[];
+    for (final next in said) {
+      bool isWithNext(List<SaidChange> group) =>
+          // All others of a group say exactly the same.
+          (question == IncidentQuestion.position ? group : group.take(1)).any(
+            (it) => question.isSame(answerOf(it).value, answerOf(next).value),
+          );
+      final same = groups.where(isWithNext).toList();
+      if (same.isEmpty) {
+        groups.add([next]);
+        continue;
+      }
+      same.first.add(next);
+      // The next one may connect two groups.
+      for (final other in same.skip(1)) {
+        same.first.addAll(other);
+      }
+      groups = [
+        for (final group in groups)
+          if (group == same.first || !same.contains(group)) group,
+      ];
+    }
+    return groups;
+  }
+
+  /// What a group says. Of several pins it is the most exact one, and of those the
+  /// most southern, so that every phone takes the same.
+  static Object _valueOf(IncidentQuestion question, Iterable<Object> values) {
+    if (question != IncidentQuestion.position) return values.first;
+    List<int> order(Object value) {
+      final pin = PinnedPoint.read(value)!;
+      return [pin.accuracyMeters, pin.point.latitudeE7, pin.point.longitudeE7];
+    }
+
+    return values.reduce((a, b) {
+      final (first, second) = (order(a), order(b));
+      for (var i = 0; i < first.length; i++) {
+        if (first[i] != second[i]) return first[i] < second[i] ? a : b;
+      }
+      return a;
+    });
   }
 
   /// The number of the circle of each one. Whoever is in none has one alone.

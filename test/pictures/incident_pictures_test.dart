@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rescue/features/offline_maps/offline_maps.dart';
 import 'package:rescue/features/shared_incidents/shared_incidents.dart';
 
 import '../support/fake_sync.dart';
@@ -131,6 +132,29 @@ void main() {
       page.page,
       act: () async {
         final row = find.byIcon(Icons.flood);
+        await tester.ensureVisible(row);
+        await tester.pump();
+        await tester.tap(row);
+      },
+    );
+  });
+
+  testWidgets('a pin', (tester) async {
+    final page = await open();
+    page.chosenPoint = PinnedPoint(MapPoint(8.995, 38.79), accuracyMeters: 44);
+    await page.controller.say(
+      page.incident!,
+      answers: {
+        IncidentQuestion.urgency: 'high',
+        IncidentQuestion.position: page.chosenPoint!.toJson(),
+      },
+    );
+    await takePictures(
+      tester,
+      'incident_pin',
+      page.page,
+      act: () async {
+        final row = find.byIcon(Icons.pin_drop);
         await tester.ensureVisible(row);
         await tester.pump();
         await tester.tap(row);

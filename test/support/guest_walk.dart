@@ -32,6 +32,12 @@ final guestPages = {
   'Access for organisations',
   'Alerts',
   'Alert',
+  'Map',
+  'All places',
+  'Shelter',
+  'Danger area',
+  'Where are you?',
+  'Find a position',
 };
 
 /// A report has so many questions that they are half of the walk. Two files, so

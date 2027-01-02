@@ -6,8 +6,10 @@ const _examples = {
   'lib/app/config/app_environment.dart',
   'lib/features/assignments/presentation/pages/assignment_inbox_screen.dart',
   'lib/features/emergency_home/presentation/widgets/example_alert.dart',
-  'lib/features/offline_maps/presentation/pages/map_screen.dart',
 };
+
+/// What the map files and their letters call things. Nobody reads them.
+const _mapWords = {'Feature', 'Point', 'Polygon', 'Ethiopic'};
 
 void main() {
   final lib = Directory('lib');
@@ -54,7 +56,9 @@ void main() {
     }
 
     if (_isSeenByPeople(normalized)) {
+      final drawsMap = normalized.contains('/presentation/drawing/');
       for (final text in _fixedTexts(content)) {
+        if (drawsMap && _mapWords.contains(text)) continue;
         failures.add('$normalized has the fixed text "$text".');
       }
     }
@@ -98,7 +102,7 @@ bool _isSeenByPeople(String path) =>
 
 /// Words with a space between them, or one word with a capital letter.
 Iterable<String> _fixedTexts(String content) sync* {
-  const fonts = {'Barlow', 'Noto Sans Ethiopic'};
+  const fonts = {'Barlow', 'Noto Sans', 'Noto Sans Ethiopic'};
   final words = RegExp(r'[A-Za-z]{2,}[,.:]? [A-Za-z]{2,}|^[A-Z][a-z]+\W?$');
   for (final line in content.split('\n')) {
     if (RegExp(r'^\s*(//|import |export )|Error\(').hasMatch(line)) continue;

@@ -1,5 +1,8 @@
 import 'dart:typed_data';
 
+import 'map_point.dart';
+import 'shown_map.dart';
+
 /// The beginning of a map file says where everything in it is.
 const mapHeadBytes = 127;
 
@@ -11,11 +14,14 @@ const _highestZoom = 22;
 /// tiles. The server has the same rules, see `docs/protocol/map-packages-v1.md`.
 ///
 /// [head] has the first [mapHeadBytes] of a file with [size] bytes.
-bool isMapFile(Uint8List head, int size) {
+bool isMapFile(Uint8List head, int size) => frameOfMap(head, size) != null;
+
+/// What the file covers, or null when it is not one that the app can draw.
+MapFrame? frameOfMap(Uint8List head, int size) {
   if (head.length < mapHeadBytes ||
       String.fromCharCodes(head, 0, 7) != 'PMTiles' ||
       head[7] != 3) {
-    return false;
+    return null;
   }
   final data = ByteData.sublistView(head);
   ({int from, int length}) placeAt(int at) => (
@@ -35,7 +41,8 @@ bool isMapFile(Uint8List head, int size) {
   int degrees(int at) => data.getInt32(at, Endian.little);
   final (west, south) = (degrees(102), degrees(106));
   final (east, north) = (degrees(110), degrees(114));
-  return isInside &&
+  final isGood =
+      isInside &&
       list.length > 0 &&
       list.from + list.length <= _firstPartBytes &&
       tiles.length > 0 &&
@@ -51,4 +58,12 @@ bool isMapFile(Uint8List head, int size) {
       south >= -900000000 &&
       south < north &&
       north <= 900000000;
+  return isGood
+      ? MapFrame(
+          southWest: MapPoint.e7(south, west),
+          northEast: MapPoint.e7(north, east),
+          minZoom: head[100],
+          maxZoom: head[101],
+        )
+      : null;
 }

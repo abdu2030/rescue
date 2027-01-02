@@ -2157,11 +2157,11 @@ class RescueLocalizationsEn extends RescueLocalizations {
       'If you sign in, this phone and the server keep your e-mail address, your organisations, and the name of this phone. The server also sees which reports are yours, and when this phone was online. It can read how long you can help, and what you say about an emergency as a member. Signing out deletes this only from the phone.';
 
   @override
-  String get privacyPosition => 'No position';
+  String get privacyPosition => 'Your position';
 
   @override
   String get privacyPositionNote =>
-      'This version knows only the place that you describe.';
+      'This app does not measure where you are. A mark on the map is gone when the app closes.';
 
   @override
   String get privacyDeleted => 'Deleted by itself';
@@ -2875,13 +2875,6 @@ class RescueLocalizationsEn extends RescueLocalizations {
   String get mapsSubtitle => 'Save the map of your area on this phone';
 
   @override
-  String get mapsNotShown => 'This version cannot show the maps yet';
-
-  @override
-  String get mapsNotShownNote =>
-      'You can save them now. A later version of the app shows them.';
-
-  @override
   String get mapsOnPhone => 'On this phone';
 
   @override
@@ -3090,4 +3083,411 @@ class RescueLocalizationsEn extends RescueLocalizations {
   @override
   String get mapsHow =>
       'Maps load on Wi-Fi. Mobile data is used only if you allow it. Saved maps update by themselves while the app is open. If loading stops, it goes on later from the same place.';
+
+  @override
+  String distanceMeters(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString m';
+  }
+
+  @override
+  String distanceKilometers(double count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString km';
+  }
+
+  @override
+  String distanceWay(String distance, String direction) {
+    String _temp0 = intl.Intl.selectLogic(direction, {
+      'north': '$distance to the north',
+      'northEast': '$distance to the north-east',
+      'east': '$distance to the east',
+      'southEast': '$distance to the south-east',
+      'south': '$distance to the south',
+      'southWest': '$distance to the south-west',
+      'west': '$distance to the west',
+      'northWest': '$distance to the north-west',
+      'other': '$distance away',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String mapAge(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days old',
+      one: '1 day old',
+      zero: 'made today',
+    );
+    return 'Map of $name, $_temp0';
+  }
+
+  @override
+  String mapMadeOn(String name, String day) {
+    return 'Map of $name, made on $day';
+  }
+
+  @override
+  String mapOld(String name, int count) {
+    return 'Map of $name, $count days old. Update it when you have internet.';
+  }
+
+  @override
+  String mapEnded(String name, int count) {
+    return 'Map of $name, $count days old. Roads may have changed.';
+  }
+
+  @override
+  String mapWithdrawn(String name) {
+    return 'The server took the map of $name back. It may be wrong.';
+  }
+
+  @override
+  String get mapOpenSaved => 'open the saved maps';
+
+  @override
+  String get mapPicture => 'Map. All places are also in the list.';
+
+  @override
+  String get mapCredit => '© OpenStreetMap';
+
+  @override
+  String get mapCloser => 'Closer';
+
+  @override
+  String get mapFurther => 'Further away';
+
+  @override
+  String get mapNorth => 'Turn north to the top';
+
+  @override
+  String get mapAreas => 'Show another area';
+
+  @override
+  String get mapAreasNote => 'These maps are saved on this phone.';
+
+  @override
+  String get mapAllPlaces => 'All places';
+
+  @override
+  String get mapMark => 'Mark where I am';
+
+  @override
+  String get mapMarkAgain => 'Change where I am';
+
+  @override
+  String get mapMarkNote =>
+      'Mark where you are. Then you see the nearest safe place.';
+
+  @override
+  String get mapNearest => 'Nearest safe place';
+
+  @override
+  String get mapNoneOpen => 'This phone knows no open safe place';
+
+  @override
+  String get mapNoneOpenNote =>
+      'Ask people around you, or listen to the radio.';
+
+  @override
+  String get mapInDanger => 'You marked a point in a danger area';
+
+  @override
+  String get mapMaybeInDanger => 'You may be in a danger area';
+
+  @override
+  String get mapPointInDanger => 'This point is in a danger area';
+
+  @override
+  String get mapKeepOut =>
+      'Keep out of the striped area. The way there may have changed.';
+
+  @override
+  String get mapPoint => 'Chosen point';
+
+  @override
+  String get mapEndChoice => 'Close';
+
+  @override
+  String get mapNotOnMap => 'This point is not on your saved maps.';
+
+  @override
+  String get mapCannotDraw => 'This phone cannot draw the map';
+
+  @override
+  String get mapCannotDrawNote =>
+      'The list of places still works. Loading the map again may help.';
+
+  @override
+  String get mapChoose => 'Choose a map';
+
+  @override
+  String get mapNoServer => 'This version cannot load maps or places.';
+
+  @override
+  String mapKind(String kind) {
+    String _temp0 = intl.Intl.selectLogic(kind, {
+      'shelter': 'Shelter',
+      'hospital': 'Hospital',
+      'safePoint': 'Safe point',
+      'hazard': 'Danger area',
+      'blockedRoad': 'Blocked road',
+      'emergency': 'Emergency',
+      'other': 'Place',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get mapSafe => 'Safe places';
+
+  @override
+  String get mapDangers => 'Dangers';
+
+  @override
+  String get mapEmergencies => 'Emergencies of your organisation';
+
+  @override
+  String get mapLocked => 'Unlock to see emergencies';
+
+  @override
+  String get mapLockedNote => 'Only members may know where they are.';
+
+  @override
+  String get mapNoPlaces => 'No safe place is on this phone yet';
+
+  @override
+  String get mapNoPlacesNote => 'They come as soon as there is internet.';
+
+  @override
+  String mapChecked(String time) {
+    return 'This phone asked for places: $time';
+  }
+
+  @override
+  String get mapNotChecked =>
+      'This phone does not know all places yet. It needs internet for that.';
+
+  @override
+  String get mapShelterOpen => 'Open';
+
+  @override
+  String mapShelterPlaces(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count free places',
+      one: '1 free place',
+      zero: 'no free place',
+    );
+    return 'Open, $_temp0';
+  }
+
+  @override
+  String get mapShelterFull => 'Full';
+
+  @override
+  String get mapShelterClosed => 'Closed';
+
+  @override
+  String get mapNotLately => 'Not confirmed lately';
+
+  @override
+  String mapStateNotLately(String state) {
+    return '$state. Not confirmed lately.';
+  }
+
+  @override
+  String mapConfirmed(String time) {
+    return 'Confirmed $time';
+  }
+
+  @override
+  String mapReach(String distance) {
+    return '$distance around this point';
+  }
+
+  @override
+  String mapUntil(String time) {
+    return 'Until $time';
+  }
+
+  @override
+  String mapSource(String source) {
+    return 'From: $source';
+  }
+
+  @override
+  String get mapPractice => 'Practice, not a real place';
+
+  @override
+  String get mapExample => 'Example, not a real place';
+
+  @override
+  String get mapGone => 'This is not on the map any more';
+
+  @override
+  String get mapGoneNote => 'It ended, or somebody took it back.';
+
+  @override
+  String mapEmergency(String kind, String code) {
+    return '$kind, $code';
+  }
+
+  @override
+  String get mapDiffer => 'Members put it at different places';
+
+  @override
+  String mapSent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people were sent here',
+      one: '1 person was sent here',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get mapSentNote => 'The map never shows where they are now.';
+
+  @override
+  String get mapOpenEmergency => 'Open this emergency';
+
+  @override
+  String get mapShow => 'Show on the map';
+
+  @override
+  String get mapShare => 'Share this place';
+
+  @override
+  String get mapShareHere => 'Share where I am';
+
+  @override
+  String get mapShareNote =>
+      'Works without internet. The text opens the same point on another phone.';
+
+  @override
+  String get mapSharedHere => 'I am here';
+
+  @override
+  String mapSharedHereRoughly(String distance) {
+    return 'I am here, within about $distance';
+  }
+
+  @override
+  String get mapWayTitle => 'How to find it';
+
+  @override
+  String get mapWayNote =>
+      'This is a straight line, not a road. Roads may be blocked.';
+
+  @override
+  String get mapWayUnknown =>
+      'Mark where you are to see distance and direction.';
+
+  @override
+  String get mapHere => 'You are there';
+
+  @override
+  String mapWayRough(String distance) {
+    return 'Less than $distance away';
+  }
+
+  @override
+  String get mapWayRoughNote =>
+      'Mark more exactly where you are to see the direction.';
+
+  @override
+  String compassTurn(String side) {
+    String _temp0 = intl.Intl.selectLogic(side, {
+      'ahead': 'Straight ahead',
+      'right': 'To your right',
+      'left': 'To your left',
+      'other': 'Behind you',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get compassHow =>
+      'Hold the phone flat. The arrow points to the place.';
+
+  @override
+  String get compassNorth =>
+      'The arrow is right when the top of the phone points north.';
+
+  @override
+  String get compassWeak => 'The compass is not exact now. Go away from metal.';
+
+  @override
+  String get pinHere => 'Where are you?';
+
+  @override
+  String get pinHereNote =>
+      'This mark stays on this phone, unless you share it. It is gone when you close the app.';
+
+  @override
+  String get pinHow => 'Move the map until the cross is on the right point.';
+
+  @override
+  String pinExact(String distance) {
+    return 'Exact to about $distance';
+  }
+
+  @override
+  String get pinCloser => 'Go closer to be more exact.';
+
+  @override
+  String get pinUse => 'Use this point';
+
+  @override
+  String get pinType => 'Type the numbers instead';
+
+  @override
+  String get pinRemove => 'Remove my mark';
+
+  @override
+  String get pinNoMap =>
+      'Without a saved map, you can type the numbers of a place.';
+
+  @override
+  String get findTitle => 'Find a position';
+
+  @override
+  String get findNote => 'Paste what somebody sent you, or type two numbers.';
+
+  @override
+  String get findLabel => 'Position';
+
+  @override
+  String get findExample => 'Example: 9.01050, 38.76130';
+
+  @override
+  String get findWrong => 'This text has no position in it.';
+
+  @override
+  String get findUse => 'Find it';
+
+  @override
+  String get findShared => 'A position from another app';
+
+  @override
+  String get questionPosition => 'Point on the map';
+
+  @override
+  String answerPosition(String numbers, String distance) {
+    return '$numbers, exact to about $distance';
+  }
+
+  @override
+  String get answerChoosePoint => 'Choose on the map';
 }
