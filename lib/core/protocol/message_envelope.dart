@@ -57,6 +57,7 @@ abstract final class PayloadType {
   /// `docs/protocol/synchronisation-v1.md`.
   static const availabilityChanged = 'member.availability.changed.v1';
   static const assignmentChanged = 'assignment.changed.v1';
+  static const incidentChanged = 'incident.changed.v1';
 }
 
 const _minimumTrustLevels = <String, SenderTrustLevel>{
@@ -76,6 +77,7 @@ const _minimumTrustLevels = <String, SenderTrustLevel>{
   PayloadType.serverKeys: SenderTrustLevel.organisation,
   PayloadType.availabilityChanged: SenderTrustLevel.verifiedVolunteer,
   PayloadType.assignmentChanged: SenderTrustLevel.responder,
+  PayloadType.incidentChanged: SenderTrustLevel.verifiedVolunteer,
 };
 
 /// Who each kind of message is for. Nobody else gets one, whatever its writer
@@ -96,6 +98,7 @@ const _audiences = <String, String>{
   PayloadType.serverKeys: 'public',
   PayloadType.availabilityChanged: 'organisation',
   PayloadType.assignmentChanged: 'organisation',
+  PayloadType.incidentChanged: 'organisation',
 };
 
 /// Everything the creator of a message signs.

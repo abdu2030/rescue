@@ -161,11 +161,11 @@ void main() {
     DateTime after({int hours = 0, int minutes = 0}) =>
         receivedAt.add(Duration(hours: hours, minutes: minutes));
 
-    bool allows(DateTime at) => authorisation.allows(
-      organisationId: 'org_fire',
-      role: OrganisationRole.responder,
-      at: at,
-    );
+    OrganisationRole? roleAt(
+      DateTime at, {
+      String organisationId = 'org_fire',
+    }) => authorisation.grantFor(organisationId, at: at)?.role;
+    bool allows(DateTime at) => roleAt(at) == OrganisationRole.responder;
 
     test('counts one day, and three days of grace', () {
       for (final (time, status) in [
@@ -185,23 +185,37 @@ void main() {
       expect(authorisation.endsAt, after(hours: 96));
     });
 
-    test('allows only this role in this organisation', () {
-      expect(
-        authorisation.allows(
-          organisationId: 'org_water',
-          role: OrganisationRole.responder,
-          at: after(),
-        ),
-        isFalse,
+    test('allows nothing in another organisation', () {
+      expect(roleAt(after()), OrganisationRole.responder);
+      expect(roleAt(after(), organisationId: 'org_water'), isNull);
+    });
+
+    test('is for the areas of the person, and who leads decides', () {
+      OrganisationRoleGrant grant(
+        OrganisationRole role, [
+        List<String> regionIds = const [],
+      ]) => OrganisationRoleGrant(
+        organisationId: 'org_fire',
+        organisationName: 'Fire brigade',
+        role: role,
+        regionIds: regionIds,
+        expiresAt: after(),
       );
-      expect(
-        authorisation.allows(
-          organisationId: 'org_fire',
-          role: OrganisationRole.coordinator,
-          at: after(),
-        ),
-        isFalse,
-      );
+
+      expect(OrganisationRole.values.where((role) => grant(role).isLeader), [
+        OrganisationRole.coordinator,
+        OrganisationRole.administrator,
+      ]);
+      final everywhere = grant(OrganisationRole.volunteer);
+      final bole = grant(OrganisationRole.volunteer, ['region_bole']);
+      for (final (regionId, isCovered) in [
+        (null, true),
+        ('region_bole', true),
+        ('region_arada', false),
+      ]) {
+        expect(bole.covers(regionId), isCovered, reason: regionId);
+        expect(everywhere.covers(regionId), isTrue, reason: regionId);
+      }
     });
 
     test('a role may end before the grace', () async {

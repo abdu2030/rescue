@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rescue/core/protocol/compact_form.dart';
 import 'package:rescue/core/protocol/message_envelope.dart';
 import 'package:rescue/core/security/envelope_signing.dart';
+import 'package:rescue/features/shared_incidents/shared_incidents.dart';
 import 'package:rescue/features/synchronisation/synchronisation.dart';
 
 import '../../support/fake_sync.dart';
@@ -22,6 +23,8 @@ void main() {
   });
   tearDown(() => phone.database.close());
 
+  Map<String, Object?> hashOf(Object payload) =>
+      payloadHashJson(payloadHashOf(payload));
   Future<List<String>> waiting() async => [
     for (final command in await stock.waiting(me)) command.id,
   ];
@@ -275,7 +278,7 @@ void main() {
           await assigned(
             me,
             changes: {
-              'payloadHash': payloadHashOf(const {'title': 'Go home'}),
+              'payloadHash': hashOf(const {'title': 'Go home'}),
             },
           ),
         ),
@@ -303,6 +306,221 @@ void main() {
         await phone.database.customStatement('DELETE FROM sync_subjects');
         await keep([wrong]);
         expect(await stock.assignments(me), isEmpty, reason: reason);
+      }
+    });
+  });
+
+  group('what was said about an emergency', () {
+    const people = IncidentQuestion.peopleAffected;
+    Future<void> keep(List<SyncChange> changes, {String? after}) =>
+        stock.keepPage(
+          syncPage(after == null ? 'one' : 'two', changes: changes),
+          accountId: me,
+          organisationId: 'org_fire',
+          after: after,
+        );
+    Future<String> say({String? note, int count = 3}) async {
+      await stock.write([
+        NewCommand.incidentChange(
+          IncidentChange(
+            accountId: me,
+            incidentId: testIncident,
+            answers: {people: IncidentAnswer(count)},
+            note: note,
+          ),
+          organisationId: 'org_fire',
+          regionId: 'region_bole',
+        ),
+      ]);
+      return (await stock.waiting(me)).last.id;
+    }
+
+    test('is signed as the server expects it', () async {
+      await say(note: 'The bridge is closed.');
+      final (:envelope, :payload) = (await stock.waiting(me)).single.message;
+
+      expect(envelope.payloadType, 'incident.changed.v1');
+      expect(envelope.content['trustLevel'], 2);
+      expect(envelope.hasRightAudience, isTrue);
+      expect(payload, {
+        'accountId': me,
+        'incidentId': testIncident,
+        'changes': {
+          'peopleAffected': {'value': 3, 'seen': <String>[]},
+        },
+        'note': 'The bridge is closed.',
+      });
+      expect(envelope.matchesPayload(payload), isTrue);
+      expect(await hasValidSignature(envelope), isTrue);
+    });
+
+    test('never takes the place of something else', () async {
+      final ids = [await say(), await say(count: 4)];
+      await phone.say();
+      expect(await waiting(), hasLength(3));
+      expect(
+        (await stock.told(me)).map((command) => command.id),
+        containsAll(ids),
+      );
+      expect(
+        (await stock.incidentChanges(me)).map((said) => said.id),
+        unorderedEquals(ids),
+      );
+    });
+
+    test('is there once, with what the server knows about it', () async {
+      await keep([
+        await said(
+          'acc_dawit',
+          '1',
+          answers: {people: const IncidentAnswer(5)},
+          regionId: 'region_bole',
+        ),
+      ]);
+      final own = await say();
+      Future<Map<String, (int, String?, bool)>> all() async => {
+        for (final said in await stock.incidentChanges(me))
+          said.id: (
+            said.content.answers[people]!.value as int,
+            said.regionId,
+            said.isConfirmed,
+          ),
+      };
+      final ofDawit = 'msg_${'1' * 32}';
+      expect(await all(), {
+        ofDawit: (5, 'region_bole', true),
+        own: (3, null, false),
+      });
+
+      await stock.haveLeft([own]);
+      await stock.keepResults([CommandAccepted(own, now)]);
+      expect((await all())[own], (3, null, true));
+
+      // Then the server passes on the same message.
+      final message = (await phone.row(own));
+      await keep(after: 'one', [
+        SubjectChanged(
+          'incident/$testIncident/$own/region_bole',
+          accountId: me,
+          writtenAt: now.subtract(day),
+          message: base64Url
+              .encode(
+                encodeCompact((
+                  envelope: MessageEnvelope.fromJson(
+                    jsonDecode(message['envelope_json']! as String)
+                        as Map<String, Object?>,
+                  ),
+                  payload: jsonDecode(message['payload_json']! as String),
+                )),
+              )
+              .replaceAll('=', ''),
+        ),
+      ]);
+      expect((await all())[own], (3, 'region_bole', true));
+      expect(
+        (await stock.incidentChanges(
+          me,
+        )).firstWhere((said) => said.id == own).writtenAt,
+        now.subtract(day),
+      );
+    });
+
+    test(
+      'does not count when the server refused it or it is too old',
+      () async {
+        final refused = await say();
+        await say(count: 4);
+        await stock.keepResults([
+          CommandRefused(refused, CommandRefusal.notAllowed),
+        ]);
+        expect(await stock.incidentChanges(me), hasLength(1));
+
+        now = now.add(day * 3);
+        expect(await stock.incidentChanges(me), isEmpty);
+        // The person can still see what became of them.
+        expect(await stock.told(me), hasLength(2));
+      },
+    );
+
+    test('of somebody else who used this phone does not count', () async {
+      await say();
+      expect(await stock.incidentChanges('acc_other'), isEmpty);
+    });
+
+    test('does not count when something is wrong with it', () async {
+      final answers = {people: const IncidentAnswer(5)};
+      final good = await said('acc_dawit', '1', answers: answers);
+      SubjectChanged as(String subject, {String accountId = 'acc_dawit'}) =>
+          SubjectChanged(
+            subject,
+            accountId: accountId,
+            writtenAt: good.writtenAt,
+            message: good.message,
+          );
+      for (final (reason, change, count) in [
+        ('nothing', good, 1),
+        ('another writer', as(good.subject, accountId: 'acc_sara'), 0),
+        ('another number', as(good.subject.replaceAll('1', '2')), 0),
+        (
+          'another emergency',
+          as('incident/inc_${'6' * 32}/msg_${'1' * 32}'),
+          0,
+        ),
+        ('no emergency', as('incident/${'1' * 32}'), 0),
+        (
+          'another organisation',
+          await said(
+            'acc_dawit',
+            '1',
+            answers: answers,
+            organisationId: 'org_water',
+          ),
+          0,
+        ),
+        (
+          'another kind',
+          await said(
+            'acc_dawit',
+            '1',
+            answers: answers,
+            changes: {'payloadType': PayloadType.assignmentChanged},
+          ),
+          0,
+        ),
+        (
+          'another content than signed',
+          await said(
+            'acc_dawit',
+            '1',
+            answers: answers,
+            changes: {
+              'payloadHash': hashOf(const {'a': 1}),
+            },
+          ),
+          0,
+        ),
+        (
+          'an unknown question',
+          await said(
+            'acc_dawit',
+            '1',
+            content: {
+              'changes': {
+                'weather': {'value': 1, 'seen': <String>[]},
+              },
+            },
+          ),
+          0,
+        ),
+      ]) {
+        await phone.database.customStatement('DELETE FROM sync_cursors');
+        await phone.database.customStatement('DELETE FROM sync_subjects');
+        await keep([change]);
+        expect(
+          await stock.incidentChanges(me),
+          hasLength(count),
+          reason: reason,
+        );
       }
     });
   });

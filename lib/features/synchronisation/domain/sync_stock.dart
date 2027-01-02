@@ -1,6 +1,7 @@
 import '../../../core/protocol/compact_form.dart';
 import '../../../core/protocol/message_envelope.dart';
 import '../../assignments/domain/assignment.dart';
+import '../../shared_incidents/domain/incident_change.dart';
 import 'sync_page.dart';
 import 'sync_push.dart';
 
@@ -10,7 +11,7 @@ class NewCommand {
     required this.accountId,
     required this.organisationId,
     this.regionId,
-    required this.subject,
+    this.subject,
     required this.payloadType,
     required this.trustLevel,
     required this.payload,
@@ -29,6 +30,18 @@ class NewCommand {
        trustLevel = SenderTrustLevel.verifiedVolunteer,
        payload = {'accountId': accountId, 'availableMinutes': lasts.inMinutes};
 
+  /// What somebody says about an emergency. It never takes the place of another
+  /// one, also not before it left.
+  NewCommand.incidentChange(
+    IncidentChange change, {
+    required this.organisationId,
+    this.regionId,
+  }) : accountId = change.accountId,
+       subject = null,
+       payloadType = PayloadType.incidentChanged,
+       trustLevel = SenderTrustLevel.verifiedVolunteer,
+       payload = change.toJson();
+
   /// How long the server may take it.
   static const lifetime = Duration(hours: 72);
 
@@ -37,8 +50,8 @@ class NewCommand {
   final String? regionId;
 
   /// Only for this phone. Something newer about the same replaces what nobody
-  /// has yet.
-  final String subject;
+  /// has yet. Null when it is only about itself.
+  final String? subject;
   final String payloadType;
   final SenderTrustLevel trustLevel;
   final Map<String, Object?> payload;
@@ -143,6 +156,11 @@ abstract interface class SyncStock {
   /// What the person was asked to do, the newest first. Whether they may still see
   /// it depends on their authorisation, which is not known here.
   Future<List<Assignment>> assignments(String accountId);
+
+  /// Everything that was said about emergencies and counts, also what only this
+  /// person said and nobody confirmed yet. As for [assignments], it does not
+  /// know whether they may still see it.
+  Future<List<SaidChange>> incidentChanges(String accountId);
 
   /// Call it before they leave. From then on the server may have them.
   Future<void> haveLeft(Iterable<String> ids);

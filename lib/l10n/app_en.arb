@@ -3111,7 +3111,7 @@
     "description": "What this phone keeps: title above what an account adds.",
     "x-safety": true
   },
-  "privacyAccountNote": "If you sign in, this phone and the server keep your e-mail address, your organisations, and the name of this phone. The server also sees which reports are yours, and when this phone was online. It can read what you tell your organisation, such as how long you can help. Signing out deletes this only from the phone.",
+  "privacyAccountNote": "If you sign in, this phone and the server keep your e-mail address, your organisations, and the name of this phone. The server also sees which reports are yours, and when this phone was online. It can read how long you can help, and what you say about an emergency as a member. Signing out deletes this only from the phone.",
   "@privacyAccountNote": {
     "description": "Below \"Your account\".",
     "x-safety": true
@@ -3561,6 +3561,245 @@
   "@tasksNoAnswer": {
     "description": "Below the tasks",
     "x-safety": true
+  },
+  "incidentsTitle": "Emergencies",
+  "@incidentsTitle": {
+    "description": "Page for members of an organisation with the emergencies that they work on together. Title of the page"
+  },
+  "incidentsNote": "What members know, and where they disagree",
+  "@incidentsNote": {
+    "description": "Below \"Emergencies\" where the page is opened"
+  },
+  "incidentsNone": "No emergency here",
+  "@incidentsNone": {
+    "description": "The page \"Emergencies\" is empty",
+    "x-safety": true
+  },
+  "incidentsNoneNote": "You see one when your organisation gives you a task for it.",
+  "@incidentsNoneNote": {
+    "description": "Below \"No emergency here\", for members",
+    "x-safety": true
+  },
+  "incidentsNoneLeads": "You see one when a member says something about it.",
+  "@incidentsNoneLeads": {
+    "description": "Below \"No emergency here\", for coordinators",
+    "x-safety": true
+  },
+  "incidentName": "Emergency",
+  "@incidentName": {
+    "description": "An emergency of which nobody said the kind yet. Its code stands next to it",
+    "x-safety": true
+  },
+  "incidentTitle": "Emergency {code}",
+  "@incidentTitle": {
+    "description": "Title of the page of one emergency. The code is like K7M-4QX",
+    "x-safety": true,
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "incidentOpenCount": "{count, plural, =1{1 question is open} other{{count} questions are open}}",
+  "@incidentOpenCount": {
+    "description": "In the list of emergencies: members say different things about so many questions",
+    "x-safety": true,
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "incidentGone": "You do not see this emergency any more",
+  "@incidentGone": {
+    "description": "The page of an emergency, when the task for it ended",
+    "x-safety": true
+  },
+  "incidentGoneNote": "Your task for it is over, or your area changed.",
+  "@incidentGoneNote": {
+    "description": "Below \"You do not see this emergency any more\"",
+    "x-safety": true
+  },
+  "incidentTask": "Your task",
+  "@incidentTask": {
+    "description": "Title above what the person was asked to do about this emergency"
+  },
+  "incidentDiffer": "Members say different things",
+  "@incidentDiffer": {
+    "description": "Below a question with two or more different answers. All of them are shown",
+    "x-safety": true
+  },
+  "incidentDifferNote": "A coordinator decides which answer counts.",
+  "@incidentDifferNote": {
+    "description": "Below the different answers, for members who cannot decide",
+    "x-safety": true
+  },
+  "incidentDecide": "Decide",
+  "@incidentDecide": {
+    "description": "Button for a coordinator, below the different answers to one question",
+    "x-safety": true
+  },
+  "incidentAnswerToo": "Say what you know",
+  "@incidentAnswerToo": {
+    "description": "Button for a member, below the different answers to one question",
+    "x-safety": true
+  },
+  "incidentKnown": "What is known",
+  "@incidentKnown": {
+    "description": "Title above the questions on which all agree",
+    "x-safety": true
+  },
+  "incidentNobody": "Nobody said it yet.",
+  "@incidentNobody": {
+    "description": "Below a question without an answer",
+    "x-safety": true
+  },
+  "incidentNotes": "Notes",
+  "@incidentNotes": {
+    "description": "Title above the notes of all members"
+  },
+  "incidentNoNotes": "Nobody wrote a note yet.",
+  "@incidentNoNotes": {
+    "description": "Below \"Notes\"",
+    "x-safety": true
+  },
+  "incidentAddNote": "Write a note",
+  "@incidentAddNote": {
+    "description": "Button, and title of the page that it opens"
+  },
+  "incidentAll": "Everything that was said",
+  "@incidentAll": {
+    "description": "Page with every change by every member. Title of the page"
+  },
+  "incidentAllNote": "Also answers that do not count any more",
+  "@incidentAllNote": {
+    "description": "Below \"Everything that was said\" where the page is opened",
+    "x-safety": true
+  },
+  "incidentRefused": "Something you said does not count",
+  "@incidentRefused": {
+    "description": "The server did not take a change of this person",
+    "x-safety": true
+  },
+  "incidentRefusedNote": "See why, and say it again if it is still true.",
+  "@incidentRefusedNote": {
+    "description": "Below \"Something you said does not count\"",
+    "x-safety": true
+  },
+  "incidentDecision": "Decision of a coordinator",
+  "@incidentDecision": {
+    "description": "Next to an answer in \"Everything that was said\"",
+    "x-safety": true
+  },
+  "incidentSaid": "{question} {answer}",
+  "@incidentSaid": {
+    "description": "One answer in \"Everything that was said\", such as \"How many people need help? 5\"",
+    "x-safety": true,
+    "placeholders": {
+      "question": {
+        "type": "String"
+      },
+      "answer": {
+        "type": "String"
+      }
+    }
+  },
+  "incidentSaidAbout": "{label}: {answer}",
+  "@incidentSaidAbout": {
+    "description": "The same after words that are no question, such as \"Place or landmark: Bole, near the river\"",
+    "x-safety": true,
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "answer": {
+        "type": "String"
+      }
+    }
+  },
+  "incidentBy": "{member}, {time}",
+  "@incidentBy": {
+    "description": "Who said something, and when. The time is like \"5 min ago (14:12)\"",
+    "placeholders": {
+      "member": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "memberYou": "You",
+  "@memberYou": {
+    "description": "The person who holds the phone, next to what they said"
+  },
+  "memberOther": "Member {code}",
+  "@memberOther": {
+    "description": "Another member. The code has three letters or digits, because accounts have no names",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "answerNote": "Earlier answers stay readable.",
+  "@answerNote": {
+    "description": "On the page for answering a question about an emergency",
+    "x-safety": true
+  },
+  "answerNoteDiffer": "Your answer stands next to the others. A coordinator decides.",
+  "@answerNoteDiffer": {
+    "description": "The same, when members say different things",
+    "x-safety": true
+  },
+  "answerNoteDecide": "Your answer counts for everybody. The others stay readable.",
+  "@answerNoteDecide": {
+    "description": "The same, for a coordinator who decides",
+    "x-safety": true
+  },
+  "answerPeople": "Number of people",
+  "@answerPeople": {
+    "description": "Field for a number. The question \"How many people need help?\" stands above it",
+    "x-safety": true
+  },
+  "answerPeopleWrong": "Write a number from 0 to {most}.",
+  "@answerPeopleWrong": {
+    "description": "Below the field, when it has something else",
+    "x-safety": true,
+    "placeholders": {
+      "most": {
+        "type": "int"
+      }
+    }
+  },
+  "answerSave": "Save answer",
+  "@answerSave": {
+    "description": "Button. The answer is stored on this phone and waits for the server",
+    "x-safety": true
+  },
+  "answerDecide": "Save decision",
+  "@answerDecide": {
+    "description": "The same for a coordinator who decides",
+    "x-safety": true
+  },
+  "noteQuestion": "What should the others know?",
+  "@noteQuestion": {
+    "description": "Above the field for a note about an emergency",
+    "x-safety": true
+  },
+  "noteReaders": "Members with a task for this emergency can read it, and so can whoever runs the server. Write no names.",
+  "@noteReaders": {
+    "description": "Above the field for a note",
+    "x-safety": true
+  },
+  "noteSave": "Save note",
+  "@noteSave": {
+    "description": "Button. The note is stored on this phone and waits for the server",
+    "x-safety": true
+  },
+  "changesOpen": "What you said about emergencies",
+  "@changesOpen": {
+    "description": "Title above what the server did not confirm yet, or did not take"
   },
   "syncNow": "Update now",
   "@syncNow": {

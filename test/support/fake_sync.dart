@@ -8,6 +8,7 @@ import 'package:rescue/core/protocol/compact_form.dart';
 import 'package:rescue/core/protocol/message_envelope.dart';
 import 'package:rescue/core/security/envelope_signing.dart';
 import 'package:rescue/features/account/account.dart';
+import 'package:rescue/features/shared_incidents/shared_incidents.dart';
 import 'package:rescue/features/synchronisation/synchronisation.dart';
 
 import 'memory_device_identities.dart';
@@ -120,8 +121,16 @@ Future<SignedMessage> signedAssignment(
   String? regionId,
   Map<String, Object?> content = const {},
   Map<String, Object?> changes = const {},
-}) async {
-  final payload = {
+}) => signedCommand(
+  signer,
+  payloadType: PayloadType.assignmentChanged,
+  trustLevel: SenderTrustLevel.responder,
+  id: id,
+  organisationId: organisationId,
+  at: at,
+  counter: counter,
+  regionId: regionId,
+  payload: {
     'accountId': accountId,
     'assignmentId': 'task_$id',
     'assigneeId': assigneeId,
@@ -129,7 +138,23 @@ Future<SignedMessage> signedAssignment(
     'title': 'Check the bridge',
     'place': 'Bole, near the river',
     ...content,
-  };
+  },
+  changes: changes,
+);
+
+/// What a member says, signed by their phone.
+Future<SignedMessage> signedCommand(
+  DeviceEnvelopeSigner signer, {
+  required String payloadType,
+  required SenderTrustLevel trustLevel,
+  required String id,
+  required String organisationId,
+  required DateTime at,
+  required Map<String, Object?> payload,
+  int counter = 1,
+  String? regionId,
+  Map<String, Object?> changes = const {},
+}) async {
   final envelope = await signer.signJson({
     ...EnvelopeContent(
       envelopeId: 'env_$id',
@@ -139,7 +164,7 @@ Future<SignedMessage> signedAssignment(
       nodeId: (await signer.identity()).deviceId,
       logicalCounter: counter,
       priority: MessagePriority.normal,
-      trustLevel: SenderTrustLevel.responder,
+      trustLevel: trustLevel,
       isExercise: true,
       audience: {
         'type': 'organisation',
@@ -147,7 +172,7 @@ Future<SignedMessage> signedAssignment(
         'regionId': ?regionId,
       },
       hopLimit: 0,
-      payloadType: PayloadType.assignmentChanged,
+      payloadType: payloadType,
       payloadHash: payloadHashOf(payload),
       encryption: const {'mode': 'unsealed'},
     ).toJson(),
@@ -186,6 +211,59 @@ Future<SubjectChanged> assigned(
   );
   return SubjectChanged(
     ['assignment', 'task_$id', assigneeId, ?regionId].join('/'),
+    accountId: accountId,
+    writtenAt: at,
+    message: base64Url.encode(encodeCompact(message)).replaceAll('=', ''),
+  );
+}
+
+/// The emergency that the tests are about.
+final testIncident = 'inc_${'5' * 32}';
+
+/// What [accountId] says about an emergency, as the server passes it on.
+/// [number] is one hexadecimal digit, from which the number of the message is
+/// made.
+Future<SubjectChanged> said(
+  String accountId,
+  String number, {
+  Map<IncidentQuestion, IncidentAnswer> answers = const {},
+  String? note,
+  bool isDecision = false,
+  String? incidentId,
+  String organisationId = 'org_fire',
+  String? regionId,
+  DateTime? writtenAt,
+  Map<String, Object?> content = const {},
+  Map<String, Object?> changes = const {},
+}) async {
+  final at = writtenAt ?? DateTime.utc(2026, 8, 5, 8);
+  final id = number * 32;
+  final incident = incidentId ?? testIncident;
+  final message = await signedCommand(
+    DeviceEnvelopeSigner(
+      MemoryDeviceIdentities.withSeed(
+        sha256.convert(utf8.encode(accountId)).bytes,
+      ),
+    ),
+    payloadType: PayloadType.incidentChanged,
+    trustLevel: SenderTrustLevel.verifiedVolunteer,
+    id: id,
+    organisationId: organisationId,
+    at: at,
+    payload: {
+      ...IncidentChange(
+        accountId: accountId,
+        incidentId: incident,
+        answers: answers,
+        note: note,
+        isDecision: isDecision,
+      ).toJson(),
+      ...content,
+    },
+    changes: changes,
+  );
+  return SubjectChanged(
+    ['incident', incident, 'msg_$id', ?regionId].join('/'),
     accountId: accountId,
     writtenAt: at,
     message: base64Url.encode(encodeCompact(message)).replaceAll('=', ''),

@@ -34,6 +34,15 @@ class OrganisationRoleGrant {
 
   /// On the clock of the server.
   final DateTime expiresAt;
+
+  /// Who may tell others what to do, and decide.
+  bool get isLeader =>
+      role == OrganisationRole.coordinator ||
+      role == OrganisationRole.administrator;
+
+  /// What is for the whole organisation is for everybody in it.
+  bool covers(String? regionId) =>
+      regionId == null || regionIds.isEmpty || regionIds.contains(regionId);
 }
 
 /// What the server allows this phone without internet, until a certain time.
@@ -213,19 +222,20 @@ class OfflineAuthorisation {
   DateTime get endsAt =>
       receivedAt.add(snapshot.graceEndsAt.difference(snapshot.issuedAt));
 
-  bool allows({
-    required String organisationId,
-    required OrganisationRole role,
+  /// What the person may do in this organisation. Null for nothing, and when the
+  /// time without internet is over.
+  OrganisationRoleGrant? grantFor(
+    String organisationId, {
     required DateTime at,
   }) {
     final time = _serverTimeAt(at);
-    return time != null &&
-        time.isBefore(snapshot.graceEndsAt) &&
-        snapshot.grants.any(
-          (grant) =>
-              grant.organisationId == organisationId &&
-              grant.role == role &&
-              time.isBefore(grant.expiresAt),
-        );
+    if (time == null || !time.isBefore(snapshot.graceEndsAt)) return null;
+    for (final grant in snapshot.grants) {
+      if (grant.organisationId == organisationId &&
+          time.isBefore(grant.expiresAt)) {
+        return grant;
+      }
+    }
+    return null;
   }
 }

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:rescue/features/shared_incidents/shared_incidents.dart';
 import 'package:rescue/features/synchronisation/synchronisation.dart';
+import 'package:rescue/l10n/texts.dart';
 import 'package:rescue_device/device_reading.dart';
 
 import 'account_page.dart';
@@ -47,12 +49,19 @@ class UpdatesOnPhone {
   InternetAccess internet = InternetAccess.working;
   bool isMetered = false;
 
+  /// The emergencies that somebody wanted to see.
+  final opened = <(String, String)>[];
+
   Widget screen() => ValueListenableBuilder(
     valueListenable: usesLittleData,
     builder: (context, isLittle, _) => UpdatesScreen(
       controller: controller,
       usesLittleData: isLittle,
       onLittleData: (isOn) => usesLittleData.value = isOn,
+      onIncident: (organisationId, incidentId) =>
+          opened.add((organisationId, incidentId)),
+      describeChange: (context, command) =>
+          changeLines(context.texts, IncidentChange.read(command.payload)!),
     ),
   );
 

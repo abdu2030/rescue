@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../../core/protocol/message_envelope.dart';
 import '../../../../core/security/offline_authorisation.dart';
 import '../../../account/domain/account_keeper.dart';
 import '../../../assignments/domain/assignment.dart';
@@ -37,19 +38,20 @@ class UpdatesController extends ChangeNotifier {
   /// the time without internet is over.
   List<Assignment> get assignments => [
     for (final assignment in _assignments)
-      if (organisations.any((grant) => _mayRead(grant, assignment))) assignment,
+      if (account?.authorisation
+              .grantFor(assignment.organisationId, at: now)
+              ?.covers(assignment.regionId) ??
+          false)
+        assignment,
   ];
 
-  bool _mayRead(OrganisationRoleGrant grant, Assignment assignment) =>
-      grant.organisationId == assignment.organisationId &&
-      (grant.regionIds.isEmpty ||
-          assignment.regionId == null ||
-          grant.regionIds.contains(assignment.regionId)) &&
-      account!.authorisation.allows(
-        organisationId: grant.organisationId,
-        role: grant.role,
-        at: now,
-      );
+  /// What the person said about emergencies, and no server confirmed.
+  List<ToldCommand> get openChanges => [
+    for (final command in told)
+      if (command.payloadType == PayloadType.incidentChanged &&
+          command.state != CommandState.received)
+        command,
+  ];
 
   /// When everything was fetched the last time. Null before that.
   DateTime? fetchedAt;
@@ -86,7 +88,9 @@ class UpdatesController extends ChangeNotifier {
     final regions = organisation.regionIds;
     final all = [
       for (final command in told)
-        if (command.organisationId == organisation.organisationId) command,
+        if (command.organisationId == organisation.organisationId &&
+            command.payloadType == PayloadType.availabilityChanged)
+          command,
     ];
     final current = [
       for (final command in all)
