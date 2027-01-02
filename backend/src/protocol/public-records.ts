@@ -187,7 +187,7 @@ const isMap = (payload: unknown): payload is Content =>
   isDay(payload.endsOn) &&
   String(payload.madeOn) < String(payload.endsOn);
 
-const isTime = (value: unknown): value is string =>
+export const isTime = (value: unknown): value is string =>
   typeof value === "string" &&
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value) &&
   !Number.isNaN(Date.parse(value)) &&

@@ -1,4 +1,5 @@
 import '../../../../core/identifiers/short_code.dart';
+import '../../../../core/protocol/incident_payload.dart';
 
 /// A report or SOS that is stored on this phone. Says nothing about delivery.
 class SavedIncident {
@@ -7,6 +8,7 @@ class SavedIncident {
     required this.waitsFor,
     required this.isExercise,
     this.batteryPercent,
+    this.place = const ReportedPlace(),
   });
 
   final String incidentId;
@@ -21,6 +23,9 @@ class SavedIncident {
 
   /// The battery level that an SOS carries. Null when there is none in it.
   final int? batteryPercent;
+
+  /// What the first message of an SOS says about the place.
+  final ReportedPlace place;
 
   String get shortCode => shortCodeFor(incidentId);
 }

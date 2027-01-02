@@ -1,4 +1,4 @@
-import '../../offline_maps/domain/pinned_point.dart';
+import '../../../core/position/position.dart';
 import 'incident_change.dart';
 
 /// An answer that counts, with everybody who gives it.
@@ -138,13 +138,19 @@ class IncidentPicture {
     return groups;
   }
 
-  /// What a group says. Of several pins it is the most exact one, and of those the
-  /// most southern, so that every phone takes the same.
+  /// What a group says. Of several positions it is the most exact one, and of
+  /// those the latest. What follows only makes every phone take the same.
   static Object _valueOf(IncidentQuestion question, Iterable<Object> values) {
     if (question != IncidentQuestion.position) return values.first;
     List<int> order(Object value) {
-      final pin = PinnedPoint.read(value)!;
-      return [pin.accuracyMeters, pin.point.latitudeE7, pin.point.longitudeE7];
+      final pin = Position.read(value)!;
+      return [
+        pin.accuracyMeters,
+        -pin.capturedAt.millisecondsSinceEpoch,
+        pin.point.latitudeE7,
+        pin.point.longitudeE7,
+        pin.source.index,
+      ];
     }
 
     return values.reduce((a, b) {

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:rescue/features/offline_maps/offline_maps.dart';
+import 'package:rescue/core/position/map_point.dart';
+import 'package:rescue/core/position/position.dart';
 import 'package:rescue/features/shared_incidents/shared_incidents.dart';
 import 'package:rescue/features/synchronisation/synchronisation.dart';
 
@@ -87,7 +88,7 @@ class IncidentsOnPhone {
   int updatesOpened = 0;
 
   /// What the person chooses on the map. Null when they go back.
-  PinnedPoint? chosenPoint;
+  Position? chosenPoint;
 
   /// Where the map began each time.
   final askedFrom = <MapPoint?>[];

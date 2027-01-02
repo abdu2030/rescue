@@ -4,11 +4,13 @@ import 'package:rescue/features/incident_reporting/domain/entities/incident_repo
 import 'package:rescue/features/incident_reporting/presentation/controllers/incident_report_controller.dart';
 
 import '../../../../support/evidence_fakes.dart';
+import '../../../../support/fake_positions.dart';
 
 void main() {
   test('leads from the kind over the place to the review, and back', () {
     final controller = IncidentReportController(
       autosaveStore: FakeDraftStore(),
+      positions: noPosition.finder,
     );
     expect(controller.canGoBack, isFalse);
 
@@ -33,6 +35,7 @@ void main() {
     final store = FakeDraftStore();
     final chosen = IncidentReportController(
       autosaveStore: store,
+      positions: noPosition.finder,
       type: IncidentType.fire,
     );
     expect(chosen.step, ReportStep.place);
@@ -42,6 +45,7 @@ void main() {
 
     final restored = IncidentReportController(
       autosaveStore: store,
+      positions: noPosition.finder,
       draftId: chosen.draft.draftId,
     );
     expect(restored.step, ReportStep.review);
@@ -54,32 +58,35 @@ void main() {
     final store = FakeDraftStore();
     final flood = IncidentReportController(
       autosaveStore: store,
+      positions: noPosition.finder,
       type: IncidentType.flood,
-    )..updatePlaceDescription('Low crossing');
+    )..describePlace('Low crossing');
 
     final fire = IncidentReportController(
       autosaveStore: store,
+      positions: noPosition.finder,
       type: IncidentType.fire,
     );
     expect(fire.isRestored, isFalse);
     expect(fire.step, ReportStep.place);
-    expect(fire.draft.placeDescription, isEmpty);
+    expect(fire.draft.place.words, isEmpty);
     fire.finishPlace();
     expect(store.unfinished, [flood.draft, fire.draft]);
 
     await fire.submit();
     expect(store.completed.single.type, IncidentType.fire);
-    expect(store.unfinished.single.placeDescription, 'Low crossing');
+    expect(store.unfinished.single.place.words, 'Low crossing');
   });
 
   test('a sign that was pressed by mistake leaves nothing behind', () {
     final store = FakeDraftStore();
     IncidentReportController begin() => IncidentReportController(
       autosaveStore: store,
+      positions: noPosition.finder,
       type: IncidentType.flood,
     );
     begin();
-    IncidentReportController(autosaveStore: store)
+    IncidentReportController(autosaveStore: store, positions: noPosition.finder)
       ..selectType(IncidentType.fire)
       ..back()
       ..finishLater();
@@ -93,7 +100,7 @@ void main() {
 
   test('a kind that is changed on the way back is kept', () {
     final store = FakeDraftStore();
-    IncidentReportController(autosaveStore: store)
+    IncidentReportController(autosaveStore: store, positions: noPosition.finder)
       ..selectType(IncidentType.flood)
       ..finishPlace()
       ..back()
@@ -108,6 +115,7 @@ void main() {
     final before = store.draft;
     IncidentReportController(
       autosaveStore: store,
+      positions: noPosition.finder,
       draftId: before!.draftId,
     ).finishLater();
     expect(store.draft, same(before));
@@ -116,6 +124,7 @@ void main() {
   test('begins a new report when the unfinished one is gone', () {
     final controller = IncidentReportController(
       autosaveStore: FakeDraftStore(),
+      positions: noPosition.finder,
       draftId: 'drf_gone',
     );
     expect(controller.isRestored, isFalse);
@@ -126,16 +135,17 @@ void main() {
   test('queued draft state survives controller listener rebuilds', () {
     final controller = IncidentReportController(
       autosaveStore: FakeDraftStore(),
+      positions: noPosition.finder,
       clock: () => DateTime.utc(2026, 8, 7, 10),
     );
     var changes = 0;
     controller.addListener(() => changes++);
 
-    controller.updatePlaceDescription('Near the bridge');
+    controller.describePlace('Near the bridge');
     controller.updatePeopleAffected(5);
 
     expect(changes, 2);
-    expect(controller.draft.placeDescription, 'Near the bridge');
+    expect(controller.draft.place.words, 'Near the bridge');
     expect(controller.draft.peopleAffected, 5);
   });
 
@@ -143,6 +153,7 @@ void main() {
     final store = FakeDraftStore();
     final first = IncidentReportController(
       autosaveStore: store,
+      positions: noPosition.finder,
       clock: () => DateTime.utc(2026, 8, 7, 10),
     );
 
@@ -150,11 +161,12 @@ void main() {
     first.updateUrgency(IncidentUrgency.high);
     first.updatePeopleAffected(7);
     first.updateAccessibilityNeeds(true);
-    first.updatePlaceDescription('Behind the school');
+    first.describePlace('Behind the school');
     first.updateVisibilityPreference(IncidentVisibility.relayDevices);
 
     final restored = IncidentReportController(
       autosaveStore: store,
+      positions: noPosition.finder,
       draftId: first.draft.draftId,
       clock: () => DateTime.utc(2026, 8, 7, 11),
     );
@@ -167,7 +179,7 @@ void main() {
     expect(restored.draft.urgency, IncidentUrgency.high);
     expect(restored.draft.peopleAffected, 7);
     expect(restored.draft.hasAccessibilityNeeds, isTrue);
-    expect(restored.draft.placeDescription, 'Behind the school');
+    expect(restored.draft.place.words, 'Behind the school');
     expect(
       restored.draft.visibilityPreference,
       IncidentVisibility.relayDevices,
@@ -179,6 +191,7 @@ void main() {
     final store = FakeDraftStore();
     final controller = IncidentReportController(
       autosaveStore: store,
+      positions: noPosition.finder,
       clock: () => now,
     );
 
@@ -187,6 +200,7 @@ void main() {
 
     final restored = IncidentReportController(
       autosaveStore: store,
+      positions: noPosition.finder,
       draftId: controller.draft.draftId,
       clock: () => DateTime.utc(2026, 8, 7, 11),
     );
@@ -196,7 +210,10 @@ void main() {
 
   test('keeps the draft id across edits and restarts', () {
     final store = FakeDraftStore();
-    final first = IncidentReportController(autosaveStore: store);
+    final first = IncidentReportController(
+      autosaveStore: store,
+      positions: noPosition.finder,
+    );
     final id = first.draft.draftId;
 
     first.updateDescription('Smoke');
@@ -205,6 +222,7 @@ void main() {
     expect(first.draft.draftId, id);
     final restored = IncidentReportController(
       autosaveStore: store,
+      positions: noPosition.finder,
       draftId: id,
     );
     expect(restored.draft.draftId, id);
@@ -213,7 +231,10 @@ void main() {
 
   test('shows a failed autosave until a later one succeeds', () async {
     final store = FakeDraftStore()..failWrites = true;
-    final controller = IncidentReportController(autosaveStore: store);
+    final controller = IncidentReportController(
+      autosaveStore: store,
+      positions: noPosition.finder,
+    );
 
     controller.updateDescription('Smoke');
     await pumpEventQueue();
@@ -227,8 +248,10 @@ void main() {
 
   test('submitting reports whether the report was saved', () async {
     final store = FakeDraftStore()..failWrites = true;
-    final controller = IncidentReportController(autosaveStore: store)
-      ..updateDescription('Smoke');
+    final controller = IncidentReportController(
+      autosaveStore: store,
+      positions: noPosition.finder,
+    )..updateDescription('Smoke');
 
     expect(await controller.submit(), isNull);
     expect(controller.isUnsaved, isTrue);

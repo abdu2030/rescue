@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/identifiers/short_code.dart';
+import '../../../core/position/position.dart';
 import '../../../design_system/tokens/rescue_icons.dart';
 import '../../../design_system/tokens/rescue_tone.dart';
-import '../../../l10n/distance_text.dart';
+import '../../../l10n/position_text.dart';
 import '../../../l10n/texts.dart';
 import '../../../l10n/time_text.dart';
-import '../../offline_maps/domain/pinned_point.dart';
 import '../../offline_maps/domain/point_text.dart';
 import '../domain/incident_change.dart';
 import '../domain/incident_picture.dart';
@@ -24,24 +24,29 @@ String questionText(RescueLocalizations texts, IncidentQuestion question) =>
     };
 
 String answerText(
-  RescueLocalizations texts,
+  BuildContext context,
   IncidentQuestion question,
   Object value,
-) => switch ((question, value)) {
-  (IncidentQuestion.incidentType, final String type) => texts.incidentType(
-    type,
-  ),
-  (IncidentQuestion.urgency, final String urgency) => texts.urgency(urgency),
-  (IncidentQuestion.position, _) => switch (PinnedPoint.read(value)!) {
-    final pin => texts.answerPosition(
-      numbersOf(pin.point),
-      distanceText(texts, pin.accuracyMeters.toDouble()),
+  DateTime now,
+) {
+  final texts = context.texts;
+  return switch ((question, value)) {
+    (IncidentQuestion.incidentType, final String type) => texts.incidentType(
+      type,
     ),
-  },
-  (_, true) => texts.yes,
-  (_, false) => texts.no,
-  _ => '$value',
-};
+    (IncidentQuestion.urgency, final String urgency) => texts.urgency(urgency),
+    (IncidentQuestion.position, _) => switch (Position.read(value)!) {
+      final it => [
+        numbersOf(it.point),
+        positionText(context, it, now),
+        positionSource(texts, it.source),
+      ].join('. '),
+    },
+    (_, true) => texts.yes,
+    (_, false) => texts.no,
+    _ => '$value',
+  };
+}
 
 IconData questionIcon(IncidentQuestion question, [Object? value]) =>
     switch (question) {
@@ -93,10 +98,18 @@ String writersText(
 ].join('\n');
 
 /// What [change] says, each answer and the note on an own line.
-List<String> changeLines(RescueLocalizations texts, IncidentChange change) => [
+List<String> changeLines(
+  BuildContext context,
+  IncidentChange change,
+  DateTime now,
+) => [
   for (final question in IncidentQuestion.values)
     if (change.answers[question] case final answer?)
-      _line(texts, question, answerText(texts, question, answer.value)),
+      _line(
+        context.texts,
+        question,
+        answerText(context, question, answer.value, now),
+      ),
   ?change.note,
 ];
 

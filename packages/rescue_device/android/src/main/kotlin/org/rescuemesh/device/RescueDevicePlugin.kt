@@ -37,8 +37,11 @@ class RescueDevicePlugin :
     private lateinit var compass: Compass
     private lateinit var linksChannel: EventChannel
     private val links = PlaceLinks()
+    private lateinit var positionsChannel: EventChannel
+    private lateinit var positions: Positions
     private lateinit var context: Context
     private var activity: Activity? = null
+    private var screen: ActivityPluginBinding? = null
     private var isSilent = false
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
@@ -53,6 +56,9 @@ class RescueDevicePlugin :
         compassChannel.setStreamHandler(compass)
         linksChannel = EventChannel(binding.binaryMessenger, "org.rescuemesh.device/links")
         linksChannel.setStreamHandler(links)
+        positionsChannel = EventChannel(binding.binaryMessenger, "org.rescuemesh.device/positions")
+        positions = Positions(context)
+        positionsChannel.setStreamHandler(positions)
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
@@ -62,6 +68,8 @@ class RescueDevicePlugin :
         compassChannel.setStreamHandler(null)
         compass.onCancel(null)
         linksChannel.setStreamHandler(null)
+        positionsChannel.setStreamHandler(null)
+        positions.onCancel(null)
         Worker.left(this)
     }
 
@@ -85,7 +93,9 @@ class RescueDevicePlugin :
 
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
         activity = binding.activity
+        screen = binding
         applySilence()
+        binding.addRequestPermissionsResultListener(positions)
         binding.addOnNewIntentListener(links)
         links.onNewIntent(binding.activity.intent)
     }
@@ -96,12 +106,18 @@ class RescueDevicePlugin :
     override fun onDetachedFromActivityForConfigChanges() = onDetachedFromActivity()
 
     override fun onDetachedFromActivity() {
+        screen?.removeRequestPermissionsResultListener(positions)
+        positions.screenIsGone()
+        screen = null
         activity = null
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "read" -> result.success(read())
+            "positionAccess" -> result.success(positions.access())
+            "askForPosition" -> positions.ask(activity) { result.success(it) }
+            "lastPositions" -> result.success(positions.last())
             "openSettings" -> result.success(open(settingsPage(call.arguments as String)))
             "shareText" -> result.success(open(shareSheet(call.arguments as String)))
             // Only shows the number. Calling by itself would need a permission.
@@ -156,6 +172,7 @@ class RescueDevicePlugin :
                 context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
                     PackageManager.PERMISSION_GRANTED
             ),
+            "position" to positions.access(),
             "appVersion" to app.versionName,
             "systemVersion" to "Android ${Build.VERSION.RELEASE}",
             "model" to Build.MODEL,
@@ -190,6 +207,7 @@ class RescueDevicePlugin :
         )
         "storage" -> Intent(StorageManager.ACTION_MANAGE_STORAGE)
         "batterySaver" -> Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)
+        "position" -> Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
         else -> Intent(
             Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
             Uri.fromParts("package", context.packageName, null),

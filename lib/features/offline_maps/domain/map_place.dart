@@ -1,5 +1,5 @@
+import '../../../core/position/map_point.dart';
 import '../../../core/protocol/unknown_time.dart';
-import 'map_point.dart';
 
 /// What can be on the map.
 enum PlaceKind {

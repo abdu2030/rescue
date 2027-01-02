@@ -11,7 +11,7 @@ Map<String, Object?> sosDetails({
 }) => {
   'capturedAt': protocolTimestamp(capturedAt),
   'language': languageCode,
-  'location': describedLocation(''),
+  'location': const ReportedPlace().toJson(),
 };
 
 /// How fast phones pass a report on. One that does not say how urgent it is must
@@ -29,7 +29,7 @@ Map<String, Object?> answerChanges(SosAnswer answer) => switch (answer) {
     'peopleAffectedIsMinimum': orMore,
   },
   IsDangerNear(:final isNear) => {'hasImmediateHazard': isNear},
-  WhereYouAre(:final place) => {'location': describedLocation(place)},
+  WhereYouAre(:final place) => {'location': place.toJson()},
 };
 
 /// Everything the person entered. Choices are codes, so that receivers can show
@@ -43,7 +43,7 @@ Map<String, Object?> reportDetails(
     'capturedAt': protocolTimestamp(draft.reportedAt),
     'incidentType': ?draft.type?.name,
     'urgency': ?draft.urgency?.name,
-    'location': describedLocation(draft.placeDescription),
+    'location': draft.place.toJson(),
     if (draft.description.trim().isNotEmpty)
       'description': draft.description.trim(),
     'peopleAffected': ?draft.peopleAffected,

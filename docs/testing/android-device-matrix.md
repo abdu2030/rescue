@@ -245,4 +245,22 @@ Then the map itself, in airplane mode:
 | 8. Turn on TalkBack | Everything on the map can also be reached in the list of all places |
 | 9. Look at it at night, and with the largest letters | Names can be read |
 | 10. The same on a 32-bit phone with 3 GB memory | The same. Note the time of step 1 |
-| 11. Look at the permissions of the app in the settings of Android | It does not ask for the position |
+| 11. Look at the permissions of the app in the settings of Android | Location is "only while using the app" or off. There is no "all the time" |
+
+### Still to Do: The Position
+
+Do it outside, in a house, and on a phone with Android 11 or older too. The app must not show a place that is wrong by more than it says.
+
+| Step | What must happen |
+| --- | --- |
+| 1. Save an SOS before the app ever asked for the location | It is saved at once, and no question of Android covers it. "Allow it" asks |
+| 2. Choose "Approximate" in the question of Android 12 or newer | The page says that the position is only rough, and how to change it |
+| 3. Refuse twice | The button opens the settings of the app. Allow it there and go back: the phone measures by itself |
+| 4. Turn location off for the whole phone, and save an SOS | The same, with the settings for location |
+| 5. Save an SOS in airplane mode, outside | Satellites find the place. Note the seconds until 100 m and until 20 m |
+| 6. The same in a house, without Wi-Fi | After two minutes the page says that nothing was found, and the SOS stays active |
+| 7. Close the app while it measures, and lock the screen while it measures | The sign of Android for location goes away within a few seconds |
+| 8. Choose "about 500 m" in a report, three times from the same place | The same point each time, and it is not the house. At the edge of a square there can be two points |
+| 9. "Find my position" on the map with a cross, and hold the map while it moves | The point below the cross is the one that counts |
+| 10. Compare the point with another map app | It is within the distance that the app says |
+| 11. Look at the battery after ten searches | Nothing that somebody notices |

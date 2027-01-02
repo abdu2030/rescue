@@ -686,7 +686,7 @@
     "description": "SOS, above a field for the place",
     "x-safety": true
   },
-  "sosPlaceHelp": "This version cannot read the position of your phone.",
+  "sosPlaceHelp": "Words help when the position is not exact.",
   "@sosPlaceHelp": {
     "description": "SOS, below the field for the place",
     "x-safety": true
@@ -699,6 +699,21 @@
   "sosPlaceAdded": "Added to your SOS",
   "@sosPlaceAdded": {
     "description": "Replaces \"Add to my SOS\" after it was saved",
+    "x-safety": true
+  },
+  "sosPositionTold": "Your SOS says where you are",
+  "@sosPositionTold": {
+    "description": "SOS page. The position below is saved in the SOS. It does not say that anybody has received it.",
+    "x-safety": true
+  },
+  "sosPositionNone": "Your SOS gives no position",
+  "@sosPositionNone": {
+    "description": "SOS page. The person chose that before.",
+    "x-safety": true
+  },
+  "sosPositionNoneNote": "You can still add one after the questions.",
+  "@sosPositionNoneNote": {
+    "description": "SOS page. Explains \"Your SOS gives no position\".",
     "x-safety": true
   },
   "sosSays": "What your SOS says",
@@ -791,11 +806,6 @@
     "description": "Steps of a new report",
     "x-safety": true
   },
-  "placeNoPositionNote": "This version cannot read the position of your phone. Describe the place so that people can find it.",
-  "@placeNoPositionNote": {
-    "description": "Steps of a new report",
-    "x-safety": true
-  },
   "placeLabel": "Place or landmark",
   "@placeLabel": {
     "description": "Steps of a new report",
@@ -809,6 +819,157 @@
   "placeDoNotKnow": "I do not know where",
   "@placeDoNotKnow": {
     "description": "Button that goes on without a place.",
+    "x-safety": true
+  },
+  "placeWordsNote": "Words also help, for example the floor or a shop nearby.",
+  "@placeWordsNote": {
+    "description": "Page on which somebody says where an emergency is. Below the field for their own words.",
+    "x-safety": true
+  },
+  "positionExact": "Where I am, exactly",
+  "@positionExact": {
+    "description": "Part of an SOS, a report, or the map in which somebody says where they are. One of four buttons. The phone measures its position as well as it can.",
+    "x-safety": true
+  },
+  "positionRoughly": "Where I am, about 500 m",
+  "@positionRoughly": {
+    "description": "Part of an SOS, a report, or the map in which somebody says where they are. One of four buttons. The phone gives only the area, not the exact position.",
+    "x-safety": true
+  },
+  "positionPin": "A point on the map",
+  "@positionPin": {
+    "description": "Part of an SOS, a report, or the map in which somebody says where they are. One of four buttons. It opens a map. Also the title of a position that somebody chose there.",
+    "x-safety": true
+  },
+  "positionNone": "No position",
+  "@positionNone": {
+    "description": "Part of an SOS, a report, or the map in which somebody says where they are. One of four buttons. The person does not want to give a position.",
+    "x-safety": true
+  },
+  "positionHint": "The phone measures only after you choose.",
+  "@positionHint": {
+    "description": "Part of an SOS, a report, or the map in which somebody says where they are. Below the four buttons, before one of them was pressed.",
+    "x-safety": true
+  },
+  "positionYours": "Your position",
+  "@positionYours": {
+    "description": "Part of an SOS, a report, or the map in which somebody says where they are. Title of a position that the phone measured.",
+    "x-safety": true
+  },
+  "positionWithin": "Within about {distance}",
+  "@positionWithin": {
+    "description": "How exact a position is: the person is not further away from it than this.",
+    "x-safety": true,
+    "placeholders": {
+      "distance": {
+        "type": "String",
+        "example": "18 m"
+      }
+    }
+  },
+  "positionSearching": "Finding your position…",
+  "@positionSearching": {
+    "description": "Part of an SOS, a report, or the map in which somebody says where they are. A short message about the position of the phone. The phone is measuring.",
+    "x-safety": true
+  },
+  "positionSearchingNote": "It is faster outside or at a window.",
+  "@positionSearchingNote": {
+    "description": "Part of an SOS, a report, or the map in which somebody says where they are. A short message about the position of the phone. Explains \"Finding your position…\".",
+    "x-safety": true
+  },
+  "positionBetter": "The phone still makes it more exact.",
+  "@positionBetter": {
+    "description": "Part of an SOS, a report, or the map in which somebody says where they are. A short message about the position of the phone. There is a position already, and the phone goes on measuring for a moment.",
+    "x-safety": true
+  },
+  "positionAgain": "Measure again",
+  "@positionAgain": {
+    "description": "Part of an SOS, a report, or the map in which somebody says where they are. A button. The phone measures its position once more.",
+    "x-safety": true
+  },
+  "positionNotFound": "The phone did not find your position",
+  "@positionNotFound": {
+    "description": "Part of an SOS, a report, or the map in which somebody says where they are. A short message about the position of the phone. It measured for a minute.",
+    "x-safety": true
+  },
+  "positionNotFoundNote": "Try again outside, or describe the place.",
+  "@positionNotFoundNote": {
+    "description": "Part of an SOS, a report, or the map in which somebody says where they are. A short message about the position of the phone. Explains \"The phone did not find your position\".",
+    "x-safety": true
+  },
+  "positionNotAllowed": "The app may not find your position yet",
+  "@positionNotAllowed": {
+    "description": "Part of an SOS, a report, or the map in which somebody says where they are. A short message about the position of the phone. Android has to ask the person for the permission.",
+    "x-safety": true
+  },
+  "positionNotAllowedNote": "Android asks you first.",
+  "@positionNotAllowedNote": {
+    "description": "Part of an SOS, a report, or the map in which somebody says where they are. A short message about the position of the phone. Explains \"The app may not find your position yet\".",
+    "x-safety": true
+  },
+  "positionAllow": "Allow it",
+  "@positionAllow": {
+    "description": "Part of an SOS, a report, or the map in which somebody says where they are. A button. Android then asks whether the app may find the position.",
+    "x-safety": true
+  },
+  "positionBlocked": "Android does not let the app find your position",
+  "@positionBlocked": {
+    "description": "Part of an SOS, a report, or the map in which somebody says where they are. A short message about the position of the phone. The person said no before, and Android does not ask again.",
+    "x-safety": true
+  },
+  "positionBlockedNote": "You can change that in the settings of the phone.",
+  "@positionBlockedNote": {
+    "description": "Part of an SOS, a report, or the map in which somebody says where they are. A short message about the position of the phone. Explains \"Android does not let the app find your position\".",
+    "x-safety": true
+  },
+  "positionOff": "Location is off on this phone",
+  "@positionOff": {
+    "description": "Part of an SOS, a report, or the map in which somebody says where they are. A short message about the position of the phone. The name of the switch in the settings of Android is \"Location\".",
+    "x-safety": true
+  },
+  "positionOffNote": "Turn it on, so that the phone can find itself.",
+  "@positionOffNote": {
+    "description": "Part of an SOS, a report, or the map in which somebody says where they are. A short message about the position of the phone. Explains \"Location is off on this phone\".",
+    "x-safety": true
+  },
+  "positionOpenSettings": "Open location settings",
+  "@positionOpenSettings": {
+    "description": "Part of an SOS, a report, or the map in which somebody says where they are. A button. It opens the page of the phone settings with the switch \"Location\".",
+    "x-safety": true
+  },
+  "positionMissing": "This phone cannot measure its position",
+  "@positionMissing": {
+    "description": "Part of an SOS, a report, or the map in which somebody says where they are. A short message about the position of the phone. It has nothing that can measure it.",
+    "x-safety": true
+  },
+  "positionMissingNote": "Choose a point on the map, or describe the place.",
+  "@positionMissingNote": {
+    "description": "Part of an SOS, a report, or the map in which somebody says where they are. A short message about the position of the phone. Explains \"This phone cannot measure its position\".",
+    "x-safety": true
+  },
+  "positionOnlyRough": "Android gives this app only a rough position. Allow “Precise” for a better one.",
+  "@positionOnlyRough": {
+    "description": "Part of an SOS, a report, or the map in which somebody says where they are. A short message about the position of the phone. \"Precise\" is the word that Android uses in its question.",
+    "x-safety": true
+  },
+  "positionNoneNote": "Describe the place, so that people can find it.",
+  "@positionNoneNote": {
+    "description": "Part of an SOS, a report, or the map in which somebody says where they are. A short message about the position of the phone. The person chose to give no position.",
+    "x-safety": true
+  },
+  "positionFromGps": "Measured with satellites",
+  "@positionFromGps": {
+    "description": "Where a position comes from.",
+    "x-safety": true
+  },
+  "positionFromNetwork": "Estimated from networks nearby",
+  "@positionFromNetwork": {
+    "description": "Where a position comes from: from phone masts and Wi-Fi.",
+    "x-safety": true
+  },
+  "positionFromPin": "Chosen on the map",
+  "@positionFromPin": {
+    "description": "Where a position comes from.",
     "x-safety": true
   },
   "detailsDescription": "In your own words",
@@ -2179,6 +2340,16 @@
     "description": "Check of the phone. Each question has the answer yes or no",
     "x-safety": true
   },
+  "readinessPosition": "Can an SOS say where you are?",
+  "@readinessPosition": {
+    "description": "Check of the phone. A question with yes or no.",
+    "x-safety": true
+  },
+  "positionYes": "The app may find your position for it.",
+  "@positionYes": {
+    "description": "Check of the phone. Explains a yes to \"Can an SOS say where you are?\".",
+    "x-safety": true
+  },
   "fixSpace": "Free up space",
   "@fixSpace": {
     "description": "Check of the phone. Each question has the answer yes or no",
@@ -2827,7 +2998,7 @@
     "description": "Up to Android 12, the permission for finding devices is called location",
     "x-safety": true
   },
-  "nearbyLocationNote": "RescueMesh does not use it to find out where you are. If Android offers “Precise”, choose it.",
+  "nearbyLocationNote": "The search does not use it to find out where you are. If Android offers “Precise”, choose it.",
   "@nearbyLocationNote": {
     "description": "Use the word that Android shows in this language for Precise",
     "x-safety": true
@@ -3133,9 +3304,50 @@
   "@privacyPosition": {
     "description": "Title. The app does not know where the phone is."
   },
-  "privacyPositionNote": "This app does not measure where you are. A mark on the map is gone when the app closes.",
+  "privacyPositionNote": "The phone measures it only when you ask for it, or after an SOS. It stops by itself.",
   "@privacyPositionNote": {
     "description": "Explains \"Your position\"."
+  },
+  "sosPositionTitle": "Position in an SOS",
+  "@sosPositionTitle": {
+    "description": "Page with the choice how exactly an SOS says where the person is. Its title.",
+    "x-safety": true
+  },
+  "sosPositionIntro": "Your position helps people to find you. Choose now what an SOS says about it.",
+  "@sosPositionIntro": {
+    "description": "Page \"Position in an SOS\". Above the choices.",
+    "x-safety": true
+  },
+  "sosPositionExact": "Exactly where I am",
+  "@sosPositionExact": {
+    "description": "Page \"Position in an SOS\". A choice.",
+    "x-safety": true
+  },
+  "sosPositionRoughly": "Only the area, about 500 m",
+  "@sosPositionRoughly": {
+    "description": "Page \"Position in an SOS\". A choice.",
+    "x-safety": true
+  },
+  "sosPositionNever": "Nothing",
+  "@sosPositionNever": {
+    "description": "Page \"Position in an SOS\". A choice: the SOS says nothing about the position.",
+    "x-safety": true
+  },
+  "sosPositionHow": "An SOS first takes the last place that the phone knows. Then the phone measures for up to two minutes, while the app is open.",
+  "@sosPositionHow": {
+    "description": "Page \"Position in an SOS\". Below the choices.",
+    "x-safety": true
+  },
+  "sosPositionNow": "In an SOS: {choice}",
+  "@sosPositionNow": {
+    "description": "Page about what the phone keeps. The current choice on the page \"Position in an SOS\".",
+    "x-safety": true,
+    "placeholders": {
+      "choice": {
+        "type": "String",
+        "example": "Exactly where I am"
+      }
+    }
   },
   "privacyDeleted": "Deleted by itself",
   "@privacyDeleted": {
@@ -4603,6 +4815,17 @@
     "description": "Page with the map. Below the map, before the person marked anything.",
     "x-safety": true
   },
+  "mapYourPlace": "Your place on the map: {how}",
+  "@mapYourPlace": {
+    "description": "Map. How exactly the phone knows where the person is, and since when.",
+    "x-safety": true,
+    "placeholders": {
+      "how": {
+        "type": "String",
+        "example": "Within about 18 m. 4 min ago (14:18)"
+      }
+    }
+  },
   "mapNearest": "Nearest safe place",
   "@mapNearest": {
     "description": "Page with the map. Above the place, below the map.",
@@ -4883,26 +5106,36 @@
     "description": "A button. It opens the list of apps that can send a text.",
     "x-safety": true
   },
-  "mapShareNote": "Works without internet. The text opens the same point on another phone.",
-  "@mapShareNote": {
-    "description": "Below the button for sharing a place.",
-    "x-safety": true
-  },
-  "mapSharedHere": "I am here",
+  "mapSharedHere": "I was here at {time}",
   "@mapSharedHere": {
     "description": "First line of a text that somebody sends, above the numbers of the place.",
-    "x-safety": true
-  },
-  "mapSharedHereRoughly": "I am here, within about {distance}",
-  "@mapSharedHereRoughly": {
-    "description": "First line of a text that somebody sends, above the numbers of the place. When they marked only roughly where they are.",
     "x-safety": true,
     "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "14:18"
+      }
+    }
+  },
+  "mapSharedHereRoughly": "I was here at {time}, within about {distance}",
+  "@mapSharedHereRoughly": {
+    "description": "First line of a text that somebody sends, above the numbers of the place. When it is only roughly known where they were.",
+    "x-safety": true,
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "14:18"
+      },
       "distance": {
         "type": "String",
         "example": "340 m"
       }
     }
+  },
+  "mapShareNote": "Works without internet. The text opens the same point on another phone.",
+  "@mapShareNote": {
+    "description": "Below the button for sharing a place.",
+    "x-safety": true
   },
   "mapWayTitle": "How to find it",
   "@mapWayTitle": {
@@ -4980,6 +5213,11 @@
     "description": "Page on which somebody chooses a point on the map. ",
     "x-safety": true
   },
+  "pinFind": "Find my position",
+  "@pinFind": {
+    "description": "Page on which somebody chooses a point on the map. A button. The phone measures its position, and the map goes there.",
+    "x-safety": true
+  },
   "pinExact": "Exact to about {distance}",
   "@pinExact": {
     "description": "Page on which somebody chooses a point on the map. Below the map. It depends on how large the map is shown.",
@@ -5045,20 +5283,6 @@
   "questionPosition": "Point on the map",
   "@questionPosition": {
     "description": "Page about an emergency. What members can say about it."
-  },
-  "answerPosition": "{numbers}, exact to about {distance}",
-  "@answerPosition": {
-    "description": "Page about an emergency. A point on the map, as numbers.",
-    "placeholders": {
-      "numbers": {
-        "type": "String",
-        "example": "9.01050, 38.76130"
-      },
-      "distance": {
-        "type": "String",
-        "example": "1.2 km"
-      }
-    }
   },
   "answerChoosePoint": "Choose on the map",
   "@answerChoosePoint": {

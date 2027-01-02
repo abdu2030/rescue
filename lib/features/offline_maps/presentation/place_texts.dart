@@ -1,13 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/position/map_point.dart';
+import '../../../core/position/position.dart';
 import '../../../design_system/components/sign_row.dart';
 import '../../../design_system/tokens/rescue_icons.dart';
 import '../../../design_system/tokens/rescue_tone.dart';
 import '../../../l10n/distance_text.dart';
 import '../../../l10n/texts.dart';
 import '../domain/map_place.dart';
-import '../domain/map_point.dart';
-import '../domain/pinned_point.dart';
 
 IconData kindIcon(PlaceKind kind) => switch (kind) {
   PlaceKind.shelter => RescueIcons.shelter,
@@ -93,7 +93,7 @@ SignState? placeState(RescueLocalizations texts, MapPlace place, DateTime now) {
 }
 
 /// Where [point] is, seen from [here]. Null when nobody knows where that is.
-String? wayText(RescueLocalizations texts, PinnedPoint? here, MapPoint point) {
+String? wayText(RescueLocalizations texts, Position? here, MapPoint point) {
   if (here == null) return null;
   if (here.isAt(point)) return texts.mapHere;
   final distance = here.point.distanceTo(point);

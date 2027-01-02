@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../../../core/protocol/incident_payload.dart';
+import '../../../position/domain/position_choice.dart';
+import '../../../position/domain/position_finder.dart';
 import '../../domain/entities/incident_report_draft.dart';
 import '../../domain/entities/saved_incident.dart';
 import '../../domain/incident_reporting_services.dart';
@@ -17,6 +19,7 @@ class IncidentReportController extends ChangeNotifier {
   /// before.
   IncidentReportController({
     required IncidentDraftAutosaveStore autosaveStore,
+    required PositionFinder positions,
     String? draftId,
     IncidentType? type,
     DateTime Function()? clock,
@@ -33,10 +36,14 @@ class IncidentReportController extends ChangeNotifier {
       selectType(type);
     }
     _firstStep = _step;
+    search = positions.search(start: _draft.place, onChanged: _takePosition);
   }
 
   /// True when the person began this report earlier.
   late final bool isRestored;
+
+  /// Goes on while the person answers other questions.
+  late final PositionSearch search;
 
   final IncidentDraftAutosaveStore _autosaveStore;
   final DateTime Function() _clock;
@@ -70,8 +77,8 @@ class IncidentReportController extends ChangeNotifier {
 
   void updateDescription(String value) =>
       _update(_draft.copyWith(description: value));
-  void updatePlaceDescription(String value) =>
-      _update(_draft.copyWith(placeDescription: value));
+  void describePlace(String words) =>
+      _update(_draft.copyWith(place: _draft.place.withWords(words)));
   void refreshTimestamp() =>
       _update(_draft.copyWith(reportedAt: _clock().toUtc()));
   void updateVisibilityPreference(IncidentVisibility value) =>
@@ -117,6 +124,8 @@ class IncidentReportController extends ChangeNotifier {
   /// Saves the report on this phone. Returns null when that did not succeed.
   Future<SavedIncident?> submit() async {
     if (_isSubmitting) return null;
+    // Nothing may change any more while it is signed.
+    search.finish();
     _isSubmitting = true;
     notifyListeners();
     try {
@@ -136,7 +145,18 @@ class IncidentReportController extends ChangeNotifier {
   @override
   void dispose() {
     _isDisposed = true;
+    search.dispose();
     super.dispose();
+  }
+
+  void _takePosition() {
+    final place = _draft.place.withPosition(
+      search.position,
+      isWithheld: search.choice == PositionChoice.none,
+    );
+    place == _draft.place
+        ? notifyListeners()
+        : _update(_draft.copyWith(place: place));
   }
 
   void _update(IncidentReportDraft draft) {

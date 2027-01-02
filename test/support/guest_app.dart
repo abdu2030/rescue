@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rescue/app/app.dart';
 import 'package:rescue/app/app_services.dart';
 import 'package:rescue/app/config/app_environment.dart';
+import 'package:rescue/core/position/map_point.dart';
 import 'package:rescue/core/security/app_lock.dart';
 import 'package:rescue/features/incident_reporting/domain/incident_reporting_services.dart';
 import 'package:rescue/features/incident_reporting/incident_reporting.dart';
@@ -98,6 +99,7 @@ RecordsWay recordsOf(PublicRecords records) {
 
 AppServices guestServices({
   bool hasSos = true,
+  FakeSosOutbox? sos,
   FakeIncidentTracking? tracking,
   FakeMeshTransport? transport,
   MemorySecureStore? settingsStore,
@@ -112,7 +114,7 @@ AppServices guestServices({
   reportingStorage: IncidentReportingStorage(
     openEncrypted: () async => IncidentReportingServices(
       drafts: FakeDraftStore(),
-      sos: FakeSosOutbox(),
+      sos: sos ?? FakeSosOutbox(),
       evidence: EvidenceServices(
         repository: FakeEvidenceRepository(),
         capture: FakeCaptureSource()..photo = null,

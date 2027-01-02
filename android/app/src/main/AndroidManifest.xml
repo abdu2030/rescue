@@ -6,11 +6,14 @@
     <!-- Voice notes. Photos and videos use the system camera app and pickers,
          which need no permission. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <!-- Only for finding phones nearby up to Android 12, where that needs it. The
-         map library wants both for showing the position, which the app does not
-         let it do. -->
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" android:maxSdkVersion="32" tools:node="replace" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:minSdkVersion="29" android:maxSdkVersion="32" tools:node="replace" />
+    <!-- For a position in an SOS, in a report, and on the map. It is measured only
+         while the app is on the screen. Up to Android 12, finding phones nearby
+         needs both too, and its limits must not count here. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" tools:node="replace" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="replace" />
+    <!-- Nothing may follow where the phone goes, whatever a library wants. -->
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" tools:node="remove" />
     <!-- Declared by v_video_compressor, but only app-owned copies are read. -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />

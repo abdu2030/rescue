@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:rescue_device/device_reading.dart';
 
+import '../../core/position/position.dart';
 import '../../core/protocol/incident_payload.dart';
 import '../../design_system/components/action_bar.dart';
 import '../../design_system/components/page_scaffold.dart';
@@ -26,6 +27,7 @@ import '../../features/incident_reporting/incident_reporting.dart';
 import '../../features/mesh_status/mesh_status.dart';
 import '../../features/offline_maps/offline_maps.dart';
 import '../../features/onboarding/onboarding.dart';
+import '../../features/position/position.dart';
 import '../../features/public_records/public_records.dart';
 import '../../features/server_upload/server_upload.dart';
 import '../../features/settings/settings.dart';
@@ -52,6 +54,7 @@ class RescueShell extends StatefulWidget {
     required this.records,
     required this.maps,
     required this.map,
+    required this.positions,
     required this.account,
     required this.updates,
     required this.incidents,
@@ -79,6 +82,7 @@ class RescueShell extends StatefulWidget {
 
   /// The map also works for somebody who saved none, as a list.
   final MapController map;
+  final PositionFinder positions;
 
   /// Null in the same case.
   final AccountController? account;
@@ -285,6 +289,7 @@ class _RescueShellState extends State<RescueShell> {
     activeSos: ActiveSosBand(
       openTracking: widget.services.openTracking,
       phone: widget.phoneStatus,
+      position: _positionTools,
     ),
     callRow: _callRow(_open),
     alerts: _withRecords(
@@ -320,6 +325,14 @@ class _RescueShellState extends State<RescueShell> {
 
   Widget _mapPage() => MapScreen(tools: _mapTools);
 
+  PositionTools get _positionTools => PositionTools(
+    finder: widget.positions,
+    choosePin: (start) => _openFor<Position>(
+      PinPage(tools: _mapTools, start: (start ?? widget.map.here)?.point),
+    ),
+    openSettings: widget.services.device.openSettings,
+  );
+
   MapTools get _mapTools => MapTools(
     controller: widget.map,
     draw: widget.services.drawMap,
@@ -327,6 +340,7 @@ class _RescueShellState extends State<RescueShell> {
       latitude: at.latitude,
       longitude: at.longitude,
     ),
+    position: _positionTools,
     share: widget.services.device.shareText,
     open: _openFor,
     onMap: _showMap,
@@ -376,6 +390,7 @@ class _RescueShellState extends State<RescueShell> {
   Widget _reports() => ReportsScreen(
     openTracking: widget.services.openTracking,
     onContinueReport: (draftId) => _openReportFlow(draftId: draftId),
+    position: _positionTools,
   );
 
   Future<void> _open(Widget screen) async {
@@ -466,7 +481,7 @@ class _RescueShellState extends State<RescueShell> {
         describeChange: (context, command) =>
             switch (IncidentChange.read(command.payload)) {
               null => const [],
-              final change => changeLines(context.texts, change),
+              final change => changeLines(context, change, DateTime.now()),
             },
       ),
     ),
@@ -487,7 +502,7 @@ class _RescueShellState extends State<RescueShell> {
       incidentId: incidentId,
       onOpen: _openShared,
       onUpdates: _openUpdates,
-      choosePoint: (start) => _openFor<PinnedPoint>(
+      choosePoint: (start) => _openFor<Position>(
         LockedPage(
           account: widget.account!,
           child: PinPage(tools: _mapTools, start: start),
@@ -506,15 +521,30 @@ class _RescueShellState extends State<RescueShell> {
   void _openPrivacy() {
     const policy = EvidencePolicy();
     _open(
-      PrivacyPage(
-        keepsDraftsFor: policy.unfinishedDraftLifetime,
-        keepsFilesFor: policy.closedReportEvidenceLifetime,
-        hasAlerts: widget.records != null,
-        hasAccounts: widget.account != null,
-        onMyReports: _openMyReports,
+      ListenableBuilder(
+        listenable: widget.settings,
+        builder: (context, _) => PrivacyPage(
+          keepsDraftsFor: policy.unfinishedDraftLifetime,
+          keepsFilesFor: policy.closedReportEvidenceLifetime,
+          hasAlerts: widget.records != null,
+          hasAccounts: widget.account != null,
+          sosPosition: widget.settings.sosPosition,
+          onSosPosition: _openSosPosition,
+          onMyReports: _openMyReports,
+        ),
       ),
     );
   }
+
+  void _openSosPosition() => _open(
+    ListenableBuilder(
+      listenable: widget.settings,
+      builder: (context, _) => SosPositionPage(
+        choice: widget.settings.sosPosition,
+        onChoice: widget.settings.giveInSos,
+      ),
+    ),
+  );
 
   void _openReadiness() => _open(
     ReadinessScreen(
@@ -534,6 +564,8 @@ class _RescueShellState extends State<RescueShell> {
         ),
       },
       onMyReports: _openMyReports,
+      givesPosition: widget.settings.sosPosition != PositionChoice.none,
+      askForPosition: widget.services.device.askForPosition,
       onNearbyPhones: _openNearbyPhones,
     ),
   );
@@ -559,6 +591,8 @@ class _RescueShellState extends State<RescueShell> {
         builder: (context, isSilent, _) => SosScreen(
           openServices: widget.services.reportingStorage.open,
           follow: _follow,
+          position: _positionTools,
+          readPositionChoice: widget.settings.readSosPosition,
           callRow: _callRow(_openTask),
           isSilent: isSilent,
           onSilent: (on) => widget.silentMode.turn(on: on),
@@ -651,6 +685,7 @@ class _RescueShellState extends State<RescueShell> {
     ReportFlowScreen(
       openServices: widget.services.reportingStorage.open,
       follow: _follow,
+      position: _positionTools,
       sosKey: _sosKey(),
       draftId: draftId,
       type: type,

@@ -27,6 +27,8 @@ class ReadinessScreen extends StatefulWidget {
     required this.readNearby,
     required this.readServer,
     required this.onMyReports,
+    required this.givesPosition,
+    required this.askForPosition,
     required this.onNearbyPhones,
   });
 
@@ -36,6 +38,12 @@ class ReadinessScreen extends StatefulWidget {
   /// Null when this version knows no server.
   final ServerStatus? Function() readServer;
   final VoidCallback onMyReports;
+
+  /// The person wants that an SOS says where they are.
+  final bool givesPosition;
+
+  /// Lets Android ask the person.
+  final Future<PositionAccess> Function() askForPosition;
   final VoidCallback onNearbyPhones;
 
   @override
@@ -72,9 +80,14 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
 
   ReportTravel get _travel => ReportTravel.of(context);
 
+  /// Nobody has to allow something that they do not want.
+  Iterable<ReadinessCheck> _checks(PhoneStatus status) => status.checks.where(
+    (check) => check.topic != ReadinessTopic.position || widget.givesPosition,
+  );
+
   List<Widget> _answers(PhoneStatus status) => [
     _summary(status),
-    for (final check in status.checks)
+    for (final check in _checks(status))
       ReadinessTile(
         question: readinessQuestion(context.texts, check.topic),
         explanation: readinessExplanation(
@@ -84,8 +97,8 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
           _travel,
         ),
         isReady: check.isReady,
-        fixLabel: readinessFix(context.texts, check.topic),
-        onFix: () => _fix(check.topic),
+        fixLabel: readinessFix(context.texts, check.topic, status.device),
+        onFix: () => _fix(check.topic, status.device),
       ),
     // No question: a phone can be ready without anybody around it.
     SignRow(
@@ -143,7 +156,8 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
 
   Widget _summary(PhoneStatus status) {
     final texts = context.texts;
-    final open = status.checks.where((check) => check.isReady == false).length;
+    final checks = _checks(status);
+    final open = checks.where((check) => check.isReady == false).length;
     if (!status.canSave) {
       return InfoBand(
         icon: RescueIcons.problem,
@@ -152,7 +166,7 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
         tone: RescueTone.critical,
       );
     }
-    if (status.checks.any((check) => check.isReady == null) && open == 0) {
+    if (checks.any((check) => check.isReady == null) && open == 0) {
       return InfoBand(
         icon: RescueIcons.unknown,
         title: texts.phoneNotChecked,
@@ -176,15 +190,24 @@ class _ReadinessScreenState extends State<ReadinessScreen> {
     );
   }
 
-  Future<void> _fix(ReadinessTopic topic) async {
+  Future<void> _fix(ReadinessTopic topic, DeviceReading device) async {
     final texts = context.texts;
+    var access = device.position;
+    if (topic == ReadinessTopic.position &&
+        access == PositionAccess.needsPermission) {
+      access = await widget.askForPosition();
+      // Android does not ask a third time. Then only its settings are left.
+      if (access != PositionAccess.blocked) return widget.controller.refresh();
+    }
     final page = switch (topic) {
       ReadinessTopic.saving => null,
       ReadinessTopic.waiting => null,
       ReadinessTopic.space => SettingsPage.storage,
       ReadinessTopic.battery => SettingsPage.batterySaver,
       ReadinessTopic.internet => SettingsPage.internet,
-      ReadinessTopic.microphone => SettingsPage.app,
+      ReadinessTopic.position when access == PositionAccess.off =>
+        SettingsPage.position,
+      ReadinessTopic.position || ReadinessTopic.microphone => SettingsPage.app,
     };
     if (topic == ReadinessTopic.waiting) return widget.onMyReports();
     if (page == null) return widget.controller.refresh();

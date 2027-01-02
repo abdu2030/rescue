@@ -48,6 +48,7 @@
             "latitudeE7": 89950000,
             "longitudeE7": 387900000,
             "accuracyMeters": 20,
+            "capturedAt": "2026-08-07T10:00:00.000Z",
             "source": "pin"
           },
           "seen": []
@@ -431,6 +432,7 @@
             "latitudeE7": 900000001,
             "longitudeE7": 387900000,
             "accuracyMeters": 20,
+            "capturedAt": "2026-08-07T10:00:00.000Z",
             "source": "pin"
           },
           "seen": []
@@ -446,6 +448,7 @@
             "latitudeE7": 8.995,
             "longitudeE7": 387900000,
             "accuracyMeters": 20,
+            "capturedAt": "2026-08-07T10:00:00.000Z",
             "source": "pin"
           },
           "seen": []
@@ -460,6 +463,7 @@
           "value": {
             "latitudeE7": 89950000,
             "accuracyMeters": 20,
+            "capturedAt": "2026-08-07T10:00:00.000Z",
             "source": "pin"
           },
           "seen": []
@@ -474,6 +478,7 @@
           "value": {
             "latitudeE7": 89950000,
             "longitudeE7": 387900000,
+            "capturedAt": "2026-08-07T10:00:00.000Z",
             "source": "pin"
           },
           "seen": []
@@ -489,6 +494,7 @@
             "latitudeE7": 89950000,
             "longitudeE7": 387900000,
             "accuracyMeters": 0,
+            "capturedAt": "2026-08-07T10:00:00.000Z",
             "source": "pin"
           },
           "seen": []
@@ -504,6 +510,7 @@
             "latitudeE7": 89950000,
             "longitudeE7": 387900000,
             "accuracyMeters": 100001,
+            "capturedAt": "2026-08-07T10:00:00.000Z",
             "source": "pin"
           },
           "seen": []
@@ -519,6 +526,7 @@
             "latitudeE7": 89950000,
             "longitudeE7": 387900000,
             "accuracyMeters": 20,
+            "capturedAt": "2026-08-07T10:00:00.000Z",
             "source": "satellite"
           },
           "seen": []
@@ -534,6 +542,7 @@
             "latitudeE7": 89950000,
             "longitudeE7": 387900000,
             "accuracyMeters": 20,
+            "capturedAt": "2026-08-07T10:00:00.000Z",
             "source": "pin",
             "name": "Bole"
           },
@@ -1646,6 +1655,7 @@
                 "latitudeE7": 89950000,
                 "longitudeE7": 387900000,
                 "accuracyMeters": 20,
+                "capturedAt": "2026-08-07T10:00:00.000Z",
                 "source": "pin"
               },
               "seen": []
@@ -1661,6 +1671,7 @@
                 "latitudeE7": 89955000,
                 "longitudeE7": 387900000,
                 "accuracyMeters": 10,
+                "capturedAt": "2026-08-07T10:00:00.000Z",
                 "source": "pin"
               },
               "seen": []
@@ -1675,6 +1686,7 @@
               "latitudeE7": 89955000,
               "longitudeE7": 387900000,
               "accuracyMeters": 10,
+              "capturedAt": "2026-08-07T10:00:00.000Z",
               "source": "pin"
             },
             "by": [
@@ -1697,6 +1709,7 @@
                 "latitudeE7": 89950000,
                 "longitudeE7": 387900000,
                 "accuracyMeters": 20,
+                "capturedAt": "2026-08-07T10:00:00.000Z",
                 "source": "pin"
               },
               "seen": []
@@ -1712,6 +1725,7 @@
                 "latitudeE7": 89990000,
                 "longitudeE7": 387900000,
                 "accuracyMeters": 20,
+                "capturedAt": "2026-08-07T10:00:00.000Z",
                 "source": "pin"
               },
               "seen": []
@@ -1726,6 +1740,7 @@
               "latitudeE7": 89950000,
               "longitudeE7": 387900000,
               "accuracyMeters": 20,
+              "capturedAt": "2026-08-07T10:00:00.000Z",
               "source": "pin"
             },
             "by": [
@@ -1737,6 +1752,7 @@
               "latitudeE7": 89990000,
               "longitudeE7": 387900000,
               "accuracyMeters": 20,
+              "capturedAt": "2026-08-07T10:00:00.000Z",
               "source": "pin"
             },
             "by": [
@@ -1758,6 +1774,7 @@
                 "latitudeE7": 89950000,
                 "longitudeE7": 387900000,
                 "accuracyMeters": 20,
+                "capturedAt": "2026-08-07T10:00:00.000Z",
                 "source": "pin"
               },
               "seen": []
@@ -1773,6 +1790,7 @@
                 "latitudeE7": 89964000,
                 "longitudeE7": 387900000,
                 "accuracyMeters": 20,
+                "capturedAt": "2026-08-07T10:00:00.000Z",
                 "source": "pin"
               },
               "seen": []
@@ -1788,6 +1806,7 @@
                 "latitudeE7": 89957000,
                 "longitudeE7": 387900000,
                 "accuracyMeters": 20,
+                "capturedAt": "2026-08-07T10:00:00.000Z",
                 "source": "pin"
               },
               "seen": []
@@ -1802,6 +1821,7 @@
               "latitudeE7": 89950000,
               "longitudeE7": 387900000,
               "accuracyMeters": 20,
+              "capturedAt": "2026-08-07T10:00:00.000Z",
               "source": "pin"
             },
             "by": [
@@ -1825,6 +1845,7 @@
                 "latitudeE7": 89950000,
                 "longitudeE7": 387900000,
                 "accuracyMeters": 500,
+                "capturedAt": "2026-08-07T10:00:00.000Z",
                 "source": "pin"
               },
               "seen": []
@@ -1840,6 +1861,7 @@
                 "latitudeE7": 89990000,
                 "longitudeE7": 387900000,
                 "accuracyMeters": 20,
+                "capturedAt": "2026-08-07T10:00:00.000Z",
                 "source": "pin"
               },
               "seen": []
@@ -1854,6 +1876,7 @@
               "latitudeE7": 89990000,
               "longitudeE7": 387900000,
               "accuracyMeters": 20,
+              "capturedAt": "2026-08-07T10:00:00.000Z",
               "source": "pin"
             },
             "by": [
@@ -1876,6 +1899,7 @@
                 "latitudeE7": 89950000,
                 "longitudeE7": 387900000,
                 "accuracyMeters": 20,
+                "capturedAt": "2026-08-07T10:00:00.000Z",
                 "source": "pin"
               },
               "seen": []
@@ -1891,6 +1915,7 @@
                 "latitudeE7": 89955000,
                 "longitudeE7": 387900000,
                 "accuracyMeters": 10,
+                "capturedAt": "2026-08-07T10:00:00.000Z",
                 "source": "pin"
               },
               "seen": []
@@ -1906,6 +1931,7 @@
                 "latitudeE7": 89990000,
                 "longitudeE7": 387900000,
                 "accuracyMeters": 20,
+                "capturedAt": "2026-08-07T10:00:00.000Z",
                 "source": "pin"
               },
               "seen": [
@@ -1923,10 +1949,65 @@
               "latitudeE7": 89990000,
               "longitudeE7": 387900000,
               "accuracyMeters": 20,
+              "capturedAt": "2026-08-07T10:00:00.000Z",
               "source": "pin"
             },
             "by": [
               "msg_33333333333333333333333333333333"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "of two that are as exact, the later one is shown",
+      "changes": [
+        {
+          "messageId": "msg_11111111111111111111111111111111",
+          "accountId": "acc_abeba",
+          "changes": {
+            "position": {
+              "value": {
+                "latitudeE7": 89955000,
+                "longitudeE7": 387900000,
+                "accuracyMeters": 20,
+                "capturedAt": "2026-08-07T10:05:00.000Z",
+                "source": "gps"
+              },
+              "seen": []
+            }
+          }
+        },
+        {
+          "messageId": "msg_22222222222222222222222222222222",
+          "accountId": "acc_dawit",
+          "changes": {
+            "position": {
+              "value": {
+                "latitudeE7": 89950000,
+                "longitudeE7": 387900000,
+                "accuracyMeters": 20,
+                "capturedAt": "2026-08-07T10:00:00.000Z",
+                "source": "pin"
+              },
+              "seen": []
+            }
+          }
+        }
+      ],
+      "counts": {
+        "position": [
+          {
+            "value": {
+              "latitudeE7": 89955000,
+              "longitudeE7": 387900000,
+              "accuracyMeters": 20,
+              "capturedAt": "2026-08-07T10:05:00.000Z",
+              "source": "gps"
+            },
+            "by": [
+              "msg_11111111111111111111111111111111",
+              "msg_22222222222222222222222222222222"
             ]
           }
         ]

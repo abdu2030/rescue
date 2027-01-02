@@ -18,6 +18,7 @@ import 'package:rescue/features/emergency_numbers/emergency_numbers.dart';
 import 'package:rescue/features/incident_reporting/domain/incident_reporting_services.dart';
 import 'package:rescue/features/incident_reporting/incident_reporting.dart';
 import 'package:rescue/features/offline_maps/offline_maps.dart';
+import 'package:rescue/features/position/position.dart';
 import 'package:rescue/features/public_records/public_records.dart';
 import 'package:rescue_device/rescue_device.dart';
 
@@ -25,6 +26,7 @@ import '../support/account_page.dart';
 import '../support/evidence_fakes.dart';
 import '../support/fake_mesh_transport.dart';
 import '../support/fake_phone_diagnostics.dart';
+import '../support/fake_positions.dart';
 import '../support/fake_records.dart';
 import '../support/guest_app.dart';
 import '../support/memory_secure_store.dart';
@@ -62,6 +64,7 @@ void main() {
       records: records,
       maps: null,
       map: MapController(readMaps: () async => const []),
+      positions: noPosition.finder,
       account: null,
       updates: null,
       incidents: null,
@@ -196,6 +199,8 @@ void main() {
       FutureOr<SosOutbox?> outbox, {
       bool isSilent = false,
       List<TrackedIncident> tracked = const [],
+      FakePositionReader? reader,
+      PositionChoice choice = PositionChoice.exact,
     }) => SosScreen(
       follow: followIn(FakeIncidentTracking(tracked), now: now),
       openServices: () async => IncidentReportingServices(
@@ -209,6 +214,11 @@ void main() {
       ),
       isSilent: isSilent,
       onSilent: (_) {},
+      position: positionTools(
+        reader ?? FakePositionReader(last: [measured()]),
+        clock: () => now,
+      ),
+      readPositionChoice: () async => choice,
     );
 
     /// Answers the first questions with their last answer.
@@ -249,6 +259,28 @@ void main() {
         ),
       );
     }
+
+    testWidgets(
+      'without the permission for the position',
+      (tester) => takePictures(
+        tester,
+        'sos_position_ask',
+        () => sos(
+          FakeSosOutbox(),
+          reader: FakePositionReader(access: PositionAccess.needsPermission),
+        ),
+      ),
+    );
+
+    testWidgets(
+      'without a position',
+      (tester) => takePictures(
+        tester,
+        'sos_position_none',
+        () => sos(FakeSosOutbox(), choice: PositionChoice.none),
+        act: () => answer(tester, 4),
+      ),
+    );
 
     testWidgets(
       'active, with all answers',

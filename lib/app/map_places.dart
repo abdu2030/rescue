@@ -1,3 +1,4 @@
+import '../core/position/position.dart';
 import '../core/identifiers/short_code.dart';
 import '../features/account/account.dart';
 import '../features/offline_maps/offline_maps.dart';
@@ -33,7 +34,7 @@ KnownPlaces placesToShow({
 Iterable<MapPlace> _pinsOf(SharedIncident incident) sync* {
   final answers = incident.picture.answersTo(IncidentQuestion.position);
   for (final answer in answers) {
-    final pin = PinnedPoint.read(answer.value)!;
+    final pin = Position.read(answer.value)!;
     yield MapPlace(
       id: 'emergency/${answer.by.first.id}',
       kind: PlaceKind.emergency,

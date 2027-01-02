@@ -9,7 +9,7 @@ class IncidentReportDraft {
     this.type,
     this.description = '',
     this.urgency,
-    this.placeDescription = '',
+    this.place = const ReportedPlace(),
     this.visibilityPreference = IncidentVisibility.authorisedResponders,
     DateTime? reportedAt,
     this.peopleAffected,
@@ -27,7 +27,10 @@ class IncidentReportDraft {
       type: _choice(json['type'], IncidentType.values),
       description: _stringValue(json['description'], ''),
       urgency: _choice(json['urgency'], IncidentUrgency.values),
-      placeDescription: _stringValue(json['placeDescription'], ''),
+      // Earlier versions knew only words.
+      place:
+          ReportedPlace.read(json['place']) ??
+          ReportedPlace(words: _stringValue(json['placeDescription'], '')),
       visibilityPreference:
           _choice(json['visibilityPreference'], IncidentVisibility.values) ??
           IncidentVisibility.authorisedResponders,
@@ -49,8 +52,7 @@ class IncidentReportDraft {
   final String description;
   final IncidentUrgency? urgency;
 
-  /// Where it happened in the reporter's own words. Empty when not known.
-  final String placeDescription;
+  final ReportedPlace place;
   final IncidentVisibility visibilityPreference;
   final DateTime reportedAt;
   final int? peopleAffected;
@@ -67,7 +69,7 @@ class IncidentReportDraft {
       'type': type?.name,
       'description': description,
       'urgency': urgency?.name,
-      'placeDescription': placeDescription,
+      'place': place.toJson(),
       'visibilityPreference': visibilityPreference.name,
       'reportedAt': reportedAt.toUtc().toIso8601String(),
       'peopleAffected': peopleAffected,
@@ -83,7 +85,7 @@ class IncidentReportDraft {
     IncidentType? type,
     String? description,
     IncidentUrgency? Function()? urgency,
-    String? placeDescription,
+    ReportedPlace? place,
     IncidentVisibility? visibilityPreference,
     DateTime? reportedAt,
     int? Function()? peopleAffected,
@@ -97,7 +99,7 @@ class IncidentReportDraft {
       type: type ?? this.type,
       description: description ?? this.description,
       urgency: urgency == null ? this.urgency : urgency(),
-      placeDescription: placeDescription ?? this.placeDescription,
+      place: place ?? this.place,
       visibilityPreference: visibilityPreference ?? this.visibilityPreference,
       reportedAt: reportedAt ?? this.reportedAt,
       peopleAffected: peopleAffected == null

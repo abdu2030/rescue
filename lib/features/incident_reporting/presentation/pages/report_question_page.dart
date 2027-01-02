@@ -4,6 +4,7 @@ import '../../../../core/protocol/incident_payload.dart';
 import '../../../../design_system/components/choices.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../l10n/texts.dart';
+import '../../../position/position.dart';
 import '../controllers/evidence_controller.dart';
 import '../controllers/incident_report_controller.dart';
 import '../report_questions.dart';
@@ -20,6 +21,7 @@ class ReportQuestionPage extends StatelessWidget {
     required this.question,
     required this.controller,
     required this.evidence,
+    required this.position,
     required this.sosKey,
   });
 
@@ -28,6 +30,7 @@ class ReportQuestionPage extends StatelessWidget {
 
   /// Null when encrypted storage is unavailable on this phone.
   final EvidenceController? evidence;
+  final PositionTools position;
   final Widget sosKey;
 
   @override
@@ -68,8 +71,8 @@ class ReportQuestionPage extends StatelessWidget {
         },
       ),
       ReportQuestion.place => PlaceStep(
-        place: draft.placeDescription,
-        onPlace: controller.updatePlaceDescription,
+        controller: controller,
+        tools: position,
       ),
       ReportQuestion.urgency => _answers(
         context,

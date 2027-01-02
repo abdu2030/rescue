@@ -4,12 +4,12 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 import 'package:rescue_device/device_reading.dart';
 
+import '../../../../core/position/map_point.dart';
+import '../../../../core/position/position.dart';
 import '../../../../design_system/components/section_title.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../l10n/texts.dart';
-import '../../domain/map_point.dart';
-import '../../domain/pinned_point.dart';
 import '../map_tools.dart';
 import '../place_texts.dart';
 import 'mark_button.dart';
@@ -40,12 +40,15 @@ class WayPart extends StatelessWidget {
           ),
           const SizedBox(height: RescueSpace.xs),
           if (here.isTooRoughFor(point)) Text(texts.mapWayRoughNote),
+          HereLine(here, now: tools.controller.now),
           const SizedBox(height: RescueSpace.s),
           MarkButton(tools: tools),
         ] else ...[
           _Arrow(here: here, point: point, headingAt: tools.headingAt),
           const SizedBox(height: RescueSpace.s),
           Text(texts.mapWayNote),
+          const SizedBox(height: RescueSpace.s),
+          HereLine(here, now: tools.controller.now),
           const SizedBox(height: RescueSpace.s),
           MarkButton(tools: tools),
         ],
@@ -63,7 +66,7 @@ class _Arrow extends StatefulWidget {
     required this.headingAt,
   });
 
-  final PinnedPoint here;
+  final Position here;
   final MapPoint point;
   final Stream<Heading> Function(MapPoint at) headingAt;
 

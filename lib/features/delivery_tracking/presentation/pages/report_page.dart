@@ -15,9 +15,11 @@ import '../../../../design_system/components/tone_sign.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
+import '../../../../l10n/position_text.dart';
 import '../../../../l10n/report_travel.dart';
 import '../../../../l10n/texts.dart';
 import '../../../../l10n/time_text.dart';
+import '../../../position/position.dart';
 import '../../domain/entities/tracked_incident.dart';
 import '../../domain/report_path.dart';
 import '../controllers/reports_controller.dart';
@@ -33,11 +35,13 @@ class ReportPage extends StatefulWidget {
     super.key,
     required this.controller,
     required this.incidentId,
+    required this.position,
     required this.clock,
   });
 
   final ReportsController controller;
   final String incidentId;
+  final PositionTools position;
   final DateTime Function() clock;
 
   @override
@@ -96,7 +100,7 @@ class _ReportPageState extends State<ReportPage> {
           body: texts.practiceNote,
           tone: RescueTone.exercise,
         ),
-      ..._details(incident),
+      ..._details(incident, now),
       const SizedBox(height: RescueSpace.l),
       if (incident.files.isNotEmpty) ...[
         SectionTitle(texts.evidenceHeading),
@@ -142,7 +146,8 @@ class _ReportPageState extends State<ReportPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 ScreenHeading(incidentTitle(texts, incident)),
-                if (details.place.isNotEmpty) Text(details.place),
+                for (final line in placeLines(context, details.place, now))
+                  Text(line),
                 if (details.peopleAffected case final people?)
                   Text(
                     details.isPeopleMinimum
@@ -158,14 +163,14 @@ class _ReportPageState extends State<ReportPage> {
     );
   }
 
-  List<Widget> _details(TrackedIncident incident) {
+  List<Widget> _details(TrackedIncident incident, DateTime now) {
     final texts = context.texts;
     final unsaid = incident.unsaidFields;
     return [
       for (final field in incident.saidFields)
         ReviewRow(
           fieldQuestion(texts, field),
-          fieldAnswer(texts, incident.details, field),
+          fieldAnswer(context, incident.details, field, now),
           fieldIcon(incident.details, field),
           tone: field == IncidentField.type
               ? RescueTone.forIncident(incident.details.typeCode)
@@ -254,6 +259,7 @@ class _ReportPageState extends State<ReportPage> {
         builder: (_) => CorrectionPage(
           incident: incident,
           isAddition: isAddition,
+          position: widget.position,
           onSave: (corrected) => widget.controller.correct(incident, corrected),
         ),
       ),

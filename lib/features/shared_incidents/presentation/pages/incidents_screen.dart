@@ -86,9 +86,7 @@ class _IncidentsScreenState extends State<IncidentsScreen> {
     return SignRow(
       icon: questionIcon(IncidentQuestion.incidentType, type),
       tone: questionTone(IncidentQuestion.incidentType, type),
-      title: type == null
-          ? texts.incidentName
-          : answerText(texts, IncidentQuestion.incidentType, type),
+      title: type == null ? texts.incidentName : texts.incidentType('$type'),
       code: shortCodeFor(incident.id),
       details: [
         if (picture.known(IncidentQuestion.place) case final place?)

@@ -356,7 +356,7 @@ A file does not fit into a message. So `incident.attachment.added.v1` describes 
 The other incident families also carry `incidentId`, `revisionId`, `revisionNumber`, and `reporterScope`.
 
 - `capturedAt` is when the person reported it. `createdAt` in the envelope is when the phone saved it.
-- `location.source` says where the place comes from: `gps` with `latitudeE7`, `longitudeE7`, `accuracyMeters`, and its own `capturedAt`; `reporterDescription` with the person's words; or `unknown`. A phone must never fill in a place, accuracy, or battery level that it did not measure.
+- `location` is a position with its accuracy, its own time, and its source, the words of the person as `description`, or both. Without a position, `source` is `reporterDescription`, `withheld`, or `unknown`. See `positions-v1.md`. A phone must never fill in a place, accuracy, or battery level that it did not measure.
 - `evidence` lists hashes, types, and sizes. It leaves out file names, because they can contain personal data.
 
 ## Compact Form

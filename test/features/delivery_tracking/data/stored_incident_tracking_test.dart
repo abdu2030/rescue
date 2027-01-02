@@ -9,12 +9,14 @@ import 'package:rescue/core/persistence/device_storage.dart';
 import 'package:rescue/core/persistence/evidence_store.dart';
 import 'package:rescue/core/persistence/repositories.dart';
 import 'package:rescue/core/persistence/storage_counts.dart';
+import 'package:rescue/core/position/position.dart';
 import 'package:rescue/core/protocol/incident_payload.dart';
 import 'package:rescue/core/protocol/message_envelope.dart';
 import 'package:rescue/core/protocol/receipt_state.dart';
 import 'package:rescue/features/delivery_tracking/data/stored_incident_tracking.dart';
 import 'package:rescue/features/delivery_tracking/domain/entities/tracked_incident.dart';
 
+import '../../../support/fake_positions.dart';
 import '../../../support/memory_secure_store.dart';
 import '../../../support/signed_receipts.dart';
 
@@ -55,7 +57,7 @@ void main() {
       priority: MessagePriority.urgent,
       details: {
         'incidentType': 'flood',
-        'location': describedLocation('Low crossing'),
+        'location': const ReportedPlace(words: 'Low crossing').toJson(),
         'description': 'Water is rising',
         'peopleAffected': 2,
         'hasInjuredOrTrapped': false,
@@ -111,7 +113,7 @@ void main() {
     expect(report.typeCode, 'flood');
     expect(report.isExercise, isTrue);
     expect(report.startedAt, now.subtract(const Duration(minutes: 4)));
-    expect(report.details.place, 'Low crossing');
+    expect(report.details.place.words, 'Low crossing');
     expect(report.details.peopleAffected, 2);
     expect(report.stateAt(now), ReceiptState.queued);
     expect(report.canBeRemoved, isTrue);
@@ -148,7 +150,10 @@ void main() {
     final first = await incident();
     await tracking.correct(
       first,
-      first.details.copyWith(place: 'Roof of the school', peopleAffected: 5),
+      first.details.copyWith(
+        place: const ReportedPlace(words: 'Roof of the school'),
+        peopleAffected: 5,
+      ),
     );
     // A clock that was set back must not change the order.
     now = now.subtract(const Duration(days: 1));
@@ -161,7 +166,7 @@ void main() {
 
     final corrected = await incident();
     expect(corrected.typeCode, 'flood');
-    expect(corrected.details.place, 'Roof of the school');
+    expect(corrected.details.place.words, 'Roof of the school');
     expect(corrected.details.description, 'Water is rising');
     expect(corrected.details.peopleAffected, 6);
     expect(corrected.updates.map((update) => update.changedFields), [
@@ -171,11 +176,29 @@ void main() {
     ]);
   });
 
+  test('a position is stored with its accuracy, time, and source', () async {
+    await saveReport();
+    var report = await incident();
+    final place = report.details.place.withPosition(
+      Position(
+        addis,
+        accuracyMeters: 18,
+        capturedAt: now,
+        source: PositionSource.gps,
+      ).rounded(),
+    );
+    await tracking.correct(report, report.details.copyWith(place: place));
+    report = await incident();
+    expect(report.details.place, place);
+    expect(report.details.place.words, 'Low crossing');
+    expect(report.updates.last.changedFields, {IncidentField.place});
+  });
+
   test('knows an answer from a correction', () async {
     final queued = await storage.outbox.queue(
       payloadType: PayloadType.sosCreated,
       priority: MessagePriority.critical,
-      details: {'language': 'am', 'location': describedLocation('')},
+      details: {'language': 'am', 'location': const ReportedPlace().toJson()},
     );
     Future<void> add(Map<String, Object?> changes) =>
         storage.outbox.correct(queued.incidentId, changes: changes);
@@ -196,7 +219,7 @@ void main() {
         mobility: PersonMobility.trapped,
         peopleAffected: 7,
         isPeopleMinimum: false,
-        place: 'Behind the school',
+        place: const ReportedPlace(words: 'Behind the school'),
       ),
     );
     // A later version may have an answer that this one does not know.
@@ -367,7 +390,7 @@ void main() {
       CancellationReason.duplicate,
     );
     expect(cancelled.cancellation?.stateAt(now), ReceiptState.queued);
-    expect(cancelled.details.place, 'Low crossing');
+    expect(cancelled.details.place.words, 'Low crossing');
   });
 
   test('announces a saved and a removed report', () async {

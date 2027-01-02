@@ -5,11 +5,11 @@ import 'dart:io';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
-import 'package:rescue/core/protocol/incident_payload.dart';
 import 'package:rescue/core/persistence/device_storage.dart';
 import 'package:rescue/core/persistence/evidence_store.dart';
 import 'package:rescue/core/persistence/local_database.dart';
 import 'package:rescue/core/persistence/repositories.dart';
+import 'package:rescue/core/protocol/incident_payload.dart';
 import 'package:rescue/core/protocol/message_envelope.dart';
 import 'package:rescue/core/security/database_key.dart';
 import 'package:rescue/core/security/envelope_signing.dart';
@@ -22,6 +22,7 @@ import 'package:rescue_device/device_reading.dart';
 
 import '../../../support/damaged_database.dart';
 import '../../../support/evidence_fakes.dart';
+import '../../../support/fake_positions.dart';
 import '../../../support/memory_secure_store.dart';
 
 void main() {
@@ -242,7 +243,7 @@ void main() {
       type: IncidentType.flood,
       urgency: IncidentUrgency.high,
       description: 'ውሃ እየጨመረ ነው',
-      placeDescription: ' Behind the school ',
+      place: const ReportedPlace(words: ' Behind the school '),
       reportedAt: DateTime.utc(2026, 8, 7, 11, 30),
       peopleAffected: 4,
       hasInjuredOrTrapped: true,
@@ -339,7 +340,10 @@ void main() {
 
   test('an SOS is on disk as soon as saving completes', () async {
     final services = await open();
-    final saved = await services.sos!.save(languageCode: 'am');
+    final saved = await services.sos!.save(
+      languageCode: 'am',
+      findPlace: unknownPlace,
+    );
 
     // The first connection is still open, as if the app was killed.
     expect(await dueMessages(), isEmpty);
@@ -368,13 +372,13 @@ void main() {
 
   test('answers are added to an SOS, and safety ends it', () async {
     final sos = (await open()).sos!;
-    final saved = await sos.save(languageCode: 'am');
+    final saved = await sos.save(languageCode: 'am', findPlace: unknownPlace);
     for (final answer in const [
       WhatHappened(IncidentType.buildingCollapse),
       CanYouMove(PersonMobility.trapped),
       HowManyPeople(6, orMore: true),
       IsDangerNear(isNear: false),
-      WhereYouAre('Behind the school'),
+      WhereYouAre(ReportedPlace(words: 'Behind the school')),
     ]) {
       await sos.add(saved.incidentId, answer);
     }
@@ -414,7 +418,7 @@ void main() {
     // The folder for temporary files cannot be created.
     File(p.join(directory.path, 'temporary')).writeAsStringSync('');
     final services = await open();
-    await services.sos!.save(languageCode: 'am');
+    await services.sos!.save(languageCode: 'am', findPlace: unknownPlace);
     now = now.add(sosCancelWindow);
     expect(await dueMessages(), hasLength(1));
   });
@@ -422,7 +426,7 @@ void main() {
   test('an SOS does not wait for a battery level that never comes', () async {
     readDevice = () => Completer<DeviceReading>().future;
     final services = await open();
-    await services.sos!.save(languageCode: 'am');
+    await services.sos!.save(languageCode: 'am', findPlace: unknownPlace);
     now = now.add(sosCancelWindow);
     final message = (await dueMessages()).single;
     expect(decode(message.payloadJson), isNot(contains('batteryPercent')));

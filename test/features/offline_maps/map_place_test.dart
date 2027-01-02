@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rescue/core/position/map_point.dart';
 import 'package:rescue/features/offline_maps/offline_maps.dart';
 
 import '../../support/map_on_screen.dart';

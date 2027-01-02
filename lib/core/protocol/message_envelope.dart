@@ -1,4 +1,3 @@
-import 'unknown_time.dart';
 import 'dart:convert';
 import 'dart:math';
 
@@ -6,6 +5,7 @@ import 'package:crypto/crypto.dart';
 
 import 'canonical_json.dart';
 import 'sender_quota.dart';
+import 'unknown_time.dart';
 
 const envelopeSchemaVersion = 'rescuemesh.message-envelope.v1.1';
 
@@ -285,14 +285,11 @@ class MessageEnvelope {
   };
 
   static bool _isAfter(Object? later, Object? earlier) {
-    final (end, start) = (_time(later), _time(earlier));
+    final (end, start) = (
+      readProtocolTimestamp(later),
+      readProtocolTimestamp(earlier),
+    );
     return end != null && start != null && end.isAfter(start);
-  }
-
-  /// Null unless it is written as [protocolTimestamp] writes it.
-  static DateTime? _time(Object? value) {
-    final time = value is String ? DateTime.tryParse(value) : null;
-    return time != null && protocolTimestamp(time) == value ? time : null;
   }
 
   static bool _isAudience(Map<String, Object?> audience) =>
@@ -436,3 +433,9 @@ String protocolTimestamp(DateTime time) => DateTime.fromMillisecondsSinceEpoch(
   time.millisecondsSinceEpoch,
   isUtc: true,
 ).toIso8601String();
+
+/// Null unless it is written as [protocolTimestamp] writes it.
+DateTime? readProtocolTimestamp(Object? value) {
+  final time = value is String ? DateTime.tryParse(value) : null;
+  return time != null && protocolTimestamp(time) == value ? time : null;
+}

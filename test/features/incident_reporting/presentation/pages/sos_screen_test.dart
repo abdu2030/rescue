@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:rescue/l10n/texts.dart';
 import 'package:rescue/app/theme/rescue_theme.dart';
 import 'package:rescue/core/identifiers/short_code.dart';
 import 'package:rescue/core/protocol/incident_payload.dart';
@@ -12,8 +11,12 @@ import 'package:rescue/design_system/components/touch_pause.dart';
 import 'package:rescue/features/incident_reporting/domain/entities/sos_answer.dart';
 import 'package:rescue/features/incident_reporting/domain/incident_reporting_services.dart';
 import 'package:rescue/features/incident_reporting/presentation/pages/sos_screen.dart';
+import 'package:rescue/features/position/position.dart';
+import 'package:rescue/l10n/texts.dart';
+import 'package:rescue_device/device_reading.dart';
 
 import '../../../../support/evidence_fakes.dart';
+import '../../../../support/fake_positions.dart';
 import '../../../../support/rescue_fonts.dart';
 import '../../../../support/tracking_fakes.dart';
 
@@ -30,6 +33,8 @@ void main() {
     WidgetTester tester, {
     Future<IncidentReportingServices> Function()? openServices,
     double textScale = 1,
+    PositionTools? position,
+    PositionChoice choice = PositionChoice.exact,
   }) async {
     // A small phone.
     tester.view.physicalSize = const Size(360, 640);
@@ -49,6 +54,8 @@ void main() {
           callRow: const Text('Call row'),
           isSilent: false,
           onSilent: (_) {},
+          position: position ?? noPosition,
+          readPositionChoice: () async => choice,
           follow: followIn(tracking),
           openServices:
               openServices ??
@@ -350,13 +357,100 @@ void main() {
     expect(
       sos.answers.single,
       isA<WhereYouAre>().having(
-        (answer) => answer.place,
+        (answer) => answer.place.words,
         'place',
         'Behind the school',
       ),
     );
     expect(find.text('Added to your SOS'), findsOneWidget);
     await tester.pump(const Duration(seconds: 11));
+  });
+
+  group('the position', () {
+    final reader = FakePositionReader();
+    late PositionTools tools;
+    final opened = <SettingsPage>[];
+    setUp(() {
+      opened.clear();
+      reader
+        ..access = PositionAccess.ready
+        ..answer = null
+        ..questions = 0
+        ..last = const [];
+      tools = positionTools(
+        reader,
+        opened: opened,
+        clock: () => DateTime(2026, 8, 7, 14, 18),
+      );
+    });
+
+    testWidgets('says what others will read, and since when', (tester) async {
+      reader.last = [measured(age: const Duration(minutes: 9))];
+      await openScreen(tester, position: tools);
+      expect(find.text('Your SOS says where you are'), findsOneWidget);
+      expect(
+        find.textContaining('Within about 18 m. 9 min ago (2:09\u00a0PM)'),
+        findsOneWidget,
+      );
+      // The first question is still on the screen of a small phone.
+      await pause(tester);
+      expect(find.text('What happened?').hitTestable(), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('is not told while it is not stored', (tester) async {
+      await openScreen(tester, position: tools);
+      sos.failAnswers = true;
+      reader.find(measured());
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Your SOS says where you are'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('asks for the permission only after a press', (tester) async {
+      reader
+        ..access = PositionAccess.needsPermission
+        ..answer = PositionAccess.ready;
+      await openScreen(tester, position: tools);
+      expect(find.text('SOS saved on this phone'), findsOneWidget);
+      expect(reader.questions, 0);
+      await pause(tester);
+      expect(find.text('Allow it').hitTestable(), findsOneWidget);
+      await answer(tester, 'Allow it');
+      await tester.pump();
+      expect((reader.questions, reader.listeners), (1, 1));
+      reader.find(measured());
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Your SOS says where you are'), findsOneWidget);
+      expect(sos.answers, hasLength(1));
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('leads to the settings of the phone', (tester) async {
+      reader.access = PositionAccess.off;
+      await openScreen(tester, position: tools);
+      await answer(tester, 'Open location settings');
+      expect(opened, [SettingsPage.position]);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('can be added later by somebody who gives none', (
+      tester,
+    ) async {
+      reader.last = [measured()];
+      await openScreen(tester, position: tools, choice: PositionChoice.none);
+      expect(find.text('Your SOS gives no position'), findsOneWidget);
+      await skipAll(tester);
+      await pause(tester);
+      expect(sos.answers, isEmpty);
+      await answer(tester, 'Where I am, about 500\u00a0m');
+      await tester.pump();
+      final told = sos.answers.single as WhereYouAre;
+      expect(told.place.position!.isRounded, isTrue);
+      await tester.pumpWidget(const SizedBox());
+    });
   });
 
   testWidgets('says when an answer was not saved, and tries again in order', (

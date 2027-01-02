@@ -32,9 +32,14 @@ class DrawnMapState extends State<DrawnMap> implements MapHand {
     });
   }
 
+  /// True while the map of a test does not move by itself.
+  bool isSlow = false;
+
   @override
   Future<void> moveTo(MapCamera camera) async {
-    if (!mounted) return;
+    // Android answers later, when the map stands still again.
+    await null;
+    if (!mounted || isSlow) return;
     setState(() => this.camera = camera);
     widget.follower.onMoved(camera);
   }

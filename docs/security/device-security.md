@@ -65,6 +65,7 @@ The server signs the receipts of the coordination centre with an Ed25519 key of 
 ## Settings Of The App
 
 - The choices for the display and the side of the SOS key are kept in platform secure storage too, under `rescuemesh.settings.display` and `rescuemesh.settings.hand`. They are not secret, but they need no second kind of storage there.
+- `rescuemesh.settings.sosPosition` says what an SOS tells about the position: `exact`, `roughly`, or `none`. An SOS waits for it, so that nobody who chose `none` gives a position because the phone was slow. The app never stores a position there.
 - If they cannot be read, the app starts light and with the key on the right. If a choice cannot be kept, it holds until the app closes, and the menu says so. An SOS never waits for them.
 
 ## Accounts and Registration

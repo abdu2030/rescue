@@ -1,5 +1,5 @@
+import '../../../core/position/map_point.dart';
 import '../domain/map_place.dart';
-import '../domain/map_point.dart';
 
 /// Invented places for development, to see all kinds without a server.
 List<MapPlace> examplePlaces(DateTime now) => [

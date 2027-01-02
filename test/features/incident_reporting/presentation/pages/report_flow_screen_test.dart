@@ -1,20 +1,23 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rescue/l10n/report_travel.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:rescue/core/identifiers/short_code.dart';
+import 'package:rescue/core/position/position.dart';
 import 'package:rescue/core/protocol/incident_payload.dart';
 import 'package:rescue/core/protocol/receipt_state.dart';
-import 'package:rescue/design_system/components/touch_pause.dart';
-import 'package:rescue/l10n/texts.dart';
-import 'package:rescue/core/identifiers/short_code.dart';
 import 'package:rescue/design_system/components/sos_key.dart';
-import 'package:rescue/features/incident_reporting/domain/entities/saved_incident.dart';
+import 'package:rescue/design_system/components/touch_pause.dart';
 import 'package:rescue/features/incident_reporting/domain/entities/evidence_policy.dart';
 import 'package:rescue/features/incident_reporting/domain/entities/incident_report_draft.dart';
+import 'package:rescue/features/incident_reporting/domain/entities/saved_incident.dart';
 import 'package:rescue/features/incident_reporting/domain/incident_reporting_services.dart';
 import 'package:rescue/features/incident_reporting/presentation/pages/offline_confirmation_screen.dart';
 import 'package:rescue/features/incident_reporting/presentation/pages/report_flow_screen.dart';
+import 'package:rescue/features/position/position.dart';
+import 'package:rescue/l10n/report_travel.dart';
+import 'package:rescue/l10n/texts.dart';
 
 import '../../../../support/evidence_fakes.dart';
+import '../../../../support/fake_positions.dart';
 import '../../../../support/sos_presses.dart';
 import '../../../../support/tracking_fakes.dart';
 
@@ -38,6 +41,7 @@ void main() {
     WidgetTester tester, {
     bool withEvidence = true,
     String? draftId,
+    PositionTools? position,
     IncidentType? type,
   }) async {
     // Tall enough to build every row.
@@ -58,6 +62,7 @@ void main() {
                   type: type,
                   clock: () => now,
                   follow: followIn(tracking),
+                  position: position ?? noPosition,
                   openServices: () async => IncidentReportingServices(
                     drafts: drafts,
                     evidence: withEvidence
@@ -109,7 +114,7 @@ void main() {
     expect(find.byType(OfflineConfirmationScreen), findsOneWidget);
     final report = drafts.completed.single;
     expect(report.type, IncidentType.flood);
-    expect(report.placeDescription, isEmpty);
+    expect(report.place.words, isEmpty);
     expect(report.urgency, isNull);
     expect(report.peopleAffected, isNull);
     expect(report.hasInjuredOrTrapped, isNull);
@@ -131,6 +136,92 @@ void main() {
     expect(find.text('Fire'), findsOneWidget);
     expect(find.text('Behind the school'), findsOneWidget);
     expect(find.text('Where is it?'), findsNothing);
+  });
+
+  group('the position', () {
+    late FakePositionReader reader;
+    setUp(() => reader = FakePositionReader());
+    PositionTools tools({Position? pin}) =>
+        positionTools(reader, pin: pin, clock: () => now);
+
+    testWidgets('goes into the report with its accuracy and time', (
+      tester,
+    ) async {
+      reader.last = [measured(age: const Duration(minutes: 4))];
+      await open(tester, type: IncidentType.fire, position: tools());
+      expect((reader.listeners, reader.questions), (0, 0));
+      await tap(tester, 'Where I am, exactly');
+      expect(
+        find.text('Within about 18 m. 4 min ago (2:14\u00a0PM)'),
+        findsOneWidget,
+      );
+      await tap(tester, 'Continue');
+      expect(
+        find.textContaining('Within about 18 m. 4 min ago (2:14\u00a0PM)'),
+        findsOneWidget,
+      );
+      await tap(tester, 'Save report');
+      final position = drafts.completed.single.place.position!;
+      expect(position.accuracyMeters, 18);
+      expect(position.capturedAt, now.subtract(const Duration(minutes: 4)));
+      expect(reader.listeners, 0);
+    });
+
+    testWidgets('never stops somebody who wants to go on', (tester) async {
+      await open(tester, type: IncidentType.fire, position: tools());
+      await tap(tester, 'Where I am, exactly');
+      expect(reader.listeners, 1);
+      await tap(tester, 'Continue');
+      expect(find.text('Ready to save'), findsOneWidget);
+
+      // It still arrives while the person looks at the report.
+      reader.find(measured(accuracy: 12));
+      await tester.pumpAndSettle();
+      await tap(tester, 'Save report');
+      expect(drafts.completed.single.place.position!.accuracyMeters, 12);
+      expect(reader.listeners, 0);
+    });
+
+    testWidgets('stays away when the person wants that', (tester) async {
+      reader.last = [measured()];
+      await open(tester, type: IncidentType.fire, position: tools());
+      await tap(tester, 'Where I am, exactly');
+      await tap(tester, 'No position');
+      await tap(tester, 'Continue');
+      await tap(tester, 'Save report');
+      expect(
+        drafts.completed.single.place,
+        const ReportedPlace(isWithheld: true),
+      );
+    });
+
+    testWidgets('can be a point on the map', (tester) async {
+      final pin = pinAt(addis, at: now);
+      await open(
+        tester,
+        type: IncidentType.fire,
+        position: tools(pin: pin),
+      );
+      await tap(tester, 'A point on the map');
+      await tap(tester, 'Continue');
+      await tap(tester, 'Save report');
+      expect(drafts.completed.single.place.position, pin);
+    });
+
+    testWidgets('of an unfinished report is still there', (tester) async {
+      final pin = pinAt(addis, at: now);
+      final draft = IncidentReportDraft(
+        type: IncidentType.fire,
+        place: ReportedPlace(words: 'At the gate', position: pin),
+      );
+      final again = IncidentReportDraft.fromJson(draft.toJson());
+      expect(again.place, draft.place);
+      drafts.saveDraft(again);
+      await open(tester, draftId: draft.draftId, position: tools());
+      expect(find.textContaining('At the gate'), findsOneWidget);
+      expect(find.textContaining('Within about 20 m'), findsOneWidget);
+      expect(reader.listeners, 0);
+    });
   });
 
   testWidgets('the second of two quick taps does not save', (tester) async {

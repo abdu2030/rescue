@@ -2,11 +2,11 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/position/map_point.dart';
 import '../../../../design_system/components/labelled_field.dart';
 import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../l10n/texts.dart';
-import '../../domain/map_point.dart';
 import '../../domain/point_text.dart';
 import '../map_tools.dart';
 import 'point_page.dart';

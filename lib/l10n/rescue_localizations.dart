@@ -820,7 +820,7 @@ abstract class RescueLocalizations {
   /// SOS, below the field for the place
   ///
   /// In en, this message translates to:
-  /// **'This version cannot read the position of your phone.'**
+  /// **'Words help when the position is not exact.'**
   String get sosPlaceHelp;
 
   /// Saves the place in the SOS
@@ -834,6 +834,24 @@ abstract class RescueLocalizations {
   /// In en, this message translates to:
   /// **'Added to your SOS'**
   String get sosPlaceAdded;
+
+  /// SOS page. The position below is saved in the SOS. It does not say that anybody has received it.
+  ///
+  /// In en, this message translates to:
+  /// **'Your SOS says where you are'**
+  String get sosPositionTold;
+
+  /// SOS page. The person chose that before.
+  ///
+  /// In en, this message translates to:
+  /// **'Your SOS gives no position'**
+  String get sosPositionNone;
+
+  /// SOS page. Explains "Your SOS gives no position".
+  ///
+  /// In en, this message translates to:
+  /// **'You can still add one after the questions.'**
+  String get sosPositionNoneNote;
 
   /// SOS, above the answers of the person
   ///
@@ -940,12 +958,6 @@ abstract class RescueLocalizations {
   /// Steps of a new report
   ///
   /// In en, this message translates to:
-  /// **'This version cannot read the position of your phone. Describe the place so that people can find it.'**
-  String get placeNoPositionNote;
-
-  /// Steps of a new report
-  ///
-  /// In en, this message translates to:
   /// **'Place or landmark'**
   String get placeLabel;
 
@@ -960,6 +972,180 @@ abstract class RescueLocalizations {
   /// In en, this message translates to:
   /// **'I do not know where'**
   String get placeDoNotKnow;
+
+  /// Page on which somebody says where an emergency is. Below the field for their own words.
+  ///
+  /// In en, this message translates to:
+  /// **'Words also help, for example the floor or a shop nearby.'**
+  String get placeWordsNote;
+
+  /// Part of an SOS, a report, or the map in which somebody says where they are. One of four buttons. The phone measures its position as well as it can.
+  ///
+  /// In en, this message translates to:
+  /// **'Where I am, exactly'**
+  String get positionExact;
+
+  /// Part of an SOS, a report, or the map in which somebody says where they are. One of four buttons. The phone gives only the area, not the exact position.
+  ///
+  /// In en, this message translates to:
+  /// **'Where I am, about 500 m'**
+  String get positionRoughly;
+
+  /// Part of an SOS, a report, or the map in which somebody says where they are. One of four buttons. It opens a map. Also the title of a position that somebody chose there.
+  ///
+  /// In en, this message translates to:
+  /// **'A point on the map'**
+  String get positionPin;
+
+  /// Part of an SOS, a report, or the map in which somebody says where they are. One of four buttons. The person does not want to give a position.
+  ///
+  /// In en, this message translates to:
+  /// **'No position'**
+  String get positionNone;
+
+  /// Part of an SOS, a report, or the map in which somebody says where they are. Below the four buttons, before one of them was pressed.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone measures only after you choose.'**
+  String get positionHint;
+
+  /// Part of an SOS, a report, or the map in which somebody says where they are. Title of a position that the phone measured.
+  ///
+  /// In en, this message translates to:
+  /// **'Your position'**
+  String get positionYours;
+
+  /// How exact a position is: the person is not further away from it than this.
+  ///
+  /// In en, this message translates to:
+  /// **'Within about {distance}'**
+  String positionWithin(String distance);
+
+  /// Part of an SOS, a report, or the map in which somebody says where they are. A short message about the position of the phone. The phone is measuring.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding your position…'**
+  String get positionSearching;
+
+  /// Part of an SOS, a report, or the map in which somebody says where they are. A short message about the position of the phone. Explains "Finding your position…".
+  ///
+  /// In en, this message translates to:
+  /// **'It is faster outside or at a window.'**
+  String get positionSearchingNote;
+
+  /// Part of an SOS, a report, or the map in which somebody says where they are. A short message about the position of the phone. There is a position already, and the phone goes on measuring for a moment.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone still makes it more exact.'**
+  String get positionBetter;
+
+  /// Part of an SOS, a report, or the map in which somebody says where they are. A button. The phone measures its position once more.
+  ///
+  /// In en, this message translates to:
+  /// **'Measure again'**
+  String get positionAgain;
+
+  /// Part of an SOS, a report, or the map in which somebody says where they are. A short message about the position of the phone. It measured for a minute.
+  ///
+  /// In en, this message translates to:
+  /// **'The phone did not find your position'**
+  String get positionNotFound;
+
+  /// Part of an SOS, a report, or the map in which somebody says where they are. A short message about the position of the phone. Explains "The phone did not find your position".
+  ///
+  /// In en, this message translates to:
+  /// **'Try again outside, or describe the place.'**
+  String get positionNotFoundNote;
+
+  /// Part of an SOS, a report, or the map in which somebody says where they are. A short message about the position of the phone. Android has to ask the person for the permission.
+  ///
+  /// In en, this message translates to:
+  /// **'The app may not find your position yet'**
+  String get positionNotAllowed;
+
+  /// Part of an SOS, a report, or the map in which somebody says where they are. A short message about the position of the phone. Explains "The app may not find your position yet".
+  ///
+  /// In en, this message translates to:
+  /// **'Android asks you first.'**
+  String get positionNotAllowedNote;
+
+  /// Part of an SOS, a report, or the map in which somebody says where they are. A button. Android then asks whether the app may find the position.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow it'**
+  String get positionAllow;
+
+  /// Part of an SOS, a report, or the map in which somebody says where they are. A short message about the position of the phone. The person said no before, and Android does not ask again.
+  ///
+  /// In en, this message translates to:
+  /// **'Android does not let the app find your position'**
+  String get positionBlocked;
+
+  /// Part of an SOS, a report, or the map in which somebody says where they are. A short message about the position of the phone. Explains "Android does not let the app find your position".
+  ///
+  /// In en, this message translates to:
+  /// **'You can change that in the settings of the phone.'**
+  String get positionBlockedNote;
+
+  /// Part of an SOS, a report, or the map in which somebody says where they are. A short message about the position of the phone. The name of the switch in the settings of Android is "Location".
+  ///
+  /// In en, this message translates to:
+  /// **'Location is off on this phone'**
+  String get positionOff;
+
+  /// Part of an SOS, a report, or the map in which somebody says where they are. A short message about the position of the phone. Explains "Location is off on this phone".
+  ///
+  /// In en, this message translates to:
+  /// **'Turn it on, so that the phone can find itself.'**
+  String get positionOffNote;
+
+  /// Part of an SOS, a report, or the map in which somebody says where they are. A button. It opens the page of the phone settings with the switch "Location".
+  ///
+  /// In en, this message translates to:
+  /// **'Open location settings'**
+  String get positionOpenSettings;
+
+  /// Part of an SOS, a report, or the map in which somebody says where they are. A short message about the position of the phone. It has nothing that can measure it.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone cannot measure its position'**
+  String get positionMissing;
+
+  /// Part of an SOS, a report, or the map in which somebody says where they are. A short message about the position of the phone. Explains "This phone cannot measure its position".
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a point on the map, or describe the place.'**
+  String get positionMissingNote;
+
+  /// Part of an SOS, a report, or the map in which somebody says where they are. A short message about the position of the phone. "Precise" is the word that Android uses in its question.
+  ///
+  /// In en, this message translates to:
+  /// **'Android gives this app only a rough position. Allow “Precise” for a better one.'**
+  String get positionOnlyRough;
+
+  /// Part of an SOS, a report, or the map in which somebody says where they are. A short message about the position of the phone. The person chose to give no position.
+  ///
+  /// In en, this message translates to:
+  /// **'Describe the place, so that people can find it.'**
+  String get positionNoneNote;
+
+  /// Where a position comes from.
+  ///
+  /// In en, this message translates to:
+  /// **'Measured with satellites'**
+  String get positionFromGps;
+
+  /// Where a position comes from: from phone masts and Wi-Fi.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated from networks nearby'**
+  String get positionFromNetwork;
+
+  /// Where a position comes from.
+  ///
+  /// In en, this message translates to:
+  /// **'Chosen on the map'**
+  String get positionFromPin;
 
   /// Steps of a new report
   ///
@@ -2395,6 +2581,18 @@ abstract class RescueLocalizations {
   /// **'Can you record a voice note?'**
   String get readinessMicrophone;
 
+  /// Check of the phone. A question with yes or no.
+  ///
+  /// In en, this message translates to:
+  /// **'Can an SOS say where you are?'**
+  String get readinessPosition;
+
+  /// Check of the phone. Explains a yes to "Can an SOS say where you are?".
+  ///
+  /// In en, this message translates to:
+  /// **'The app may find your position for it.'**
+  String get positionYes;
+
   /// Check of the phone. Each question has the answer yes or no
   ///
   /// In en, this message translates to:
@@ -3070,7 +3268,7 @@ abstract class RescueLocalizations {
   /// Use the word that Android shows in this language for Precise
   ///
   /// In en, this message translates to:
-  /// **'RescueMesh does not use it to find out where you are. If Android offers “Precise”, choose it.'**
+  /// **'The search does not use it to find out where you are. If Android offers “Precise”, choose it.'**
   String get nearbyLocationNote;
 
   /// Page about phones nearby. It explains the question of Android before Android asks
@@ -3484,8 +3682,50 @@ abstract class RescueLocalizations {
   /// Explains "Your position".
   ///
   /// In en, this message translates to:
-  /// **'This app does not measure where you are. A mark on the map is gone when the app closes.'**
+  /// **'The phone measures it only when you ask for it, or after an SOS. It stops by itself.'**
   String get privacyPositionNote;
+
+  /// Page with the choice how exactly an SOS says where the person is. Its title.
+  ///
+  /// In en, this message translates to:
+  /// **'Position in an SOS'**
+  String get sosPositionTitle;
+
+  /// Page "Position in an SOS". Above the choices.
+  ///
+  /// In en, this message translates to:
+  /// **'Your position helps people to find you. Choose now what an SOS says about it.'**
+  String get sosPositionIntro;
+
+  /// Page "Position in an SOS". A choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Exactly where I am'**
+  String get sosPositionExact;
+
+  /// Page "Position in an SOS". A choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the area, about 500 m'**
+  String get sosPositionRoughly;
+
+  /// Page "Position in an SOS". A choice: the SOS says nothing about the position.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing'**
+  String get sosPositionNever;
+
+  /// Page "Position in an SOS". Below the choices.
+  ///
+  /// In en, this message translates to:
+  /// **'An SOS first takes the last place that the phone knows. Then the phone measures for up to two minutes, while the app is open.'**
+  String get sosPositionHow;
+
+  /// Page about what the phone keeps. The current choice on the page "Position in an SOS".
+  ///
+  /// In en, this message translates to:
+  /// **'In an SOS: {choice}'**
+  String sosPositionNow(String choice);
 
   /// Title above how long things are kept.
   ///
@@ -5107,6 +5347,12 @@ abstract class RescueLocalizations {
   /// **'Mark where you are. Then you see the nearest safe place.'**
   String get mapMarkNote;
 
+  /// Map. How exactly the phone knows where the person is, and since when.
+  ///
+  /// In en, this message translates to:
+  /// **'Your place on the map: {how}'**
+  String mapYourPlace(String how);
+
   /// Page with the map. Above the place, below the map.
   ///
   /// In en, this message translates to:
@@ -5383,23 +5629,23 @@ abstract class RescueLocalizations {
   /// **'Share where I am'**
   String get mapShareHere;
 
+  /// First line of a text that somebody sends, above the numbers of the place.
+  ///
+  /// In en, this message translates to:
+  /// **'I was here at {time}'**
+  String mapSharedHere(String time);
+
+  /// First line of a text that somebody sends, above the numbers of the place. When it is only roughly known where they were.
+  ///
+  /// In en, this message translates to:
+  /// **'I was here at {time}, within about {distance}'**
+  String mapSharedHereRoughly(String time, String distance);
+
   /// Below the button for sharing a place.
   ///
   /// In en, this message translates to:
   /// **'Works without internet. The text opens the same point on another phone.'**
   String get mapShareNote;
-
-  /// First line of a text that somebody sends, above the numbers of the place.
-  ///
-  /// In en, this message translates to:
-  /// **'I am here'**
-  String get mapSharedHere;
-
-  /// First line of a text that somebody sends, above the numbers of the place. When they marked only roughly where they are.
-  ///
-  /// In en, this message translates to:
-  /// **'I am here, within about {distance}'**
-  String mapSharedHereRoughly(String distance);
 
   /// Page or row about a place on the map. Above the distance and the direction.
   ///
@@ -5478,6 +5724,12 @@ abstract class RescueLocalizations {
   /// In en, this message translates to:
   /// **'Move the map until the cross is on the right point.'**
   String get pinHow;
+
+  /// Page on which somebody chooses a point on the map. A button. The phone measures its position, and the map goes there.
+  ///
+  /// In en, this message translates to:
+  /// **'Find my position'**
+  String get pinFind;
 
   /// Page on which somebody chooses a point on the map. Below the map. It depends on how large the map is shown.
   ///
@@ -5562,12 +5814,6 @@ abstract class RescueLocalizations {
   /// In en, this message translates to:
   /// **'Point on the map'**
   String get questionPosition;
-
-  /// Page about an emergency. A point on the map, as numbers.
-  ///
-  /// In en, this message translates to:
-  /// **'{numbers}, exact to about {distance}'**
-  String answerPosition(String numbers, String distance);
 
   /// Page about an emergency. A button that opens the map.
   ///

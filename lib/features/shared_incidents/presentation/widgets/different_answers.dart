@@ -34,7 +34,7 @@ class DifferentAnswers extends StatelessWidget {
     final cards = [
       for (final answer in answers)
         _Card(
-          value: answerText(texts, question, answer.value),
+          value: answerText(context, question, answer.value, controller.now),
           writers: writersText(
             context,
             answer,

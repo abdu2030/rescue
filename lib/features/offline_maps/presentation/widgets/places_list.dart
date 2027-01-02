@@ -77,9 +77,12 @@ class PlacesList extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: RescueSpace.s,
           children: [
-            MarkButton(tools: tools),
-            if (controller.here case final here?)
+            if (controller.here case final here?) ...[
+              HereLine(here, now: controller.now),
+              MarkButton(tools: tools),
               ShareHereButton(here, tools: tools),
+            ] else
+              MarkButton(tools: tools),
             OutlinedButton.icon(
               onPressed: () => findPoint(tools),
               icon: const Icon(RescueIcons.pin),

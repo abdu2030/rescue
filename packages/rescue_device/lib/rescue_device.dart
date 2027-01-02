@@ -5,13 +5,14 @@ import 'device_reading.dart';
 export 'device_reading.dart';
 
 /// The only place where the app talks to Android about the phone itself.
-class RescueDevice {
+class RescueDevice implements PositionReader {
   const RescueDevice();
 
   static const _channel = MethodChannel('org.rescuemesh.device');
   static const _internet = EventChannel('org.rescuemesh.device/internet');
   static const _compass = EventChannel('org.rescuemesh.device/compass');
   static const _links = EventChannel('org.rescuemesh.device/links');
+  static const _positions = EventChannel('org.rescuemesh.device/positions');
 
   /// Never throws. What cannot be read stays null.
   Future<DeviceReading> read() async {
@@ -31,6 +32,7 @@ class RescueDevice {
       internet: InternetAccess.values.asNameMap()[values['internet']],
       isMetered: values['isMetered'] as bool?,
       canRecordSound: values['canRecordSound'] as bool?,
+      position: _access(values['position']),
       appVersion: values['appVersion'] as String?,
       systemVersion: values['systemVersion'] as String?,
       model: values['model'] as String?,
@@ -59,6 +61,60 @@ class RescueDevice {
           _ => throw FormatException('Not a heading', event),
         },
       );
+
+  @override
+  Future<PositionAccess> positionAccess() => _positionAccess('positionAccess');
+
+  @override
+  Future<PositionAccess> askForPosition() => _positionAccess('askForPosition');
+
+  Future<PositionAccess> _positionAccess(String method) async {
+    try {
+      return _access(await _channel.invokeMethod<String>(method)) ??
+          PositionAccess.missing;
+    } on PlatformException {
+      return PositionAccess.missing;
+    } on MissingPluginException {
+      return PositionAccess.missing;
+    }
+  }
+
+  static PositionAccess? _access(Object? name) =>
+      PositionAccess.values.asNameMap()[name];
+
+  @override
+  Future<List<MeasuredPosition>> lastPositions() async {
+    try {
+      final known = await _channel.invokeListMethod<Object?>('lastPositions');
+      return [...?known?.map(_measured)];
+    } on PlatformException {
+      return const [];
+    } on MissingPluginException {
+      return const [];
+    }
+  }
+
+  @override
+  Stream<MeasuredPosition> get positions =>
+      _positions.receiveBroadcastStream().map(_measured);
+
+  static MeasuredPosition _measured(Object? event) => switch (event) {
+    {
+      'latitude': final double latitude,
+      'longitude': final double longitude,
+      'accuracyMeters': final double accuracyMeters,
+      'ageMilliseconds': final int age,
+      'isSatellite': final bool isSatellite,
+    } =>
+      (
+        latitude: latitude,
+        longitude: longitude,
+        accuracyMeters: accuracyMeters,
+        age: Duration(milliseconds: age),
+        isSatellite: isSatellite,
+      ),
+    _ => throw FormatException('Not a position', event),
+  };
 
   /// The `geo:` links with which another app opened this one. Only one can listen.
   Stream<String> get placeLinks => _links.receiveBroadcastStream().cast();

@@ -7,6 +7,7 @@ import '../../../../design_system/components/sign_row.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
+import '../../../../l10n/position_text.dart';
 import '../../../../l10n/texts.dart';
 import '../../../../l10n/time_text.dart';
 import '../../domain/entities/evidence_attachment.dart';
@@ -22,6 +23,7 @@ class ReviewStep extends StatelessWidget {
     required this.draft,
     required this.attachments,
     required this.isUnfinished,
+    required this.isFindingPosition,
     required this.now,
     required this.onQuestion,
     required this.onVisibility,
@@ -36,6 +38,7 @@ class ReviewStep extends StatelessWidget {
 
   /// The person began this report earlier.
   final bool isUnfinished;
+  final bool isFindingPosition;
   final DateTime now;
   final ValueChanged<ReportQuestion> onQuestion;
   final VoidCallback onVisibility;
@@ -60,11 +63,17 @@ class ReviewStep extends StatelessWidget {
               ? RescueTone.forIncident(draft.type?.name)
               : RescueTone.info,
           title: answer ?? reportQuestionText(texts, question),
-          details: [
-            if (question == ReportQuestion.files)
+          details: switch (question) {
+            ReportQuestion.place => [
+              ...placeLines(context, draft.place, now).skip(1),
+              if (isFindingPosition) texts.positionSearching,
+            ],
+            ReportQuestion.files => [
               for (final attachment in attachments)
                 evidenceSummary(texts, attachment),
-          ],
+            ],
+            _ => const [],
+          },
           onTap: () => onQuestion(question),
         ),
       );

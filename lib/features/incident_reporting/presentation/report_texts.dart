@@ -27,5 +27,5 @@ String answerText(RescueLocalizations texts, SosAnswer answer) =>
       HowManyPeople(:final count) => '$count',
       IsDangerNear(isNear: true) => texts.yes,
       IsDangerNear() => texts.no,
-      WhereYouAre(:final place) => place,
+      WhereYouAre(:final place) => place.words.trim(),
     };

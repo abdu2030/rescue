@@ -4,7 +4,17 @@ import '../../../../core/device/supply_level.dart';
 import '../../../../core/protocol/incident_payload.dart';
 import '../../../../core/protocol/receipt_state.dart';
 
-enum ReadinessTopic { saving, space, battery, waiting, internet, microphone }
+enum ReadinessTopic {
+  saving,
+  space,
+  battery,
+  waiting,
+  internet,
+
+  /// Whether an SOS can say where the person is.
+  position,
+  microphone,
+}
 
 /// The answer to one question. [isReady] is null when the phone does not say.
 typedef ReadinessCheck = ({ReadinessTopic topic, bool? isReady});
@@ -56,6 +66,13 @@ class PhoneStatus {
       topic: ReadinessTopic.internet,
       isReady: switch (device.internet) {
         final internet? => internet == InternetAccess.working,
+        null => null,
+      },
+    ),
+    (
+      topic: ReadinessTopic.position,
+      isReady: switch (device.position) {
+        final access? => access == PositionAccess.ready,
         null => null,
       },
     ),

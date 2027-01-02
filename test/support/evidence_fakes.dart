@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:rescue/core/protocol/incident_payload.dart';
 import 'package:rescue/features/incident_reporting/domain/entities/evidence_attachment.dart';
 import 'package:rescue/features/incident_reporting/domain/entities/evidence_policy.dart';
 import 'package:rescue/features/incident_reporting/domain/entities/incident_report_draft.dart';
@@ -66,6 +67,9 @@ class FakeSosOutbox implements SosOutbox {
   /// True once the SOS was handed to another phone.
   bool wasPassedOn = false;
   final List<String> saved = [];
+
+  /// What each SOS says about its place.
+  final List<ReportedPlace> places = [];
   final List<String> cancelled = [];
   final List<String> released = [];
 
@@ -76,10 +80,24 @@ class FakeSosOutbox implements SosOutbox {
   final List<String> ended = [];
 
   @override
-  Future<SavedIncident> save({required String languageCode}) async {
+  Future<SavedIncident> save({
+    required String languageCode,
+    required Future<ReportedPlace> Function() findPlace,
+  }) async {
     if (failWrites) throw StateError('write failed');
     saved.add('inc_sos_${saved.length + 1}');
-    return _savedIncident(saved.last, wait: sosCancelWindow);
+    // As the real one: no SOS waits for an Android that does not answer.
+    places.add(
+      await findPlace().timeout(
+        const Duration(milliseconds: 300),
+        onTimeout: () => const ReportedPlace(),
+      ),
+    );
+    return _savedIncident(
+      saved.last,
+      wait: sosCancelWindow,
+      place: places.last,
+    );
   }
 
   @override
@@ -109,12 +127,17 @@ class FakeSosOutbox implements SosOutbox {
   }
 }
 
-SavedIncident _savedIncident(String id, {Duration wait = Duration.zero}) {
+SavedIncident _savedIncident(
+  String id, {
+  Duration wait = Duration.zero,
+  ReportedPlace place = const ReportedPlace(),
+}) {
   return SavedIncident(
     incidentId: id,
     waitsFor: wait,
     isExercise: true,
     batteryPercent: 37,
+    place: place,
   );
 }
 

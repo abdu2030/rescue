@@ -457,14 +457,23 @@ class RescueLocalizationsEn extends RescueLocalizations {
   String get sosWhere => 'Where are you?';
 
   @override
-  String get sosPlaceHelp =>
-      'This version cannot read the position of your phone.';
+  String get sosPlaceHelp => 'Words help when the position is not exact.';
 
   @override
   String get sosPlaceAdd => 'Add to my SOS';
 
   @override
   String get sosPlaceAdded => 'Added to your SOS';
+
+  @override
+  String get sosPositionTold => 'Your SOS says where you are';
+
+  @override
+  String get sosPositionNone => 'Your SOS gives no position';
+
+  @override
+  String get sosPositionNoneNote =>
+      'You can still add one after the questions.';
 
   @override
   String get sosSays => 'What your SOS says';
@@ -533,10 +542,6 @@ class RescueLocalizationsEn extends RescueLocalizations {
   String get placeHeading => 'Where is it?';
 
   @override
-  String get placeNoPositionNote =>
-      'This version cannot read the position of your phone. Describe the place so that people can find it.';
-
-  @override
   String get placeLabel => 'Place or landmark';
 
   @override
@@ -544,6 +549,103 @@ class RescueLocalizationsEn extends RescueLocalizations {
 
   @override
   String get placeDoNotKnow => 'I do not know where';
+
+  @override
+  String get placeWordsNote =>
+      'Words also help, for example the floor or a shop nearby.';
+
+  @override
+  String get positionExact => 'Where I am, exactly';
+
+  @override
+  String get positionRoughly => 'Where I am, about 500 m';
+
+  @override
+  String get positionPin => 'A point on the map';
+
+  @override
+  String get positionNone => 'No position';
+
+  @override
+  String get positionHint => 'The phone measures only after you choose.';
+
+  @override
+  String get positionYours => 'Your position';
+
+  @override
+  String positionWithin(String distance) {
+    return 'Within about $distance';
+  }
+
+  @override
+  String get positionSearching => 'Finding your position…';
+
+  @override
+  String get positionSearchingNote => 'It is faster outside or at a window.';
+
+  @override
+  String get positionBetter => 'The phone still makes it more exact.';
+
+  @override
+  String get positionAgain => 'Measure again';
+
+  @override
+  String get positionNotFound => 'The phone did not find your position';
+
+  @override
+  String get positionNotFoundNote =>
+      'Try again outside, or describe the place.';
+
+  @override
+  String get positionNotAllowed => 'The app may not find your position yet';
+
+  @override
+  String get positionNotAllowedNote => 'Android asks you first.';
+
+  @override
+  String get positionAllow => 'Allow it';
+
+  @override
+  String get positionBlocked =>
+      'Android does not let the app find your position';
+
+  @override
+  String get positionBlockedNote =>
+      'You can change that in the settings of the phone.';
+
+  @override
+  String get positionOff => 'Location is off on this phone';
+
+  @override
+  String get positionOffNote =>
+      'Turn it on, so that the phone can find itself.';
+
+  @override
+  String get positionOpenSettings => 'Open location settings';
+
+  @override
+  String get positionMissing => 'This phone cannot measure its position';
+
+  @override
+  String get positionMissingNote =>
+      'Choose a point on the map, or describe the place.';
+
+  @override
+  String get positionOnlyRough =>
+      'Android gives this app only a rough position. Allow “Precise” for a better one.';
+
+  @override
+  String get positionNoneNote =>
+      'Describe the place, so that people can find it.';
+
+  @override
+  String get positionFromGps => 'Measured with satellites';
+
+  @override
+  String get positionFromNetwork => 'Estimated from networks nearby';
+
+  @override
+  String get positionFromPin => 'Chosen on the map';
 
   @override
   String get detailsDescription => 'In your own words';
@@ -1478,6 +1580,12 @@ class RescueLocalizationsEn extends RescueLocalizations {
   String get readinessMicrophone => 'Can you record a voice note?';
 
   @override
+  String get readinessPosition => 'Can an SOS say where you are?';
+
+  @override
+  String get positionYes => 'The app may find your position for it.';
+
+  @override
   String get fixSpace => 'Free up space';
 
   @override
@@ -1929,7 +2037,7 @@ class RescueLocalizationsEn extends RescueLocalizations {
 
   @override
   String get nearbyLocationNote =>
-      'RescueMesh does not use it to find out where you are. If Android offers “Precise”, choose it.';
+      'The search does not use it to find out where you are. If Android offers “Precise”, choose it.';
 
   @override
   String get nearbyStays => 'Reports stay on this phone';
@@ -2161,7 +2269,32 @@ class RescueLocalizationsEn extends RescueLocalizations {
 
   @override
   String get privacyPositionNote =>
-      'This app does not measure where you are. A mark on the map is gone when the app closes.';
+      'The phone measures it only when you ask for it, or after an SOS. It stops by itself.';
+
+  @override
+  String get sosPositionTitle => 'Position in an SOS';
+
+  @override
+  String get sosPositionIntro =>
+      'Your position helps people to find you. Choose now what an SOS says about it.';
+
+  @override
+  String get sosPositionExact => 'Exactly where I am';
+
+  @override
+  String get sosPositionRoughly => 'Only the area, about 500 m';
+
+  @override
+  String get sosPositionNever => 'Nothing';
+
+  @override
+  String get sosPositionHow =>
+      'An SOS first takes the last place that the phone knows. Then the phone measures for up to two minutes, while the app is open.';
+
+  @override
+  String sosPositionNow(String choice) {
+    return 'In an SOS: $choice';
+  }
 
   @override
   String get privacyDeleted => 'Deleted by itself';
@@ -3188,6 +3321,11 @@ class RescueLocalizationsEn extends RescueLocalizations {
       'Mark where you are. Then you see the nearest safe place.';
 
   @override
+  String mapYourPlace(String how) {
+    return 'Your place on the map: $how';
+  }
+
+  @override
   String get mapNearest => 'Nearest safe place';
 
   @override
@@ -3372,16 +3510,18 @@ class RescueLocalizationsEn extends RescueLocalizations {
   String get mapShareHere => 'Share where I am';
 
   @override
+  String mapSharedHere(String time) {
+    return 'I was here at $time';
+  }
+
+  @override
+  String mapSharedHereRoughly(String time, String distance) {
+    return 'I was here at $time, within about $distance';
+  }
+
+  @override
   String get mapShareNote =>
       'Works without internet. The text opens the same point on another phone.';
-
-  @override
-  String get mapSharedHere => 'I am here';
-
-  @override
-  String mapSharedHereRoughly(String distance) {
-    return 'I am here, within about $distance';
-  }
 
   @override
   String get mapWayTitle => 'How to find it';
@@ -3439,6 +3579,9 @@ class RescueLocalizationsEn extends RescueLocalizations {
   String get pinHow => 'Move the map until the cross is on the right point.';
 
   @override
+  String get pinFind => 'Find my position';
+
+  @override
   String pinExact(String distance) {
     return 'Exact to about $distance';
   }
@@ -3482,11 +3625,6 @@ class RescueLocalizationsEn extends RescueLocalizations {
 
   @override
   String get questionPosition => 'Point on the map';
-
-  @override
-  String answerPosition(String numbers, String distance) {
-    return '$numbers, exact to about $distance';
-  }
 
   @override
   String get answerChoosePoint => 'Choose on the map';

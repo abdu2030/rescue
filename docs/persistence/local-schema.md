@@ -221,6 +221,7 @@ The app without a screen, which Android starts to send what waits, uses the same
 - Audit events are append-only at the repository level. Each event written by `AuditLog` contains the hash of the one before it. Backend verification of that chain is still to come.
 - A saved draft cannot return to `editing` or be overwritten by a late autosave.
 - Several drafts can be `editing` at the same time. A new emergency always starts its own draft, so what it says is never mixed with an older report. "My reports" lists every unfinished one.
+- The place of a draft is stored as in its message, with accuracy, time, and source, see `docs/protocol/positions-v1.md`. A draft of an earlier version has only words, and they stay. A position that is rounded is never stored exactly, also not in the draft.
 - A draft is stored with the first answer after its kind. A sign that was pressed by mistake leaves nothing behind.
 - A photo or video that the camera finished while the system closed the app belongs to the draft that was changed last before that. It is never added to another report. If that draft is gone, the file is deleted at the next start.
 - Unfinished drafts and their evidence are deleted 72 hours after the last edit, the next time the app starts. Saved reports are not affected.

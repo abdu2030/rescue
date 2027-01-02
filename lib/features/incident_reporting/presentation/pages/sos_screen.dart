@@ -14,12 +14,14 @@ import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
 import '../../../../l10n/texts.dart';
+import '../../../position/position.dart';
 import '../../domain/entities/saved_incident.dart';
 import '../../domain/entities/sos_answer.dart';
 import '../../domain/incident_reporting_services.dart';
 import '../controllers/sos_controller.dart';
 import '../follow_incident.dart';
 import '../widgets/sos_live_view.dart';
+import '../widgets/sos_position.dart';
 import '../widgets/sos_question_view.dart';
 
 /// Saves an SOS as soon as it opens. Everything else comes after that.
@@ -28,6 +30,8 @@ class SosScreen extends StatefulWidget {
     super.key,
     required this.openServices,
     required this.follow,
+    required this.position,
+    required this.readPositionChoice,
     required this.callRow,
     required this.isSilent,
     required this.onSilent,
@@ -38,6 +42,10 @@ class SosScreen extends StatefulWidget {
 
   /// Tells what is proven about the SOS once it is saved.
   final FollowIncident follow;
+  final PositionTools position;
+
+  /// What the person chose before for every SOS.
+  final Future<PositionChoice> Function() readPositionChoice;
 
   /// The emergency numbers. The app shows the same ones everywhere.
   final Widget callRow;
@@ -58,6 +66,8 @@ class _SosScreenState extends State<SosScreen> {
       openServices: widget.openServices,
       languageCode:
           WidgetsBinding.instance.platformDispatcher.locale.languageCode,
+      positions: widget.position.finder,
+      readPositionChoice: widget.readPositionChoice,
     )..addListener(() => setState(() {}));
     unawaited(_controller.save());
   }
@@ -225,23 +235,38 @@ class _SosScreenState extends State<SosScreen> {
 
   Widget _questionOrView(SavedIncident incident, Widget? way) =>
       switch (_controller.question) {
-        final question? => TouchPause(
-          key: ValueKey(question),
-          child: SosQuestionView(
-            question: question,
-            isFirst: question == SosQuestion.values.first,
-            onAnswer: _controller.answer,
-          ),
-        ),
+        final question? => _questionAndPosition(question),
         null => SosLiveView(
           incident: incident,
           way: way,
-          answers: _controller.answers,
+          controller: _controller,
+          position: widget.position,
           callRow: widget.callRow,
-          onPlace: _controller.tellPlace,
-          onAskAgain: _controller.askAgain,
         ),
       };
+
+  /// The position comes first only when somebody has to do something for it. On a
+  /// small phone it would push the answers away.
+  Widget _questionAndPosition(SosQuestion question) {
+    final needsPerson = _controller.search?.problem?.isForThePerson ?? false;
+    final parts = [
+      SosQuestionView(
+        question: question,
+        isFirst: question == SosQuestion.values.first,
+        onAnswer: _controller.answer,
+      ),
+      SosPositionRow(controller: _controller, tools: widget.position),
+    ];
+    return TouchPause(
+      // The answers move when the position comes above them.
+      key: ValueKey((question, needsPerson)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: RescueSpace.edge,
+        children: needsPerson ? [...parts.reversed] : parts,
+      ),
+    );
+  }
 
   Widget _failure(String title, String note) => InfoBand(
     icon: RescueIcons.warning,

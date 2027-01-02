@@ -1,14 +1,17 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:rescue/l10n/report_travel.dart';
-import 'package:rescue/l10n/texts.dart';
 import 'package:rescue/app/theme/rescue_theme.dart';
+import 'package:rescue/core/position/position.dart';
 import 'package:rescue/core/protocol/incident_payload.dart';
 import 'package:rescue/core/protocol/receipt_state.dart';
 import 'package:rescue/design_system/components/form_tiles.dart';
 import 'package:rescue/features/delivery_tracking/delivery_tracking.dart';
 import 'package:rescue/features/delivery_tracking/presentation/pages/correction_page.dart';
+import 'package:rescue/features/position/position.dart';
+import 'package:rescue/l10n/report_travel.dart';
+import 'package:rescue/l10n/texts.dart';
 
+import '../../../../support/fake_positions.dart';
 import '../../../../support/tracking_fakes.dart';
 
 void main() {
@@ -19,6 +22,7 @@ void main() {
     WidgetTester tester, {
     Future<IncidentTracking> Function()? openTracking,
     ReportTravel travel = ReportTravel.staysHere,
+    PositionTools? position,
   }) async {
     continued = [];
     await tester.pumpWidget(
@@ -32,6 +36,7 @@ void main() {
           body: ReportsScreen(
             openTracking: openTracking ?? () async => tracking,
             onContinueReport: continued.add,
+            position: position ?? noPosition,
             clock: () => trackingNow,
           ),
         ),
@@ -40,8 +45,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> openReport(WidgetTester tester) async {
-    await openList(tester);
+  Future<void> openReport(
+    WidgetTester tester, {
+    PositionTools? position,
+  }) async {
+    await openList(tester, position: position);
     await tester.tap(find.textContaining(trackedSos().shortCode));
     await tester.pumpAndSettle();
   }
@@ -364,7 +372,7 @@ void main() {
       tracking = FakeIncidentTracking([
         trackedSos(
           details: const IncidentDetails(
-            place: 'Low crossing',
+            place: ReportedPlace(words: 'Low crossing'),
             hasImmediateHazard: true,
           ),
         ),
@@ -406,7 +414,7 @@ void main() {
       await tapText(tester, 'No');
       await tapText(tester, 'Save correction');
       expect(tracking.corrected.single.$2.hasImmediateHazard, isFalse);
-      expect(tracking.corrected.single.$2.place, 'Low crossing');
+      expect(tracking.corrected.single.$2.place.words, 'Low crossing');
     });
 
     testWidgets('an SOS that says nothing has nothing to correct', (
@@ -435,6 +443,87 @@ void main() {
       );
     });
 
+    group('the position', () {
+      final reader = FakePositionReader();
+      final exact = Position(
+        addis,
+        accuracyMeters: 18,
+        capturedAt: trackingNow.subtract(const Duration(minutes: 4)),
+        source: PositionSource.gps,
+      );
+      PositionTools tools() => positionTools(reader, clock: () => trackingNow);
+      TrackedIncident sosWith(ReportedPlace place) =>
+          trackedSos(details: IncidentDetails(place: place));
+
+      testWidgets('is shown with its accuracy and age', (tester) async {
+        for (final (place, lines) in [
+          (
+            ReportedPlace(words: 'At the gate', position: exact),
+            ['At the gate', 'Your position', 'Within about 18 m. 4 min ago'],
+          ),
+          (
+            ReportedPlace(position: exact.rounded()),
+            ['Your position', 'Within about 500 m. 4 min ago'],
+          ),
+          (const ReportedPlace(isWithheld: true), ['No position']),
+        ]) {
+          tracking = FakeIncidentTracking([sosWith(place)]);
+          await openReport(tester);
+          for (final line in lines) {
+            expect(find.textContaining(line), findsWidgets, reason: line);
+          }
+        }
+      });
+
+      testWidgets('can be added to words, and the words stay', (tester) async {
+        tracking = FakeIncidentTracking([
+          sosWith(const ReportedPlace(words: 'At the gate')),
+        ]);
+        await openReport(tester, position: tools());
+        await tapText(tester, 'Add information');
+        expect(find.text('Place or landmark'), findsNothing);
+        expect(find.text('No position'), findsNothing);
+        expect(reader.listeners, 0);
+        await tapText(tester, 'Where I am, exactly');
+        reader.find(measured(accuracy: 12));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Add to my SOS'));
+        await tester.pumpAndSettle();
+        final place = tracking.corrected.single.$2.place;
+        expect(place.words, 'At the gate');
+        expect(place.position!.accuracyMeters, 12);
+        expect(reader.listeners, 0);
+      });
+
+      testWidgets('is not asked again when only the words are missing', (
+        tester,
+      ) async {
+        tracking = FakeIncidentTracking([
+          sosWith(ReportedPlace(position: exact)),
+        ]);
+        await openReport(tester, position: tools());
+        await tapText(tester, 'Add information');
+        expect(find.text('Place or landmark'), findsOneWidget);
+        expect(find.text('Where I am, exactly'), findsNothing);
+      });
+
+      testWidgets('that was said already stays until there is a new one', (
+        tester,
+      ) async {
+        tracking = FakeIncidentTracking([
+          sosWith(ReportedPlace(position: exact.rounded())),
+        ]);
+        await openReport(tester, position: tools());
+        await tapText(tester, 'Correct it');
+        await tapText(tester, 'Where I am, exactly');
+        // Nothing was found, and nothing is lost.
+        await tester.pump(const Duration(minutes: 1));
+        await tester.pumpAndSettle();
+        final button = find.widgetWithText(FilledButton, 'Save correction');
+        expect(tester.widget<FilledButton>(button).onPressed, isNull);
+      });
+    });
+
     testWidgets('saves only after something changed', (tester) async {
       tracking = FakeIncidentTracking([trackedSos()]);
       await openReport(tester);
@@ -458,7 +547,7 @@ void main() {
 
       final (incidentId, details) = tracking.corrected.single;
       expect(incidentId, 'inc_sos');
-      expect(details.place, 'Roof of the school');
+      expect(details.place.words, 'Roof of the school');
       expect(details.peopleAffected, 1);
       expect(details.hasInjuredOrTrapped, isNull);
       expect(find.text('Add to my SOS'), findsNothing);

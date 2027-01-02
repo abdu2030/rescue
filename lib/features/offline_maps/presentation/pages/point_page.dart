@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/position/map_point.dart';
 import '../../../../design_system/components/info_band.dart';
 import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../design_system/tokens/rescue_tone.dart';
 import '../../../../l10n/texts.dart';
-import '../../domain/map_point.dart';
 import '../map_tools.dart';
 import '../widgets/share_part.dart';
 import '../widgets/show_button.dart';

@@ -6,6 +6,7 @@ import '../../../../design_system/tokens/rescue_icons.dart';
 import '../../../../design_system/tokens/rescue_space.dart';
 import '../../../../l10n/report_travel.dart';
 import '../../../../l10n/texts.dart';
+import '../../../position/domain/position_choice.dart';
 
 /// What the phone keeps about a person, and for how long. It says only what this
 /// version does, so it has no switches for what does not exist yet.
@@ -16,6 +17,8 @@ class PrivacyPage extends StatelessWidget {
     required this.keepsFilesFor,
     required this.hasAlerts,
     required this.hasAccounts,
+    required this.sosPosition,
+    required this.onSosPosition,
     required this.onMyReports,
   });
 
@@ -27,6 +30,10 @@ class PrivacyPage extends StatelessWidget {
 
   /// Whether somebody can sign in with this version.
   final bool hasAccounts;
+
+  /// How exactly an SOS says where the person is.
+  final PositionChoice sosPosition;
+  final VoidCallback onSosPosition;
   final VoidCallback onMyReports;
 
   @override
@@ -87,9 +94,16 @@ class PrivacyPage extends StatelessWidget {
                   [texts.privacyAccountNote],
                 ),
               (
-                RescueIcons.noPosition,
+                RescueIcons.here,
                 texts.privacyPosition,
-                [texts.privacyPositionNote],
+                [
+                  texts.privacyPositionNote,
+                  texts.sosPositionNow(switch (sosPosition) {
+                    PositionChoice.roughly => texts.sosPositionRoughly,
+                    PositionChoice.none => texts.sosPositionNever,
+                    _ => texts.sosPositionExact,
+                  }),
+                ],
               ),
               (
                 RescueIcons.delete,
@@ -100,7 +114,12 @@ class PrivacyPage extends StatelessWidget {
                 ],
               ),
             ])
-              SignRow(icon: icon, title: title, details: details),
+              SignRow(
+                icon: icon,
+                title: title,
+                details: details,
+                onTap: title == texts.privacyPosition ? onSosPosition : null,
+              ),
           ],
         ),
         const SizedBox(height: RescueSpace.edge),

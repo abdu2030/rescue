@@ -204,7 +204,7 @@ class _IncidentPageState extends State<IncidentPage> {
       details: [
         answer == null
             ? texts.incidentNobody
-            : answerText(texts, question, answer.value),
+            : answerText(context, question, answer.value, _controller.now),
       ],
       state: answer != null && answer.by.every((said) => !said.isConfirmed)
           ? notConfirmed(texts)

@@ -1,10 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rescue/core/position/map_point.dart';
 import 'package:rescue/features/offline_maps/offline_maps.dart';
 import 'package:rescue_device/device_reading.dart';
 
 import 'drawn_map.dart';
 import 'fake_map_stock.dart';
+import 'fake_positions.dart';
 import 'shown_maps.dart';
 
 /// A shelter that is open, unless the test says something else.
@@ -58,6 +60,10 @@ class MapOnScreen {
   /// What the app was asked to do.
   final asked = <String>[];
   final shared = <String>[];
+  final opened = <SettingsPage>[];
+
+  /// Where the phone is.
+  final reader = FakePositionReader();
 
   late final controller = MapController(
     readMaps: () async => [...maps],
@@ -101,6 +107,7 @@ class MapOnScreen {
     controller: controller,
     draw: DrawnMap.new,
     headingAt: (_) => headings,
+    position: positionTools(reader, opened: opened, clock: () => now),
     share: (text) async {
       shared.add(text);
       return true;

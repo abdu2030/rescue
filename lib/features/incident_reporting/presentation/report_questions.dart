@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/protocol/incident_payload.dart';
 import '../../../design_system/tokens/rescue_icons.dart';
+import '../../../l10n/position_text.dart';
 import '../../../l10n/texts.dart';
 import '../domain/entities/incident_report_draft.dart';
 
@@ -58,7 +60,12 @@ String? reportAnswerText(
     final type? => texts.incidentType(type.name),
     null => null,
   },
-  ReportQuestion.place => _words(draft.placeDescription),
+  ReportQuestion.place => switch (draft.place) {
+    final place when place.hasWords => place.words.trim(),
+    ReportedPlace(:final position?) => positionTitle(texts, position),
+    ReportedPlace(isWithheld: true) => texts.positionNone,
+    _ => null,
+  },
   ReportQuestion.urgency => switch (draft.urgency) {
     final urgency? => texts.urgency(urgency.name),
     null => null,

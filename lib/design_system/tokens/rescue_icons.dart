@@ -7,6 +7,7 @@ abstract final class RescueIcons {
   static const acceptTask = Icons.assignment_turned_in;
   static const accessibility = Icons.accessible;
   static const attachment = Icons.attach_file;
+  static const area = Icons.blur_circular;
   static const arrow = Icons.navigation;
   static const audio = Icons.audio_file;
   static const blockedRoad = Icons.remove_road;

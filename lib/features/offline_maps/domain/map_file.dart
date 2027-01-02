@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'map_point.dart';
+import '../../../core/position/map_point.dart';
 import 'shown_map.dart';
 
 /// The beginning of a map file says where everything in it is.

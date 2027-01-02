@@ -3,12 +3,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rescue/core/protocol/incident_payload.dart';
 import 'package:rescue/design_system/components/sign_row.dart';
 import 'package:rescue/design_system/components/sos_key.dart';
+import 'package:rescue/design_system/tokens/rescue_icons.dart';
 import 'package:rescue/features/incident_reporting/domain/entities/incident_report_draft.dart';
 import 'package:rescue/features/incident_reporting/domain/incident_reporting_services.dart';
 import 'package:rescue/features/incident_reporting/incident_reporting.dart';
 import 'package:rescue/features/incident_reporting/presentation/report_questions.dart';
+import 'package:rescue_device/device_reading.dart';
 
 import '../support/evidence_fakes.dart';
+import '../support/fake_positions.dart';
 import '../support/screen_picture.dart';
 import '../support/sos_presses.dart';
 import '../support/tracking_fakes.dart';
@@ -21,7 +24,11 @@ void main() {
     late FakeDraftStore drafts;
 
     /// [draft] is null for a report that begins now.
-    Widget report({IncidentReportDraft? draft, IncidentType? type}) {
+    Widget report({
+      IncidentReportDraft? draft,
+      IncidentType? type,
+      FakePositionReader? reader,
+    }) {
       drafts = FakeDraftStore();
       if (draft != null) drafts.saveDraft(draft);
       return ReportFlowScreen(
@@ -30,6 +37,10 @@ void main() {
         type: type,
         clock: () => now,
         follow: followIn(FakeIncidentTracking([])),
+        position: positionTools(
+          reader ?? FakePositionReader(),
+          clock: () => now,
+        ),
         openServices: () async => IncidentReportingServices(
           drafts: drafts,
           evidence: EvidenceServices(
@@ -44,7 +55,14 @@ void main() {
       draftId: 'drf_picture',
       type: IncidentType.flood,
       description: 'The water rises fast.',
-      placeDescription: 'Low crossing behind the school',
+      place: ReportedPlace(
+        words: 'Low crossing behind the school',
+        position: pinAt(
+          addis,
+          accuracyMeters: 44,
+          at: now.subtract(const Duration(minutes: 12)),
+        ),
+      ),
       urgency: IncidentUrgency.high,
       peopleAffected: 3,
       hasInjuredOrTrapped: true,
@@ -70,6 +88,39 @@ void main() {
         tester,
         'report_place',
         () => report(type: IncidentType.flood),
+      ),
+    );
+
+    Future<void> chooseExact(WidgetTester tester) async {
+      await tester.tap(find.byIcon(RescueIcons.here));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets(
+      'place with a position',
+      (tester) => takePictures(
+        tester,
+        'report_place_position',
+        () => report(
+          type: IncidentType.flood,
+          reader: FakePositionReader(
+            last: [measured(age: const Duration(minutes: 4))],
+          ),
+        ),
+        act: () => chooseExact(tester),
+      ),
+    );
+
+    testWidgets(
+      'place on a phone without location',
+      (tester) => takePictures(
+        tester,
+        'report_place_off',
+        () => report(
+          type: IncidentType.flood,
+          reader: FakePositionReader(access: PositionAccess.off),
+        ),
+        act: () => chooseExact(tester),
       ),
     );
 

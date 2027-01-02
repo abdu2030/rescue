@@ -6,6 +6,7 @@ import 'package:rescue/core/device/supply_level.dart';
 import 'package:rescue/core/protocol/phone_capabilities.dart';
 import 'package:rescue/features/alerts/alerts.dart';
 import 'package:rescue/features/mesh_status/mesh_status.dart';
+import 'package:rescue/features/position/position.dart';
 import 'package:rescue/features/settings/settings.dart';
 import 'package:rescue/l10n/report_travel.dart';
 import 'package:rescue_mesh_transport/mesh_transport.dart';
@@ -50,12 +51,23 @@ void main() {
       tester,
       'privacy',
       () => PrivacyPage(
+        sosPosition: PositionChoice.exact,
+        onSosPosition: () {},
         keepsDraftsFor: const Duration(days: 3),
         keepsFilesFor: const Duration(days: 30),
         hasAlerts: false,
         hasAccounts: false,
         onMyReports: () {},
       ),
+    ),
+  );
+
+  testWidgets(
+    'position in an SOS',
+    (tester) => takePictures(
+      tester,
+      'sos_position',
+      () => SosPositionPage(choice: PositionChoice.exact, onChoice: (_) {}),
     ),
   );
 
@@ -67,6 +79,8 @@ void main() {
       () => ReportTravelScope(
         travel: ReportTravel.forReal,
         child: PrivacyPage(
+          sosPosition: PositionChoice.exact,
+          onSosPosition: () {},
           keepsDraftsFor: const Duration(days: 3),
           keepsFilesFor: const Duration(days: 30),
           hasAlerts: true,

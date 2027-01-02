@@ -12,6 +12,7 @@ import '../features/delivery_tracking/delivery_tracking.dart';
 import '../features/diagnostics/diagnostics.dart';
 import '../features/mesh_status/mesh_status.dart';
 import '../features/offline_maps/offline_maps.dart';
+import '../features/position/position.dart';
 import '../features/public_records/public_records.dart';
 import '../features/shared_incidents/shared_incidents.dart';
 import '../features/synchronisation/synchronisation.dart';
@@ -115,6 +116,7 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
   late final _map = MapController(
     readMaps: () async => await _work.maps?.shown() ?? [],
   );
+  late final _positions = PositionFinder(_services.device);
   late final List<MapPlace> _examplePlaces = _config.showsExamples
       ? examplePlaces(DateTime.now())
       : const [];
@@ -200,6 +202,7 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
     );
     unawaited(_phoneStatus.refresh());
     _nearby.showApp(isVisible: true);
+    _positions.showApp(isVisible: true);
     _account?.showApp();
     _isVisible = true;
     _showSos();
@@ -210,6 +213,7 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
     // An SOS gets too old also while nobody looks at the phone.
     _measuring = Timer.periodic(_hiddenCheckInterval, (_) => _showSos());
     _nearby.showApp(isVisible: false);
+    _positions.showApp(isVisible: false);
     _account?.hideApp();
     _isVisible = false;
     _showSos();
@@ -363,6 +367,7 @@ class _RescueMeshAppState extends State<RescueMeshApp> {
         records: _records,
         maps: _maps,
         map: _map,
+        positions: _positions,
         account: _account,
         updates: _updates,
         incidents: _incidents,

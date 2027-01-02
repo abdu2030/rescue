@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:rescue/core/persistence/device_storage.dart';
+import 'package:rescue/core/protocol/incident_payload.dart';
 import 'package:rescue/core/protocol/receipt_state.dart';
 import 'package:rescue/features/delivery_tracking/data/stored_incident_tracking.dart';
 import 'package:rescue/features/diagnostics/diagnostics.dart';
@@ -17,6 +18,7 @@ import 'package:rescue_device/rescue_device.dart';
 import 'package:rescue_mesh_transport/mesh_transport.dart';
 
 import '../../../support/fake_phone_diagnostics.dart';
+import '../../../support/fake_positions.dart';
 import '../../../support/memory_secure_store.dart';
 
 void main() {
@@ -64,7 +66,7 @@ void main() {
       clock: () => now,
     );
     final draft = IncidentReportDraft(
-      placeDescription: place,
+      place: const ReportedPlace(words: place),
       description: '$text. $name, $phone',
     );
     services.drafts.saveDraft(draft);
@@ -83,7 +85,10 @@ void main() {
         )
         .drain<void>();
     final report = await services.drafts.completeDraft(draft.draftId);
-    final sos = await services.sos!.save(languageCode: 'am');
+    final sos = await services.sos!.save(
+      languageCode: 'am',
+      findPlace: unknownPlace,
+    );
     // A second report that is still being written.
     services.drafts.saveDraft(IncidentReportDraft(description: text));
     await services.drafts.flush();
@@ -160,7 +165,10 @@ void main() {
       readDevice: () async => readyDevice,
       clock: () => now,
     );
-    final sos = await services.sos!.save(languageCode: 'am');
+    final sos = await services.sos!.save(
+      languageCode: 'am',
+      findPlace: unknownPlace,
+    );
     await pumpEventQueue();
 
     var changes = 0;
@@ -205,6 +213,7 @@ void main() {
         'Charging',
         'Internet',
         'Microphone allowed',
+        'Finding the position',
         'Nearby phones',
         'Server',
         'Can save reports',
@@ -282,12 +291,15 @@ void main() {
       readDevice: () async => readyDevice,
       clock: () => now,
     );
-    final sos = await services.sos!.save(languageCode: 'en');
+    final sos = await services.sos!.save(
+      languageCode: 'en',
+      findPlace: unknownPlace,
+    );
     expect(await waiting(), 1);
     await StoredIncidentTracking(storage).remove(sos.incidentId);
     expect(await waiting(), 0);
 
-    await services.sos!.save(languageCode: 'en');
+    await services.sos!.save(languageCode: 'en', findPlace: unknownPlace);
     expect(await waiting(), 1);
     now = now.add(const Duration(days: 4));
     expect(await waiting(), 0);

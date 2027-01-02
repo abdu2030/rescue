@@ -1,18 +1,19 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rescue/core/position/map_point.dart';
 import 'package:rescue/features/account/account.dart';
-import 'package:rescue/features/offline_maps/offline_maps.dart';
 import 'package:rescue/features/shared_incidents/shared_incidents.dart';
 import 'package:rescue/features/synchronisation/synchronisation.dart';
 import 'package:rescue/l10n/texts.dart';
 
+import '../../support/fake_positions.dart';
 import '../../support/fake_sync.dart';
 import '../../support/incidents_page.dart';
 
 void main() {
   const me = IncidentsOnPhone.me;
   const people = IncidentQuestion.peopleAffected;
-  final gate = PinnedPoint(MapPoint(8.995, 38.79), accuracyMeters: 20);
+  final gate = pinAt(MapPoint(8.995, 38.79), accuracyMeters: 20);
   late IncidentsOnPhone page;
 
   Future<void> open(
@@ -202,7 +203,10 @@ void main() {
 
     page.chosenPoint = gate;
     await tap(tester, 'Choose on the map');
-    const words = '8.99500, 38.79000, exact to about 20 m';
+    final words =
+        '8.99500, 38.79000. Within about 20 m. '
+        'Just now (12:00\u00a0PM). '
+        'Chosen on the map';
     expect(find.text(words), findsOneWidget);
     // The next time the map begins at this point.
     await tap(tester, 'Choose on the map');
@@ -217,7 +221,7 @@ void main() {
 
   testWidgets('members can put it at different places', (tester) async {
     const pin = IncidentQuestion.position;
-    final far = PinnedPoint(gate.point.moved(400, 0), accuracyMeters: 20);
+    final far = pinAt(gate.point.moved(400, 0), accuracyMeters: 20);
     await open(
       tester,
       changes: [
@@ -235,8 +239,14 @@ void main() {
     );
     await tap(tester, 'Emergency');
     expect(find.text('Members say different things'), findsOneWidget);
-    expect(find.text('8.99500, 38.79000, exact to about 20 m'), findsOneWidget);
-    expect(find.text('8.99860, 38.79000, exact to about 20 m'), findsOneWidget);
+    expect(
+      find.textContaining('8.99500, 38.79000. Within about 20 m'),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('8.99860, 38.79000. Within about 20 m'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a note is there for all, with a word about who reads it', (
