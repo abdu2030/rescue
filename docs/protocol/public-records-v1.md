@@ -1,6 +1,6 @@
 # Public Records v1
 
-What the server tells everybody: alerts, blocked phones, emergency numbers, settings, drop points, and which maps and languages can be downloaded. Nobody needs an account for it, because a warning is for everybody.
+What the server tells everybody: alerts, blocked phones, emergency numbers, settings, drop points, places for the map, and which maps and languages can be downloaded. Nobody needs an account for it, because a warning is for everybody.
 
 What only members of an organisation may know goes another way, see `synchronisation-v1.md`.
 
@@ -53,7 +53,7 @@ An answer that is not this is a refusal: `notValid`.
 | `encryption` | `none` |
 | `exercise` | As the server. Practice and real use never mix |
 | `createdAt` | When it was published |
-| `expiresAt` | Until when it counts: for an alert its end, otherwise ten years later |
+| `expiresAt` | Until when it counts: for an alert, a danger area, and a blocked road its end, otherwise ten years later |
 | `logicalClock.counter` | Its number on the server. It is higher than that of all records before it |
 | `hopLimit` | 7 for alerts and blocked phones, 0 for the others |
 | `priority` | `critical` for an alert that is a danger to life, `urgent` for the other alerts and for blocked phones, `low` for the rest |
@@ -68,6 +68,7 @@ An answer that is not this is a refusal: `notValid`.
 | `service.settings.published.v1` | `settings` |
 | `courier.drop-point.published.v1` | `dropPoint/<drop point id>` |
 | `download.published.v1` | `download/<download id>` |
+| `place.published.v1` | `place/<place id>` |
 | `server.keys.published.v1` | None. It is never one of the `changes` |
 
 An unknown or missing field makes the content invalid, except in the settings. A text is one line, without spaces at its ends and without hidden signs such as those that turn the direction of writing. So a text shows what it is.
@@ -190,6 +191,40 @@ What can be downloaded, and how to check it. The file itself does not come this 
 - How a phone loads, checks, and replaces maps is in `map-packages-v1.md`. Languages are not used yet.
 - `madeOn` and `endsOn` were added to this version, and no new one was made, because no released app or server had used it for a map.
 
+### Places for the Map
+
+What everybody may see on the map (MAP-002, MAP-009).
+
+```json
+{
+  "placeId": "place_meskel_shelter",
+  "kind": "shelter",
+  "regionId": "region_addis_kirkos",
+  "name": "Meskel Square shelter",
+  "latitudeE7": 90105000,
+  "longitudeE7": 387613000,
+  "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+  "confirmedAt": "2026-08-05T08:20:00.000Z",
+  "note": "Enter from the stadium side.",
+  "state": "open",
+  "freePlaces": 60
+}
+```
+
+| `kind` | Needs an end | Fields that only it has |
+| --- | --- | --- |
+| `shelter` | No | `state`: `open`, `full`, or `closed`. `freePlaces` can be left out, and is allowed only with `open` |
+| `hospital` | No | None |
+| `safePoint` | No | None |
+| `hazard` | Yes | `radiusMeters`, from 10 to 50,000: how far the danger reaches around the point |
+| `blockedRoad` | Yes | None |
+
+- `source` is who says so, and `confirmedAt` when somebody made sure of it the last time. The app always shows both. A phone never believes a time after `createdAt`.
+- `note` can be left out. `name` has up to 80 signs, `source` up to 120, and `note` up to 200.
+- **A danger area and a blocked road need an end,** in the next 30 days. Otherwise people would stay away from a road for ever. After it they are gone from the map, also without internet. Whoever still needs one publishes it again.
+- **Emergencies and teams are no kinds.** Everybody can read a record, and only members may know where these are. See "Where It Is" in `incident-changes-v1.md`.
+- A shelter that is confirmed again is the same record with a new `confirmedAt`. After 6 hours the app says "Not confirmed lately".
+
 ## What a Phone Checks
 
 An answer, before anything in it counts:
@@ -249,12 +284,13 @@ npm run record -- --remove alert/alert_bole_rain
 }
 ```
 
-- `expiresAt` is needed for an alert and not allowed for anything else.
+- `expiresAt` is needed for an alert, a danger area, and a blocked road, and not allowed for anything else.
+- A place cannot be confirmed in the future.
 - The command refuses what the phones would not take. It writes a line with the subject into the audit list.
 - For a map or a language, the file has to be in the folder for downloads before. The command adds its size and its hash, see "Publishing a Map" in `map-packages-v1.md`.
 - There is no address for publishing. Nobody can do it over the internet.
 - `device.revoked.v1` cannot be published or removed in this way. It follows from blocking a phone, which is for good.
-- Seven days after the end of an alert the server removes it from all phones.
+- Seven days after the end of an alert, a danger area, or a blocked road, the server removes it from all phones.
 
 ## How the Phone Does It
 
@@ -279,16 +315,18 @@ What the app does with it:
 | Emergency numbers | On the first page, in an SOS, and on the page about the numbers |
 | Settings | They count from the next question on |
 | Map | Under "Offline maps" in the menu. A person can save it, see `map-packages-v1.md` |
+| Place | On the map, and in the list next to it, also when no map is saved |
 | Drop point, language | Stored, and not shown yet |
 
 ## Fixture
 
-`public-records.v1.json` holds one record of each kind, the exact answer to a phone that asks for the first time at the time `at`, and the same answer from a server with another key. `alertWords` has all words that an alert may use, so that both sides know the same ones. The keys are made from their labels as in the other fixtures. They are public and must never be trusted outside tests.
+`public-records.v1.json` holds one record of each kind, the exact answer to a phone that asks for the first time at the time `at`, and the same answer from a server with another key. `alertWords` has all words that an alert may use, so that both sides know the same ones. `places` has contents that are good, and some that both sides refuse. The keys are made from their labels as in the other fixtures. They are public and must never be trusted outside tests.
 
 ## Known Limits
 
 - **A record comes only from the server.** AUTH-004 wants blocked phones to travel over the mesh too. The records are signed for that, and phones do not pass them on yet. A phone without internet does not learn that another one was blocked.
 - The phone does not know where it is. So it shows alerts of all regions, and the emergency numbers of Addis Ababa.
+- The state of a shelter is as old as the last answer of the server. Phones do not pass it on to each other yet.
 - Whoever can read the connection, which means breaking `https`, could answer with an older answer of the server to the same question. Nothing in it would be invented, but the phone would not learn what is new.
 - The list of blocked phones only grows. Each one needs about 600 bytes.
 - An all-clear is a new record about the same alert, or removing it. A kind of its own comes with the alerts.

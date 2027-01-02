@@ -10,6 +10,7 @@ import 'package:rescue/features/public_records/public_records.dart';
 import 'package:rescue_device/rescue_device.dart';
 
 import 'account_page.dart';
+import 'drawn_map.dart';
 import 'evidence_fakes.dart';
 import 'fake_account_server.dart';
 import 'fake_known_phones.dart';
@@ -19,6 +20,7 @@ import 'fake_message_stock.dart';
 import 'fake_phone_diagnostics.dart';
 import 'fake_records.dart';
 import 'fake_secure_sessions.dart';
+import 'map_on_screen.dart';
 import 'maps_on_phone.dart';
 import 'memory_device_identities.dart';
 import 'memory_secure_store.dart';
@@ -44,6 +46,21 @@ RescueMeshApp guestApp({FakeMeshTransport? transport}) => RescueMeshApp(
           ),
         ],
         maps: [_mapOf('Addis Ababa', version: 2), _mapOf('Adama')],
+        places: [
+          testPlace(
+            confirmedAt: DateTime.now().subtract(const Duration(hours: 2)),
+            freePlaces: 60,
+          ),
+          testPlace(
+            id: 'place_flood',
+            kind: PlaceKind.hazard,
+            name: 'Flood water',
+            point: MapPoint(8.9981, 38.7869),
+            confirmedAt: DateTime.now(),
+            radiusMeters: 400,
+            endsAt: DateTime.now().add(const Duration(hours: 4)),
+          ),
+        ],
         fetchedAt: DateTime.now(),
       ),
     ),
@@ -121,6 +138,7 @@ AppServices guestServices({
   maps: maps,
   sync: sync,
   closeStorage: closeStorage ?? () async {},
+  drawMap: DrawnMap.new,
   account:
       account ??
       (
@@ -143,4 +161,13 @@ class _ReadyDevice extends RescueDevice {
 
   @override
   Stream<void> get internetChanges => const Stream.empty();
+
+  @override
+  Stream<String> get placeLinks => const Stream.empty();
+
+  @override
+  Stream<Heading> headingAt({
+    required double latitude,
+    required double longitude,
+  }) => const Stream.empty();
 }

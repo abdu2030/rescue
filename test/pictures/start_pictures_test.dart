@@ -17,6 +17,7 @@ import 'package:rescue/features/diagnostics/diagnostics.dart';
 import 'package:rescue/features/emergency_numbers/emergency_numbers.dart';
 import 'package:rescue/features/incident_reporting/domain/incident_reporting_services.dart';
 import 'package:rescue/features/incident_reporting/incident_reporting.dart';
+import 'package:rescue/features/offline_maps/offline_maps.dart';
 import 'package:rescue/features/public_records/public_records.dart';
 import 'package:rescue_device/rescue_device.dart';
 
@@ -60,6 +61,7 @@ void main() {
       uploads: null,
       records: records,
       maps: null,
+      map: MapController(readMaps: () async => const []),
       account: null,
       updates: null,
       incidents: null,

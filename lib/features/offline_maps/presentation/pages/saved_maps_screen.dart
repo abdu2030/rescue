@@ -63,13 +63,6 @@ class _SavedMapsScreenState extends State<SavedMapsScreen> {
         const SizedBox(height: RescueSpace.l),
       ],
       if (!_controller.isLoading) ...[
-        InfoBand(
-          icon: RescueIcons.info,
-          tone: RescueTone.info,
-          title: texts.mapsNotShown,
-          body: texts.mapsNotShownNote,
-        ),
-        const SizedBox(height: RescueSpace.l),
         SectionTitle(texts.mapsOnPhone),
         SignRows(
           children: [

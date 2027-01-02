@@ -3,8 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/identifiers/short_code.dart';
 import '../../../design_system/tokens/rescue_icons.dart';
 import '../../../design_system/tokens/rescue_tone.dart';
+import '../../../l10n/distance_text.dart';
 import '../../../l10n/texts.dart';
 import '../../../l10n/time_text.dart';
+import '../../offline_maps/domain/pinned_point.dart';
+import '../../offline_maps/domain/point_text.dart';
 import '../domain/incident_change.dart';
 import '../domain/incident_picture.dart';
 
@@ -17,6 +20,7 @@ String questionText(RescueLocalizations texts, IncidentQuestion question) =>
       IncidentQuestion.hasAccessibilityNeeds => texts.questionNeeds,
       IncidentQuestion.hasImmediateHazard => texts.questionDanger,
       IncidentQuestion.place => texts.placeLabel,
+      IncidentQuestion.position => texts.questionPosition,
     };
 
 String answerText(
@@ -28,6 +32,12 @@ String answerText(
     type,
   ),
   (IncidentQuestion.urgency, final String urgency) => texts.urgency(urgency),
+  (IncidentQuestion.position, _) => switch (PinnedPoint.read(value)!) {
+    final pin => texts.answerPosition(
+      numbersOf(pin.point),
+      distanceText(texts, pin.accuracyMeters.toDouble()),
+    ),
+  },
   (_, true) => texts.yes,
   (_, false) => texts.no,
   _ => '$value',
@@ -44,6 +54,7 @@ IconData questionIcon(IncidentQuestion question, [Object? value]) =>
       IncidentQuestion.hasAccessibilityNeeds => RescueIcons.accessibility,
       IncidentQuestion.hasImmediateHazard => RescueIcons.hazard,
       IncidentQuestion.place => RescueIcons.place,
+      IncidentQuestion.position => RescueIcons.pin,
     };
 
 RescueTone questionTone(IncidentQuestion question, [Object? value]) =>
@@ -96,9 +107,10 @@ String _line(
 ) {
   final words = questionText(texts, question);
   return switch (question) {
-    // These two are labels and no questions.
+    // These are labels and no questions.
     IncidentQuestion.incidentType ||
-    IncidentQuestion.place => texts.incidentSaidAbout(words, answer),
+    IncidentQuestion.place ||
+    IncidentQuestion.position => texts.incidentSaidAbout(words, answer),
     _ => texts.incidentSaid(words, answer),
   };
 }

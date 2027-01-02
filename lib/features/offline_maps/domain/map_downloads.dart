@@ -9,6 +9,7 @@ import 'map_area.dart';
 import 'map_edition.dart';
 import 'map_source.dart';
 import 'map_stock.dart';
+import 'shown_map.dart';
 
 /// What the server offers, as far as this phone knows. Without [isComplete],
 /// something may be missing.
@@ -138,6 +139,15 @@ class MapDownloads {
   Future<void> remove(String areaId) => _do((stock) => stock.remove(areaId));
 
   Future<void> goBack(String areaId) => _do((stock) => stock.goBack(areaId));
+
+  /// The maps that the app can draw now. Empty when the storage does not open.
+  Future<List<ShownMap>> shown() async {
+    try {
+      return await (_stock ??= await _openStock()).shown();
+    } on Object {
+      return const [];
+    }
+  }
 
   /// When nothing uses the storage any more, after [dispose].
   Future<void> get ended => Future.wait([_lastTurn, _work]);

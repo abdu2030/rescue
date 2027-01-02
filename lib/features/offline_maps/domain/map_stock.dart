@@ -1,4 +1,5 @@
 import 'map_edition.dart';
+import 'shown_map.dart';
 
 /// What a file of a map is for.
 enum MapState {
@@ -65,6 +66,9 @@ class StoredMap {
 /// The maps in the storage of this phone: of each area at most one in each state.
 abstract interface class MapStock {
   Future<List<StoredMap>> load();
+
+  /// The [MapState.active] ones, with what somebody needs to draw them.
+  Future<List<ShownMap>> shown();
 
   /// Takes the place of what was loading for this area.
   Future<void> begin(

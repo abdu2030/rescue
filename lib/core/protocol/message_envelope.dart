@@ -51,6 +51,7 @@ abstract final class PayloadType {
   static const emergencyNumbers = 'emergency.numbers.published.v1';
   static const serviceSettings = 'service.settings.published.v1';
   static const dropPoint = 'courier.drop-point.published.v1';
+  static const place = 'place.published.v1';
   static const download = 'download.published.v1';
   static const serverKeys = 'server.keys.published.v1';
 
@@ -74,6 +75,7 @@ const _minimumTrustLevels = <String, SenderTrustLevel>{
   PayloadType.emergencyNumbers: SenderTrustLevel.organisation,
   PayloadType.serviceSettings: SenderTrustLevel.organisation,
   PayloadType.dropPoint: SenderTrustLevel.organisation,
+  PayloadType.place: SenderTrustLevel.organisation,
   PayloadType.download: SenderTrustLevel.organisation,
   PayloadType.serverKeys: SenderTrustLevel.organisation,
   PayloadType.availabilityChanged: SenderTrustLevel.verifiedVolunteer,
@@ -95,6 +97,7 @@ const _audiences = <String, String>{
   PayloadType.emergencyNumbers: 'public',
   PayloadType.serviceSettings: 'public',
   PayloadType.dropPoint: 'public',
+  PayloadType.place: 'public',
   PayloadType.download: 'public',
   PayloadType.serverKeys: 'public',
   PayloadType.availabilityChanged: 'organisation',

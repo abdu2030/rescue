@@ -39,6 +39,7 @@ export const minimumTrustLevels: Readonly<Record<string, number>> = {
   "emergency.numbers.published.v1": 4,
   "service.settings.published.v1": 4,
   "courier.drop-point.published.v1": 4,
+  "place.published.v1": 4,
   "download.published.v1": 4,
   "server.keys.published.v1": 4,
   "member.availability.changed.v1": 2,

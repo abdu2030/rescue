@@ -14,6 +14,7 @@ import '../../../core/protocol/canonical_json.dart';
 import '../domain/map_edition.dart';
 import '../domain/map_file.dart';
 import '../domain/map_stock.dart';
+import '../domain/shown_map.dart';
 
 /// Keeps the files of the maps in a folder, and what each one is for in the
 /// encrypted storage.
@@ -41,6 +42,28 @@ class StoredMaps implements MapStock {
   Future<List<StoredMap>> load() async {
     await (_comparing ??= _compareWithFolder());
     return [for (final row in await _rows()) _mapIn(row)];
+  }
+
+  @override
+  Future<List<ShownMap>> shown() async {
+    final maps = await load();
+    final rows = await _rows();
+    final withdrawn = {
+      for (final map in maps)
+        if (map.state == MapState.withdrawn) map.areaId,
+    };
+    return [
+      for (final row in rows)
+        if (_mapIn(row) case final map when map.state == MapState.active)
+          // A file that is broken now waits for the next start.
+          if (await _frameOf(row) case final frame?)
+            ShownMap(
+              edition: map.edition,
+              path: _fileOf(row)!.path,
+              frame: frame,
+              isWithdrawn: withdrawn.contains(map.areaId),
+            ),
+    ];
   }
 
   @override
@@ -252,19 +275,21 @@ class StoredMaps implements MapStock {
   }
 
   /// A quick look, without reading all of it.
-  Future<bool> _seemsWhole(QueryRow row) async {
+  Future<bool> _seemsWhole(QueryRow row) async => await _frameOf(row) != null;
+
+  Future<MapFrame?> _frameOf(QueryRow row) async {
     final file = _fileOf(row)!;
     final bytes = row.read<int>('bytes');
-    if (await _lengthOf(row) != bytes) return false;
+    if (await _lengthOf(row) != bytes) return null;
     try {
       final reader = await file.open();
       try {
-        return isMapFile(await reader.read(mapHeadBytes), bytes);
+        return frameOfMap(await reader.read(mapHeadBytes), bytes);
       } finally {
         await reader.close();
       }
     } on FileSystemException {
-      return false;
+      return null;
     }
   }
 

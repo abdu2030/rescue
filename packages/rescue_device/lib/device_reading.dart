@@ -10,6 +10,10 @@ enum InternetAccess {
   working,
 }
 
+/// Where the top of the screen points, in degrees from north over east. When it is
+/// not [isExact], metal or a magnet may be near.
+typedef Heading = ({double degrees, bool isExact});
+
 /// A page of the phone settings.
 enum SettingsPage { internet, storage, batterySaver, app }
 

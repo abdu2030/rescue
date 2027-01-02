@@ -35,6 +35,7 @@ export const alertType = "public.alert.issued.v1";
 export const revokedType = "device.revoked.v1";
 export const serverKeysType = "server.keys.published.v1";
 export const downloadType = "download.published.v1";
+export const placeType = "place.published.v1";
 
 /** The last cursor, which is null the first time, or why there is none. */
 export function readRecordsPull(
@@ -62,6 +63,9 @@ export interface RecordKind {
 
   /** Over how many phones it may travel one day. */
   hopLimit: number;
+
+  /** Whether it counts only for a short time. Otherwise it may have no end. */
+  needsEnd?(payload: Content): boolean;
 }
 
 const fetchedOnly = {
@@ -183,6 +187,77 @@ const isMap = (payload: unknown): payload is Content =>
   isDay(payload.endsOn) &&
   String(payload.madeOn) < String(payload.endsOn);
 
+const isTime = (value: unknown): value is string =>
+  typeof value === "string" &&
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value) &&
+  !Number.isNaN(Date.parse(value)) &&
+  new Date(value).toISOString() === value;
+
+/** Where something is, in ten millionths of a degree. */
+export const isPoint = ({ latitudeE7, longitudeE7 }: Content): boolean =>
+  isIntegerIn(latitudeE7, -90e7, 90e7) &&
+  isIntegerIn(longitudeE7, -180e7, 180e7);
+
+/**
+ * What everybody may see on the map. Emergencies and teams are not among them,
+ * because only members of an organisation may know where those are.
+ */
+const placeKinds = [
+  "shelter",
+  "hospital",
+  "safePoint",
+  "hazard",
+  "blockedRoad",
+] as const;
+
+/** What only some kinds have, and whether it can be left out. */
+const isRestOfPlace = (kind: unknown, rest: Content): boolean => {
+  if (kind === "shelter") {
+    const { state, freePlaces = 0, ...others } = rest;
+    return (
+      isOneOf(state, ["open", "full", "closed"]) &&
+      isIntegerIn(freePlaces, 0, 100_000) &&
+      // A full or closed shelter has no free places to count.
+      (!("freePlaces" in rest) || state === "open") &&
+      Object.keys(others).length === 0
+    );
+  }
+  if (kind === "hazard") {
+    return (
+      hasOnly(rest, ["radiusMeters"]) &&
+      isIntegerIn(rest.radiusMeters, 10, 50_000)
+    );
+  }
+  return Object.keys(rest).length === 0;
+};
+
+const isPlace = (payload: unknown): payload is Content => {
+  if (!isRecord(payload)) return false;
+  const {
+    placeId,
+    kind,
+    regionId,
+    name,
+    latitudeE7,
+    longitudeE7,
+    source,
+    confirmedAt,
+    note,
+    ...rest
+  } = payload;
+  return (
+    isId(placeId, "place") &&
+    isOneOf(kind, placeKinds) &&
+    isId(regionId, "region") &&
+    isText(name, 80) &&
+    isPoint({ latitudeE7, longitudeE7 }) &&
+    isText(source, 120) &&
+    isTime(confirmedAt) &&
+    (!("note" in payload) || isText(note, 200)) &&
+    isRestOfPlace(kind, rest)
+  );
+};
+
 /** By `payloadType`. See `docs/protocol/public-records-v1.md`. */
 export const recordKinds: ReadonlyMap<string, RecordKind> = new Map([
   [
@@ -216,6 +291,7 @@ export const recordKinds: ReadonlyMap<string, RecordKind> = new Map([
       priorityOf: ({ severity }): MessagePriority =>
         isOneOf(severity, ["extreme", "severe"]) ? "critical" : "urgent",
       hopLimit: 7,
+      needsEnd: (): boolean => true,
     },
   ],
   [
@@ -270,10 +346,19 @@ export const recordKinds: ReadonlyMap<string, RecordKind> = new Map([
         isId(payload.regionId, "region") &&
         isText(payload.name, 80) &&
         isText(payload.directions, 200) &&
-        isIntegerIn(payload.latitudeE7, -90e7, 90e7) &&
-        isIntegerIn(payload.longitudeE7, -180e7, 180e7),
+        isPoint(payload),
       subjectOf: ({ dropPointId }): string =>
         `dropPoint/${String(dropPointId)}`,
+    },
+  ],
+  [
+    placeType,
+    {
+      ...fetchedOnly,
+      isContent: isPlace,
+      subjectOf: ({ placeId }): string => `place/${String(placeId)}`,
+      // Otherwise people would stay away from a road for ever.
+      needsEnd: ({ kind }): boolean => isOneOf(kind, ["hazard", "blockedRoad"]),
     },
   ],
   [

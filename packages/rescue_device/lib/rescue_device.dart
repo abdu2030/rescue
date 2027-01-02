@@ -10,6 +10,8 @@ class RescueDevice {
 
   static const _channel = MethodChannel('org.rescuemesh.device');
   static const _internet = EventChannel('org.rescuemesh.device/internet');
+  static const _compass = EventChannel('org.rescuemesh.device/compass');
+  static const _links = EventChannel('org.rescuemesh.device/links');
 
   /// Never throws. What cannot be read stays null.
   Future<DeviceReading> read() async {
@@ -37,6 +39,29 @@ class RescueDevice {
 
   /// Fires when a network comes or goes, or begins to reach the internet.
   Stream<void> get internetChanges => _internet.receiveBroadcastStream();
+
+  /// Where the top of the screen points. It uses the battery while somebody
+  /// listens, and ends at once on a phone without a compass.
+  ///
+  /// The needle does not point to north everywhere, so it has to know about where
+  /// the phone is. That stays on the phone.
+  Stream<Heading> headingAt({
+    required double latitude,
+    required double longitude,
+  }) => _compass
+      .receiveBroadcastStream([latitude, longitude])
+      .map(
+        (event) => switch (event) {
+          {'degrees': final double degrees, 'isExact': final bool isExact} => (
+            degrees: degrees,
+            isExact: isExact,
+          ),
+          _ => throw FormatException('Not a heading', event),
+        },
+      );
+
+  /// The `geo:` links with which another app opened this one. Only one can listen.
+  Stream<String> get placeLinks => _links.receiveBroadcastStream().cast();
 
   /// Replaces the last plan. With null, Android does not start the app.
   Future<void> planWork(PlannedWork? plan) =>

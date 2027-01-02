@@ -40,7 +40,7 @@ void main() {
   test('asks without saying who it is', () async {
     body = recordsFixture['answer'];
     final page = await client.pull();
-    expect(page.changes, hasLength(8));
+    expect(page.changes, hasLength(10));
 
     final request = requests.single;
     expect(

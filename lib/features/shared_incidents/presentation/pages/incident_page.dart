@@ -28,6 +28,8 @@ class IncidentPage extends StatefulWidget {
     required this.incidentId,
     required this.onOpen,
     required this.onUpdates,
+    required this.choosePoint,
+    required this.onMap,
   });
 
   final IncidentsController controller;
@@ -39,6 +41,12 @@ class IncidentPage extends StatefulWidget {
 
   /// Opens the page that says why something was refused.
   final VoidCallback onUpdates;
+
+  /// Lets somebody choose a point on the map. Null when they chose none.
+  final ChoosePoint choosePoint;
+
+  /// Shows this emergency on the map.
+  final VoidCallback onMap;
 
   @override
   State<IncidentPage> createState() => _IncidentPageState();
@@ -130,6 +138,17 @@ class _IncidentPageState extends State<IncidentPage> {
             if (!picture.isOpen(question)) _known(context, incident, question),
         ],
       ),
+      if (picture.answersTo(IncidentQuestion.position).isNotEmpty) ...[
+        const SizedBox(height: RescueSpace.m),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: widget.onMap,
+            icon: const Icon(RescueIcons.map),
+            label: Text(texts.mapShow),
+          ),
+        ),
+      ],
       const SizedBox(height: RescueSpace.l),
       SectionTitle(texts.incidentNotes),
       SignRows(
@@ -209,6 +228,7 @@ class _IncidentPageState extends State<IncidentPage> {
           controller: _controller,
           incident: incident,
           question: question,
+          choosePoint: widget.choosePoint,
         ),
       );
 }

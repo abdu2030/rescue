@@ -1,4 +1,5 @@
 import 'package:rescue_device/rescue_device.dart';
+import 'package:rescue_map/rescue_map.dart';
 import 'package:rescue_mesh_transport/nearby_transport.dart';
 import 'package:rescue_mesh_transport/noise_sessions.dart';
 
@@ -60,6 +61,7 @@ class AppServices {
     this.device = const RescueDevice(),
     this.transport = const NearbyTransport(),
     this.sessions = const NoiseSessions(),
+    this.drawMap = RescueMapView.new,
   });
 
   /// [hasScreen] is false when Android started the app only for some work.
@@ -233,6 +235,9 @@ class AppServices {
 
   /// Protects what is sent to them.
   final SecureSessions sessions;
+
+  /// Draws the saved maps.
+  final MapDrawer drawMap;
 
   static Future<void> _nothing() async {}
 }

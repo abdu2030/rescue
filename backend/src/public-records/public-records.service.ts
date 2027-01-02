@@ -4,8 +4,8 @@ import { AccountStore } from "../accounts/account-store";
 import { Refusal } from "../accounts/refusal";
 import { decodeCompact } from "../protocol/message-envelope";
 import {
-  alertType,
   downloadType,
+  placeType,
   PublicRecordsAnswer,
   readRecordsPull,
   RecordKind,
@@ -25,7 +25,7 @@ export interface Publication {
   payloadType: string;
   payload: unknown;
 
-  /** Only for an alert. */
+  /** Only for an alert, a hazard, or a blocked road. */
   expiresAt?: string;
 }
 
@@ -35,7 +35,7 @@ export interface PublicRecordRules {
 }
 
 const day = 24 * 60 * 60 * 1000;
-export const longestAlert = 30 * day;
+export const longestWarning = 30 * day;
 export const shownAfterEnd = 7 * day;
 
 /** Records without an end of their own count until there is another one. */
@@ -97,7 +97,14 @@ export class PublicRecords {
     if (!kind.isContent(payload)) {
       throw new Error("The payload is not as in public-records-v1.md.");
     }
-    const endsAt = endOf(payloadType, expiresAt, now);
+    const needsEnd = kind.needsEnd?.(payload) ?? false;
+    const endsAt = endOf(expiresAt, needsEnd, now);
+    if (
+      payloadType === placeType &&
+      Date.parse(String(payload.confirmedAt)) > now.getTime()
+    ) {
+      throw new Error("Nobody can have confirmed it in the future.");
+    }
     return this.store.atOnce(() => {
       if (payloadType === downloadType) this.checkVersion(kind, payload);
       const subject = this.write(payloadType, kind, payload, endsAt, now);
@@ -198,20 +205,20 @@ function contentOf(message: string): Record<string, unknown> {
 }
 
 function endOf(
-  payloadType: string,
   expiresAt: string | undefined,
+  needsEnd: boolean,
   now: Date,
 ): number {
-  if (payloadType !== alertType) {
+  if (!needsEnd) {
     if (expiresAt !== undefined) {
-      throw new Error("Only an alert has an end.");
+      throw new Error("Only alerts, hazards, and blocked roads have an end.");
     }
     return now.getTime() + lasting;
   }
   const end = Date.parse(expiresAt ?? "");
   const length = end - now.getTime();
-  if (!(length > 0 && length <= longestAlert)) {
-    throw new Error("An alert needs an end in the next 30 days.");
+  if (!(length > 0 && length <= longestWarning)) {
+    throw new Error("This needs an end in the next 30 days.");
   }
   return end;
 }

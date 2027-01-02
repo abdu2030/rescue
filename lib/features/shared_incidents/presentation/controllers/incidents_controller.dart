@@ -14,6 +14,7 @@ class SharedIncident {
     required this.organisation,
     required this.picture,
     this.task,
+    this.sentPeople = 0,
   });
 
   final String id;
@@ -22,6 +23,10 @@ class SharedIncident {
 
   /// What the person was asked to do about it.
   final Assignment? task;
+
+  /// How many people were asked to do something about it, as far as this person may
+  /// know that.
+  final int sentPeople;
 
   /// Whether this person decides when members say different things.
   bool get mayDecide => organisation.isLeader;
@@ -45,6 +50,7 @@ class IncidentsController extends ChangeNotifier {
 
   PhoneAccount? _account;
   List<Assignment> _tasks = const [];
+  List<Assignment> _allTasks = const [];
   Map<(String, String), IncidentPicture> _pictures = const {};
   Set<(String, String)> _withRefused = const {};
 
@@ -111,6 +117,14 @@ class IncidentsController extends ChangeNotifier {
             organisation: organisation,
             picture: picture ?? IncidentPicture.of(const []),
             task: task,
+            sentPeople: {
+              for (final it in _allTasks)
+                if (it.organisationId == organisationId &&
+                    it.incidentId == id &&
+                    organisation.covers(it.regionId) &&
+                    (organisation.isLeader || it.assigneeId == accountId))
+                  it.assigneeId,
+            }.length,
           )
         : null;
   }
@@ -130,6 +144,7 @@ class IncidentsController extends ChangeNotifier {
       final account = _account = await _keeper.load();
       if (account == null) {
         _tasks = const [];
+        _allTasks = const [];
         _pictures = const {};
         _withRefused = const {};
       } else {
@@ -155,7 +170,11 @@ class IncidentsController extends ChangeNotifier {
       for (final MapEntry(:key, value: changes) in said.entries)
         key: IncidentPicture.of(changes),
     };
-    _tasks = await stock.assignments(accountId);
+    _allTasks = await stock.allAssignments();
+    _tasks = [
+      for (final task in _allTasks)
+        if (task.assigneeId == accountId) task,
+    ];
     _withRefused = {
       for (final command in await stock.told(accountId))
         if (command.state == CommandState.refused || command.isTooOld(now))

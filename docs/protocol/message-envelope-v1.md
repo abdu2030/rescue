@@ -334,7 +334,7 @@ A file does not fit into a message. So `incident.attachment.added.v1` describes 
 | `incident.cancelled.v1` | 0 | `reason` and `parentRevisionId` |
 | `incident.attachment.added.v1` | 0 | `file` and `sealed`, see [Photos, Videos, and Recordings](#photos-videos-and-recordings) |
 | `message.receipt.v1` | 0, see [Receipts](#receipts) | `messageId`, `state`, and `reason` for a refusal |
-| `public.alert.issued.v1`, `device.revoked.v1`, `emergency.numbers.published.v1`, `service.settings.published.v1`, `courier.drop-point.published.v1`, `download.published.v1`, `server.keys.published.v1` | 4 | What the server tells everybody, see `public-records-v1.md`. They get no `message.receipt.v1` |
+| `public.alert.issued.v1`, `device.revoked.v1`, `emergency.numbers.published.v1`, `service.settings.published.v1`, `courier.drop-point.published.v1`, `download.published.v1`, `place.published.v1`, `server.keys.published.v1` | 4 | What the server tells everybody, see `public-records-v1.md`. They get no `message.receipt.v1` |
 | `assignment.changed.v1` | 3 | What a coordinator asks a member to do, see `synchronisation-v1.md`. As for `member.availability.changed.v1`, only the signed answer of the server says `accepted` |
 | `incident.changed.v1` | 2 | What a member says about an emergency that several people work on, see `incident-changes-v1.md`. It is readable for the server, and gets no `message.receipt.v1`. It is not `incident.corrected.v1`, which only the writer of a report can send |
 | `member.availability.changed.v1` | 2 | `accountId` and `availableMinutes`, see `synchronisation-v1.md`. It never goes to another phone directly, and gets no `message.receipt.v1`: the signed answer of the server says `accepted` |

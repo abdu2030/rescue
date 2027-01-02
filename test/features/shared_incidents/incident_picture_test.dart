@@ -73,13 +73,14 @@ void main() {
   });
 
   /// Every question with its answers, each with the numbers of its changes.
-  Map<String, Map<Object, Set<String>>> counting(IncidentPicture picture) => {
+  Map<String, Map<String, Set<String>>> counting(IncidentPicture picture) => {
     for (final question in IncidentQuestion.values)
       if (picture.answersTo(question) case final answers
           when answers.isNotEmpty)
         question.name: {
           for (final answer in answers)
-            answer.value: {for (final said in answer.by) said.id},
+            // A pin is a map, and two maps are never the same key.
+            jsonEncode(answer.value): {for (final said in answer.by) said.id},
         },
   };
 
@@ -94,7 +95,7 @@ void main() {
           for (final MapEntry(key: question, value: answers) in counts.entries)
             question: {
               for (final answer in answers! as List)
-                (answer as Map)['value'] as Object: {...answer['by'] as List},
+                jsonEncode((answer as Map)['value']): {...answer['by'] as List},
             },
         };
         for (final order in _orders(changes)) {

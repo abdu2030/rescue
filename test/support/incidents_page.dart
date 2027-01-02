@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:rescue/features/offline_maps/offline_maps.dart';
 import 'package:rescue/features/shared_incidents/shared_incidents.dart';
 import 'package:rescue/features/synchronisation/synchronisation.dart';
 
@@ -10,13 +11,15 @@ import 'fake_sync.dart';
 class IncidentsOnPhone {
   IncidentsOnPhone._(this.phone) : storage = SyncStockOnPhone(() => phone.now);
 
-  /// Abeba is signed in, at noon, as the pictures show it.
+  /// Abeba is signed in, at noon, as the pictures show it, unless [now] says
+  /// something else.
   static Future<IncidentsOnPhone> open({
     String role = 'responder',
     List<String> regions = const [],
+    DateTime? now,
   }) async {
     await _last?.close();
-    final phone = AccountOnPhone(start: DateTime(2026, 8, 5, 12));
+    final phone = AccountOnPhone(start: now ?? DateTime(2026, 8, 5, 12));
     phone.server
       ..roles = {'org_fire': role}
       ..regions = regions;
@@ -73,10 +76,22 @@ class IncidentsOnPhone {
       incidentId: testIncident,
       onOpen: (page) => _push(context, page),
       onUpdates: () => updatesOpened++,
+      choosePoint: (start) async {
+        askedFrom.add(start);
+        return chosenPoint;
+      },
+      onMap: () => shownOnMap++,
     ),
   );
 
   int updatesOpened = 0;
+
+  /// What the person chooses on the map. Null when they go back.
+  PinnedPoint? chosenPoint;
+
+  /// Where the map began each time.
+  final askedFrom = <MapPoint?>[];
+  int shownOnMap = 0;
 
   static void _push(BuildContext context, Widget page) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));

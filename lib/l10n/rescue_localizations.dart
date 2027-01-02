@@ -3478,13 +3478,13 @@ abstract class RescueLocalizations {
   /// Title. The app does not know where the phone is.
   ///
   /// In en, this message translates to:
-  /// **'No position'**
+  /// **'Your position'**
   String get privacyPosition;
 
-  /// Explains "No position".
+  /// Explains "Your position".
   ///
   /// In en, this message translates to:
-  /// **'This version knows only the place that you describe.'**
+  /// **'This app does not measure where you are. A mark on the map is gone when the app closes.'**
   String get privacyPositionNote;
 
   /// Title above how long things are kept.
@@ -4651,18 +4651,6 @@ abstract class RescueLocalizations {
   /// **'Save the map of your area on this phone'**
   String get mapsSubtitle;
 
-  /// Page with the maps that are saved for the time without internet. Title of a note at the top.
-  ///
-  /// In en, this message translates to:
-  /// **'This version cannot show the maps yet'**
-  String get mapsNotShown;
-
-  /// Page with the maps that are saved for the time without internet. Below "This version cannot show the maps yet".
-  ///
-  /// In en, this message translates to:
-  /// **'You can save them now. A later version of the app shows them.'**
-  String get mapsNotShownNote;
-
   /// Page with the maps that are saved for the time without internet. Above the maps that are saved or loading.
   ///
   /// In en, this message translates to:
@@ -4998,6 +4986,594 @@ abstract class RescueLocalizations {
   /// In en, this message translates to:
   /// **'Maps load on Wi-Fi. Mobile data is used only if you allow it. Saved maps update by themselves while the app is open. If loading stops, it goes on later from the same place.'**
   String get mapsHow;
+
+  /// A distance in metres.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} m'**
+  String distanceMeters(int count);
+
+  /// A distance in kilometres.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} km'**
+  String distanceKilometers(double count);
+
+  /// How far something is in a straight line, and in which direction.
+  ///
+  /// In en, this message translates to:
+  /// **'{direction, select, north{{distance} to the north} northEast{{distance} to the north-east} east{{distance} to the east} southEast{{distance} to the south-east} south{{distance} to the south} southWest{{distance} to the south-west} west{{distance} to the west} northWest{{distance} to the north-west} other{{distance} away}}'**
+  String distanceWay(String distance, String direction);
+
+  /// Page with the map. Above the map. It is saved on this phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Map of {name}, {count, plural, =0{made today} =1{1 day old} other{{count} days old}}'**
+  String mapAge(String name, int count);
+
+  /// Page with the map. Above the map, when the phone does not know which day it is.
+  ///
+  /// In en, this message translates to:
+  /// **'Map of {name}, made on {day}'**
+  String mapMadeOn(String name, String day);
+
+  /// Page with the map. Above a map that is older than 30 days. It still works.
+  ///
+  /// In en, this message translates to:
+  /// **'Map of {name}, {count} days old. Update it when you have internet.'**
+  String mapOld(String name, int count);
+
+  /// Page with the map. Above a map after its last day.
+  ///
+  /// In en, this message translates to:
+  /// **'Map of {name}, {count} days old. Roads may have changed.'**
+  String mapEnded(String name, int count);
+
+  /// Page with the map. Above the map.
+  ///
+  /// In en, this message translates to:
+  /// **'The server took the map of {name} back. It may be wrong.'**
+  String mapWithdrawn(String name);
+
+  /// Page with the map. What a tap on the line above the map does. A screen reader says "double tap to" before it.
+  ///
+  /// In en, this message translates to:
+  /// **'open the saved maps'**
+  String get mapOpenSaved;
+
+  /// Page with the map. What a screen reader says instead of the picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Map. All places are also in the list.'**
+  String get mapPicture;
+
+  /// Page with the map. In the corner of the map. The name of the project that made it. Do not translate it.
+  ///
+  /// In en, this message translates to:
+  /// **'© OpenStreetMap'**
+  String get mapCredit;
+
+  /// Page with the map. A button. Everything on the map gets larger.
+  ///
+  /// In en, this message translates to:
+  /// **'Closer'**
+  String get mapCloser;
+
+  /// Page with the map. A button. The map shows more around it.
+  ///
+  /// In en, this message translates to:
+  /// **'Further away'**
+  String get mapFurther;
+
+  /// Page with the map. A button, when somebody turned the map.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn north to the top'**
+  String get mapNorth;
+
+  /// Page with the map. A button, when more than one map is saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Show another area'**
+  String get mapAreas;
+
+  /// Page with the map. In the question which area to show.
+  ///
+  /// In en, this message translates to:
+  /// **'These maps are saved on this phone.'**
+  String get mapAreasNote;
+
+  /// Page with the map. A button that opens the list of all places, and the title of that page.
+  ///
+  /// In en, this message translates to:
+  /// **'All places'**
+  String get mapAllPlaces;
+
+  /// Page with the map. A button. The person then chooses the point on the map.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark where I am'**
+  String get mapMark;
+
+  /// Page with the map. The same button, after the person chose a point.
+  ///
+  /// In en, this message translates to:
+  /// **'Change where I am'**
+  String get mapMarkAgain;
+
+  /// Page with the map. Below the map, before the person marked anything.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark where you are. Then you see the nearest safe place.'**
+  String get mapMarkNote;
+
+  /// Page with the map. Above the place, below the map.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearest safe place'**
+  String get mapNearest;
+
+  /// Page with the map. Below the map, instead of the nearest safe place.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone knows no open safe place'**
+  String get mapNoneOpen;
+
+  /// Page with the map. Below "This phone knows no open safe place".
+  ///
+  /// In en, this message translates to:
+  /// **'Ask people around you, or listen to the radio.'**
+  String get mapNoneOpenNote;
+
+  /// Page with the map. Title of a warning below the map.
+  ///
+  /// In en, this message translates to:
+  /// **'You marked a point in a danger area'**
+  String get mapInDanger;
+
+  /// Page with the map. Title of a warning, when the person marked only roughly where they are.
+  ///
+  /// In en, this message translates to:
+  /// **'You may be in a danger area'**
+  String get mapMaybeInDanger;
+
+  /// Page with the map. Title of a warning about any point that somebody chose.
+  ///
+  /// In en, this message translates to:
+  /// **'This point is in a danger area'**
+  String get mapPointInDanger;
+
+  /// With a danger area on the map, which has yellow stripes.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep out of the striped area. The way there may have changed.'**
+  String get mapKeepOut;
+
+  /// Page with the map. Title, when somebody pressed a point without a place.
+  ///
+  /// In en, this message translates to:
+  /// **'Chosen point'**
+  String get mapPoint;
+
+  /// Page with the map. A button. The chosen place is not marked any more.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get mapEndChoice;
+
+  /// About a position that somebody sent.
+  ///
+  /// In en, this message translates to:
+  /// **'This point is not on your saved maps.'**
+  String get mapNotOnMap;
+
+  /// Page with the map. Title of a problem. The list of places is below it.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone cannot draw the map'**
+  String get mapCannotDraw;
+
+  /// Page with the map. Below "This phone cannot draw the map".
+  ///
+  /// In en, this message translates to:
+  /// **'The list of places still works. Loading the map again may help.'**
+  String get mapCannotDrawNote;
+
+  /// Page with the map. A button, when no map is saved. It opens the page with all maps.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a map'**
+  String get mapChoose;
+
+  /// Page with the map. When no server is known.
+  ///
+  /// In en, this message translates to:
+  /// **'This version cannot load maps or places.'**
+  String get mapNoServer;
+
+  /// Page or row about a place on the map. What it is.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind, select, shelter{Shelter} hospital{Hospital} safePoint{Safe point} hazard{Danger area} blockedRoad{Blocked road} emergency{Emergency} other{Place}}'**
+  String mapKind(String kind);
+
+  /// Above shelters, hospitals, and safe points in the list of all places.
+  ///
+  /// In en, this message translates to:
+  /// **'Safe places'**
+  String get mapSafe;
+
+  /// Above danger areas and blocked roads in the list of all places.
+  ///
+  /// In en, this message translates to:
+  /// **'Dangers'**
+  String get mapDangers;
+
+  /// Above the emergencies in the list of all places. Only for members.
+  ///
+  /// In en, this message translates to:
+  /// **'Emergencies of your organisation'**
+  String get mapEmergencies;
+
+  /// In the list of all places, for a member whose account is locked.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock to see emergencies'**
+  String get mapLocked;
+
+  /// Below "Unlock to see emergencies".
+  ///
+  /// In en, this message translates to:
+  /// **'Only members may know where they are.'**
+  String get mapLockedNote;
+
+  /// In the list of all places.
+  ///
+  /// In en, this message translates to:
+  /// **'No safe place is on this phone yet'**
+  String get mapNoPlaces;
+
+  /// Below "No safe place is on this phone yet".
+  ///
+  /// In en, this message translates to:
+  /// **'They come as soon as there is internet.'**
+  String get mapNoPlacesNote;
+
+  /// In the list of all places.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone asked for places: {time}'**
+  String mapChecked(String time);
+
+  /// In the list of all places.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone does not know all places yet. It needs internet for that.'**
+  String get mapNotChecked;
+
+  /// Page or row about a place on the map. State of a shelter.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get mapShelterOpen;
+
+  /// Page or row about a place on the map. State of a shelter, when somebody counted its free places.
+  ///
+  /// In en, this message translates to:
+  /// **'Open, {count, plural, =0{no free place} =1{1 free place} other{{count} free places}}'**
+  String mapShelterPlaces(int count);
+
+  /// Page or row about a place on the map. State of a shelter.
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get mapShelterFull;
+
+  /// Page or row about a place on the map. State of a shelter.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get mapShelterClosed;
+
+  /// Page or row about a place on the map. Nobody made sure of it in the last 6 hours.
+  ///
+  /// In en, this message translates to:
+  /// **'Not confirmed lately'**
+  String get mapNotLately;
+
+  /// Page or row about a place on the map. State of a shelter, when nobody made sure of it in the last 6 hours.
+  ///
+  /// In en, this message translates to:
+  /// **'{state}. Not confirmed lately.'**
+  String mapStateNotLately(String state);
+
+  /// Page or row about a place on the map. When somebody made sure of it the last time.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed {time}'**
+  String mapConfirmed(String time);
+
+  /// Page or row about a place on the map. How far a danger area reaches.
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} around this point'**
+  String mapReach(String distance);
+
+  /// Page or row about a place on the map. When a danger area or blocked road ends.
+  ///
+  /// In en, this message translates to:
+  /// **'Until {time}'**
+  String mapUntil(String time);
+
+  /// Page or row about a place on the map. Who says it.
+  ///
+  /// In en, this message translates to:
+  /// **'From: {source}'**
+  String mapSource(String source);
+
+  /// Page or row about a place on the map. In an exercise.
+  ///
+  /// In en, this message translates to:
+  /// **'Practice, not a real place'**
+  String get mapPractice;
+
+  /// Page or row about a place on the map. Only for people who build the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Example, not a real place'**
+  String get mapExample;
+
+  /// Page or row about a place on the map. Title, when it ended while the page was open.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not on the map any more'**
+  String get mapGone;
+
+  /// Page or row about a place on the map. Below "This is not on the map any more".
+  ///
+  /// In en, this message translates to:
+  /// **'It ended, or somebody took it back.'**
+  String get mapGoneNote;
+
+  /// Page or row about a place on the map. Name of an emergency: what happened, and its code.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind}, {code}'**
+  String mapEmergency(String kind, String code);
+
+  /// Page or row about a place on the map. About an emergency.
+  ///
+  /// In en, this message translates to:
+  /// **'Members put it at different places'**
+  String get mapDiffer;
+
+  /// Page or row about a place on the map. About an emergency.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person was sent here} other{{count} people were sent here}}'**
+  String mapSent(int count);
+
+  /// Page or row about a place on the map. Below how many people were sent there.
+  ///
+  /// In en, this message translates to:
+  /// **'The map never shows where they are now.'**
+  String get mapSentNote;
+
+  /// Page or row about a place on the map. A button.
+  ///
+  /// In en, this message translates to:
+  /// **'Open this emergency'**
+  String get mapOpenEmergency;
+
+  /// A button. It opens the map at this place.
+  ///
+  /// In en, this message translates to:
+  /// **'Show on the map'**
+  String get mapShow;
+
+  /// A button. It opens the list of apps that can send a text.
+  ///
+  /// In en, this message translates to:
+  /// **'Share this place'**
+  String get mapShare;
+
+  /// A button. It opens the list of apps that can send a text.
+  ///
+  /// In en, this message translates to:
+  /// **'Share where I am'**
+  String get mapShareHere;
+
+  /// Below the button for sharing a place.
+  ///
+  /// In en, this message translates to:
+  /// **'Works without internet. The text opens the same point on another phone.'**
+  String get mapShareNote;
+
+  /// First line of a text that somebody sends, above the numbers of the place.
+  ///
+  /// In en, this message translates to:
+  /// **'I am here'**
+  String get mapSharedHere;
+
+  /// First line of a text that somebody sends, above the numbers of the place. When they marked only roughly where they are.
+  ///
+  /// In en, this message translates to:
+  /// **'I am here, within about {distance}'**
+  String mapSharedHereRoughly(String distance);
+
+  /// Page or row about a place on the map. Above the distance and the direction.
+  ///
+  /// In en, this message translates to:
+  /// **'How to find it'**
+  String get mapWayTitle;
+
+  /// Page or row about a place on the map. Below the distance and the direction.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a straight line, not a road. Roads may be blocked.'**
+  String get mapWayNote;
+
+  /// Page or row about a place on the map. Instead of the distance and the direction.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark where you are to see distance and direction.'**
+  String get mapWayUnknown;
+
+  /// Page or row about a place on the map. When the marked point is the same place.
+  ///
+  /// In en, this message translates to:
+  /// **'You are there'**
+  String get mapHere;
+
+  /// Page or row about a place on the map. Instead of the distance and the direction, when the person marked only roughly where they are.
+  ///
+  /// In en, this message translates to:
+  /// **'Less than {distance} away'**
+  String mapWayRough(String distance);
+
+  /// Page or row about a place on the map. Below the distance, when the person marked only roughly where they are.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark more exactly where you are to see the direction.'**
+  String get mapWayRoughNote;
+
+  /// Page or row about a place on the map. Where the place is, seen from the person who holds the phone.
+  ///
+  /// In en, this message translates to:
+  /// **'{side, select, ahead{Straight ahead} right{To your right} left{To your left} other{Behind you}}'**
+  String compassTurn(String side);
+
+  /// Page or row about a place on the map. Next to the arrow of the compass.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold the phone flat. The arrow points to the place.'**
+  String get compassHow;
+
+  /// Page or row about a place on the map. Next to the arrow, on a phone without a compass.
+  ///
+  /// In en, this message translates to:
+  /// **'The arrow is right when the top of the phone points north.'**
+  String get compassNorth;
+
+  /// Page or row about a place on the map. Next to the arrow of the compass.
+  ///
+  /// In en, this message translates to:
+  /// **'The compass is not exact now. Go away from metal.'**
+  String get compassWeak;
+
+  /// Page on which somebody chooses a point on the map. Its title.
+  ///
+  /// In en, this message translates to:
+  /// **'Where are you?'**
+  String get pinHere;
+
+  /// Page on which somebody chooses a point on the map. When somebody marks where they are.
+  ///
+  /// In en, this message translates to:
+  /// **'This mark stays on this phone, unless you share it. It is gone when you close the app.'**
+  String get pinHereNote;
+
+  /// Page on which somebody chooses a point on the map.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the map until the cross is on the right point.'**
+  String get pinHow;
+
+  /// Page on which somebody chooses a point on the map. Below the map. It depends on how large the map is shown.
+  ///
+  /// In en, this message translates to:
+  /// **'Exact to about {distance}'**
+  String pinExact(String distance);
+
+  /// Page on which somebody chooses a point on the map. Below the map, when the map shows a large area.
+  ///
+  /// In en, this message translates to:
+  /// **'Go closer to be more exact.'**
+  String get pinCloser;
+
+  /// Page on which somebody chooses a point on the map. A button.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this point'**
+  String get pinUse;
+
+  /// Page on which somebody chooses a point on the map. A button, for people who have the numbers of a place.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the numbers instead'**
+  String get pinType;
+
+  /// Page on which somebody chooses a point on the map. A button, after somebody marked where they are.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove my mark'**
+  String get pinRemove;
+
+  /// Page on which somebody chooses a point on the map. When no map is saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Without a saved map, you can type the numbers of a place.'**
+  String get pinNoMap;
+
+  /// Page for finding a position that somebody sent. Its title, and the button that opens it.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a position'**
+  String get findTitle;
+
+  /// Page for finding a position that somebody sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste what somebody sent you, or type two numbers.'**
+  String get findNote;
+
+  /// Page for finding a position that somebody sent. Name of the field.
+  ///
+  /// In en, this message translates to:
+  /// **'Position'**
+  String get findLabel;
+
+  /// Page for finding a position that somebody sent. Below the field.
+  ///
+  /// In en, this message translates to:
+  /// **'Example: 9.01050, 38.76130'**
+  String get findExample;
+
+  /// Page for finding a position that somebody sent. Below the field.
+  ///
+  /// In en, this message translates to:
+  /// **'This text has no position in it.'**
+  String get findWrong;
+
+  /// Page for finding a position that somebody sent. A button.
+  ///
+  /// In en, this message translates to:
+  /// **'Find it'**
+  String get findUse;
+
+  /// Page for finding a position that somebody sent. Title, when somebody pressed a link to a position in another app.
+  ///
+  /// In en, this message translates to:
+  /// **'A position from another app'**
+  String get findShared;
+
+  /// Page about an emergency. What members can say about it.
+  ///
+  /// In en, this message translates to:
+  /// **'Point on the map'**
+  String get questionPosition;
+
+  /// Page about an emergency. A point on the map, as numbers.
+  ///
+  /// In en, this message translates to:
+  /// **'{numbers}, exact to about {distance}'**
+  String answerPosition(String numbers, String distance);
+
+  /// Page about an emergency. A button that opens the map.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose on the map'**
+  String get answerChoosePoint;
 }
 
 class _RescueLocalizationsDelegate

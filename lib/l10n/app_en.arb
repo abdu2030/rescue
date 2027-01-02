@@ -3129,13 +3129,13 @@
     "description": "Below \"Your account\".",
     "x-safety": true
   },
-  "privacyPosition": "No position",
+  "privacyPosition": "Your position",
   "@privacyPosition": {
     "description": "Title. The app does not know where the phone is."
   },
-  "privacyPositionNote": "This version knows only the place that you describe.",
+  "privacyPositionNote": "This app does not measure where you are. A mark on the map is gone when the app closes.",
   "@privacyPositionNote": {
-    "description": "Explains \"No position\"."
+    "description": "Explains \"Your position\"."
   },
   "privacyDeleted": "Deleted by itself",
   "@privacyDeleted": {
@@ -4107,14 +4107,6 @@
   "@mapsSubtitle": {
     "description": "Below \"Offline maps\" in the menu and on the map."
   },
-  "mapsNotShown": "This version cannot show the maps yet",
-  "@mapsNotShown": {
-    "description": "Page with the maps that are saved for the time without internet. Title of a note at the top."
-  },
-  "mapsNotShownNote": "You can save them now. A later version of the app shows them.",
-  "@mapsNotShownNote": {
-    "description": "Page with the maps that are saved for the time without internet. Below \"This version cannot show the maps yet\"."
-  },
   "mapsOnPhone": "On this phone",
   "@mapsOnPhone": {
     "description": "Page with the maps that are saved for the time without internet. Above the maps that are saved or loading."
@@ -4456,5 +4448,620 @@
   "mapsHow": "Maps load on Wi-Fi. Mobile data is used only if you allow it. Saved maps update by themselves while the app is open. If loading stops, it goes on later from the same place.",
   "@mapsHow": {
     "description": "Page with the maps that are saved for the time without internet. At the end."
+  },
+  "distanceMeters": "{count} m",
+  "@distanceMeters": {
+    "description": "A distance in metres.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "distanceKilometers": "{count} km",
+  "@distanceKilometers": {
+    "description": "A distance in kilometres.",
+    "placeholders": {
+      "count": {
+        "type": "double",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "distanceWay": "{direction, select, north{{distance} to the north} northEast{{distance} to the north-east} east{{distance} to the east} southEast{{distance} to the south-east} south{{distance} to the south} southWest{{distance} to the south-west} west{{distance} to the west} northWest{{distance} to the north-west} other{{distance} away}}",
+  "@distanceWay": {
+    "description": "How far something is in a straight line, and in which direction.",
+    "x-safety": true,
+    "placeholders": {
+      "distance": {
+        "type": "String",
+        "example": "1.2 km"
+      },
+      "direction": {
+        "type": "String"
+      }
+    }
+  },
+  "mapAge": "Map of {name}, {count, plural, =0{made today} =1{1 day old} other{{count} days old}}",
+  "@mapAge": {
+    "description": "Page with the map. Above the map. It is saved on this phone.",
+    "x-safety": true,
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Addis Ababa"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mapMadeOn": "Map of {name}, made on {day}",
+  "@mapMadeOn": {
+    "description": "Page with the map. Above the map, when the phone does not know which day it is.",
+    "x-safety": true,
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Addis Ababa"
+      },
+      "day": {
+        "type": "String",
+        "example": "24 Jul 2026"
+      }
+    }
+  },
+  "mapOld": "Map of {name}, {count} days old. Update it when you have internet.",
+  "@mapOld": {
+    "description": "Page with the map. Above a map that is older than 30 days. It still works.",
+    "x-safety": true,
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Addis Ababa"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mapEnded": "Map of {name}, {count} days old. Roads may have changed.",
+  "@mapEnded": {
+    "description": "Page with the map. Above a map after its last day.",
+    "x-safety": true,
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Addis Ababa"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mapWithdrawn": "The server took the map of {name} back. It may be wrong.",
+  "@mapWithdrawn": {
+    "description": "Page with the map. Above the map.",
+    "x-safety": true,
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Addis Ababa"
+      }
+    }
+  },
+  "mapOpenSaved": "open the saved maps",
+  "@mapOpenSaved": {
+    "description": "Page with the map. What a tap on the line above the map does. A screen reader says \"double tap to\" before it."
+  },
+  "mapPicture": "Map. All places are also in the list.",
+  "@mapPicture": {
+    "description": "Page with the map. What a screen reader says instead of the picture.",
+    "x-safety": true
+  },
+  "mapCredit": "© OpenStreetMap",
+  "@mapCredit": {
+    "description": "Page with the map. In the corner of the map. The name of the project that made it. Do not translate it."
+  },
+  "mapCloser": "Closer",
+  "@mapCloser": {
+    "description": "Page with the map. A button. Everything on the map gets larger."
+  },
+  "mapFurther": "Further away",
+  "@mapFurther": {
+    "description": "Page with the map. A button. The map shows more around it."
+  },
+  "mapNorth": "Turn north to the top",
+  "@mapNorth": {
+    "description": "Page with the map. A button, when somebody turned the map."
+  },
+  "mapAreas": "Show another area",
+  "@mapAreas": {
+    "description": "Page with the map. A button, when more than one map is saved."
+  },
+  "mapAreasNote": "These maps are saved on this phone.",
+  "@mapAreasNote": {
+    "description": "Page with the map. In the question which area to show."
+  },
+  "mapAllPlaces": "All places",
+  "@mapAllPlaces": {
+    "description": "Page with the map. A button that opens the list of all places, and the title of that page."
+  },
+  "mapMark": "Mark where I am",
+  "@mapMark": {
+    "description": "Page with the map. A button. The person then chooses the point on the map.",
+    "x-safety": true
+  },
+  "mapMarkAgain": "Change where I am",
+  "@mapMarkAgain": {
+    "description": "Page with the map. The same button, after the person chose a point.",
+    "x-safety": true
+  },
+  "mapMarkNote": "Mark where you are. Then you see the nearest safe place.",
+  "@mapMarkNote": {
+    "description": "Page with the map. Below the map, before the person marked anything.",
+    "x-safety": true
+  },
+  "mapNearest": "Nearest safe place",
+  "@mapNearest": {
+    "description": "Page with the map. Above the place, below the map.",
+    "x-safety": true
+  },
+  "mapNoneOpen": "This phone knows no open safe place",
+  "@mapNoneOpen": {
+    "description": "Page with the map. Below the map, instead of the nearest safe place.",
+    "x-safety": true
+  },
+  "mapNoneOpenNote": "Ask people around you, or listen to the radio.",
+  "@mapNoneOpenNote": {
+    "description": "Page with the map. Below \"This phone knows no open safe place\".",
+    "x-safety": true
+  },
+  "mapInDanger": "You marked a point in a danger area",
+  "@mapInDanger": {
+    "description": "Page with the map. Title of a warning below the map.",
+    "x-safety": true
+  },
+  "mapMaybeInDanger": "You may be in a danger area",
+  "@mapMaybeInDanger": {
+    "description": "Page with the map. Title of a warning, when the person marked only roughly where they are.",
+    "x-safety": true
+  },
+  "mapPointInDanger": "This point is in a danger area",
+  "@mapPointInDanger": {
+    "description": "Page with the map. Title of a warning about any point that somebody chose.",
+    "x-safety": true
+  },
+  "mapKeepOut": "Keep out of the striped area. The way there may have changed.",
+  "@mapKeepOut": {
+    "description": "With a danger area on the map, which has yellow stripes.",
+    "x-safety": true
+  },
+  "mapPoint": "Chosen point",
+  "@mapPoint": {
+    "description": "Page with the map. Title, when somebody pressed a point without a place."
+  },
+  "mapEndChoice": "Close",
+  "@mapEndChoice": {
+    "description": "Page with the map. A button. The chosen place is not marked any more."
+  },
+  "mapNotOnMap": "This point is not on your saved maps.",
+  "@mapNotOnMap": {
+    "description": "About a position that somebody sent.",
+    "x-safety": true
+  },
+  "mapCannotDraw": "This phone cannot draw the map",
+  "@mapCannotDraw": {
+    "description": "Page with the map. Title of a problem. The list of places is below it.",
+    "x-safety": true
+  },
+  "mapCannotDrawNote": "The list of places still works. Loading the map again may help.",
+  "@mapCannotDrawNote": {
+    "description": "Page with the map. Below \"This phone cannot draw the map\".",
+    "x-safety": true
+  },
+  "mapChoose": "Choose a map",
+  "@mapChoose": {
+    "description": "Page with the map. A button, when no map is saved. It opens the page with all maps."
+  },
+  "mapNoServer": "This version cannot load maps or places.",
+  "@mapNoServer": {
+    "description": "Page with the map. When no server is known.",
+    "x-safety": true
+  },
+  "mapKind": "{kind, select, shelter{Shelter} hospital{Hospital} safePoint{Safe point} hazard{Danger area} blockedRoad{Blocked road} emergency{Emergency} other{Place}}",
+  "@mapKind": {
+    "description": "Page or row about a place on the map. What it is.",
+    "x-safety": true,
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "mapSafe": "Safe places",
+  "@mapSafe": {
+    "description": "Above shelters, hospitals, and safe points in the list of all places.",
+    "x-safety": true
+  },
+  "mapDangers": "Dangers",
+  "@mapDangers": {
+    "description": "Above danger areas and blocked roads in the list of all places.",
+    "x-safety": true
+  },
+  "mapEmergencies": "Emergencies of your organisation",
+  "@mapEmergencies": {
+    "description": "Above the emergencies in the list of all places. Only for members."
+  },
+  "mapLocked": "Unlock to see emergencies",
+  "@mapLocked": {
+    "description": "In the list of all places, for a member whose account is locked."
+  },
+  "mapLockedNote": "Only members may know where they are.",
+  "@mapLockedNote": {
+    "description": "Below \"Unlock to see emergencies\"."
+  },
+  "mapNoPlaces": "No safe place is on this phone yet",
+  "@mapNoPlaces": {
+    "description": "In the list of all places.",
+    "x-safety": true
+  },
+  "mapNoPlacesNote": "They come as soon as there is internet.",
+  "@mapNoPlacesNote": {
+    "description": "Below \"No safe place is on this phone yet\".",
+    "x-safety": true
+  },
+  "mapChecked": "This phone asked for places: {time}",
+  "@mapChecked": {
+    "description": "In the list of all places.",
+    "x-safety": true,
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "40 min ago (11:20)"
+      }
+    }
+  },
+  "mapNotChecked": "This phone does not know all places yet. It needs internet for that.",
+  "@mapNotChecked": {
+    "description": "In the list of all places.",
+    "x-safety": true
+  },
+  "mapShelterOpen": "Open",
+  "@mapShelterOpen": {
+    "description": "Page or row about a place on the map. State of a shelter.",
+    "x-safety": true
+  },
+  "mapShelterPlaces": "Open, {count, plural, =0{no free place} =1{1 free place} other{{count} free places}}",
+  "@mapShelterPlaces": {
+    "description": "Page or row about a place on the map. State of a shelter, when somebody counted its free places.",
+    "x-safety": true,
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mapShelterFull": "Full",
+  "@mapShelterFull": {
+    "description": "Page or row about a place on the map. State of a shelter.",
+    "x-safety": true
+  },
+  "mapShelterClosed": "Closed",
+  "@mapShelterClosed": {
+    "description": "Page or row about a place on the map. State of a shelter.",
+    "x-safety": true
+  },
+  "mapNotLately": "Not confirmed lately",
+  "@mapNotLately": {
+    "description": "Page or row about a place on the map. Nobody made sure of it in the last 6 hours.",
+    "x-safety": true
+  },
+  "mapStateNotLately": "{state}. Not confirmed lately.",
+  "@mapStateNotLately": {
+    "description": "Page or row about a place on the map. State of a shelter, when nobody made sure of it in the last 6 hours.",
+    "x-safety": true,
+    "placeholders": {
+      "state": {
+        "type": "String",
+        "example": "Open, 60 free places"
+      }
+    }
+  },
+  "mapConfirmed": "Confirmed {time}",
+  "@mapConfirmed": {
+    "description": "Page or row about a place on the map. When somebody made sure of it the last time.",
+    "x-safety": true,
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "40 min ago (11:20)"
+      }
+    }
+  },
+  "mapReach": "{distance} around this point",
+  "@mapReach": {
+    "description": "Page or row about a place on the map. How far a danger area reaches.",
+    "x-safety": true,
+    "placeholders": {
+      "distance": {
+        "type": "String",
+        "example": "1.2 km"
+      }
+    }
+  },
+  "mapUntil": "Until {time}",
+  "@mapUntil": {
+    "description": "Page or row about a place on the map. When a danger area or blocked road ends.",
+    "x-safety": true,
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "18:00"
+      }
+    }
+  },
+  "mapSource": "From: {source}",
+  "@mapSource": {
+    "description": "Page or row about a place on the map. Who says it.",
+    "x-safety": true,
+    "placeholders": {
+      "source": {
+        "type": "String",
+        "example": "Bole sub-city"
+      }
+    }
+  },
+  "mapPractice": "Practice, not a real place",
+  "@mapPractice": {
+    "description": "Page or row about a place on the map. In an exercise.",
+    "x-safety": true
+  },
+  "mapExample": "Example, not a real place",
+  "@mapExample": {
+    "description": "Page or row about a place on the map. Only for people who build the app.",
+    "x-safety": true
+  },
+  "mapGone": "This is not on the map any more",
+  "@mapGone": {
+    "description": "Page or row about a place on the map. Title, when it ended while the page was open.",
+    "x-safety": true
+  },
+  "mapGoneNote": "It ended, or somebody took it back.",
+  "@mapGoneNote": {
+    "description": "Page or row about a place on the map. Below \"This is not on the map any more\".",
+    "x-safety": true
+  },
+  "mapEmergency": "{kind}, {code}",
+  "@mapEmergency": {
+    "description": "Page or row about a place on the map. Name of an emergency: what happened, and its code.",
+    "placeholders": {
+      "kind": {
+        "type": "String",
+        "example": "Flood"
+      },
+      "code": {
+        "type": "String",
+        "example": "K7M-2PX"
+      }
+    }
+  },
+  "mapDiffer": "Members put it at different places",
+  "@mapDiffer": {
+    "description": "Page or row about a place on the map. About an emergency."
+  },
+  "mapSent": "{count, plural, =1{1 person was sent here} other{{count} people were sent here}}",
+  "@mapSent": {
+    "description": "Page or row about a place on the map. About an emergency.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mapSentNote": "The map never shows where they are now.",
+  "@mapSentNote": {
+    "description": "Page or row about a place on the map. Below how many people were sent there."
+  },
+  "mapOpenEmergency": "Open this emergency",
+  "@mapOpenEmergency": {
+    "description": "Page or row about a place on the map. A button."
+  },
+  "mapShow": "Show on the map",
+  "@mapShow": {
+    "description": "A button. It opens the map at this place.",
+    "x-safety": true
+  },
+  "mapShare": "Share this place",
+  "@mapShare": {
+    "description": "A button. It opens the list of apps that can send a text.",
+    "x-safety": true
+  },
+  "mapShareHere": "Share where I am",
+  "@mapShareHere": {
+    "description": "A button. It opens the list of apps that can send a text.",
+    "x-safety": true
+  },
+  "mapShareNote": "Works without internet. The text opens the same point on another phone.",
+  "@mapShareNote": {
+    "description": "Below the button for sharing a place.",
+    "x-safety": true
+  },
+  "mapSharedHere": "I am here",
+  "@mapSharedHere": {
+    "description": "First line of a text that somebody sends, above the numbers of the place.",
+    "x-safety": true
+  },
+  "mapSharedHereRoughly": "I am here, within about {distance}",
+  "@mapSharedHereRoughly": {
+    "description": "First line of a text that somebody sends, above the numbers of the place. When they marked only roughly where they are.",
+    "x-safety": true,
+    "placeholders": {
+      "distance": {
+        "type": "String",
+        "example": "340 m"
+      }
+    }
+  },
+  "mapWayTitle": "How to find it",
+  "@mapWayTitle": {
+    "description": "Page or row about a place on the map. Above the distance and the direction.",
+    "x-safety": true
+  },
+  "mapWayNote": "This is a straight line, not a road. Roads may be blocked.",
+  "@mapWayNote": {
+    "description": "Page or row about a place on the map. Below the distance and the direction.",
+    "x-safety": true
+  },
+  "mapWayUnknown": "Mark where you are to see distance and direction.",
+  "@mapWayUnknown": {
+    "description": "Page or row about a place on the map. Instead of the distance and the direction.",
+    "x-safety": true
+  },
+  "mapHere": "You are there",
+  "@mapHere": {
+    "description": "Page or row about a place on the map. When the marked point is the same place.",
+    "x-safety": true
+  },
+  "mapWayRough": "Less than {distance} away",
+  "@mapWayRough": {
+    "description": "Page or row about a place on the map. Instead of the distance and the direction, when the person marked only roughly where they are.",
+    "x-safety": true,
+    "placeholders": {
+      "distance": {
+        "type": "String",
+        "example": "2.8 km"
+      }
+    }
+  },
+  "mapWayRoughNote": "Mark more exactly where you are to see the direction.",
+  "@mapWayRoughNote": {
+    "description": "Page or row about a place on the map. Below the distance, when the person marked only roughly where they are.",
+    "x-safety": true
+  },
+  "compassTurn": "{side, select, ahead{Straight ahead} right{To your right} left{To your left} other{Behind you}}",
+  "@compassTurn": {
+    "description": "Page or row about a place on the map. Where the place is, seen from the person who holds the phone.",
+    "x-safety": true,
+    "placeholders": {
+      "side": {
+        "type": "String"
+      }
+    }
+  },
+  "compassHow": "Hold the phone flat. The arrow points to the place.",
+  "@compassHow": {
+    "description": "Page or row about a place on the map. Next to the arrow of the compass.",
+    "x-safety": true
+  },
+  "compassNorth": "The arrow is right when the top of the phone points north.",
+  "@compassNorth": {
+    "description": "Page or row about a place on the map. Next to the arrow, on a phone without a compass.",
+    "x-safety": true
+  },
+  "compassWeak": "The compass is not exact now. Go away from metal.",
+  "@compassWeak": {
+    "description": "Page or row about a place on the map. Next to the arrow of the compass.",
+    "x-safety": true
+  },
+  "pinHere": "Where are you?",
+  "@pinHere": {
+    "description": "Page on which somebody chooses a point on the map. Its title.",
+    "x-safety": true
+  },
+  "pinHereNote": "This mark stays on this phone, unless you share it. It is gone when you close the app.",
+  "@pinHereNote": {
+    "description": "Page on which somebody chooses a point on the map. When somebody marks where they are.",
+    "x-safety": true
+  },
+  "pinHow": "Move the map until the cross is on the right point.",
+  "@pinHow": {
+    "description": "Page on which somebody chooses a point on the map. ",
+    "x-safety": true
+  },
+  "pinExact": "Exact to about {distance}",
+  "@pinExact": {
+    "description": "Page on which somebody chooses a point on the map. Below the map. It depends on how large the map is shown.",
+    "x-safety": true,
+    "placeholders": {
+      "distance": {
+        "type": "String",
+        "example": "1.2 km"
+      }
+    }
+  },
+  "pinCloser": "Go closer to be more exact.",
+  "@pinCloser": {
+    "description": "Page on which somebody chooses a point on the map. Below the map, when the map shows a large area.",
+    "x-safety": true
+  },
+  "pinUse": "Use this point",
+  "@pinUse": {
+    "description": "Page on which somebody chooses a point on the map. A button.",
+    "x-safety": true
+  },
+  "pinType": "Type the numbers instead",
+  "@pinType": {
+    "description": "Page on which somebody chooses a point on the map. A button, for people who have the numbers of a place."
+  },
+  "pinRemove": "Remove my mark",
+  "@pinRemove": {
+    "description": "Page on which somebody chooses a point on the map. A button, after somebody marked where they are."
+  },
+  "pinNoMap": "Without a saved map, you can type the numbers of a place.",
+  "@pinNoMap": {
+    "description": "Page on which somebody chooses a point on the map. When no map is saved.",
+    "x-safety": true
+  },
+  "findTitle": "Find a position",
+  "@findTitle": {
+    "description": "Page for finding a position that somebody sent. Its title, and the button that opens it."
+  },
+  "findNote": "Paste what somebody sent you, or type two numbers.",
+  "@findNote": {
+    "description": "Page for finding a position that somebody sent. "
+  },
+  "findLabel": "Position",
+  "@findLabel": {
+    "description": "Page for finding a position that somebody sent. Name of the field."
+  },
+  "findExample": "Example: 9.01050, 38.76130",
+  "@findExample": {
+    "description": "Page for finding a position that somebody sent. Below the field."
+  },
+  "findWrong": "This text has no position in it.",
+  "@findWrong": {
+    "description": "Page for finding a position that somebody sent. Below the field."
+  },
+  "findUse": "Find it",
+  "@findUse": {
+    "description": "Page for finding a position that somebody sent. A button."
+  },
+  "findShared": "A position from another app",
+  "@findShared": {
+    "description": "Page for finding a position that somebody sent. Title, when somebody pressed a link to a position in another app."
+  },
+  "questionPosition": "Point on the map",
+  "@questionPosition": {
+    "description": "Page about an emergency. What members can say about it."
+  },
+  "answerPosition": "{numbers}, exact to about {distance}",
+  "@answerPosition": {
+    "description": "Page about an emergency. A point on the map, as numbers.",
+    "placeholders": {
+      "numbers": {
+        "type": "String",
+        "example": "9.01050, 38.76130"
+      },
+      "distance": {
+        "type": "String",
+        "example": "1.2 km"
+      }
+    }
+  },
+  "answerChoosePoint": "Choose on the map",
+  "@answerChoosePoint": {
+    "description": "Page about an emergency. A button that opens the map."
   }
 }

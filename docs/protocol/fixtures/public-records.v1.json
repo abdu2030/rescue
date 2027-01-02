@@ -43,6 +43,513 @@
       "unknown"
     ]
   },
+  "places": {
+    "good": [
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "shelter",
+        "regionId": "region_addis_kirkos",
+        "name": "Meskel Square shelter",
+        "latitudeE7": 90105000,
+        "longitudeE7": 387613000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:20:00.000Z",
+        "state": "full"
+      },
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "shelter",
+        "regionId": "region_addis_kirkos",
+        "name": "Meskel Square shelter",
+        "latitudeE7": 90105000,
+        "longitudeE7": 387613000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:20:00.000Z",
+        "state": "closed",
+        "note": "Enter from the stadium side."
+      },
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "shelter",
+        "regionId": "region_addis_kirkos",
+        "name": "Meskel Square shelter",
+        "latitudeE7": 90105000,
+        "longitudeE7": 387613000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:20:00.000Z",
+        "state": "open"
+      },
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "shelter",
+        "regionId": "region_addis_kirkos",
+        "name": "Meskel Square shelter",
+        "latitudeE7": 90105000,
+        "longitudeE7": 387613000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:20:00.000Z",
+        "state": "open",
+        "freePlaces": 0
+      },
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "hospital",
+        "regionId": "region_addis_kirkos",
+        "name": "Meskel Square shelter",
+        "latitudeE7": 90105000,
+        "longitudeE7": 387613000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:20:00.000Z"
+      },
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "safePoint",
+        "regionId": "region_addis_kirkos",
+        "name": "Meskel Square shelter",
+        "latitudeE7": 90105000,
+        "longitudeE7": 387613000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:20:00.000Z",
+        "note": "Enter from the stadium side."
+      },
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "blockedRoad",
+        "regionId": "region_addis_kirkos",
+        "name": "Meskel Square shelter",
+        "latitudeE7": 90105000,
+        "longitudeE7": 387613000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:20:00.000Z"
+      },
+      {
+        "placeId": "place_bole_river",
+        "kind": "hazard",
+        "regionId": "region_addis_bole",
+        "name": "Flood water",
+        "latitudeE7": 89950000,
+        "longitudeE7": 387900000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:54:00.000Z",
+        "note": "The road along the river is under water.",
+        "radiusMeters": 10
+      },
+      {
+        "placeId": "place_bole_river",
+        "kind": "hazard",
+        "regionId": "region_addis_bole",
+        "name": "Flood water",
+        "latitudeE7": 89950000,
+        "longitudeE7": 387900000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:54:00.000Z",
+        "note": "The road along the river is under water.",
+        "radiusMeters": 50000
+      },
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "hospital",
+        "regionId": "region_addis_kirkos",
+        "name": "Meskel Square shelter",
+        "latitudeE7": -900000000,
+        "longitudeE7": 1800000000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:20:00.000Z"
+      }
+    ],
+    "bad": [
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "emergency",
+        "regionId": "region_addis_kirkos",
+        "name": "Meskel Square shelter",
+        "latitudeE7": 90105000,
+        "longitudeE7": 387613000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:20:00.000Z"
+      },
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "team",
+        "regionId": "region_addis_kirkos",
+        "name": "Meskel Square shelter",
+        "latitudeE7": 90105000,
+        "longitudeE7": 387613000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:20:00.000Z"
+      },
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "shelter",
+        "regionId": "region_addis_kirkos",
+        "name": "Meskel Square shelter",
+        "latitudeE7": 90105000,
+        "longitudeE7": 387613000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:20:00.000Z"
+      },
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "shelter",
+        "regionId": "region_addis_kirkos",
+        "name": "Meskel Square shelter",
+        "latitudeE7": 90105000,
+        "longitudeE7": 387613000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:20:00.000Z",
+        "state": "busy"
+      },
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "shelter",
+        "regionId": "region_addis_kirkos",
+        "name": "Meskel Square shelter",
+        "latitudeE7": 90105000,
+        "longitudeE7": 387613000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:20:00.000Z",
+        "state": "full",
+        "freePlaces": 3
+      },
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "shelter",
+        "regionId": "region_addis_kirkos",
+        "name": "Meskel Square shelter",
+        "latitudeE7": 90105000,
+        "longitudeE7": 387613000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:20:00.000Z",
+        "state": "closed",
+        "freePlaces": 0
+      },
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "shelter",
+        "regionId": "region_addis_kirkos",
+        "name": "Meskel Square shelter",
+        "latitudeE7": 90105000,
+        "longitudeE7": 387613000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:20:00.000Z",
+        "state": "open",
+        "freePlaces": -1
+      },
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "shelter",
+        "regionId": "region_addis_kirkos",
+        "name": "Meskel Square shelter",
+        "latitudeE7": 90105000,
+        "longitudeE7": 387613000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:20:00.000Z",
+        "state": "open",
+        "freePlaces": 2.5
+      },
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "shelter",
+        "regionId": "region_addis_kirkos",
+        "name": "Meskel Square shelter",
+        "latitudeE7": 90105000,
+        "longitudeE7": 387613000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:20:00.000Z",
+        "state": "open",
+        "freePlaces": "60"
+      },
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "shelter",
+        "regionId": "region_addis_kirkos",
+        "name": "Meskel Square shelter",
+        "latitudeE7": 90105000,
+        "longitudeE7": 387613000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:20:00.000Z",
+        "state": "open",
+        "freePlaces": 100001
+      },
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "hospital",
+        "regionId": "region_addis_kirkos",
+        "name": "Meskel Square shelter",
+        "latitudeE7": 90105000,
+        "longitudeE7": 387613000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:20:00.000Z",
+        "state": "open"
+      },
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "hospital",
+        "regionId": "region_addis_kirkos",
+        "name": "Meskel Square shelter",
+        "latitudeE7": 90105000,
+        "longitudeE7": 387613000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:20:00.000Z",
+        "freePlaces": 3
+      },
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "hospital",
+        "regionId": "region_addis_kirkos",
+        "name": "Meskel Square shelter",
+        "latitudeE7": 90105000,
+        "longitudeE7": 387613000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:20:00.000Z",
+        "radiusMeters": 300
+      },
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "shelter",
+        "regionId": "region_addis_kirkos",
+        "name": "Meskel Square shelter",
+        "latitudeE7": 90105000,
+        "longitudeE7": 387613000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:20:00.000Z",
+        "note": "Enter from the stadium side.",
+        "state": "open",
+        "freePlaces": 60,
+        "radiusMeters": 300
+      },
+      {
+        "placeId": "place_bole_river",
+        "kind": "hazard",
+        "regionId": "region_addis_bole",
+        "name": "Flood water",
+        "latitudeE7": 89950000,
+        "longitudeE7": 387900000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:54:00.000Z",
+        "note": "The road along the river is under water.",
+        "radiusMeters": 9
+      },
+      {
+        "placeId": "place_bole_river",
+        "kind": "hazard",
+        "regionId": "region_addis_bole",
+        "name": "Flood water",
+        "latitudeE7": 89950000,
+        "longitudeE7": 387900000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:54:00.000Z",
+        "note": "The road along the river is under water.",
+        "radiusMeters": 50001
+      },
+      {
+        "placeId": "place_bole_river",
+        "kind": "hazard",
+        "regionId": "region_addis_bole",
+        "name": "Flood water",
+        "latitudeE7": 89950000,
+        "longitudeE7": 387900000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:54:00.000Z",
+        "note": "The road along the river is under water."
+      },
+      {
+        "placeId": "place_bole_river",
+        "kind": "hazard",
+        "regionId": "region_addis_bole",
+        "name": "Flood water",
+        "latitudeE7": 89950000,
+        "longitudeE7": 387900000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:54:00.000Z",
+        "note": "The road along the river is under water.",
+        "radiusMeters": 300,
+        "state": "open"
+      },
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "blockedRoad",
+        "regionId": "region_addis_kirkos",
+        "name": "Meskel Square shelter",
+        "latitudeE7": 90105000,
+        "longitudeE7": 387613000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:20:00.000Z",
+        "radiusMeters": 300
+      },
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "hospital",
+        "regionId": "region_addis_kirkos",
+        "name": "Meskel Square shelter",
+        "latitudeE7": 900000001,
+        "longitudeE7": 387613000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:20:00.000Z"
+      },
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "hospital",
+        "regionId": "region_addis_kirkos",
+        "name": "Meskel Square shelter",
+        "latitudeE7": 90105000,
+        "longitudeE7": -1800000001,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:20:00.000Z"
+      },
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "hospital",
+        "regionId": "region_addis_kirkos",
+        "name": "Meskel Square shelter",
+        "latitudeE7": 9.01,
+        "longitudeE7": 387613000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:20:00.000Z"
+      },
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "hospital",
+        "regionId": "region_addis_kirkos",
+        "name": "Meskel Square shelter",
+        "latitudeE7": 90105000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:20:00.000Z"
+      },
+      {
+        "placeId": "meskel",
+        "kind": "hospital",
+        "regionId": "region_addis_kirkos",
+        "name": "Meskel Square shelter",
+        "latitudeE7": 90105000,
+        "longitudeE7": 387613000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:20:00.000Z"
+      },
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "hospital",
+        "regionId": "kirkos",
+        "name": "Meskel Square shelter",
+        "latitudeE7": 90105000,
+        "longitudeE7": 387613000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:20:00.000Z"
+      },
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "hospital",
+        "regionId": "region_addis_kirkos",
+        "name": "",
+        "latitudeE7": 90105000,
+        "longitudeE7": 387613000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:20:00.000Z"
+      },
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "hospital",
+        "regionId": "region_addis_kirkos",
+        "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "latitudeE7": 90105000,
+        "longitudeE7": 387613000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:20:00.000Z"
+      },
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "hospital",
+        "regionId": "region_addis_kirkos",
+        "name": "Turned ‮ round",
+        "latitudeE7": 90105000,
+        "longitudeE7": 387613000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:20:00.000Z"
+      },
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "hospital",
+        "regionId": "region_addis_kirkos",
+        "name": "Meskel Square shelter",
+        "latitudeE7": 90105000,
+        "longitudeE7": 387613000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:20:00.000Z",
+        "note": ""
+      },
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "hospital",
+        "regionId": "region_addis_kirkos",
+        "name": "Meskel Square shelter",
+        "latitudeE7": 90105000,
+        "longitudeE7": 387613000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:20:00.000Z",
+        "note": "Two\nlines"
+      },
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "hospital",
+        "regionId": "region_addis_kirkos",
+        "name": "Meskel Square shelter",
+        "latitudeE7": 90105000,
+        "longitudeE7": 387613000,
+        "source": " Somebody",
+        "confirmedAt": "2026-08-05T08:20:00.000Z"
+      },
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "hospital",
+        "regionId": "region_addis_kirkos",
+        "name": "Meskel Square shelter",
+        "latitudeE7": 90105000,
+        "longitudeE7": 387613000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05"
+      },
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "hospital",
+        "regionId": "region_addis_kirkos",
+        "name": "Meskel Square shelter",
+        "latitudeE7": 90105000,
+        "longitudeE7": 387613000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-02-30T08:20:00.000Z"
+      },
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "hospital",
+        "regionId": "region_addis_kirkos",
+        "name": "Meskel Square shelter",
+        "latitudeE7": 90105000,
+        "longitudeE7": 387613000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:20:00Z"
+      },
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "hospital",
+        "regionId": "region_addis_kirkos",
+        "name": "Meskel Square shelter",
+        "latitudeE7": 90105000,
+        "longitudeE7": 387613000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission"
+      },
+      {
+        "placeId": "place_meskel_shelter",
+        "kind": "hospital",
+        "regionId": "region_addis_kirkos",
+        "name": "Meskel Square shelter",
+        "latitudeE7": 90105000,
+        "longitudeE7": 387613000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:20:00.000Z",
+        "more": 1
+      }
+    ]
+  },
   "records": [
     {
       "subject": "alert/alert_bole_rain",
@@ -378,6 +885,107 @@
         },
         "hopsMade": 0
       }
+    },
+    {
+      "subject": "place/place_meskel_shelter",
+      "payload": {
+        "placeId": "place_meskel_shelter",
+        "kind": "shelter",
+        "regionId": "region_addis_kirkos",
+        "name": "Meskel Square shelter",
+        "latitudeE7": 90105000,
+        "longitudeE7": 387613000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:20:00.000Z",
+        "note": "Enter from the stadium side.",
+        "state": "open",
+        "freePlaces": 60
+      },
+      "envelope": {
+        "audience": {
+          "regionId": "region_addis_kirkos",
+          "type": "public"
+        },
+        "createdAt": "2026-08-05T08:50:00.000Z",
+        "encryption": {
+          "mode": "none"
+        },
+        "envelopeId": "env_f01a36be797c06528714b584eec2e5c2",
+        "exercise": true,
+        "expiresAt": "2036-08-02T09:00:00.000Z",
+        "hopLimit": 0,
+        "hopsMade": 0,
+        "logicalClock": {
+          "counter": 8,
+          "nodeId": "dev_c968d6f8f18f43664e381976"
+        },
+        "messageId": "msg_f01a36be797c06528714b584eec2e5c2",
+        "payloadHash": {
+          "algorithm": "sha-256",
+          "canonicalization": "json-c14n-v1",
+          "value": "L_RAgkyVuW-1lWAB1vq4We0RukKP2NwrJqDQDXtMn7Q"
+        },
+        "payloadType": "place.published.v1",
+        "priority": "low",
+        "schemaVersion": "rescuemesh.message-envelope.v1.1",
+        "signature": {
+          "algorithm": "ed25519",
+          "keyId": "key_dev_c968d6f8f18f43664e381976_ed25519_d51f56896687ed67",
+          "publicKey": "uQWMsziGfhrjv_IpotPA2fU8GdLzV5dO_lX5w5hlftM",
+          "value": "lQgJXnQs-3xbdX3Q-oexIC-QnvgFikZJnHgpoCEeHlE8T-8vl70SlHoKXHsuP6SxgJvq0LYyWbpnvyKdgDsYAg"
+        },
+        "trustLevel": 4
+      }
+    },
+    {
+      "subject": "place/place_bole_river",
+      "payload": {
+        "placeId": "place_bole_river",
+        "kind": "hazard",
+        "regionId": "region_addis_bole",
+        "name": "Flood water",
+        "latitudeE7": 89950000,
+        "longitudeE7": 387900000,
+        "source": "Addis Ababa Fire and Disaster Risk Management Commission",
+        "confirmedAt": "2026-08-05T08:54:00.000Z",
+        "note": "The road along the river is under water.",
+        "radiusMeters": 300
+      },
+      "envelope": {
+        "audience": {
+          "regionId": "region_addis_bole",
+          "type": "public"
+        },
+        "createdAt": "2026-08-05T08:55:00.000Z",
+        "encryption": {
+          "mode": "none"
+        },
+        "envelopeId": "env_c5d4efead5c2ba67c9e0d45200fbd1a7",
+        "exercise": true,
+        "expiresAt": "2026-08-06T08:55:00.000Z",
+        "hopLimit": 0,
+        "hopsMade": 0,
+        "logicalClock": {
+          "counter": 9,
+          "nodeId": "dev_c968d6f8f18f43664e381976"
+        },
+        "messageId": "msg_c5d4efead5c2ba67c9e0d45200fbd1a7",
+        "payloadHash": {
+          "algorithm": "sha-256",
+          "canonicalization": "json-c14n-v1",
+          "value": "hFcEahSkbqSkIJb8gqrpdDdNldmWLyE028eYV-XpTbA"
+        },
+        "payloadType": "place.published.v1",
+        "priority": "low",
+        "schemaVersion": "rescuemesh.message-envelope.v1.1",
+        "signature": {
+          "algorithm": "ed25519",
+          "keyId": "key_dev_c968d6f8f18f43664e381976_ed25519_d51f56896687ed67",
+          "publicKey": "uQWMsziGfhrjv_IpotPA2fU8GdLzV5dO_lX5w5hlftM",
+          "value": "2DZ0XwdhpgVS-GQPqsFjJVkyc_A8aqciNWK0dba9hMowbxL54TW-8bzQ5AEH0fcdrZsX4ps9coe3VjecHsj5CA"
+        },
+        "trustLevel": 4
+      }
     }
   ],
   "answer": {
@@ -416,18 +1024,26 @@
           "message": "ePkqTjNyvdRdU6MwFAbgv-L0WtwASQjeoc5QrLV12y5tvWBCkgOtfJWCqL9-F1s72o8ZL5y9I2Qyk5xznvfxK-Gtik1pj2NlGiJjxC4xOYl1qzPLM9U5JgoroguDK8QQEkTpQtmWIRVIUwFhIL6Iq8r6AJy5uYcxRvYpcOi74Kw9cMKmTFJgoDPAJqVYmUy3LXoM4jce8sNQiZdcN7O5N13xYvX7paAsH2ladzka3d2_9IgtelBFEI3Gy9mhaZk3Wbu8eO_vOj4iOsmb_4b5VKV3yCXRgVBmU8osJam1h75-8Pvrt4ULcbl8Drwir4aOARPmyru3P0QOgmRKGhInUPU_VVDUeNiNvX5XzrJijnzwMtVz8HXYmz3V7rSMVsidpFVZl910qtV-APOHSeiHw9f7q_o2qkhWLkWc3rjIv_FvCxUlg4HT7KcOblOHF0WZPyt51d7WOStKLqqFUGfb_2XnvBO-VmrdWkcIne8atBnG7SL4CJvgPWqeFlm7u0ugwzDKeNp-O2nMy8VmBqv405H1L55q-kU7YW3jYt4O4WWHYwUmwiHHBjcQCjlIi4UIU4UYtTnYOjOBKqUIMTBXXBIpQpMTHhJgYEJb44-J-ZcsfwHnOWV9"
         },
         {
+          "subject": "place/place_meskel_shelter",
+          "message": "ePkqTjNyvZVNc9owEIb_ioZznJG_ZJEbBRICocVAA2kPHtmSjWpbAss2kF_fkdMJCTHTHDq97axGO6vd93n18z3CBUtOd3QYEEq5ClJepFKdsHmZfTvN2IDuEuIb9zLNf_AVUrBOG3IxNImNQuZ1vQgi18Ke6YQudhiLLOZG1jsky6L6QKT90oe1hN1LRMLPEonPiIy6CFMU49jEsWMj5DAbm10PtZH6iYf8Y5IfgnkvSY-P1cows1Xvi1nvnBWD8yqdzKyv-2K8G_iDdTkVnv8R-m1GInbdLFdtWnjP5P6_oX5pzK8WQF0zdhHuIoQ9RpF3ZgmVv5qqZ34Xb4pfdXC_leWsZ8Xf8R19eH506bcgW7t7d5PF5fTN-DI_Ga-Frwz7ENK17RuSHe77hi_q5JanP8ZilGxlf8hG2RAvDVxnHlxkIzlZj1Q1Q4tDMq538OHpuAq3oj5OaDJQT73k3JMc7UmRFDEv8lZ2rLeajQvGZnozqnOD4FUn5YI26mCZFui5a5jQhbDFO5BpN3lBcv3SKVMpy8BiV5GCgVMxIUt9PNTiB3Ehc1BuGFAlobzKgeKUXetJ636afTVRkDfVglOZvzrJq5H1dB70QhIScMsLBoigYMAVUbqDOVcpmBJBEpYzUYK-zHOuGuVddVRJmmbllunf-zd6YorP"
+        },
+        {
+          "subject": "place/place_bole_river",
+          "message": "ePkqTjNyvZXNctowFEZfRdM9GQGWkLvzhJ8khTQECjRdeCRdGQtsy0gmNDx9R9CGhDjTLDrdyXd0x9ane45_vEbYquWpxy9jDqBdLEymTtAck69nmTUwmWL2mZB3Wf4Nb2EK9akOOEkgUIniQGRLcNqRocIQkBbGiYAm77wCsrLbWh5ZA9M333HiEX-Ux_CMRxlSBjRhSZMlQZvSQLVZM-zQOk4_cJB_zHHalz2eTtZiM1lf3wi23NgSunCbQT4fPvVwi6nvs8ainIroLfJlxqW6OFyuS2toz8zuv4H-XszPAgDSTAhlIaWso4B2zoSwHc9Hbq8HSWpXj_F1aaq7qJV8YwMY7mcEvsbZguxImiXV6EV8re4DXuwgLZezSWMwvtu4_upmtn6SccT4Rurb-RcMgofpyOzEzyEJpvMGE_sxiXpXOJFgH9wiKF0ojWrPVkpeuRW5jM6NFHgjSVMk2ub17AQvZnatCx9MyvfcwpkiWBgSjHGNKEJ8rBc89wfrZ8YA2nE_0n6gK1-cpgpZwwFx340q_6gflUXaoW0Byh4bLny0fjQOF3RYHXwQHzZ7rXDQW_dHd23_2r945Flika-iSHDBUV9bhXgBqKsdd5Wy6F67NRrxgi9VrooKXZo8184df9W_ADbqhYk"
+        },
+        {
           "subject": "alert/alert_mistake",
           "removed": true
         }
       ],
-      "cursor": "61a436d93f697ea1.8",
+      "cursor": "61a436d93f697ea1.10",
       "hasMore": false
     },
     "signature": {
       "algorithm": "ed25519",
       "keyId": "key_dev_c968d6f8f18f43664e381976_ed25519_d51f56896687ed67",
       "publicKey": "uQWMsziGfhrjv_IpotPA2fU8GdLzV5dO_lX5w5hlftM",
-      "value": "cc6U0QqqbsAME_edKYOp9t3Zw1Op_YuGjfCSxONTUI9ninmyqH4k7bblu4XvSzefSFcQzVe02Gz8J3cls8qIDw"
+      "value": "DibF7xSDX02-2gYc623HHmoLG1OeRN2qm0GWUgEM2cB7U7xPqi4nX4JUzvDH97OWSYNnJ0gNMaSaZcRidJwnDg"
     }
   },
   "serverKeys": {
@@ -507,18 +1123,26 @@
           "message": "ePkqTjNyvdRdU6MwFAbgv-L0WtwASQjeoc5QrLV12y5tvWBCkgOtfJWCqL9-F1s72o8ZL5y9I2Qyk5xznvfxK-Gtik1pj2NlGiJjxC4xOYl1qzPLM9U5JgoroguDK8QQEkTpQtmWIRVIUwFhIL6Iq8r6AJy5uYcxRvYpcOi74Kw9cMKmTFJgoDPAJqVYmUy3LXoM4jce8sNQiZdcN7O5N13xYvX7paAsH2ladzka3d2_9IgtelBFEI3Gy9mhaZk3Wbu8eO_vOj4iOsmb_4b5VKV3yCXRgVBmU8osJam1h75-8Pvrt4ULcbl8Drwir4aOARPmyru3P0QOgmRKGhInUPU_VVDUeNiNvX5XzrJijnzwMtVz8HXYmz3V7rSMVsidpFVZl910qtV-APOHSeiHw9f7q_o2qkhWLkWc3rjIv_FvCxUlg4HT7KcOblOHF0WZPyt51d7WOStKLqqFUGfb_2XnvBO-VmrdWkcIne8atBnG7SL4CJvgPWqeFlm7u0ugwzDKeNp-O2nMy8VmBqv405H1L55q-kU7YW3jYt4O4WWHYwUmwiHHBjcQCjlIi4UIU4UYtTnYOjOBKqUIMTBXXBIpQpMTHhJgYEJb44-J-ZcsfwHnOWV9"
         },
         {
+          "subject": "place/place_meskel_shelter",
+          "message": "ePkqTjNyvZVNc9owEIb_ioZznJG_ZJEbBRICocVAA2kPHtmSjWpbAss2kF_fkdMJCTHTHDq97axGO6vd93n18z3CBUtOd3QYEEq5ClJepFKdsHmZfTvN2IDuEuIb9zLNf_AVUrBOG3IxNImNQuZ1vQgi18Ke6YQudhiLLOZG1jsky6L6QKT90oe1hN1LRMLPEonPiIy6CFMU49jEsWMj5DAbm10PtZH6iYf8Y5IfgnkvSY-P1cows1Xvi1nvnBWD8yqdzKyv-2K8G_iDdTkVnv8R-m1GInbdLFdtWnjP5P6_oX5pzK8WQF0zdhHuIoQ9RpF3ZgmVv5qqZ34Xb4pfdXC_leWsZ8Xf8R19eH506bcgW7t7d5PF5fTN-DI_Ga-Frwz7ENK17RuSHe77hi_q5JanP8ZilGxlf8hG2RAvDVxnHlxkIzlZj1Q1Q4tDMq538OHpuAq3oj5OaDJQT73k3JMc7UmRFDEv8lZ2rLeajQvGZnozqnOD4FUn5YI26mCZFui5a5jQhbDFO5BpN3lBcv3SKVMpy8BiV5GCgVMxIUt9PNTiB3Ehc1BuGFAlobzKgeKUXetJ636afTVRkDfVglOZvzrJq5H1dB70QhIScMsLBoigYMAVUbqDOVcpmBJBEpYzUYK-zHOuGuVddVRJmmbllunf-zd6YorP"
+        },
+        {
+          "subject": "place/place_bole_river",
+          "message": "ePkqTjNyvZXNctowFEZfRdM9GQGWkLvzhJ8khTQECjRdeCRdGQtsy0gmNDx9R9CGhDjTLDrdyXd0x9ane45_vEbYquWpxy9jDqBdLEymTtAck69nmTUwmWL2mZB3Wf4Nb2EK9akOOEkgUIniQGRLcNqRocIQkBbGiYAm77wCsrLbWh5ZA9M333HiEX-Ux_CMRxlSBjRhSZMlQZvSQLVZM-zQOk4_cJB_zHHalz2eTtZiM1lf3wi23NgSunCbQT4fPvVwi6nvs8ainIroLfJlxqW6OFyuS2toz8zuv4H-XszPAgDSTAhlIaWso4B2zoSwHc9Hbq8HSWpXj_F1aaq7qJV8YwMY7mcEvsbZguxImiXV6EV8re4DXuwgLZezSWMwvtu4_upmtn6SccT4Rurb-RcMgofpyOzEzyEJpvMGE_sxiXpXOJFgH9wiKF0ojWrPVkpeuRW5jM6NFHgjSVMk2ub17AQvZnatCx9MyvfcwpkiWBgSjHGNKEJ8rBc89wfrZ8YA2nE_0n6gK1-cpgpZwwFx340q_6gflUXaoW0Byh4bLny0fjQOF3RYHXwQHzZ7rXDQW_dHd23_2r945Flika-iSHDBUV9bhXgBqKsdd5Wy6F67NRrxgi9VrooKXZo8184df9W_ADbqhYk"
+        },
+        {
           "subject": "alert/alert_mistake",
           "removed": true
         }
       ],
-      "cursor": "61a436d93f697ea1.8",
+      "cursor": "61a436d93f697ea1.10",
       "hasMore": false
     },
     "signature": {
       "algorithm": "ed25519",
       "keyId": "key_dev_66f53a3fa8887ede9b4971ec_ed25519_b775142907a728f7",
       "publicKey": "l5dAC_PwMkYLq_t4kAq8hEOum7s8qG0aHagP5z9quFA",
-      "value": "gwO-MqDXj-MP0E5RRurDY2rQh5IqmZBSZdBbPaiW9Cj9gJsl4Q0CEO29D8rtAuHvffgVgxzlo7G4mxx2jOM_Dg"
+      "value": "06yr5sNwAGzbIS8uwtsp9sJqQ5BaBI4LTIyxJjSzbCX-iJswNv98KeDKSxbAAKphsicZ0mrdrGnYppX4lbgeCQ"
     },
     "serverKeys": "ePkqTjNyvdXbTsJAEAbgd_Fests9eycH2xKhggUBQwh0dymlZUkLrZL47oZDjJwSLoxvMPPPfDPvx4QPKvbRXsbK7wHxAX8g17EedC7MQt1dEgUDiTifBBZSHMCxHmusBaQsUAIoANGRuFW6PgOH9nVYPhDXwIFbwYkTcIGgXFLNNeQaI0qxQhwKRi9BvKGRP4Yat8uVZdQL4WKOy7VuAPu2D8MQJGFh0oGtnXJ_7iwXH3binpvOVJqrtDRXn1lpN-IsvIA6NsW_eb4W9o9zSaAmlAtKOVOSshP369ZbI9vMbB2mUT5yl2b18mjpDrfl86ZLpDeKe6QgYaxXjV8hTv3IxGXGoJz6xqXVKn1idtNtBK1WvfYard2RZxUoHuBNYeN6u5I3Y-7NEneU-1OJnchMksRBeeqtWh3T26zbZhBUi9PDg7eHZx-5K7cPaLdelGqCxkiPOd92pMQECwZVcDf8Gn4DSnIiIA"
   }

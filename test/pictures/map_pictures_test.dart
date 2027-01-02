@@ -1,10 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:rescue/features/offline_maps/offline_maps.dart';
+import 'package:rescue_device/device_reading.dart';
+import 'package:rescue_map/map_look.dart';
 
+import '../support/map_on_screen.dart';
 import '../support/screen_picture.dart';
 import '../support/shown_maps.dart';
 
-/// The page with the offline maps. New pictures:
+/// The pages with the offline maps and the places on them. New pictures:
 /// `flutter test test/pictures --update-goldens`.
 void main() {
   final addis = shownEdition();
@@ -115,5 +119,160 @@ void main() {
         ),
       ],
     )..hasFailed = true,
+  );
+
+  group('the map', _mapPictures);
+}
+
+void _mapPictures() {
+  final noon = MapOnScreen.noon;
+  DateTime ago(Duration age) => noon.subtract(age);
+  final middle = addisMiddle;
+
+  final shelter = testPlace(
+    point: middle.moved(1240, 60),
+    confirmedAt: ago(const Duration(minutes: 40)),
+    freePlaces: 60,
+    note: 'Enter from the stadium side.',
+  );
+  final full = testPlace(
+    id: 'place_hall',
+    name: 'Sports hall at the ring road',
+    point: middle.moved(1700, 200),
+    confirmedAt: ago(const Duration(hours: 9)),
+    shelter: ShelterState.full,
+  );
+  final hospital = testPlace(
+    id: 'place_hospital',
+    kind: PlaceKind.hospital,
+    name: 'Black Lion Hospital',
+    point: middle.moved(1800, 330),
+    confirmedAt: ago(const Duration(hours: 2)),
+    source: 'Ministry of Health',
+  );
+  final flood = testPlace(
+    id: 'place_flood',
+    kind: PlaceKind.hazard,
+    name: 'Flood water',
+    point: middle.moved(1500, 120),
+    confirmedAt: ago(const Duration(minutes: 15)),
+    radiusMeters: 500,
+    endsAt: noon.add(const Duration(hours: 4)),
+  );
+  final road = testPlace(
+    id: 'place_road',
+    kind: PlaceKind.blockedRoad,
+    name: 'Bridge at the river',
+    point: middle.moved(1300, 270),
+    confirmedAt: ago(const Duration(hours: 1)),
+    endsAt: noon.add(const Duration(hours: 2)),
+  );
+  final emergency = MapPlace(
+    id: 'emergency/msg_1',
+    kind: PlaceKind.emergency,
+    name: 'K7M-4QX',
+    point: middle.moved(900, 10),
+    source: 'Fire brigade',
+    confirmedAt: ago(const Duration(minutes: 5)),
+    accuracyMeters: 60,
+    emergency: (organisationId: 'org_fire', incidentId: 'inc_1'),
+    incidentType: 'fire',
+    sentPeople: 2,
+    isDisputed: true,
+    isPractice: true,
+  );
+  final all = [shelter, full, hospital, flood, road];
+
+  void picture(
+    String name,
+    MapOnScreen app, [
+    Widget Function(MapTools tools)? page,
+  ]) => testWidgets(
+    name,
+    (tester) => takePictures(tester, 'map_$name', () => app.screen(page)),
+  );
+
+  void mark(MapOnScreen app, {double away = 0, int accuracyMeters = 20}) =>
+      app.controller.mark(
+        PinnedPoint(middle.moved(away, 120), accuracyMeters: accuracyMeters),
+      );
+
+  /// So near that all places are on the screen.
+  MapOnScreen near(MapOnScreen app) => app
+    ..controller.moved(
+      app.maps.first,
+      MapCamera(
+        latitude: middle.latitude,
+        longitude: middle.longitude,
+        zoom: 12.3,
+      ),
+    );
+
+  picture('start', near(MapOnScreen(places: [...all, emergency])));
+  {
+    final app = MapOnScreen(places: all);
+    mark(app);
+    picture('here', near(app));
+  }
+  {
+    final app = MapOnScreen(places: all);
+    mark(app, away: 1400);
+    picture('danger', near(app));
+  }
+  picture(
+    'chosen',
+    near(
+      MapOnScreen(
+        places: all,
+        maps: [MapOnScreen.shownMap(madeOn: DateTime.utc(2026, 6, 20))],
+      ),
+    )..controller.choose(full, isOnScreen: true),
+  );
+  picture('without', MapOnScreen(maps: const [], places: [shelter, flood]));
+  picture(
+    'nothing',
+    MapOnScreen(maps: const [], canReceive: false, hasSavedMaps: false),
+  );
+
+  MapOnScreen withCompass() {
+    final app = MapOnScreen(places: [...all, emergency])
+      ..headings = Stream<Heading>.multi(
+        (events) => events.add((degrees: 20, isExact: true)),
+      );
+    mark(app);
+    return app;
+  }
+
+  for (final (name, place) in [
+    ('shelter', shelter),
+    ('shelter_full', full),
+    ('hazard', flood),
+    ('emergency', emergency),
+  ]) {
+    picture(name, withCompass(), (tools) => PlacePage(place.id, tools: tools));
+  }
+  picture(
+    'places',
+    MapOnScreen(places: all, isLocked: true),
+    (tools) => PlacesPage(tools: tools),
+  );
+  picture(
+    'pin',
+    near(MapOnScreen(places: all)),
+    (tools) => PinPage(tools: tools, isHere: true),
+  );
+  {
+    final app = MapOnScreen(places: all);
+    mark(app, accuracyMeters: 900);
+    picture(
+      'point',
+      app,
+      (tools) => PointPage(flood.point, tools: tools, isShared: true),
+    );
+  }
+  picture(
+    'find',
+    MapOnScreen(),
+    (_) => const FindPage(text: 'geo:0,0?q=Meskel+Square'),
   );
 }

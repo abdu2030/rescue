@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../design_system/components/fact_strip.dart';
 import '../../../../design_system/components/form_tiles.dart';
 import '../../../../design_system/components/info_band.dart';
-import '../../../../design_system/components/map_preview.dart';
 import '../../../../design_system/components/labelled_field.dart';
 import '../../../../design_system/components/page_scaffold.dart';
 import '../../../../design_system/components/section_title.dart';
@@ -138,34 +137,6 @@ class HandoverScreen extends StatelessWidget {
           onPressed: () {},
           icon: const Icon(RescueIcons.verified),
           label: const Text('Request receiving-team acknowledgement'),
-        ),
-      ],
-    );
-  }
-}
-
-class CoordinatorMapScreen extends StatelessWidget {
-  const CoordinatorMapScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const RescuePageScaffold(
-      children: [
-        InfoBand(
-          icon: RescueIcons.map,
-          title: 'Field map',
-          body: '12 incidents visible in authorised area. 4 teams active.',
-          tone: RescueTone.info,
-        ),
-        SizedBox(height: 16),
-        MapPreview(height: 280),
-        SizedBox(height: 16),
-        InfoBand(
-          icon: RescueIcons.warning,
-          title: 'Priority cluster',
-          body:
-              'Three flood reports within 700 metres. Merge review recommended before assignment.',
-          tone: RescueTone.warning,
         ),
       ],
     );

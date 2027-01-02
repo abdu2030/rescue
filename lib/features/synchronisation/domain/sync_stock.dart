@@ -157,6 +157,10 @@ abstract interface class SyncStock {
   /// it depends on their authorisation, which is not known here.
   Future<List<Assignment>> assignments(String accountId);
 
+  /// What anybody was asked to do, as far as this phone has it. The server gives
+  /// those of others only to whoever leads.
+  Future<List<Assignment>> allAssignments();
+
   /// Everything that was said about emergencies and counts, also what only this
   /// person said and nobody confirmed yet. As for [assignments], it does not
   /// know whether they may still see it.

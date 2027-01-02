@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:rescue/features/offline_maps/domain/map_file.dart';
 import 'package:rescue/features/offline_maps/offline_maps.dart';
 
 import '../../support/maps_on_phone.dart';
@@ -47,6 +48,48 @@ void main() {
     expect(File(name!).readAsBytesSync(), file);
     // Nobody learns from the name which area somebody saved.
     expect(p.basename(name), matches(r'^map_[0-9a-f]{32}\.pmtiles$'));
+  });
+
+  group('the app can draw', () {
+    test('the active map of each area, with its borders', () async {
+      expect(await phone.stock.shown(), isEmpty);
+      final file = await save(1);
+      await save(2);
+      final map = (await phone.stock.shown()).single;
+      expect((map.edition.version, map.isWithdrawn), (2, false));
+      expect(map.path, await phone.fileOf(MapState.active));
+
+      final frame = frameOfMap(file, file.length)!;
+      expect(map.frame.southWest, frame.southWest);
+      expect(map.frame.northEast, frame.northEast);
+      expect(
+        (map.frame.minZoom, map.frame.maxZoom),
+        (frame.minZoom, frame.maxZoom),
+      );
+    });
+
+    test('nothing that is still loading, damaged, or gone', () async {
+      final file = mapWith(5000);
+      await phone.stock.begin(editionOf(file), wish: MapWish.wanted);
+      await append(Uint8List.sublistView(file, 0, 4999));
+      expect(await phone.stock.shown(), isEmpty);
+      await append(Uint8List.sublistView(file, 4999));
+      await phone.stock.activate(area);
+
+      final name = (await phone.fileOf(MapState.active))!;
+      for (final broken in [<int>[], List.filled(5000, 7)]) {
+        File(name).writeAsBytesSync(broken);
+        expect(await phone.stock.shown(), isEmpty);
+      }
+      File(name).deleteSync();
+      expect(await phone.stock.shown(), isEmpty);
+    });
+
+    test('a map that the server took back, with a warning', () async {
+      await save(1);
+      await phone.stock.withdraw(area);
+      expect((await phone.stock.shown()).single.isWithdrawn, isTrue);
+    });
   });
 
   test('a wrong byte anywhere, or another file, is never used', () async {

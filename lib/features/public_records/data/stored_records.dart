@@ -28,7 +28,7 @@ class StoredRecords implements RecordsStock {
 
   /// Raise it when this version reads a kind of record, or a field, that the last
   /// one did not. Then the phone asks for everything again.
-  static const readerVersion = 2;
+  static const readerVersion = 3;
 
   /// How long a phone without internet shows an alert that ended.
   static const _shownAfterEnd = Duration(days: 7);
@@ -142,7 +142,8 @@ class StoredRecords implements RecordsStock {
 
   @override
   Future<PublicRecords> load() async {
-    final shownAfter = clock().subtract(_shownAfterEnd);
+    final now = clock();
+    final shownAfter = now.subtract(_shownAfterEnd);
     final mark = await bookmark();
     return PublicRecords(
       alerts: [
@@ -158,6 +159,10 @@ class StoredRecords implements RecordsStock {
           _ => null,
         },
       )).nonNulls.toList(),
+      places: [
+        for (final place in await _read(PayloadType.place, placeIn))
+          if (!place.hasEnded(now)) place,
+      ],
       fetchedAt: mark != null && mark.isComplete ? mark.fetchedAt : null,
     );
   }

@@ -5,6 +5,7 @@ import 'package:rescue/core/protocol/message_envelope.dart';
 import 'package:rescue/design_system/components/sign_row.dart';
 import 'package:rescue/features/alerts/alerts.dart';
 import 'package:rescue/features/emergency_numbers/emergency_numbers.dart';
+import 'package:rescue/features/offline_maps/offline_maps.dart';
 import 'package:rescue_device/device_reading.dart';
 
 import '../support/fake_records.dart';
@@ -76,9 +77,14 @@ void main() {
     await tapRow(tester, 'Rain alert_a');
     expect(find.byType(AlertPage), findsOneWidget);
     expect(find.text('Stay away from the river.'), findsOneWidget);
-    // A guest has no map.
-    expect(find.text('Show safe places on the map'), findsNothing);
-    await tester.pageBack();
+    final onMap = find.text('Show safe places on the map');
+    await tester.ensureVisible(onMap);
+    await tester.pumpAndSettle();
+    await tester.tap(onMap);
+    await tester.pumpAndSettle();
+    expect(find.byType(MapScreen), findsOneWidget);
+    expect(find.byType(AlertPage), findsNothing);
+    await tester.tap(find.text('Help').last);
     await tester.pumpAndSettle();
 
     await tapRow(tester, '1 more alert');

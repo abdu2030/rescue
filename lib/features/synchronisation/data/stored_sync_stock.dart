@@ -214,21 +214,24 @@ class StoredSyncStock implements SyncStock {
   }
 
   @override
-  Future<List<Assignment>> assignments(String accountId) async {
+  Future<List<Assignment>> assignments(String accountId) async => [
+    for (final assignment in await allAssignments())
+      if (assignment.assigneeId == accountId) assignment,
+  ];
+
+  @override
+  Future<List<Assignment>> allAssignments() async {
     final rows = await _rows('''
       SELECT organisation_id, account_id, written_at, message
       FROM sync_subjects WHERE subject LIKE 'assignment/%'
       ORDER BY written_at DESC
     ''', const []);
-    return [for (final row in rows) ?await _assignmentIn(row, accountId)];
+    return [for (final row in rows) ?await _assignmentIn(row)];
   }
 
-  /// Null when it is over, for somebody else, or not as it should be. The server
-  /// says who wrote it, and the phone of that person signed what it says.
-  static Future<Assignment?> _assignmentIn(
-    QueryRow row,
-    String accountId,
-  ) async {
+  /// Null when it is over, or not as it should be. The server says who wrote it, and
+  /// the phone of that person signed what it says.
+  static Future<Assignment?> _assignmentIn(QueryRow row) async {
     final organisationId = row.read<String>('organisation_id');
     try {
       final (:envelope, :payload) = decodeCompact(
@@ -245,7 +248,6 @@ class StoredSyncStock implements SyncStock {
             'place': final String place,
           }
           when writer == row.read<String>('account_id') &&
-              assignee == accountId &&
               envelope.payloadType == PayloadType.assignmentChanged &&
               envelope.hasRightAudience &&
               audience['organisationId'] == organisationId &&
@@ -254,6 +256,7 @@ class StoredSyncStock implements SyncStock {
         return Assignment(
           id: id,
           organisationId: organisationId,
+          assigneeId: assignee,
           regionId: audience['regionId'] as String?,
           incidentId: payload['incidentId'] as String?,
           title: title,
