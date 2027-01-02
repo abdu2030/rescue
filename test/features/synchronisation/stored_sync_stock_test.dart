@@ -185,6 +185,61 @@ void main() {
     expect((await stock.waiting(me)).single.leavesAt, now.add(day));
   });
 
+  test('a clock that is ahead for a moment deletes nothing', () async {
+    await phone.say();
+    final real = now;
+    now = now.add(day * 400);
+    await stock.keepOnly(me, ['org_fire'], serverTime: real);
+    expect(await waiting(), isEmpty);
+    now = real;
+    expect(await waiting(), hasLength(1));
+    await stock.keepOnly(me, ['org_fire'], serverTime: real.add(day * 11));
+    expect(await stock.told(me), isEmpty);
+  });
+
+  group('written while the clock was wrong by years:', () {
+    setUp(() => now = DateTime.utc(1970));
+
+    Future<ToldCommand> afterCorrection() async {
+      now = DateTime.utc(2026, 8, 5, 12);
+      await stock.keepOnly(me, ['org_fire']);
+      return last();
+    }
+
+    test('what somebody saw at an emergency goes out', () async {
+      await stock.write([
+        NewCommand.incidentChange(
+          IncidentChange(
+            accountId: me,
+            incidentId: testIncident,
+            answers: const {},
+            note: 'Water on the road',
+          ),
+          organisationId: 'org_fire',
+        ),
+      ]);
+      await stock.keepOnly(me, ['org_fire']);
+      now = DateTime.utc(1970, 1, 9);
+      expect(await waiting(), hasLength(1));
+      final told = await afterCorrection();
+      expect(told.isTooOld(now), isFalse);
+      expect(await waiting(), hasLength(1));
+      now = now.add(day * 3);
+      expect(await waiting(), isEmpty);
+    });
+
+    test(
+      'whether somebody can help does not, and the person sees it',
+      () async {
+        await phone.say();
+        expect(await waiting(), hasLength(1));
+        final told = await afterCorrection();
+        expect(told.isTooOld(now), isTrue);
+        expect(await waiting(), isEmpty);
+      },
+    );
+  });
+
   test('nothing leaves that the server would not take any more', () async {
     await phone.say();
     now = now.add(day * 3);

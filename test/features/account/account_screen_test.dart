@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rescue/core/security/app_lock.dart';
+import 'package:rescue/core/security/offline_authorisation.dart';
 import 'package:rescue/features/account/account.dart';
 import 'package:rescue/l10n/texts.dart';
 
@@ -282,6 +283,19 @@ void main() {
     await tap(tester, 'Sign out');
     expect(find.text(englishTexts.accountSignedOutAlone), findsOneWidget);
     expect(phone.store.values, isEmpty);
+  });
+
+  testWidgets('asks at once when the clock was ahead and is right again', (
+    tester,
+  ) async {
+    await phone.signIn();
+    final right = phone.now;
+    phone.now = right.add(const Duration(days: 5));
+    await (await phone.keeper()).load();
+    phone.now = right.add(const Duration(minutes: 20));
+    await open(tester);
+    expect(phone.server.calls, contains('authorisation'));
+    expect(controller.status, OfflineAuthorisationStatus.active);
   });
 
   testWidgets('asks the server at most once an hour by itself', (tester) async {

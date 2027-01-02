@@ -360,7 +360,7 @@ class IncidentOutbox {
           signatureKeyId: envelope.signature.keyId,
           encryptionMode: '${unsealedEncryption['mode']}',
           receiptState: ReceiptState.queued.name,
-          expiresAt: content.expiresAt,
+          expiresAt: envelope.expiresAt,
           envelopeJson: canonicalizeJson(envelopeJson),
           payloadJson: canonicalizeJson(payload),
           // From now, because signing took a part of the time.

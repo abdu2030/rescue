@@ -79,13 +79,17 @@ See "Publishing" in `docs/protocol/public-records-v1.md`. Outside of `production
 
 ### App and Server Together
 
-Start the server with the test key, and make an organisation for `admin@example.org` as above. Then run the test that uses the real code of both, with the code that was printed:
+Two tests use the real code of both. They start the built server by themselves, with a key, data, and a port of their own, and delete all of it at the end. Node 22 or later has to be in the `PATH`:
 
 ```bash
-flutter test --dart-define=RESCUEMESH_TEST_SERVER=http://127.0.0.1:3000 --dart-define=RESCUEMESH_TEST_INVITATION=XXXX-XXXX-XXXX test/app/real_server_test.dart
+cd backend && npm ci && npm run build && cd ..
+flutter test --dart-define=RESCUEMESH_TEST_BACKEND=backend/dist test/app/real_server_test.dart test/app/bad_line_test.dart
 ```
 
-Without the address this test is skipped, also on GitHub. Without the code only the part with accounts and synchronisation is skipped. With `--dart-define=RESCUEMESH_TEST_ALERT=Rain` it also looks for an alert with the headline "Rain", which must be published before.
+- `real_server_test.dart` goes through reports, accounts, synchronisation, and alerts once.
+- `bad_line_test.dart` breaks the line between the two in every way, kills the server in the middle of its work, and sets clocks wrong. Its random days can be continued with `--dart-define=FIRST_DAY=3 --dart-define=DAYS=5`. A day takes about half a minute.
+
+Without `RESCUEMESH_TEST_BACKEND` both are skipped. On GitHub they run in a job of their own.
 
 ### What the Server Stores
 

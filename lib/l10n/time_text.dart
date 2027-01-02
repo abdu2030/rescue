@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/protocol/unknown_time.dart';
 import 'texts.dart';
 
 /// How long ago first, then the clock of the phone: "12 min ago (14:18)".
@@ -8,6 +9,7 @@ import 'texts.dart';
 /// shown without "ago".
 String timeText(BuildContext context, DateTime time, DateTime now) {
   final texts = context.texts;
+  if (isUnknownTime(time) && !isUnknownTime(now)) return texts.timeNotKnown;
   final clock = clockText(context, time, now);
   final age = now.difference(time);
   if (age.inMinutes < 0) return clock;

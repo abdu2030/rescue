@@ -17,6 +17,7 @@ import {
   decodeCompact,
   hasValidSignature,
   MessageEnvelope,
+  messageLifetime,
   namesOfKey,
   validateDeliveryReceipt,
   validateMessageEnvelope,
@@ -299,6 +300,22 @@ describe("GatewayService", () => {
         "tooOld",
       ],
       [
+        "a report from the first day that a clock can be right",
+        writer.message({
+          createdAt: "2026-01-01T00:00:00.000Z",
+          expiresAt: "2026-01-04T00:00:00.000Z",
+        }),
+        "tooOld",
+      ],
+      [
+        "a longer life from a clock that was wrong by years",
+        writer.message({
+          createdAt: "1970-01-01T00:00:00.000Z",
+          expiresAt: "1970-01-04T00:00:00.001Z",
+        }),
+        "notAllowed",
+      ],
+      [
         "a photo that is not here",
         fromFixture("incident-attachment-envelope.v1.1.json"),
         "notAllowed",
@@ -331,6 +348,20 @@ describe("GatewayService", () => {
         expect.objectContaining({ outcome: "received" }),
       ]);
     });
+  });
+
+  it("takes an SOS from a phone whose clock was wrong by years", () => {
+    for (const createdAt of [
+      "1970-01-01T00:12:00.000Z",
+      "2025-12-31T23:59:59.999Z",
+    ]) {
+      const expiresAt = new Date(Date.parse(createdAt) + messageLifetime);
+      const message = writer.message({
+        createdAt,
+        expiresAt: expiresAt.toISOString(),
+      });
+      expect(take([message])).toMatchObject([{ outcome: "received" }]);
+    }
   });
 
   it("takes only real reports when it is not for practice", () => {

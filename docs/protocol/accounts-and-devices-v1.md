@@ -110,7 +110,7 @@ The answer to a registration, and to `GET /api/mobile/authorisation`, is signed 
 - The phone remembers the latest time that it saw. When its clock is more than five minutes before that, the snapshot has expired until the internet is back. So nobody gains time by turning the clock back.
 - `regionIds` are the areas that the member is limited to, see [Areas](synchronisation-v1.md#areas). Empty means the whole organisation.
 - A role that the app does not know allows nothing, and the other grants still count.
-- The app asks for a new one when it is opened or comes back, once an hour at most.
+- The app asks for a new one when it is opened or comes back, once an hour at most. When the snapshot has expired, it asks at once. So a clock that was ahead and is right again costs nothing once there is internet.
 
 ## Signing Out, and Blocking a Phone
 

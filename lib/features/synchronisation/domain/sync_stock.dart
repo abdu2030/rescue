@@ -186,7 +186,14 @@ abstract interface class SyncStock {
 
   /// Deletes what came from other organisations, or for another person. Nobody
   /// is signed in when [accountId] is null. What waits stays.
-  Future<void> keepOnly(String? accountId, Iterable<String> organisationIds);
+  ///
+  /// [serverTime] is about now on the clock of the server. By the clock of this
+  /// phone, what waits could look old when somebody set it wrong.
+  Future<void> keepOnly(
+    String? accountId,
+    Iterable<String> organisationIds, {
+    DateTime? serverTime,
+  });
 
   /// Deletes also what waits. The key that signed it does not count any more.
   Future<void> forgetAll();

@@ -9,6 +9,7 @@ import {
   encodeCompact,
   hasValidSignature,
   isRecord,
+  isUnknownTime,
   MessageEnvelope,
   validateMessageEnvelope,
 } from "../protocol/message-envelope";
@@ -194,7 +195,12 @@ export class SyncService {
         : "numberUsed";
     }
     // Both times are from the clock of the phone, so it may be wrong.
-    const age = Math.max(0, sentAt - Date.parse(envelope.createdAt));
+    const createdAt = Date.parse(envelope.createdAt);
+    const isUnknown = isUnknownTime(createdAt) && !isUnknownTime(sentAt);
+    // What somebody saw stays true, and counts from now. How long somebody can
+    // help does not, when nobody knows since when.
+    if (isUnknown && !kind.isHistory) return "tooOld";
+    const age = isUnknown ? 0 : Math.max(0, sentAt - createdAt);
     if (age >= lifetimeOf(envelope)) return "tooOld";
     const writtenAt = now.getTime() - age;
     const { messageId } = envelope;

@@ -57,7 +57,7 @@ It checks each message by itself, in this order:
 
 1. It is a complete message in the compact form, and locked. Otherwise `notValid`, or `notAllowed` for one that everybody could read.
 2. It is an SOS, a report, a correction, or a cancellation for an incident, locked for the centre of this server, from the same kind of use (`exercise`), signed as a guest, and valid for 72 hours at most. Otherwise `notAllowed`.
-3. It has not expired. Otherwise `tooOld`.
+3. It has not expired, or its clock was [wrong by years](message-envelope-v1.md#wrong-clocks). Otherwise `tooOld`.
 4. Hash and signature fit. Otherwise `notValid`.
 5. It is new, or the same as the one that is here. Other content under the same number, and a second beginning of the same incident, are `notValid`.
 6. The writer has sent fewer than 100 SOS and fewer than 100 other messages in 72 hours. Otherwise `full`. The two are counted apart, so many corrections never stop an SOS.

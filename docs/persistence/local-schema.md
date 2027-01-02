@@ -26,7 +26,7 @@ Day 5 introduces the local-first persistence foundation for RescueMesh.
 | `public_records` | What the server tells everybody, one row for each subject, as the server signed it: alerts, blocked phones, emergency numbers, settings, drop points, downloads, and other server keys. Checked before it is stored. See `docs/protocol/public-records-v1.md`. |
 | `sync_cursors` | Up to where this phone knows what is new, one row for each organisation and one for `public_records`. The server makes the text, and the phone only sends it back, see `docs/protocol/synchronisation-v1.md`. It is written in the same transaction as the changes that came with it, and the one of an organisation belongs to the person who fetched them. |
 | `sync_subjects` | What is new in an organisation, one row for each subject, as the server sent it. Each change about an emergency has a subject of its own, so none replaces another one. What is known about the emergency is calculated from them and stored nowhere. Deleted when the person signs out, when somebody else signs in, and when the organisation does not want this phone any more. |
-| `sync_commands` | What a member told an organisation, with its signed message and what became of it. For a change about an emergency, `subject` is the number of its message. `received` needs the time that the server signed. Deleted 7 days after it expired, and when the phone was blocked. |
+| `sync_commands` | What a member told an organisation, with its signed message and what became of it. For a change about an emergency, `subject` is the number of its message. `received` needs the time that the server signed. Deleted 7 days after it expired on the clock of the server, and when the phone was blocked. |
 | `logical_clocks` | Last message number per device key. A number is never used twice. |
 | `incident_drafts` | Report being edited (`editing`) and reports the user saved (`saved`), linked to the incident made from them. |
 | `evidence_attachments` | Evidence linked to one draft. Deleted with the draft. |
@@ -190,6 +190,10 @@ If the clean-up fails, for example on a full phone, reports and SOS still work a
 - A receipt for a report does not cover its files. A file has a receipt of its own, but until now only from phones. Once a server confirms files, that can be added to this rule (MEDIA-004).
 
 The 30 days are a starting value until the deploying organisation sets its schedule.
+
+**Before anything is deleted by its age, `beginUnknownTimes` runs.** A time before 2026 comes from a clock that was wrong by years. What has such a time begins to age now, when the clock is right again: drafts, messages of others, reports of this phone that wait, and what a member said. The signed message itself never changes. Nothing is counted while the clock is wrong.
+
+A clock that is ahead by years cannot be recognised. An unfinished draft, and messages of others, are deleted then. Reports and SOS of this phone are not, and go on when the clock is right.
 
 Folders of unreadable storage are deleted after 30 days.
 

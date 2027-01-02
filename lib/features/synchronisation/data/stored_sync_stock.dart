@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import '../../../core/identifiers/opaque_id.dart';
 import '../../../core/persistence/local_database.dart';
 import '../../../core/persistence/repositories.dart';
+import '../../../core/persistence/unknown_times.dart';
 import '../../../core/protocol/canonical_json.dart';
 import '../../../core/protocol/compact_form.dart';
 import '../../../core/protocol/message_envelope.dart';
@@ -107,7 +108,15 @@ class StoredSyncStock implements SyncStock {
               (content['logicalClock']! as Map)['counter'] as int,
             ),
             Variable.withString(_text(signed[i].createdAt)),
-            Variable.withString(_text(signed[i].expiresAt)),
+            Variable.withString(
+              _text(
+                // What was said stays true. How long somebody can help does not,
+                // when nobody knows since when.
+                command.subject == null
+                    ? signed[i].expiresAt
+                    : signed[i].createdAt.add(signed[i].lifetime),
+              ),
+            ),
           ],
         );
       }
@@ -496,24 +505,28 @@ class StoredSyncStock implements SyncStock {
   });
 
   @override
-  Future<void> keepOnly(String? accountId, Iterable<String> organisationIds) =>
-      _database.transaction(() async {
-        final kept = {
-          for (final id in organisationIds)
-            if (accountId != null && await _mark(accountId, id) != null) id,
-        };
-        final there = await _rows('''
+  Future<void> keepOnly(
+    String? accountId,
+    Iterable<String> organisationIds, {
+    DateTime? serverTime,
+  }) => _database.transaction(() async {
+    await beginUnknownTimes(_database, clock());
+    final kept = {
+      for (final id in organisationIds)
+        if (accountId != null && await _mark(accountId, id) != null) id,
+    };
+    final there = await _rows('''
           SELECT organisation_id AS id FROM sync_subjects
           UNION SELECT scope_id FROM sync_cursors WHERE scope_type = '$_scope'
         ''', const []);
-        for (final row in there) {
-          final id = row.read<String>('id');
-          if (!kept.contains(id)) await _forget(id);
-        }
-        await _change('DELETE FROM sync_commands WHERE expires_at < ?', [
-          _text(clock().subtract(_keptFor)),
-        ]);
-      });
+    for (final row in there) {
+      final id = row.read<String>('id');
+      if (!kept.contains(id)) await _forget(id);
+    }
+    await _change('DELETE FROM sync_commands WHERE expires_at < ?', [
+      _text((serverTime ?? clock()).subtract(_keptFor)),
+    ]);
+  });
 
   Future<void> _forget(String organisationId) async {
     await _database.customStatement(

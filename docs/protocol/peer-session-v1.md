@@ -104,7 +104,7 @@ The phone that was asked gives one message, as the compact form of `message-enve
 | --- | --- |
 | `notValid` | It cannot be unpacked or read, the hash or the signature is wrong, a field is missing or unknown, the device ids do not fit the key, or its writer used the number of a message or of an incident for something else before |
 | `notAllowed` | A readable report, another kind of message, a rank above guest that nobody can prove, practice mixed with real use, a message that lives longer than 72 hours, one for another audience than its kind has, one without the number of its incident, or one that this phone wrote itself |
-| `tooOld` | It has expired |
+| `tooOld` | It has expired. Never for one from a clock that was wrong by years, see [Wrong Clocks](message-envelope-v1.md#wrong-clocks) |
 | `full` | Its writer has used its share, or this phone is full of messages that matter more, see "A Fair Share" |
 | `failed` | The storage did not work |
 
@@ -268,7 +268,7 @@ There are no certificates of an organisation yet, so no phone can prove to anoth
 - Two phones can hand over the same message at the same moment. It is stored once, and the second time costs only radio.
 - The number of ways says little about how many phones carry a report. A phone that comes later and has the same report is not asked for it, and one phone with a better copy can count twice.
 - A dishonest phone can lower `hopsMade`. Its copy is then kept as the best one and travels further than its writer wanted, until it expires.
-- A phone whose clock is more than 72 hours behind writes reports that others refuse as too old.
+- A phone whose clock is more than 72 hours behind writes reports that others refuse as too old, unless it is wrong by years, see [Wrong Clocks](message-envelope-v1.md#wrong-clocks).
 - When somebody cancels a report that another phone has just asked for, that phone does not get it and is not told why.
 - A report that was cancelled early may never reach the coordination centre. Then the centre gets only the cancellation, with the number of the incident and the reason.
 - A phone that has not met the cancellation yet goes on passing the report. The cancellation follows it, but it can be late.

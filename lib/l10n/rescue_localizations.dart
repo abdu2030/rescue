@@ -157,6 +157,12 @@ abstract class RescueLocalizations {
   /// **'{count, plural, =1{1 day ago} other{{count} days ago}} ({time})'**
   String timeDaysAgo(int count, String time);
 
+  /// Instead of a time, when the clock of the phone was wrong by years while something was written
+  ///
+  /// In en, this message translates to:
+  /// **'Time not known'**
+  String get timeNotKnown;
+
   /// Used on several screens
   ///
   /// In en, this message translates to:

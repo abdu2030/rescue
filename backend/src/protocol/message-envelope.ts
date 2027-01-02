@@ -309,6 +309,17 @@ export function payloadHashFor(payload: unknown): PayloadHash {
   };
 }
 
+/**
+ * No message is older than the app. An earlier date says only that the clock of
+ * the phone was wrong, for example because its battery was empty. Nobody knows
+ * then when the message was written. The app has the same date.
+ */
+const earliestTime = Date.UTC(2026, 0);
+
+export function isUnknownTime(time: number): boolean {
+  return time < earliestTime;
+}
+
 export function validateMessageEnvelope(envelope: unknown): string[] {
   const failures: string[] = [];
 

@@ -457,7 +457,7 @@ class MessageInbox {
     if (!_clock().isBefore(envelope.expiresAt)) {
       throw const MessageRefusedException(MessageRefusal.tooOld);
     }
-    if (envelope.expiresAt.difference(envelope.createdAt) > lifetime) {
+    if (envelope.lifetime > lifetime) {
       throw const MessageRefusedException(MessageRefusal.notAllowed);
     }
   }

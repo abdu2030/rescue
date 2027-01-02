@@ -91,6 +91,11 @@
       }
     }
   },
+  "timeNotKnown": "Time not known",
+  "@timeNotKnown": {
+    "description": "Instead of a time, when the clock of the phone was wrong by years while something was written",
+    "x-safety": true
+  },
   "practiceTitle": "Practice version",
   "@practiceTitle": {
     "description": "Used on several screens"

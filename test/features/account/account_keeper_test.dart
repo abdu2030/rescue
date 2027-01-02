@@ -317,6 +317,31 @@ void main() {
     expect(server.calls, hasLength(2));
   });
 
+  test('asks at once when the clock was ahead and is right again', () async {
+    await signIn();
+    final right = now;
+    const hour = Duration(hours: 1);
+    for (final (ahead, hadInternet) in const [
+      (Duration(minutes: 30), true),
+      (Duration(days: 3), true),
+      // It only looked at the clock then.
+      (Duration(days: 5), false),
+    ]) {
+      now = right;
+      await keeper.renew();
+      now = right.add(ahead);
+      await (hadInternet ? keeper.renew() : keeper.load());
+      now = right.add(const Duration(minutes: 20));
+      server.calls.clear();
+      final account = (await keeper.renew(olderThan: hour))!;
+      expect(server.calls, ['authorisation']);
+      expect(
+        account.authorisation.statusAt(now),
+        OfflineAuthorisationStatus.active,
+      );
+    }
+  });
+
   group('something else that only this account may do', () {
     test('needs somebody who is signed in', () async {
       expect(await keeper.ask((_) async => 1), isNull);

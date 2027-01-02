@@ -242,6 +242,7 @@ AccountKeeper keeperFor(
   required SecureKeyValueStore store,
   required DeviceIdentityRepository identities,
   required String serverId,
+  DateTime Function()? clock,
 }) => AccountKeeper(
   server: server,
   store: SecureAccountStore(store),
@@ -255,5 +256,5 @@ AccountKeeper keeperFor(
   ),
   keys: ServerKeys(serverId),
   isExercise: true,
-  clock: server.clock,
+  clock: clock ?? server.clock,
 );

@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../protocol/message_envelope.dart';
 import '../protocol/receipt_state.dart';
 import '../protocol/sender_quota.dart';
+import 'unknown_times.dart';
 import 'local_database.dart';
 
 class StoredMessageDraft {
@@ -582,6 +583,7 @@ class DriftRescueMeshLocalStore
     required DateTime now,
     required DateTime receivedBefore,
   }) async {
+    await beginUnknownTimes(database, now);
     final inbound = await database.customUpdate(
       '''
         DELETE FROM inbound_messages AS message
