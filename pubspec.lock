@@ -780,6 +780,13 @@ packages:
       relative: true
     source: path
     version: "1.0.0"
+  rescue_map:
+    dependency: "direct main"
+    description:
+      path: "packages/rescue_map"
+      relative: true
+    source: path
+    version: "1.0.0"
   rescue_mesh_transport:
     dependency: "direct main"
     description:

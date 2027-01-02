@@ -33,6 +33,10 @@ class RescueDevicePlugin :
     private lateinit var channel: MethodChannel
     private lateinit var internetChannel: EventChannel
     private lateinit var internetChanges: InternetChanges
+    private lateinit var compassChannel: EventChannel
+    private lateinit var compass: Compass
+    private lateinit var linksChannel: EventChannel
+    private val links = PlaceLinks()
     private lateinit var context: Context
     private var activity: Activity? = null
     private var isSilent = false
@@ -44,12 +48,20 @@ class RescueDevicePlugin :
         internetChannel = EventChannel(binding.binaryMessenger, "org.rescuemesh.device/internet")
         internetChanges = InternetChanges(connectivity)
         internetChannel.setStreamHandler(internetChanges)
+        compassChannel = EventChannel(binding.binaryMessenger, "org.rescuemesh.device/compass")
+        compass = Compass(context)
+        compassChannel.setStreamHandler(compass)
+        linksChannel = EventChannel(binding.binaryMessenger, "org.rescuemesh.device/links")
+        linksChannel.setStreamHandler(links)
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         channel.setMethodCallHandler(null)
         internetChannel.setStreamHandler(null)
         internetChanges.onCancel(null)
+        compassChannel.setStreamHandler(null)
+        compass.onCancel(null)
+        linksChannel.setStreamHandler(null)
         Worker.left(this)
     }
 
@@ -74,6 +86,8 @@ class RescueDevicePlugin :
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
         activity = binding.activity
         applySilence()
+        binding.addOnNewIntentListener(links)
+        links.onNewIntent(binding.activity.intent)
     }
 
     override fun onReattachedToActivityForConfigChanges(binding: ActivityPluginBinding) =

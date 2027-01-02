@@ -28,6 +28,30 @@ class FakeRescueDevice extends RescueDevice {
   @override
   Stream<void> get internetChanges => _internet.stream;
 
+  /// What the compass says. Null for a phone without one.
+  Stream<Heading>? headings;
+
+  /// Every text that went to the list of apps.
+  final shared = <String>[];
+
+  /// Links from other apps.
+  final links = StreamController<String>.broadcast();
+
+  @override
+  Stream<Heading> headingAt({
+    required double latitude,
+    required double longitude,
+  }) => headings ?? const Stream.empty();
+
+  @override
+  Stream<String> get placeLinks => links.stream;
+
+  @override
+  Future<bool> shareText(String text) async {
+    shared.add(text);
+    return true;
+  }
+
   @override
   Future<void> planWork(PlannedWork? plan) async => plans.add(plan);
 

@@ -54,6 +54,8 @@ dependencies:
   cupertino_ui: ^1.1.8
   rescue_device:
     path: packages/rescue_device
+  rescue_map:
+    path: packages/rescue_map
   rescue_mesh_transport:
     path: packages/rescue_mesh_transport
 
@@ -92,7 +94,10 @@ flutter:
   assets:
     - assets/fonts/Barlow-OFL.txt
     - assets/fonts/NotoSansEthiopic-OFL.txt
+    - assets/licences/maplibre-BSD.txt
     - assets/licences/noise-java-MIT.txt
+    - assets/licences/NotoSans-OFL.txt
+    - assets/licences/openstreetmap-ODbL.txt
 
   # Both fonts have the SIL Open Font License. It is bundled above and registered
   # in lib/app/app.dart.

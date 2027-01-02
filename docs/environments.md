@@ -96,7 +96,17 @@ For a map, put the file into `RESCUEMESH_DOWNLOADS_DIR` first, and then publish 
 }
 ```
 
-See "Publishing a Map" in `docs/protocol/map-packages-v1.md`. This repository has no real map.
+See "Publishing a Map" in `docs/protocol/map-packages-v1.md`. This repository has no real map. The [pmtiles tool](https://docs.protomaps.com/pmtiles/cli) makes one from the free map of the world:
+
+```bash
+pmtiles extract https://build.protomaps.com/<day>.pmtiles addis-ababa.pmtiles --bbox=38.62,8.82,38.98,9.12 --maxzoom=15
+```
+
+- `<day>` is one of the last days, such as `20270101`. It is also `madeOn`.
+- Addis Ababa needs 8 MB. Only this area is loaded, and not the whole world.
+- The data is from OpenStreetMap, under the ODbL. The app names it on the map and among the licences.
+
+A place on the map is published in the same way, see "Places for the Map" in `docs/protocol/public-records-v1.md`.
 
 ### App and Server Together
 

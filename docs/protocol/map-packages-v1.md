@@ -1,6 +1,6 @@
 # Map Packages v1
 
-How the map of an area gets onto a phone, so that it is there without internet (MAP-001, MAP-005, MAP-007).
+How the map of an area gets onto a phone, and how the app draws it, so that it is there without internet (MAP-001, MAP-005, MAP-007).
 
 The rules for the file are implemented twice: in `backend/src/protocol/map-file.ts`, and in `lib/features/offline_maps/domain/map_file.dart`. Both read `docs/protocol/fixtures/map-file.v1.json` in their tests.
 
@@ -119,6 +119,18 @@ The record is gone, and the phone knows the complete list:
 
 An empty list that is not complete takes nothing back.
 
+## Drawing the Map
+
+`packages/rescue_map` draws the file with MapLibre Native for Android. It gets a style, signs, and places from the app, and knows nothing about emergencies.
+
+- **Nothing comes from the internet.** The style names two addresses: the file on this phone, and the letters inside the app. `map_style_test.dart` fails when there is a third one.
+- **The parts of the map are those of the [Protomaps basemap](https://docs.protomaps.com/basemaps/layers), version 4.** A file with other names for its layers is accepted, because the quick look does not see that, and shows only the signs. So look at a new map on a phone before you publish it.
+- The letters are Noto Sans for Latin and Amharic. A name in other letters is shown in English, or not at all. With the app in Amharic, Amharic names come first.
+- Signs of places that are too near to each other become a group with a number. **Dangers are never in a group,** because a number does not say "flood". They also stay visible at every size.
+- The map is there only while somebody sees its page. So it needs no memory and no battery behind other pages.
+- When a phone cannot draw a map, the page says so and shows all places as a list. Without any saved map it is the same.
+- "© OpenStreetMap" is always visible on the map, as its licence wants.
+
 ## Who Can See What
 
 - The files are public and not encrypted. Which maps are saved is in the encrypted storage. Somebody with full access to the files of the phone can see it from the maps.
@@ -130,7 +142,9 @@ An empty list that is not complete takes nothing back.
 
 ## Known Limits
 
-- **The app does not draw the maps yet.** The page says so. Until then saving one is only useful for later.
+- The map has been drawn on no real phone yet. The steps are in `docs/testing/android-device-matrix.md`. The tests of the app look at the style, the signs, and the places, but have their own simple ground.
+- There is no way along roads. The app shows a straight line, and says that roads may be blocked.
+- The letters need 1.4 MB in the app, for both weights.
 - Loading ends when Android ends the app. It goes on at the next start.
 - A map that gets damaged on the disk later, without changing its length or its first bytes, is noticed only when somebody goes back to it. Comparing the whole file at every start would take seconds and battery.
 - An update loads the whole file again, also when little changed.

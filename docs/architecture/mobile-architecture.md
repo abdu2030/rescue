@@ -34,10 +34,13 @@ lib/
     synchronisation/
 packages/
   rescue_device/
+  rescue_map/
   rescue_mesh_transport/
 ```
 
-`packages/rescue_device` is a Flutter plugin of this project. It is the only place that talks to Android about free space, battery, network, and permissions, that opens settings pages, the dialler, and the share sheet, and that turns silent mode on and off. `device_reading.dart` is pure Dart, so `domain` code may use it.
+`packages/rescue_device` is a Flutter plugin of this project. It is the only place that talks to Android about free space, battery, network, and permissions, that opens settings pages, the dialler, and the share sheet, that turns silent mode on and off, that reads the compass, and that gets `geo:` links from other apps. `device_reading.dart` is pure Dart, so `domain` code may use it.
+
+`packages/rescue_map` draws a map that is saved on the phone. `map_look.dart` says what a map shows: a style, signs, places, and a camera. `RescueMapView` is the implementation with MapLibre Native for Android. No package of pub.dev was added for it, because those bring more than is needed, such as the location service of Google. Tests draw the same `MapLook` with `DrawnMap` in `test/support`.
 
 `packages/rescue_mesh_transport` reaches phones nearby. `mesh_transport.dart` is pure Dart and holds `MeshTransport`, the only thing that the app knows about a radio. `NearbyTransport` is the first implementation. It uses Nearby Connections of Google Play services, because that works with Bluetooth and Wi-Fi without internet. Android permissions and problem numbers of Google stay inside the package.
 
@@ -81,6 +84,8 @@ packages/
 - `shared_incidents` puts together what several members say about one emergency, see `docs/protocol/incident-changes-v1.md`. `IncidentPicture` calculates it from all changes each time, and nothing stores the result. The changes come from `SyncStock` and go back there as a `NewCommand`, so this feature has no storage and no server of its own. `LockedPage` of `account` covers its pages while the app is locked.
 - `public_records` fetches what the server tells everybody, see `docs/protocol/public-records-v1.md`. `PublicRecordFetch` decides when to ask, `RecordsPage` checks an answer, and `StoredRecords` stores a page in one transaction. It makes the `PublicAlert`s of `alerts` and the lists of `emergency_numbers`, whose pages know nothing of a server. Blocked phones are read from the same table by `StoredKnownPhones`.
 - `offline_maps` loads the maps that somebody wants to have without internet, see `docs/protocol/map-packages-v1.md`. `MapDownloads` decides what loads and when, and `StoredMaps` is the only place that lets a file become the map that the app shows. What there is to load comes from `public_records`, and `ServerWork` puts the two together.
+- `offline_maps` also shows the map. `MapController` holds what is chosen and where the person is, only in memory. `presentation/drawing` turns places into a `MapLook`. The pages get everything that they can do as `MapTools`, so they know neither a plugin nor another feature.
+- `placesToShow` in `lib/app` decides which places this person may see. The map itself knows nothing about organisations, accounts, or roles.
 - `ServerKeys` in `lib/core/security` says which servers the app believes. `AppServices` makes one of them and gives it to everything that reads an answer.
 - `RetryPause` in `lib/core/network` has the pauses after a problem, for all of them.
 - `ServerWork` in `lib/app` holds all of them and says when Android has to start the app. `RescueMeshApp` uses it while the app is there, and `workInBackground` in `lib/main.dart` while it is not.
